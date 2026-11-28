@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -14,7 +15,15 @@ import 'curriculum_data/pocket_90day_adult_career_data.dart';
 import 'pocket_fortress_defense_service.dart';
 import 'pocket_pronunciation_evaluator.dart';
 
-/// Minimal Day-1 style interactive page for Adult / Job-Seeker Steps 7–12.
+class _WordBankTile {
+  final int id;
+  final String word;
+  bool used;
+
+  _WordBankTile({required this.id, required this.word, this.used = false});
+}
+
+/// Editorial Story-Card + Tactile Word-Bank Gamified Page for Adult / Job-Seeker Steps 7–12.
 class PocketAdultCareerStepPage extends StatefulWidget {
   final int day;
   final int stepIndex;
@@ -58,15 +67,21 @@ class PocketAdultCareerStepPage extends StatefulWidget {
       _PocketAdultCareerStepPageState();
 }
 
-class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
+class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
+    with SingleTickerProviderStateMixin {
   final FlutterTts _tts = FlutterTts();
   final stt.SpeechToText _stt = stt.SpeechToText();
+  late final AnimationController _shakeCtrl;
 
   late final List<AdultCareerChallenge> _challenges;
   int _currentIndex = 0;
-  String? _selectedOption;
-  bool _isAnsweredCorrectly = false;
   bool _isSpeakingTts = false;
+
+  // Story Card + Word Bank state
+  List<String> _targetTokens = [];
+  int _placedCount = 0;
+  List<_WordBankTile> _bankTiles = [];
+  bool _isRoundComplete = false;
 
   // Voice roleplay state (Step 12)
   bool _sttReady = false;
@@ -78,16 +93,63 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
   @override
   void initState() {
     super.initState();
+    _shakeCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.review);
     _challenges = Pocket90DayAdultCareerData.getChallenges(
       day: widget.day,
       mode: widget.mode,
     );
+    _setupWordBankRound();
     _initTts();
     if (widget.mode == AdultCareerStepMode.officeRoleplay) {
       _initStt();
     }
+  }
+
+  void _setupWordBankRound() {
+    if (widget.mode == AdultCareerStepMode.officeRoleplay) {
+      _isRoundComplete = false;
+      return;
+    }
+    final item = _challenges[_currentIndex];
+    final tokens = item.correctAnswer
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+
+    // Pick 2 smart distractor words from wrong options (if available)
+    final targetLower = tokens.map((e) => e.toLowerCase()).toSet();
+    final distractors = <String>[];
+    for (final opt in item.options) {
+      if (opt == item.correctAnswer) continue;
+      for (final w in opt.trim().split(RegExp(r'\s+'))) {
+        final clean = w.trim();
+        if (clean.isNotEmpty &&
+            !targetLower.contains(clean.toLowerCase()) &&
+            !distractors.contains(clean)) {
+          distractors.add(clean);
+          if (distractors.length >= 2) break;
+        }
+      }
+      if (distractors.length >= 2) break;
+    }
+
+    final combined = [...tokens, ...distractors];
+    final rng = math.Random(widget.day * 31 + _currentIndex * 7);
+    combined.shuffle(rng);
+
+    _targetTokens = tokens;
+    _placedCount = 0;
+    _isRoundComplete = false;
+    _bankTiles = List.generate(
+      combined.length,
+      (i) => _WordBankTile(id: i, word: combined[i]),
+    );
   }
 
   Future<void> _initTts() async {
@@ -127,32 +189,44 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
   (String title, String emoji, Color accent) get _headerMeta {
     switch (widget.mode) {
       case AdultCareerStepMode.emailLab:
-        return ('Email & WhatsApp Lab', '📧', const Color(0xFF38BDF8));
+        return ('Email & WhatsApp Lab', '📧', const Color(0xFFD95D39));
       case AdultCareerStepMode.listeningQuiz:
-        return ('Listening Comprehension', '🎧', const Color(0xFF10B981));
+        return ('Listening Story Card', '🎧', const Color(0xFF0F766E));
       case AdultCareerStepMode.interviewHr:
-        return ('Interview & HR Q&A', '💼', const Color(0xFFA855F7));
+        return ('Interview & HR Builder', '💼', const Color(0xFF7C3AED));
       case AdultCareerStepMode.prepositionsPhrasal:
-        return ('Prepositions & Phrasal Verbs', '🔗', const Color(0xFFF59E0B));
+        return ('Prepositions & Phrasal', '🔗', const Color(0xFFB45309));
       case AdultCareerStepMode.commonMistakes:
-        return ('Common Mistakes Fixer', '🛠️', const Color(0xFFEF4444));
+        return ('Mistake Fixer Card', '🛠️', const Color(0xFFDC2626));
       case AdultCareerStepMode.officeRoleplay:
         return ('Office & Client Roleplay', '🎙️', const Color(0xFF10B981));
     }
   }
 
-  void _onSelectOption(String opt, AdultCareerChallenge item) {
-    HapticFeedback.selectionClick();
-    final isCorrect = opt == item.correctAnswer;
-    setState(() {
-      _selectedOption = opt;
-      _isAnsweredCorrectly = isCorrect;
-    });
-    if (isCorrect) {
-      PocketGameSfx.instance.playSnapCorrect();
-      _speak(item.correctAnswer);
+  void _onTapWordTile(_WordBankTile tile, AdultCareerChallenge item) {
+    if (tile.used || _isRoundComplete || _placedCount >= _targetTokens.length) {
+      return;
+    }
+    final expected = _targetTokens[_placedCount];
+    if (tile.word.toLowerCase() == expected.toLowerCase()) {
+      HapticFeedback.lightImpact();
+      setState(() {
+        tile.used = true;
+        _placedCount++;
+        if (_placedCount >= _targetTokens.length) {
+          _isRoundComplete = true;
+        }
+      });
+      if (_isRoundComplete) {
+        PocketGameSfx.instance.playSnapCorrect();
+        _speak(item.correctAnswer);
+      } else {
+        PocketGameSfx.instance.playTilePop();
+      }
     } else {
+      HapticFeedback.heavyImpact();
       PocketGameSfx.instance.playErrorBuzz();
+      _shakeCtrl.forward(from: 0);
     }
   }
 
@@ -210,10 +284,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
         'durationSec': durSec,
         'accuracy': eval.accuracyPercentage,
         'mistakes': mistakes,
-        'wrong': eval.wrongCount,
-        'missed': eval.missedCount,
         'words': eval.words,
-        'tip': item.tip,
       });
     });
 
@@ -224,9 +295,8 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
     if (_currentIndex + 1 < _challenges.length) {
       setState(() {
         _currentIndex++;
-        _selectedOption = null;
-        _isAnsweredCorrectly = false;
         _liveTranscript = '';
+        _setupWordBankRound();
       });
     } else {
       await _completeStep();
@@ -257,7 +327,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: const Color(0xFF0F172A),
+            color: const Color(0xFF141210),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: accent, width: 2),
           ),
@@ -267,7 +337,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
               Text(emoji, style: const TextStyle(fontSize: 44)),
               const SizedBox(height: 10),
               Text(
-                'STEP ${widget.stepIndex} COMPLETED!',
+                'STEP ${widget.stepIndex} MASTERED!',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.outfit(
                   color: const Color(0xFFFFD700),
@@ -277,7 +347,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Great progress on Day ${widget.day} career & real-life English!',
+                '+30 Pocket Score! Great job on Day ${widget.day}.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
               ),
@@ -314,8 +384,20 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
     );
   }
 
+  Color _getTileColor(int index) {
+    const colors = [
+      Color(0xFF00E5FF),
+      Color(0xFF10B981),
+      Color(0xFFFF9100),
+      Color(0xFFA855F7),
+      Color(0xFFEC4899),
+    ];
+    return colors[index % colors.length];
+  }
+
   @override
   void dispose() {
+    _shakeCtrl.dispose();
     _tts.stop();
     _stt.stop();
     super.dispose();
@@ -328,17 +410,17 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
     final isVoiceMode = widget.mode == AdultCareerStepMode.officeRoleplay;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF090D16),
+      backgroundColor: const Color(0xFF141210),
       bottomNavigationBar: const SafeArea(
         top: false,
         child: PocketBannerAdWidget(margin: EdgeInsets.symmetric(vertical: 4)),
       ),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: const Color(0xFF141210),
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white70),
+              color: Colors.white, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -346,7 +428,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
           children: [
             Row(
               children: [
-                Text(emoji, style: const TextStyle(fontSize: 16)),
+                Text(emoji, style: const TextStyle(fontSize: 15)),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
@@ -355,14 +437,14 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
                     style: GoogleFonts.outfit(
                       color: Colors.white,
                       fontSize: 15.5,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ],
             ),
             Text(
-              'Day ${widget.day} • Step ${widget.stepIndex} (Adult 20+)',
+              'Day ${widget.day} • Step ${widget.stepIndex}',
               style: GoogleFonts.inter(color: Colors.white54, fontSize: 11),
             ),
           ],
@@ -379,7 +461,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
             child: Text(
               '${_currentIndex + 1} / ${_challenges.length}',
               style: GoogleFonts.robotoMono(
-                color: accent,
+                color: Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
@@ -396,329 +478,391 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            LinearProgressIndicator(
-              value: (_currentIndex + 1) / _challenges.length,
-              minHeight: 4,
-              backgroundColor: Colors.white12,
-              valueColor: AlwaysStoppedAnimation<Color>(accent),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-                children: [
-                  // Minimal Day-1 Prompt Card
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF131D2D),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _isAnsweredCorrectly
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFF334155),
-                        width: 1.4,
+        child: AnimatedBuilder(
+          animation: _shakeCtrl,
+          builder: (context, child) {
+            final dx = math.sin(_shakeCtrl.value * math.pi * 6) *
+                8 *
+                (1 - _shakeCtrl.value);
+            return Transform.translate(offset: Offset(dx, 0), child: child);
+          },
+          child: Column(
+            children: [
+              LinearProgressIndicator(
+                value: (_currentIndex + 1) / _challenges.length,
+                minHeight: 4,
+                backgroundColor: Colors.white12,
+                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  children: [
+                    // Editorial Story Card (Matching Student Email / Letter Card)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDF8EE),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFFD4A373).withValues(alpha: 0.6),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.title,
-                                style: GoogleFonts.outfit(
-                                  color: const Color(0xFFFFD700),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  item.title,
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5,
+                                    color: accent,
+                                  ),
                                 ),
                               ),
+                              const Spacer(),
+                              GestureDetector(
+                                onTap: () => _speak(item.prompt),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF3EAD8),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                        color: const Color(0xFFD4A373)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _isSpeakingTts
+                                            ? Icons.volume_up_rounded
+                                            : Icons.headphones_rounded,
+                                        color: const Color(0xFF7A5C3D),
+                                        size: 14,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Listen',
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFF7A5C3D),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Divider(
+                            height: 1,
+                            color: const Color(0xFFD4A373).withValues(alpha: 0.35),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            item.contextMl,
+                            style: GoogleFonts.inter(
+                              color: const Color(0xFF7A5C3D),
+                              fontSize: 12.5,
+                              height: 1.4,
+                              fontWeight: FontWeight.w500,
                             ),
-                            GestureDetector(
-                              onTap: () => _speak(item.prompt),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 5),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF3EAD8),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              item.prompt,
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFF1C1917),
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+
+                          if (!isVoiceMode) ...[
+                            const SizedBox(height: 14),
+                            Text(
+                              'BUILD YOUR ANSWER (TAP WORDS BELOW):',
+                              style: GoogleFonts.outfit(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.0,
+                                color: const Color(0xFF7A5C3D),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: List.generate(_targetTokens.length, (i) {
+                                final isFilled = i < _placedCount;
+                                final isNext = i == _placedCount;
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: isFilled
+                                        ? const Color(0xFF0F766E)
+                                        : isNext
+                                            ? const Color(0xFFFDE68A)
+                                            : const Color(0xFFE7DFD0),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: isFilled
+                                          ? const Color(0xFF0F766E)
+                                          : isNext
+                                              ? const Color(0xFFD97706)
+                                              : const Color(0xFFD4A373),
+                                      width: isNext ? 1.5 : 1,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isFilled ? _targetTokens[i] : '____',
+                                    style: GoogleFonts.outfit(
+                                      color: isFilled
+                                          ? Colors.white
+                                          : const Color(0xFF7A5C3D),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                            if (_isRoundComplete) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF1E293B),
+                                  color: const Color(0xFF0F766E)
+                                      .withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                      color: accent.withValues(alpha: 0.5)),
+                                      color: const Color(0xFF0F766E)),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      _isSpeakingTts
-                                          ? Icons.volume_up_rounded
-                                          : Icons.headphones_rounded,
-                                      color: accent,
-                                      size: 14,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Listen',
-                                      style: GoogleFonts.outfit(
-                                        color: accent,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
+                                child: Text(
+                                  '✅ ${item.tip}',
+                                  style: GoogleFonts.inter(
+                                    color: const Color(0xFF065F46),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    if (!isVoiceMode) ...[
+                      // Word Bank Tray
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1F1C18),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'WORD BANK',
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFFFFD700),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: List.generate(_bankTiles.length, (i) {
+                                final tile = _bankTiles[i];
+                                final chipColor = _getTileColor(i);
+                                return GestureDetector(
+                                  onTap: tile.used
+                                      ? null
+                                      : () => _onTapWordTile(tile, item),
+                                  child: AnimatedOpacity(
+                                    duration: const Duration(milliseconds: 180),
+                                    opacity: tile.used ? 0.25 : 1.0,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: chipColor.withValues(alpha: 0.16),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                            color: chipColor
+                                                .withValues(alpha: 0.75)),
+                                      ),
+                                      child: Text(
+                                        tile.word,
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
+                                  ),
+                                );
+                              }),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          item.contextMl,
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF94A3B8),
-                            fontSize: 12.5,
-                            height: 1.4,
+                      ),
+                    ] else ...[
+                      for (final turn in _voiceHistory.reversed) ...[
+                        _buildGreenVoiceBubble(turn),
+                        _buildVoiceValidationCard(turn),
+                      ],
+                    ],
+
+                    const SizedBox(height: 8),
+                    const PocketTrueNativeAdWidget(
+                      placement: PocketAdPlacement.learningStep,
+                      margin: EdgeInsets.symmetric(vertical: 4),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (!isVoiceMode && _isRoundComplete)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: _advanceOrFinish,
+                      child: Text(
+                        _currentIndex + 1 < _challenges.length
+                            ? 'NEXT CARD ➔'
+                            : 'COMPLETE STEP ✓',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else if (isVoiceMode)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_isListening)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.graphic_eq_rounded,
+                                  color: Color(0xFF34D399), size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Recording voice... Speak clearly',
+                                style: GoogleFonts.outfit(
+                                  color: const Color(0xFF6EE7B7),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        if (widget.mode == AdultCareerStepMode.listeningQuiz)
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0F172A),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                  color: accent.withValues(alpha: 0.35)),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.graphic_eq_rounded,
-                                    color: accent, size: 20),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Tap "Listen" above to hear the audio, or read: "${item.prompt}"',
-                                    style: GoogleFonts.inter(
-                                      color: Colors.white70,
-                                      fontSize: 12.5,
+                      Center(
+                        child: Material(
+                          color: _isListening
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFE11D48),
+                          borderRadius: BorderRadius.circular(30),
+                          elevation: 6,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(30),
+                            onTap: _isListening
+                                ? () => _sendVoiceRoleplay(item)
+                                : _startListening,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 24, vertical: 13),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _isListening
+                                        ? Icons.send_rounded
+                                        : Icons.mic_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _isListening
+                                        ? 'Send Voice'
+                                        : 'Tap to Speak',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          Text(
-                            item.prompt,
-                            style: GoogleFonts.outfit(
-                              color: Colors.white,
-                              fontSize: 15.5,
-                              height: 1.4,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  if (!isVoiceMode) ...[
-                    for (final opt in item.options) ...[
-                      _buildOptionTile(opt, item, accent),
-                      const SizedBox(height: 10),
-                    ],
-                    if (_selectedOption != null) ...[
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _isAnsweredCorrectly
-                              ? const Color(0xFF064E3B).withValues(alpha: 0.45)
-                              : const Color(0xFF4C0519).withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _isAnsweredCorrectly
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFF43F5E),
-                          ),
-                        ),
-                        child: Text(
-                          _isAnsweredCorrectly
-                              ? '✅ Correct! ${item.tip}'
-                              : '💡 Try the most polite & natural option. ${item.tip}',
-                          style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ] else ...[
-                    for (final turn in _voiceHistory.reversed) ...[
-                      _buildGreenVoiceBubble(turn),
-                      _buildVoiceValidationCard(turn),
-                    ],
-                  ],
-
-                  const SizedBox(height: 8),
-                  const PocketTrueNativeAdWidget(
-                    placement: PocketAdPlacement.learningStep,
-                    margin: EdgeInsets.symmetric(vertical: 4),
-                  ),
-                ],
-              ),
-            ),
-
-            // Bottom Action Bar
-            if (!isVoiceMode && _isAnsweredCorrectly)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
-                    ),
-                    onPressed: _advanceOrFinish,
-                    child: Text(
-                      _currentIndex + 1 < _challenges.length
-                          ? 'NEXT ➔'
-                          : 'COMPLETE STEP ✓',
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else if (isVoiceMode)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_isListening)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.graphic_eq_rounded,
-                                color: Color(0xFF34D399), size: 18),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Recording voice... Speak clearly',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF6EE7B7),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    Center(
-                      child: Material(
-                        color: _isListening
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFFE11D48),
-                        borderRadius: BorderRadius.circular(30),
-                        elevation: 6,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(30),
-                          onTap: _isListening
-                              ? () => _sendVoiceRoleplay(item)
-                              : _startListening,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 24, vertical: 13),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _isListening
-                                      ? Icons.send_rounded
-                                      : Icons.mic_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  _isListening
-                                      ? 'Send Voice'
-                                      : 'Tap to Speak',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOptionTile(
-      String opt, AdultCareerChallenge item, Color accent) {
-    final isSelected = _selectedOption == opt;
-    final isCorrect = opt == item.correctAnswer;
-    Color borderColor = const Color(0xFF334155);
-    Color bgColor = const Color(0xFF131D2D);
-    if (isSelected) {
-      borderColor =
-          isCorrect ? const Color(0xFF10B981) : const Color(0xFFF43F5E);
-      bgColor = isCorrect
-          ? const Color(0xFF064E3B).withValues(alpha: 0.45)
-          : const Color(0xFF4C0519).withValues(alpha: 0.45);
-    }
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => _onSelectOption(opt, item),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: 1.3),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                opt,
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontSize: 13.5,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                ),
-              ),
-            ),
-            if (isSelected)
-              Icon(
-                isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                color: isCorrect
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFF43F5E),
-                size: 20,
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
