@@ -38,6 +38,7 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_home_page.
 import 'onboarding/why_no_c_widget.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_saved_account_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_goal_interest_service.dart';
 
 enum WelcomeMode {
   welcome,
@@ -161,8 +162,8 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
   String get _targetLabel => _isGermanTarget ? 'German' : 'English';
   final String _selectedReferralSource = 'Instagram / Reels';
   String _selectedEnglishLevel = 'Level 1: Beginner';
-  String _selectedLearningGoal = 'Daily Fluency & Real Conversations';
-  int _selectedDailyGoalMins = 60;
+  String _selectedLearningGoal = 'Job & Interview (20+)';
+  int _selectedDailyGoalMins = 15;
   String _selectedPlan = 'free'; // 'free' or 'super'
   String _selectedPath = 'scratch'; // 'scratch' or 'placement'
 
@@ -1076,6 +1077,7 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
       await prefs.setString(
           PocketSyllabusRepository.kPrefsLearnerLevel, resolvedLvl.name);
       await prefs.setString('pm_learning_goal', _selectedLearningGoal);
+      await PocketGoalInterestService.setGoal(_selectedLearningGoal);
       await prefs.setInt('pm_daily_goal_mins', _selectedDailyGoalMins);
       await prefs.setString('pm_plan_type', _selectedPlan);
       await prefs.setString('pm_starting_path', _selectedPath);

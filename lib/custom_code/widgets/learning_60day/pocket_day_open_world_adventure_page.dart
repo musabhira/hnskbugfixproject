@@ -58,6 +58,7 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/student_email_game_pag
 import 'package:pocket_mates_app/custom_code/widgets/kids/student_spelling_detective_game_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_useful_phrases_game_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_goal_interest_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_adult_career_step_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_tomorrow_brief_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_adult_career_data.dart';
@@ -192,7 +193,18 @@ class _PocketDayOpenWorldAdventurePageState
 
     _initialGlobalMuteState = PocketGameAudioService.instance.isMuted;
     _isPageBgmMuted = _initialGlobalMuteState;
-    _adultModePreview = !PocketKidsService.isKidAccount;
+    _adultModePreview = !PocketKidsService.isKidAccount &&
+        PocketGoalInterestService.activeGoalNotifier.value !=
+            PocketGoalInterestService.goalExam;
+    PocketGoalInterestService.init().then((_) {
+      if (mounted) {
+        setState(() {
+          _adultModePreview = !PocketKidsService.isKidAccount &&
+              PocketGoalInterestService.activeGoalNotifier.value !=
+                  PocketGoalInterestService.goalExam;
+        });
+      }
+    });
 
     _loadState();
     _loadRuntimeCurriculum();
@@ -739,9 +751,21 @@ class _PocketDayOpenWorldAdventurePageState
                   // 🏡 SUMMIT: House 2 (Day ${day + 1} Estate on mountain summit)
                   _buildSummitHouse(widget.day + 1, _isGateExamPassed),
 
-                  // Stepping Ledges along the Rolling Mountain Highway
-                  for (int s = 1; s <= _totalSteps; s++)
-                    _buildMountainStepNode(s),
+                  // Stepping Ledges along the Rolling Mountain Highway (Goal-shuffled on Day 2+)
+                  for (int i = 0; i < _totalSteps; i++)
+                    () {
+                      final order = PocketGoalInterestService.getStepOrderForGoal(
+                        widget.day,
+                        PocketGoalInterestService.activeGoalNotifier.value,
+                      );
+                      final s = order[i];
+                      final prevS = i > 0 ? order[i - 1] : null;
+                      return _buildMountainStepNode(
+                        s,
+                        slotPosition: i + 1,
+                        prevStepIndex: prevS,
+                      );
+                    }(),
 
                   // 🏎️ Player's Sports Buggy Driving Along the Rolling Slope
                   _buildSportsBuggyWidget(),
@@ -3098,11 +3122,18 @@ class _PocketDayOpenWorldAdventurePageState
     );
   }
 
-  Widget _buildMountainStepNode(int stepIndex) {
-    final pos = getStepPosition(stepIndex, totalSteps: _totalSteps);
+  Widget _buildMountainStepNode(
+    int stepIndex, {
+    int? slotPosition,
+    int? prevStepIndex,
+  }) {
+    final pos =
+        getStepPosition(slotPosition ?? stepIndex, totalSteps: _totalSteps);
     final isDone = _subStepFlags['step_$stepIndex'] ?? false;
-    final isPrevDone =
-        (stepIndex == 1 || (_subStepFlags['step_${stepIndex - 1}'] ?? false));
+    final prevKeyStep = prevStepIndex ?? (stepIndex - 1);
+    final isPrevDone = (slotPosition == 1 ||
+        stepIndex == 1 ||
+        (_subStepFlags['step_$prevKeyStep'] ?? false));
     // Step 6 is an add-on step: always accessible if step 5 is cleared or higher steps reached!
     final bool isUnlocked;
     if (stepIndex == 6) {

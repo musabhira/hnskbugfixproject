@@ -25,6 +25,7 @@ import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/master_track_selector_pill.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/goal_interest_selector_pill.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'pocket_citadel_attack_page.dart';
 import 'day90_master_certificate_dialog.dart';
@@ -4851,18 +4852,23 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   Widget _buildSyllabusSelectorMenu(double screenWidth) {
     final x = screenWidth / 2;
     // Positioned cleanly right above the Rules node (_ruleNodeY is 240, top of sphere is 203)
-    final y = _ruleNodeY - 54.0;
-    const pillWidth = 250.0;
+    final y = _ruleNodeY - 82.0;
+    const pillWidth = 260.0;
 
     return Positioned(
       left: x - (pillWidth / 2),
       top: y,
       width: pillWidth,
-      child: Center(
-        child: MasterTrackSelectorPill(
-          isGermanActive: false,
-          userId: widget.userId ?? _supabase.auth.currentUser?.id,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MasterTrackSelectorPill(
+            isGermanActive: false,
+            userId: widget.userId ?? _supabase.auth.currentUser?.id,
+          ),
+          const SizedBox(height: 6),
+          const GoalInterestSelectorPill(),
+        ],
       ),
     );
   }
