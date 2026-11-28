@@ -999,63 +999,77 @@ class _PocketDayOpenWorldAdventurePageState
                 ),
               ),
 
-              const Spacer(),
+              const SizedBox(width: 8),
 
-              if (completedCount < 3) ...[
-                Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.90),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.75),
-                      width: 1.1,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '🔥 Quick Win $completedCount/3',
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFFFCD34D),
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
+              Flexible(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  reverse: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (completedCount < 3) ...[
+                        Container(
+                          height: 34,
+                          padding: const EdgeInsets.symmetric(horizontal: 9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F172A)
+                                .withValues(alpha: 0.90),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(0xFFF59E0B)
+                                  .withValues(alpha: 0.75),
+                              width: 1.1,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '🔥 Quick Win $completedCount/3',
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFFFCD34D),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(
+                              () => _adultModePreview = !_adultModePreview);
+                        },
+                        child: Container(
+                          height: 34,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F172A)
+                                .withValues(alpha: 0.90),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: _adultModePreview
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF38BDF8),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              _adultModePreview ? '💼 20+ Job' : '🎓 Student',
+                              style: GoogleFonts.outfit(
+                                color: _adultModePreview
+                                    ? const Color(0xFF6EE7B7)
+                                    : const Color(0xFF7DD3FC),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-
-              GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _adultModePreview = !_adultModePreview);
-                },
-                child: Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.90),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: _adultModePreview
-                          ? const Color(0xFF10B981)
-                          : const Color(0xFF38BDF8),
-                      width: 1.2,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      _adultModePreview ? '💼 20+ Job' : '🎓 Student',
-                      style: GoogleFonts.outfit(
-                        color: _adultModePreview
-                            ? const Color(0xFF6EE7B7)
-                            : const Color(0xFF7DD3FC),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ),

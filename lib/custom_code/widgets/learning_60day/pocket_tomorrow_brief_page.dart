@@ -118,6 +118,7 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isGraduated = widget.completedDay >= 90;
     final nextDay = (widget.completedDay + 1).clamp(1, 90);
     final hookKey = _goalType == 'exam'
         ? 'tomorrow_exam_hook'
@@ -125,7 +126,14 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
             ? 'tomorrow_spoken_hook'
             : 'tomorrow_job_hook';
 
-    final previewItems = _goalType == 'exam'
+    final previewItems = isGraduated
+        ? const [
+            ('🏆', '90-Day Master Certificate Unlocked'),
+            ('🏛️', 'Official Poket World President Honor'),
+            ('💼', 'Full Job & Spoken Fluency Portfolio'),
+            ('🌍', 'Ready for German / Next Level Track'),
+          ]
+        : _goalType == 'exam'
         ? const [
             ('🔤', 'Concept & Grammar Secrets'),
             ('✉️', 'High-Scoring Letter & Notice'),
@@ -150,10 +158,12 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          PocketRetentionLocalization.t(
-            'tomorrow_brief_title',
-            params: {'nextDay': '$nextDay'},
-          ),
+          isGraduated
+              ? '🏆 Day 90 Graduation!'
+              : PocketRetentionLocalization.t(
+                  'tomorrow_brief_title',
+                  params: {'nextDay': '$nextDay'},
+                ),
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontSize: 16,
@@ -187,10 +197,12 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          PocketRetentionLocalization.t(
-                            'tomorrow_brief_title',
-                            params: {'nextDay': '$nextDay'},
-                          ),
+                          isGraduated
+                              ? '🏆 90-Day English Mastery Complete!'
+                              : PocketRetentionLocalization.t(
+                                  'tomorrow_brief_title',
+                                  params: {'nextDay': '$nextDay'},
+                                ),
                           style: GoogleFonts.outfit(
                             color: const Color(0xFFFFD700),
                             fontSize: 17,
@@ -202,7 +214,9 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    PocketRetentionLocalization.t('tomorrow_brief_subtitle'),
+                    isGraduated
+                        ? 'You completed all 90 Days! Claim your Master Certificate in the Hub or start German 90-Day Track next.'
+                        : PocketRetentionLocalization.t('tomorrow_brief_subtitle'),
                     style: GoogleFonts.inter(
                       color: Colors.white70,
                       fontSize: 12.5,
@@ -353,10 +367,12 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
                 ),
                 onPressed: () => Navigator.pop(context),
                 child: Text(
-                  PocketRetentionLocalization.t(
-                    'proceed_next_btn',
-                    params: {'nextDay': '$nextDay'},
-                  ),
+                  isGraduated
+                      ? '🏆 Claim Master Certificate ➔'
+                      : PocketRetentionLocalization.t(
+                          'proceed_next_btn',
+                          params: {'nextDay': '$nextDay'},
+                        ),
                   style: GoogleFonts.outfit(
                     color: const Color(0xFF090D16),
                     fontWeight: FontWeight.w900,
