@@ -179,6 +179,8 @@ class _PocketDiagramStudioEditorPageState
             .select('data')
             .eq('group_id', widget.groupId)
             .eq('activity_type', 'gang_diagram_${widget.diagramId}')
+            .order('updated_at', ascending: false)
+            .limit(1)
             .maybeSingle();
 
         if (res != null && res['data'] != null) {
@@ -232,14 +234,30 @@ class _PocketDiagramStudioEditorPageState
       await prefs.setString(cacheKey, jsonEncode(payload));
 
       final supabase = Supabase.instance.client;
-      await supabase.from('group_activities').upsert({
+      final existing = await supabase
+          .from('group_activities')
+          .select('id')
+          .eq('group_id', widget.groupId)
+          .eq('activity_type', 'gang_diagram_${widget.diagramId}')
+          .limit(1)
+          .maybeSingle();
+
+      final rowPayload = {
         'group_id': widget.groupId,
         'activity_type': 'gang_diagram_${widget.diagramId}',
         'title': widget.diagramTitle,
         'data': payload,
         'created_by': widget.userId,
         'is_active': true,
-      });
+      };
+      if (existing != null && existing['id'] != null) {
+        await supabase
+            .from('group_activities')
+            .update(rowPayload)
+            .eq('id', existing['id']);
+      } else {
+        await supabase.from('group_activities').insert(rowPayload);
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -54,12 +54,18 @@ class _PocketGangTeamManagementWidgetState
     List<String> selectedApproverNames = [];
     List<String> selectedApproverIds = [];
 
+    final theme = widget.coupleTheme;
+    final sheetBg = theme != null ? theme.bgGradient.first : const Color(0xFF161924);
+    final fieldBg = theme != null ? theme.cardColor : const Color(0xFF1E293B);
+    final sheetAccent = theme != null ? theme.accent : const Color(0xFF38BDF8);
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161924),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      backgroundColor: sheetBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: sheetAccent.withValues(alpha: 0.35)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
@@ -111,7 +117,7 @@ class _PocketGangTeamManagementWidgetState
                       labelText: 'Task Title *',
                       labelStyle: const TextStyle(color: Colors.white54),
                       filled: true,
-                      fillColor: const Color(0xFF1E293B),
+                      fillColor: fieldBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -129,7 +135,7 @@ class _PocketGangTeamManagementWidgetState
                       labelText: 'Task Description',
                       labelStyle: const TextStyle(color: Colors.white54),
                       filled: true,
-                      fillColor: const Color(0xFF1E293B),
+                      fillColor: fieldBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -148,7 +154,7 @@ class _PocketGangTeamManagementWidgetState
                       labelStyle: const TextStyle(color: Colors.white54),
                       prefixIcon: const Icon(Icons.timer_outlined, color: Color(0xFFFFD700), size: 20),
                       filled: true,
-                      fillColor: const Color(0xFF1E293B),
+                      fillColor: fieldBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -386,12 +392,18 @@ class _PocketGangTeamManagementWidgetState
   }
 
   void _showTaskDetails(PocketGangTask task) {
+    final theme = widget.coupleTheme;
+    final sheetBg = theme != null ? theme.bgGradient.first : const Color(0xFF161924);
+    final fieldBg = theme != null ? theme.cardColor : const Color(0xFF1E293B);
+    final sheetAccent = theme != null ? theme.accent : const Color(0xFF38BDF8);
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161924),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      backgroundColor: sheetBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: sheetAccent.withValues(alpha: 0.35)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDetailsState) {

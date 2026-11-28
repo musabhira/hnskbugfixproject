@@ -50,6 +50,8 @@ class _PocketGangDiagramHubWidgetState
           .select('data')
           .eq('group_id', widget.groupId)
           .eq('activity_type', 'gang_diagram_studio')
+          .order('updated_at', ascending: false)
+          .limit(1)
           .maybeSingle();
 
       if (res != null && res['data'] != null) {
@@ -60,9 +62,8 @@ class _PocketGangDiagramHubWidgetState
         } else if (data is List) {
           list = data;
         }
-        final loaded = list
-            .map((item) => Map<String, dynamic>.from(item as Map))
-            .toList();
+        final loaded =
+            list.map((item) => Map<String, dynamic>.from(item as Map)).toList();
         await prefs.setString(cacheKey, jsonEncode(loaded));
         if (mounted) {
           setState(() {
@@ -80,9 +81,8 @@ class _PocketGangDiagramHubWidgetState
         final List list = jsonDecode(cached);
         if (mounted) {
           setState(() {
-            _diagrams = list
-                .map((e) => Map<String, dynamic>.from(e as Map))
-                .toList();
+            _diagrams =
+                list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
             _isLoading = false;
           });
         }
@@ -100,7 +100,15 @@ class _PocketGangDiagramHubWidgetState
 
     try {
       final supabase = Supabase.instance.client;
-      await supabase.from('group_activities').upsert({
+      final existing = await supabase
+          .from('group_activities')
+          .select('id')
+          .eq('group_id', widget.groupId)
+          .eq('activity_type', 'gang_diagram_studio')
+          .limit(1)
+          .maybeSingle();
+
+      final rowPayload = {
         'group_id': widget.groupId,
         'activity_type': 'gang_diagram_studio',
         'title': 'Gang Diagrams',
@@ -111,18 +119,28 @@ class _PocketGangDiagramHubWidgetState
         },
         'created_by': widget.currentUserId,
         'is_active': true,
-      });
+      };
+      if (existing != null && existing['id'] != null) {
+        await supabase
+            .from('group_activities')
+            .update(rowPayload)
+            .eq('id', existing['id']);
+      } else {
+        await supabase.from('group_activities').insert(rowPayload);
+      }
     } catch (_) {}
   }
 
-  Future<void> _createNewDiagram(String templateKey, String templateName) async {
+  Future<void> _createNewDiagram(
+      String templateKey, String templateName) async {
     final allowed = await PocketGangToolStorage.checkFreeLimitOrPromptVip(
       context: context,
       currentCount: _diagrams.length,
       itemLabel: 'Diagrams & Whiteboards',
     );
     if (!allowed || !mounted) return;
-    final titleController = TextEditingController(text: '$templateName - ${widget.groupName}');
+    final titleController =
+        TextEditingController(text: '$templateName - ${widget.groupName}');
 
     showModalBottomSheet(
       context: context,
@@ -212,14 +230,35 @@ class _PocketGangDiagramHubWidgetState
   @override
   Widget build(BuildContext context) {
     final templates = [
-      {'key': 'flowchart', 'name': 'Flowchart', 'icon': '🔄', 'desc': 'Decision logic & routing'},
-      {'key': 'mindmap', 'name': 'Mind Map', 'icon': '🧠', 'desc': 'Brainstorming & concepts'},
-      {'key': 'architecture', 'name': 'Architecture', 'icon': '💻', 'desc': 'System topology & APIs'},
-      {'key': 'er', 'name': 'ER Database', 'icon': '🗄️', 'desc': 'Schemas & relations'},
+      {
+        'key': 'flowchart',
+        'name': 'Flowchart',
+        'icon': '🔄',
+        'desc': 'Decision logic & routing'
+      },
+      {
+        'key': 'mindmap',
+        'name': 'Mind Map',
+        'icon': '🧠',
+        'desc': 'Brainstorming & concepts'
+      },
+      {
+        'key': 'architecture',
+        'name': 'Architecture',
+        'icon': '💻',
+        'desc': 'System topology & APIs'
+      },
+      {
+        'key': 'er',
+        'name': 'ER Database',
+        'icon': '🗄️',
+        'desc': 'Schemas & relations'
+      },
     ];
 
     final theme = widget.coupleTheme;
-    final bgColor = theme != null ? theme.bgGradient.first : const Color(0xFF0F172A);
+    final bgColor =
+        theme != null ? theme.bgGradient.first : const Color(0xFF0F172A);
     final cardBg = theme != null ? theme.cardColor : const Color(0xFF1E293B);
     final textColor = theme != null ? theme.textColor : Colors.white;
     final subTextColor = theme != null ? theme.subTextColor : Colors.white54;
@@ -273,7 +312,8 @@ class _PocketGangDiagramHubWidgetState
                   },
                   child: Container(
                     width: 130,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: cardBg,
                       borderRadius: BorderRadius.circular(12),
@@ -296,8 +336,8 @@ class _PocketGangDiagramHubWidgetState
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.bold)),
                             Text(t['desc']!,
-                                style: TextStyle(
-                                    color: subTextColor, fontSize: 9),
+                                style:
+                                    TextStyle(color: subTextColor, fontSize: 9),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis),
                           ],
@@ -396,4 +436,3 @@ class _PocketGangDiagramHubWidgetState
     );
   }
 }
-
