@@ -1027,41 +1027,39 @@ class _PocketDayOpenWorldAdventurePageState
                 const SizedBox(width: 6),
               ],
 
-              if (widget.day >= 2) ...[
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _adultModePreview = !_adultModePreview);
-                  },
-                  child: Container(
-                    height: 34,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.90),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: _adultModePreview
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFF38BDF8),
-                        width: 1.2,
-                      ),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _adultModePreview = !_adultModePreview);
+                },
+                child: Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _adultModePreview
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF38BDF8),
+                      width: 1.2,
                     ),
-                    child: Center(
-                      child: Text(
-                        _adultModePreview ? '💼 20+ Job' : '🎓 Student',
-                        style: GoogleFonts.outfit(
-                          color: _adultModePreview
-                              ? const Color(0xFF6EE7B7)
-                              : const Color(0xFF7DD3FC),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      _adultModePreview ? '💼 20+ Job' : '🎓 Student',
+                      style: GoogleFonts.outfit(
+                        color: _adultModePreview
+                            ? const Color(0xFF6EE7B7)
+                            : const Color(0xFF7DD3FC),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-              ],
+              ),
+              const SizedBox(width: 8),
 
               // 🔊 Page-only Background Music Toggle
               GestureDetector(
@@ -3609,50 +3607,50 @@ class _PocketDayOpenWorldAdventurePageState
         );
       case 7:
         return _StepInfo(
-          (widget.day >= 2 && _adultModePreview)
+          _adultModePreview
               ? 'Email & WhatsApp Lab'
               : 'Letter Writing Quest',
-          (widget.day >= 2 && _adultModePreview) ? '📧' : '✉️',
+          _adultModePreview ? '📧' : '✉️',
           const Color(0xFF38BDF8),
         );
       case 8:
         return _StepInfo(
-          (widget.day >= 2 && _adultModePreview)
+          _adultModePreview
               ? 'Listening Comprehension'
               : 'Diary Entry Adventure',
-          (widget.day >= 2 && _adultModePreview) ? '🎧' : '📖',
+          _adultModePreview ? '🎧' : '📖',
           const Color(0xFFFFD700),
         );
       case 9:
         return _StepInfo(
-          (widget.day >= 2 && _adultModePreview)
+          _adultModePreview
               ? 'Interview & HR Q&A'
               : 'Legend Bio Creator',
-          (widget.day >= 2 && _adultModePreview) ? '💼' : '👤',
+          _adultModePreview ? '💼' : '👤',
           const Color(0xFF10B981),
         );
       case 10:
         return _StepInfo(
-          (widget.day >= 2 && _adultModePreview)
+          _adultModePreview
               ? 'Prepositions & Phrasal Verbs'
               : 'Notice Masterclass',
-          (widget.day >= 2 && _adultModePreview) ? '🔗' : '📢',
+          _adultModePreview ? '🔗' : '📢',
           const Color(0xFFEF4444),
         );
       case 11:
         return _StepInfo(
-          (widget.day >= 2 && _adultModePreview)
+          _adultModePreview
               ? 'Common Mistakes Fixer'
               : 'Email Etiquette',
-          (widget.day >= 2 && _adultModePreview) ? '🛠️' : '📧',
+          _adultModePreview ? '🛠️' : '📧',
           const Color(0xFF38BDF8),
         );
       case 12:
         return _StepInfo(
-          (widget.day >= 2 && _adultModePreview)
+          _adultModePreview
               ? 'Office & Client Roleplay'
               : 'Spelling Detective',
-          (widget.day >= 2 && _adultModePreview) ? '🎙️' : '🔍',
+          _adultModePreview ? '🎙️' : '🔍',
           const Color(0xFFFFD700),
         );
       case 13:
@@ -3851,7 +3849,7 @@ class _PocketDayOpenWorldAdventurePageState
       await _loadState(preserveCarPosition: true);
       return;
     }
-    if (day >= 2 && _adultModePreview && s >= 7 && s <= 12) {
+    if (_adultModePreview && s >= 7 && s <= 12) {
       final mode = switch (s) {
         7 => AdultCareerStepMode.emailLab,
         8 => AdultCareerStepMode.listeningQuiz,

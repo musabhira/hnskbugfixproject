@@ -32,7 +32,7 @@ class Pocket90DayAdultCareerData {
     required int day,
     required AdultCareerStepMode mode,
   }) {
-    final d = day.clamp(2, 90);
+    final d = day.clamp(1, 90);
     switch (mode) {
       case AdultCareerStepMode.emailLab:
         return _buildUniquePair(d, _emailPoolA, _emailPoolB);
@@ -50,14 +50,14 @@ class Pocket90DayAdultCareerData {
   }
 
   /// Combines two independent coprime pools (e.g. 11 x 13 = 143 unique pairs)
-  /// so no two days in Days 2..90 ever get the same 2-challenge set.
+  /// so no two days in Days 1..90 ever get the same 2-challenge set.
   static List<AdultCareerChallenge> _buildUniquePair(
     int day,
     List<AdultCareerChallenge> poolA,
     List<AdultCareerChallenge> poolB,
   ) {
-    final idxA = (day - 2) % poolA.length;
-    final idxB = ((day - 2) + ((day - 2) ~/ poolA.length)) % poolB.length;
+    final idxA = (day - 1) % poolA.length;
+    final idxB = ((day - 1) + ((day - 1) ~/ poolA.length)) % poolB.length;
     return [poolA[idxA], poolB[idxB]];
   }
 
@@ -86,7 +86,7 @@ class Pocket90DayAdultCareerData {
       options: _prepOptions(firstPrep.targetPrep),
       tip: firstPrep.tip,
     );
-    final phrasal = _phrasalPool[(day - 2) % _phrasalPool.length];
+    final phrasal = _phrasalPool[(day - 1) % _phrasalPool.length];
     return [prepItem, phrasal];
   }
 
