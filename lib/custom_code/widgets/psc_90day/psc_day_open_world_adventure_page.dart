@@ -7,6 +7,8 @@ import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart'
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_tomorrow_brief_page.dart';
 import 'psc_90day_curriculum_data.dart';
 import 'psc_citadel_attack_game_page.dart';
+import 'psc_drag_drop_game_page.dart';
+import 'psc_flame_detective_game_page.dart';
 import 'psc_step_activity_page.dart';
 import 'psc_theme_service.dart';
 
@@ -107,14 +109,14 @@ class _PscDayOpenWorldAdventurePageState
   }
 
   (String title, String icon, PscStepMode mode) _stepMeta(int s) {
-    if (s <= 3) return ('PSC Story Card ($s/3)', '📖', PscStepMode.conceptStory);
-    if (s <= 6) return ('Year & Fact Match', '🔗', PscStepMode.factMatcher);
-    if (s <= 9) return ('Fact Word-Bank Builder', '🧩', PscStepMode.wordBankBuilder);
-    if (s <= 12) return ('Statement Trap Fixer', '❌', PscStepMode.statementFixer);
-    if (s <= 15) return ('Maths & Grammar Sprint', '⚡', PscStepMode.mathsSprint);
-    if (s <= 18) return ('PYQ Audio Rapid Fire', '🎧', PscStepMode.pyqAudio);
-    if (s == 19) return ('PSC Citadel Boss Attack', '⚔️', PscStepMode.citadelAttack);
-    return ('Daily OMR Gate & Brief', '📝', PscStepMode.omrGate);
+    if (s <= 3) return ('Learn: Story & Map ($s/3)', '📖', PscStepMode.conceptStory);
+    if (s <= 6) return ('Play: Drag & Drop Connect', '🗺️', PscStepMode.factMatcher);
+    if (s <= 9) return ('Play: Flame Detective Mode', '🕵️', PscStepMode.wordBankBuilder);
+    if (s <= 12) return ('Remember: Statement Trap', '❌', PscStepMode.statementFixer);
+    if (s <= 15) return ('Play: Maths & Grammar Sprint', '⚡', PscStepMode.mathsSprint);
+    if (s <= 18) return ('Remember: PYQ Audio', '🎧', PscStepMode.pyqAudio);
+    if (s == 19) return ('Master: PSC Citadel Attack', '⚔️', PscStepMode.citadelAttack);
+    return ('Master: OMR Gate & Brief', '📝', PscStepMode.omrGate);
   }
 
   Future<void> _launchStep(int s) async {
@@ -127,6 +129,23 @@ class _PscDayOpenWorldAdventurePageState
         day: widget.day,
         userId: uid,
         onStepFinished: (_) => _onStepDone(19),
+      );
+    } else if (s >= 4 && s <= 6) {
+      await PscDragDropGamePage.show(
+        context,
+        day: widget.day,
+        stepIndex: s,
+        userId: uid,
+        onStepFinished: (_) => _onStepDone(s),
+      );
+    } else if (s >= 7 && s <= 12) {
+      await PscFlameDetectiveGamePage.show(
+        context,
+        day: widget.day,
+        stepIndex: s,
+        mode: mode,
+        userId: uid,
+        onStepFinished: (_) => _onStepDone(s),
       );
     } else {
       await PscStepActivityPage.show(
@@ -189,6 +208,8 @@ class _PscDayOpenWorldAdventurePageState
               ],
             ),
             actions: const [
+              PscLanguageTogglePill(),
+              SizedBox(width: 6),
               Padding(
                 padding: EdgeInsets.only(right: 12),
                 child: PscThemeSelectorPill(),

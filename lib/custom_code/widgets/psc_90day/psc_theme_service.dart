@@ -87,6 +87,55 @@ class PscThemeService {
       await prefs.setString('pocket_psc_theme_id', palette.id);
     } catch (_) {}
   }
+
+  /// Malayalam ('ml') vs English ('en') switch for PSC Track
+  static final ValueNotifier<bool> isMalayalamNotifier =
+      ValueNotifier<bool>(true);
+  static bool get isMalayalam => isMalayalamNotifier.value;
+  static void toggleLanguage() {
+    isMalayalamNotifier.value = !isMalayalamNotifier.value;
+  }
+}
+
+/// Top-bar Malayalam / English Switch Pill for PSC Track
+class PscLanguageTogglePill extends StatelessWidget {
+  const PscLanguageTogglePill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PscThemeService.isMalayalamNotifier,
+      builder: (context, isMl, _) {
+        final theme = PscThemeService.current;
+        return GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            PscThemeService.toggleLanguage();
+          },
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            decoration: BoxDecoration(
+              color: theme.cardBg.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                  color: theme.secondary.withValues(alpha: 0.75), width: 1.1),
+            ),
+            child: Center(
+              child: Text(
+                isMl ? 'മലയാളം' : 'EN',
+                style: GoogleFonts.outfit(
+                  color: theme.secondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Top-bar Theme Color Selector Pill for PSC Track

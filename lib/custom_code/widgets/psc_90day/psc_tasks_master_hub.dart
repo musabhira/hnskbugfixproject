@@ -61,6 +61,8 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage> {
                         userId: uid,
                       ),
                       const Spacer(),
+                      const PscLanguageTogglePill(),
+                      const SizedBox(width: 6),
                       const PscThemeSelectorPill(),
                     ],
                   ),
