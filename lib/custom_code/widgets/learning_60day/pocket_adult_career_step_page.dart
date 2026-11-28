@@ -18,12 +18,14 @@ import 'pocket_pronunciation_evaluator.dart';
 class _WordBankTile {
   final int id;
   final String word;
-  bool used;
+  bool used = false;
 
-  _WordBankTile({required this.id, required this.word, this.used = false});
+  _WordBankTile({required this.id, required this.word});
 }
 
-/// Editorial Story-Card + Tactile Word-Bank Gamified Page for Adult / Job-Seeker Steps 7–12.
+/// Gamified Story-Card + Rotating 4-Tile Word-Bank Page for Steps 7–12.
+/// Each step mode has a distinct visual card theme so no two steps feel repetitive,
+/// and the Word Bank never shows more than 4 tiles at a time.
 class PocketAdultCareerStepPage extends StatefulWidget {
   final int day;
   final int stepIndex;
@@ -77,10 +79,12 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
   int _currentIndex = 0;
   bool _isSpeakingTts = false;
 
-  // Story Card + Word Bank state
-  List<String> _targetTokens = [];
+  // Chunked 4-tile rotating Word Bank state
+  List<String> _targetChunks = [];
+  List<String> _distractorPool = [];
   int _placedCount = 0;
-  List<_WordBankTile> _bankTiles = [];
+  int _batchStart = 0;
+  List<_WordBankTile> _visibleBankTiles = [];
   bool _isRoundComplete = false;
 
   // Voice roleplay state (Step 12)
@@ -110,20 +114,34 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
     }
   }
 
+  /// Groups long sentences into 2-word phrase chunks so learners finish
+  /// in 3–5 quick taps, and builds rotating 4-tile Word Bank batches.
   void _setupWordBankRound() {
     if (widget.mode == AdultCareerStepMode.officeRoleplay) {
       _isRoundComplete = false;
       return;
     }
     final item = _challenges[_currentIndex];
-    final tokens = item.correctAnswer
+    final words = item.correctAnswer
         .trim()
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .toList();
 
-    // Pick 2 smart distractor words from wrong options (if available)
-    final targetLower = tokens.map((e) => e.toLowerCase()).toSet();
+    final chunks = <String>[];
+    if (words.length <= 4) {
+      chunks.addAll(words);
+    } else {
+      for (int i = 0; i < words.length; i += 2) {
+        if (i + 1 < words.length) {
+          chunks.add('${words[i]} ${words[i + 1]}');
+        } else {
+          chunks.add(words[i]);
+        }
+      }
+    }
+
+    final targetLower = words.map((e) => e.toLowerCase()).toSet();
     final distractors = <String>[];
     for (final opt in item.options) {
       if (opt == item.correctAnswer) continue;
@@ -133,22 +151,48 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
             !targetLower.contains(clean.toLowerCase()) &&
             !distractors.contains(clean)) {
           distractors.add(clean);
-          if (distractors.length >= 2) break;
         }
       }
-      if (distractors.length >= 2) break;
     }
 
-    final combined = [...tokens, ...distractors];
-    final rng = math.Random(widget.day * 31 + _currentIndex * 7);
-    combined.shuffle(rng);
-
-    _targetTokens = tokens;
+    _targetChunks = chunks;
+    _distractorPool = distractors;
     _placedCount = 0;
+    _batchStart = 0;
     _isRoundComplete = false;
-    _bankTiles = List.generate(
-      combined.length,
-      (i) => _WordBankTile(id: i, word: combined[i]),
+    _loadCurrent4TileBatch();
+  }
+
+  /// Loads at most 4 tiles (up to 3 next chunks + 1 distractor) for zero clutter.
+  void _loadCurrent4TileBatch() {
+    if (_placedCount >= _targetChunks.length) {
+      _visibleBankTiles = [];
+      return;
+    }
+    final batchEnd = math.min(_batchStart + 3, _targetChunks.length);
+    final batchWords = <String>[
+      for (int i = _batchStart; i < batchEnd; i++) _targetChunks[i],
+    ];
+    // Pad up to 4 tiles with distractors (max 4 total!)
+    int dIdx = _batchStart;
+    while (batchWords.length < 4 && _distractorPool.isNotEmpty) {
+      final d = _distractorPool[dIdx % _distractorPool.length];
+      if (!batchWords.contains(d)) {
+        batchWords.add(d);
+      } else {
+        batchWords.add('${d}_alt'.replaceAll('_alt', ''));
+        break;
+      }
+      dIdx++;
+      if (dIdx - _batchStart > _distractorPool.length) break;
+    }
+
+    final rng = math.Random(widget.day * 43 + _currentIndex * 11 + _batchStart);
+    batchWords.shuffle(rng);
+
+    _visibleBankTiles = List.generate(
+      batchWords.length.clamp(0, 4),
+      (i) => _WordBankTile(id: i, word: batchWords[i]),
     );
   }
 
@@ -191,30 +235,34 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
       case AdultCareerStepMode.emailLab:
         return ('Email & WhatsApp Lab', '📧', const Color(0xFFD95D39));
       case AdultCareerStepMode.listeningQuiz:
-        return ('Listening Story Card', '🎧', const Color(0xFF0F766E));
+        return ('Listening Studio', '🎧', const Color(0xFF10B981));
       case AdultCareerStepMode.interviewHr:
-        return ('Interview & HR Builder', '💼', const Color(0xFF7C3AED));
+        return ('HR Interview Desk', '💼', const Color(0xFF8B5CF6));
       case AdultCareerStepMode.prepositionsPhrasal:
-        return ('Prepositions & Phrasal', '🔗', const Color(0xFFB45309));
+        return ('Grammar & Phrasal Lab', '🔗', const Color(0xFFF59E0B));
       case AdultCareerStepMode.commonMistakes:
-        return ('Mistake Fixer Card', '🛠️', const Color(0xFFDC2626));
+        return ('Mistake Fixer', '🛠️', const Color(0xFFEF4444));
       case AdultCareerStepMode.officeRoleplay:
         return ('Office & Client Roleplay', '🎙️', const Color(0xFF10B981));
     }
   }
 
   void _onTapWordTile(_WordBankTile tile, AdultCareerChallenge item) {
-    if (tile.used || _isRoundComplete || _placedCount >= _targetTokens.length) {
+    if (tile.used || _isRoundComplete || _placedCount >= _targetChunks.length) {
       return;
     }
-    final expected = _targetTokens[_placedCount];
+    final expected = _targetChunks[_placedCount];
     if (tile.word.toLowerCase() == expected.toLowerCase()) {
       HapticFeedback.lightImpact();
       setState(() {
         tile.used = true;
         _placedCount++;
-        if (_placedCount >= _targetTokens.length) {
+        if (_placedCount >= _targetChunks.length) {
           _isRoundComplete = true;
+        } else if (_placedCount >= _batchStart + 3) {
+          // Rotate to the next 4-tile Word Bank batch!
+          _batchStart = _placedCount;
+          _loadCurrent4TileBatch();
         }
       });
       if (_isRoundComplete) {
@@ -390,9 +438,298 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
       Color(0xFF10B981),
       Color(0xFFFF9100),
       Color(0xFFA855F7),
-      Color(0xFFEC4899),
     ];
     return colors[index % colors.length];
+  }
+
+  /// Distinct Card Theme per Step Mode so every step feels fresh & unique!
+  Widget _buildDistinctStepCard(AdultCareerChallenge item, Color accent) {
+    switch (widget.mode) {
+      case AdultCareerStepMode.emailLab:
+        // Cream Editorial Mail Sheet
+        return _buildCardShell(
+          bg: const Color(0xFFFDF8EE),
+          border: const Color(0xFFD4A373),
+          titleColor: accent,
+          contextColor: const Color(0xFF7A5C3D),
+          promptBg: const Color(0xFFF3EAD8),
+          promptTextColor: const Color(0xFF1C1917),
+          badgeText: '📧 INBOX • ${item.title}',
+          item: item,
+          isLightCard: true,
+        );
+      case AdultCareerStepMode.listeningQuiz:
+        // Dark Teal Audio Studio Player Card
+        return _buildCardShell(
+          bg: const Color(0xFF0B1F24),
+          border: const Color(0xFF10B981),
+          titleColor: const Color(0xFF34D399),
+          contextColor: const Color(0xFFA7F3D0),
+          promptBg: const Color(0xFF064E3B).withValues(alpha: 0.45),
+          promptTextColor: Colors.white,
+          badgeText: '🎧 AUDIO CLIP • ${item.title}',
+          item: item,
+          isLightCard: false,
+          showWaveformBanner: true,
+        );
+      case AdultCareerStepMode.interviewHr:
+        // Deep Indigo HR Interview Desk Card
+        return _buildCardShell(
+          bg: const Color(0xFF16132E),
+          border: const Color(0xFF8B5CF6),
+          titleColor: const Color(0xFFC4B5FD),
+          contextColor: const Color(0xFFCBD5E1),
+          promptBg: const Color(0xFF2E1065).withValues(alpha: 0.55),
+          promptTextColor: Colors.white,
+          badgeText: '💼 INTERVIEW DESK • ${item.title}',
+          item: item,
+          isLightCard: false,
+        );
+      case AdultCareerStepMode.prepositionsPhrasal:
+        // Warm Slate Amber Grammar Card
+        return _buildCardShell(
+          bg: const Color(0xFF1E1A14),
+          border: const Color(0xFFF59E0B),
+          titleColor: const Color(0xFFFCD34D),
+          contextColor: const Color(0xFFFDE68A),
+          promptBg: const Color(0xFF292524),
+          promptTextColor: Colors.white,
+          badgeText: '🔗 PHRASAL & PREP • ${item.title}',
+          item: item,
+          isLightCard: false,
+        );
+      case AdultCareerStepMode.commonMistakes:
+        // Red-Accent Mistake Fixer Card
+        return _buildCardShell(
+          bg: const Color(0xFF221114),
+          border: const Color(0xFFEF4444),
+          titleColor: const Color(0xFFFCA5A5),
+          contextColor: const Color(0xFFE2E8F0),
+          promptBg: const Color(0xFF4C0519).withValues(alpha: 0.6),
+          promptTextColor: const Color(0xFFFECDD3),
+          badgeText: '❌ FIX THIS TRAP • ${item.title}',
+          item: item,
+          isLightCard: false,
+          strikePrompt: true,
+        );
+      case AdultCareerStepMode.officeRoleplay:
+        return _buildCardShell(
+          bg: const Color(0xFF0F172A),
+          border: const Color(0xFF10B981),
+          titleColor: const Color(0xFF6EE7B7),
+          contextColor: const Color(0xFF94A3B8),
+          promptBg: const Color(0xFF1E293B),
+          promptTextColor: Colors.white,
+          badgeText: '🎙️ SPEAK ALOUD • ${item.title}',
+          item: item,
+          isLightCard: false,
+        );
+    }
+  }
+
+  Widget _buildCardShell({
+    required Color bg,
+    required Color border,
+    required Color titleColor,
+    required Color contextColor,
+    required Color promptBg,
+    required Color promptTextColor,
+    required String badgeText,
+    required AdultCareerChallenge item,
+    required bool isLightCard,
+    bool showWaveformBanner = false,
+    bool strikePrompt = false,
+  }) {
+    final isVoiceMode = widget.mode == AdultCareerStepMode.officeRoleplay;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border.withValues(alpha: 0.65), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  badgeText,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                    color: titleColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => _speak(item.prompt),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: isLightCard
+                        ? const Color(0xFFF3EAD8)
+                        : Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: border.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isSpeakingTts
+                            ? Icons.volume_up_rounded
+                            : Icons.headphones_rounded,
+                        color: titleColor,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Listen',
+                        style: GoogleFonts.outfit(
+                          color: titleColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Divider(height: 1, color: border.withValues(alpha: 0.25)),
+          const SizedBox(height: 10),
+          Text(
+            item.contextMl,
+            style: GoogleFonts.inter(
+              color: contextColor,
+              fontSize: 12.5,
+              height: 1.4,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: promptBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                if (showWaveformBanner) ...[
+                  const Icon(Icons.graphic_eq_rounded,
+                      color: Color(0xFF34D399), size: 22),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    item.prompt,
+                    style: GoogleFonts.outfit(
+                      color: promptTextColor,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                      decoration:
+                          strikePrompt ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!isVoiceMode) ...[
+            const SizedBox(height: 14),
+            Text(
+              'BUILD ANSWER (${_placedCount}/${_targetChunks.length}):',
+              style: GoogleFonts.outfit(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.0,
+                color: contextColor.withValues(alpha: 0.85),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: List.generate(_targetChunks.length, (i) {
+                final isFilled = i < _placedCount;
+                final isNext = i == _placedCount;
+                return Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isFilled
+                        ? const Color(0xFF0F766E)
+                        : isNext
+                            ? const Color(0xFFFDE68A)
+                            : (isLightCard
+                                ? const Color(0xFFE7DFD0)
+                                : Colors.white.withValues(alpha: 0.08)),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isFilled
+                          ? const Color(0xFF10B981)
+                          : isNext
+                              ? const Color(0xFFF59E0B)
+                              : border.withValues(alpha: 0.4),
+                      width: isNext ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Text(
+                    isFilled ? _targetChunks[i] : '____',
+                    style: GoogleFonts.outfit(
+                      color: isFilled
+                          ? Colors.white
+                          : (isNext
+                              ? const Color(0xFF78350F)
+                              : contextColor.withValues(alpha: 0.7)),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                );
+              }),
+            ),
+            if (_isRoundComplete) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F766E).withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF10B981)),
+                ),
+                child: Text(
+                  '✅ ${item.tip}',
+                  style: GoogleFonts.inter(
+                    color: isLightCard ? const Color(0xFF065F46) : Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -408,6 +745,8 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
     final (pageTitle, emoji, accent) = _headerMeta;
     final item = _challenges[_currentIndex];
     final isVoiceMode = widget.mode == AdultCareerStepMode.officeRoleplay;
+    final totalBatches = (_targetChunks.length / 3).ceil().clamp(1, 10);
+    final currentBatchNum = ((_batchStart ~/ 3) + 1).clamp(1, totalBatches);
 
     return Scaffold(
       backgroundColor: const Color(0xFF141210),
@@ -498,197 +837,10 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                   children: [
-                    // Editorial Story Card (Matching Student Email / Letter Card)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFDF8EE),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: const Color(0xFFD4A373).withValues(alpha: 0.6),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: accent.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  item.title,
-                                  style: GoogleFonts.outfit(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12.5,
-                                    color: accent,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              GestureDetector(
-                                onTap: () => _speak(item.prompt),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF3EAD8),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                        color: const Color(0xFFD4A373)),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        _isSpeakingTts
-                                            ? Icons.volume_up_rounded
-                                            : Icons.headphones_rounded,
-                                        color: const Color(0xFF7A5C3D),
-                                        size: 14,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Listen',
-                                        style: GoogleFonts.outfit(
-                                          color: const Color(0xFF7A5C3D),
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Divider(
-                            height: 1,
-                            color: const Color(0xFFD4A373).withValues(alpha: 0.35),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            item.contextMl,
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF7A5C3D),
-                              fontSize: 12.5,
-                              height: 1.4,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(11),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF3EAD8),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              item.prompt,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF1C1917),
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-
-                          if (!isVoiceMode) ...[
-                            const SizedBox(height: 14),
-                            Text(
-                              'BUILD YOUR ANSWER (TAP WORDS BELOW):',
-                              style: GoogleFonts.outfit(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
-                                color: const Color(0xFF7A5C3D),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: List.generate(_targetTokens.length, (i) {
-                                final isFilled = i < _placedCount;
-                                final isNext = i == _placedCount;
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: isFilled
-                                        ? const Color(0xFF0F766E)
-                                        : isNext
-                                            ? const Color(0xFFFDE68A)
-                                            : const Color(0xFFE7DFD0),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: isFilled
-                                          ? const Color(0xFF0F766E)
-                                          : isNext
-                                              ? const Color(0xFFD97706)
-                                              : const Color(0xFFD4A373),
-                                      width: isNext ? 1.5 : 1,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    isFilled ? _targetTokens[i] : '____',
-                                    style: GoogleFonts.outfit(
-                                      color: isFilled
-                                          ? Colors.white
-                                          : const Color(0xFF7A5C3D),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                );
-                              }),
-                            ),
-                            if (_isRoundComplete) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0F766E)
-                                      .withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                      color: const Color(0xFF0F766E)),
-                                ),
-                                child: Text(
-                                  '✅ ${item.tip}',
-                                  style: GoogleFonts.inter(
-                                    color: const Color(0xFF065F46),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ],
-                      ),
-                    ),
-
+                    _buildDistinctStepCard(item, accent),
                     const SizedBox(height: 14),
-
-                    if (!isVoiceMode) ...[
-                      // Word Bank Tray
+                    if (!isVoiceMode && !_isRoundComplete) ...[
+                      // Rotating 4-Tile Word Bank Tray (Max 4 options!)
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -699,21 +851,35 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'WORD BANK',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFFFFD700),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.1,
-                              ),
+                            Row(
+                              children: [
+                                Text(
+                                  'WORD BANK',
+                                  style: GoogleFonts.outfit(
+                                    color: const Color(0xFFFFD700),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.1,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (totalBatches > 1)
+                                  Text(
+                                    'Set $currentBatchNum / $totalBatches',
+                                    style: GoogleFonts.robotoMono(
+                                      color: Colors.white54,
+                                      fontSize: 10.5,
+                                    ),
+                                  ),
+                              ],
                             ),
                             const SizedBox(height: 10),
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children: List.generate(_bankTiles.length, (i) {
-                                final tile = _bankTiles[i];
+                              children: List.generate(_visibleBankTiles.length,
+                                  (i) {
+                                final tile = _visibleBankTiles[i];
                                 final chipColor = _getTileColor(i);
                                 return GestureDetector(
                                   onTap: tile.used
@@ -724,7 +890,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
                                     opacity: tile.used ? 0.25 : 1.0,
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 8),
+                                          horizontal: 13, vertical: 9),
                                       decoration: BoxDecoration(
                                         color: chipColor.withValues(alpha: 0.16),
                                         borderRadius: BorderRadius.circular(10),
@@ -748,13 +914,12 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
                           ],
                         ),
                       ),
-                    ] else ...[
+                    ] else if (isVoiceMode) ...[
                       for (final turn in _voiceHistory.reversed) ...[
                         _buildGreenVoiceBubble(turn),
                         _buildVoiceValidationCard(turn),
                       ],
                     ],
-
                     const SizedBox(height: 8),
                     const PocketTrueNativeAdWidget(
                       placement: PocketAdPlacement.learningStep,
@@ -763,7 +928,6 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
                   ],
                 ),
               ),
-
               if (!isVoiceMode && _isRoundComplete)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
