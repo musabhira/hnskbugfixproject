@@ -14,6 +14,7 @@ import '../pocket_pronunciation_evaluator.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
 /// 🎙️ Pocket Spoken English Avatar Simulator Page
 ///
@@ -523,6 +524,13 @@ class _PocketSpokenAvatarSimulatorPageState extends State<PocketSpokenAvatarSimu
               tooltip: 'Replay audio',
               onPressed: () => _speakText(currentExchange.avatarPrompt),
             ),
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 13,
+            stepName: 'Spoken Avatar Simulator',
+            onSkipped: () => widget.onCompleted?.call(),
+          ),
         ],
       ),
       body: SafeArea(

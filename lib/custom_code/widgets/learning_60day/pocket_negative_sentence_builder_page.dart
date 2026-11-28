@@ -12,6 +12,7 @@ import 'pocket_fortress_defense_service.dart';
 import 'curriculum_data/pocket_90day_negative_sentence_data.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
 /// 🔄 Model for Negative Sentence Transformation Challenge
 class NegativeSentenceRound {
@@ -443,6 +444,14 @@ class _PocketNegativeSentenceBuilderPageState
                 ),
               ],
             ),
+          ),
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 17,
+            stepName: 'Negative Sentence Builder',
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(17),
           ),
         ],
       ),
