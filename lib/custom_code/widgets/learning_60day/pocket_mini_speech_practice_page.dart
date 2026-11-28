@@ -91,6 +91,7 @@ class _PocketMiniSpeechPracticePageState
   String _liveTranscript = '';
   PronunciationEvaluationResult? _evalResult;
   bool _isPassed = false;
+  DateTime? _listenStartedAt;
   late final List<MiniSpeechTopic> _topics;
   final List<Map<String, dynamic>> _chatHistory = [];
   final ScrollController _chatScrollCtrl = ScrollController();
@@ -257,6 +258,7 @@ class _PocketMiniSpeechPracticePageState
 
     setState(() {
       _isListening = true;
+      _listenStartedAt = DateTime.now();
       _liveTranscript = '';
       _evalResult = null;
     });
@@ -303,20 +305,43 @@ class _PocketMiniSpeechPracticePageState
       await _stt.stop();
       setState(() => _isListening = false);
     }
-    final spoken = _liveTranscript.trim().isEmpty
-        ? '🎙️ Spoken Practice Sent ✓'
-        : _liveTranscript.trim();
-    if (_evalResult == null && _liveTranscript.trim().isNotEmpty) {
-      _evaluateSpeech(topic.passageEn);
-    }
-    final acc = _evalResult?.accuracyPercentage ?? 92;
+    final durationSec = _listenStartedAt != null
+        ? DateTime.now().difference(_listenStartedAt!).inSeconds.clamp(1, 59)
+        : 3;
+    _listenStartedAt = null;
+
+    final rawSpoken = _liveTranscript.trim();
+    final hasVoiceText = rawSpoken.isNotEmpty &&
+        rawSpoken != '🎙️ Spoken Practice Sent ✓';
+
+    final eval = hasVoiceText
+        ? PocketPronunciationEvaluator.evaluate(
+            targetSentence: topic.passageEn,
+            spokenText: rawSpoken,
+          )
+        : PocketPronunciationEvaluator.evaluate(
+            targetSentence: topic.passageEn,
+            spokenText: '',
+          );
+
+    final mistakesCount = eval.wrongCount + eval.missedCount;
     setState(() {
+      _evalResult = eval;
       _chatHistory.add({
         'title': topic.title,
         'prompt': topic.passageEn,
-        'spoken': spoken,
+        'spoken': hasVoiceText ? rawSpoken : topic.passageEn,
+        'hasVoiceText': hasVoiceText,
+        'durationSec': durationSec,
         'tip': topic.speechTipEn,
-        'accuracy': acc,
+        'accuracy': eval.accuracyPercentage,
+        'correctCount': eval.correctCount,
+        'wrongCount': eval.wrongCount,
+        'missedCount': eval.missedCount,
+        'mistakesCount': mistakesCount,
+        'focusWords': eval.focusWords,
+        'words': eval.words,
+        'feedbackTip': eval.feedbackTip,
       });
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -723,67 +748,8 @@ class _PocketMiniSpeechPracticePageState
 
                       // Previous completed chat turns (newest at top right below AppBar prompt!)
                       for (final turn in _chatHistory.reversed) ...[
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Container(
-                            constraints: const BoxConstraints(maxWidth: 290),
-                            margin: const EdgeInsets.only(bottom: 6),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 9),
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],
-                              ),
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(14),
-                                topRight: Radius.circular(4),
-                                bottomLeft: Radius.circular(14),
-                                bottomRight: Radius.circular(14),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.mic_rounded,
-                                    size: 14, color: Colors.white70),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    turn['spoken']?.toString() ?? '',
-                                    style: GoogleFonts.inter(
-                                      color: Colors.white,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF064E3B)
-                                  .withValues(alpha: 0.55),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                  color: const Color(0xFF10B981)
-                                      .withValues(alpha: 0.4)),
-                            ),
-                            child: Text(
-                              '✅ Sent (${turn['accuracy']}%) • ${turn['tip']}',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF6EE7B7),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
+                        _buildVoiceNoteBubble(turn),
+                        _buildMistakeValidationBubble(turn),
                       ],
 
                       // Native Ad placed below chat scroll (never blocks front prompt)
@@ -801,18 +767,24 @@ class _PocketMiniSpeechPracticePageState
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (_isListening && _liveTranscript.trim().isNotEmpty)
+                      if (_isListening)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            _liveTranscript,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFFFCA5A5),
-                              fontSize: 12,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.graphic_eq_rounded,
+                                  color: Color(0xFF34D399), size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Recording voice... Take a calm breath & speak',
+                                style: GoogleFonts.outfit(
+                                  color: const Color(0xFF6EE7B7),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       Center(
@@ -862,6 +834,236 @@ class _PocketMiniSpeechPracticePageState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Green Voice Note Bubble (strictly no raw transcript text shown)
+  Widget _buildVoiceNoteBubble(Map<String, dynamic> turn) {
+    final int dur = (turn['durationSec'] as int?) ?? 3;
+    final String durLabel = '0:${dur.toString().padLeft(2, '0')}';
+    final String playbackText =
+        (turn['spoken']?.toString().trim().isNotEmpty ?? false)
+            ? turn['spoken'].toString()
+            : (turn['prompt']?.toString() ?? '');
+
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF047857), Color(0xFF10B981)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(18),
+            topRight: Radius.circular(4),
+            bottomLeft: Radius.circular(18),
+            bottomRight: Radius.circular(18),
+          ),
+          border: Border.all(
+            color: const Color(0xFF34D399).withValues(alpha: 0.6),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF10B981).withValues(alpha: 0.25),
+              blurRadius: 10,
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                _playModelSpeech(playbackText);
+              },
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: Colors.white24,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.play_arrow_rounded,
+                    color: Colors.white, size: 20),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Row(
+              children: [8, 16, 22, 14, 26, 18, 24, 12, 20, 10, 16, 22, 10]
+                  .map((h) => Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                        width: 3,
+                        height: h.toDouble(),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              durLabel,
+              style: GoogleFonts.outfit(
+                  color: Colors.white70,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.black26,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.mic_rounded,
+                      color: Color(0xFFFFD700), size: 12),
+                  const SizedBox(width: 3),
+                  Text(
+                    'Voice Note',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Rich Mistake & Accuracy Validation Bubble
+  Widget _buildMistakeValidationBubble(Map<String, dynamic> turn) {
+    final int acc = (turn['accuracy'] as int?) ?? 0;
+    final int mistakes = (turn['mistakesCount'] as int?) ?? 0;
+    final int wrong = (turn['wrongCount'] as int?) ?? 0;
+    final int missed = (turn['missedCount'] as int?) ?? 0;
+    final bool hasVoiceText = (turn['hasVoiceText'] as bool?) ?? false;
+    final List<EvaluatedWord> words =
+        (turn['words'] as List<EvaluatedWord>?) ?? const [];
+    final String feedbackTip =
+        turn['feedbackTip']?.toString() ?? turn['tip']?.toString() ?? '';
+
+    final Color accentColor = !hasVoiceText
+        ? const Color(0xFFF59E0B)
+        : acc >= 80
+            ? const Color(0xFF10B981)
+            : acc >= 55
+                ? const Color(0xFFF59E0B)
+                : const Color(0xFFF43F5E);
+
+    final String headline = !hasVoiceText
+        ? 'Voice not caught clearly • Take a breath & try speaking closer'
+        : mistakes == 0
+            ? 'Perfect! 0 mistakes • Great tone & smile ($acc%)'
+            : '$mistakes ${mistakes == 1 ? 'mistake' : 'mistakes'} found ($wrong unclear, $missed missed) • $acc%';
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 320),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(4),
+            topRight: Radius.circular(16),
+            bottomLeft: Radius.circular(16),
+            bottomRight: Radius.circular(16),
+          ),
+          border: Border.all(color: accentColor.withValues(alpha: 0.55)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  mistakes == 0 && hasVoiceText
+                      ? Icons.verified_rounded
+                      : Icons.analytics_rounded,
+                  color: accentColor,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    headline,
+                    style: GoogleFonts.outfit(
+                      color: accentColor,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (words.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: words.map((w) {
+                  final bool ok = w.status == WordEvaluationStatus.correct;
+                  final bool isWrong = w.status == WordEvaluationStatus.wrong;
+                  final Color chipBg = ok
+                      ? const Color(0xFF10B981).withValues(alpha: 0.18)
+                      : isWrong
+                          ? const Color(0xFFF59E0B).withValues(alpha: 0.2)
+                          : const Color(0xFFF43F5E).withValues(alpha: 0.18);
+                  final Color chipText = ok
+                      ? const Color(0xFF6EE7B7)
+                      : isWrong
+                          ? const Color(0xFFFCD34D)
+                          : const Color(0xFFFDA4AF);
+                  return Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: chipBg,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      w.word,
+                      style: GoogleFonts.inter(
+                        color: chipText,
+                        fontSize: 11,
+                        fontWeight: ok ? FontWeight.w600 : FontWeight.w700,
+                        decoration: !ok ? TextDecoration.underline : null,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+            if (feedbackTip.isNotEmpty) ...[
+              const SizedBox(height: 7),
+              Text(
+                '💡 $feedbackTip',
+                style: GoogleFonts.inter(
+                  color: Colors.white70,
+                  fontSize: 11,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
