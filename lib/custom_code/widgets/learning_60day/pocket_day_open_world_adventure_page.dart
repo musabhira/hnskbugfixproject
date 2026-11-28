@@ -57,6 +57,9 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/student_notice_game_pa
 import 'package:pocket_mates_app/custom_code/widgets/kids/student_email_game_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/student_spelling_detective_game_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_useful_phrases_game_page.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_adult_career_step_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_adult_career_data.dart';
 
 /// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
 ///
@@ -113,6 +116,7 @@ class _PocketDayOpenWorldAdventurePageState
 
   final Map<String, bool> _subStepFlags = {};
   bool _isLoading = true;
+  bool _adultModePreview = true;
   static const double _zoomScale =
       1.05; // Default close-up zoom for clear viewing!
 
@@ -187,6 +191,7 @@ class _PocketDayOpenWorldAdventurePageState
 
     _initialGlobalMuteState = PocketGameAudioService.instance.isMuted;
     _isPageBgmMuted = _initialGlobalMuteState;
+    _adultModePreview = !PocketKidsService.isKidAccount;
 
     _loadState();
     _loadRuntimeCurriculum();
@@ -970,6 +975,42 @@ class _PocketDayOpenWorldAdventurePageState
               ),
 
               const Spacer(),
+
+              if (widget.day >= 2) ...[
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _adultModePreview = !_adultModePreview);
+                  },
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _adultModePreview
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF38BDF8),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        _adultModePreview ? '💼 20+ Job' : '🎓 Student',
+                        style: GoogleFonts.outfit(
+                          color: _adultModePreview
+                              ? const Color(0xFF6EE7B7)
+                              : const Color(0xFF7DD3FC),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
 
               // 🔊 Page-only Background Music Toggle
               GestureDetector(
@@ -3510,38 +3551,50 @@ class _PocketDayOpenWorldAdventurePageState
         );
       case 7:
         return _StepInfo(
-          'Letter Writing Quest',
-          '✉️',
+          (widget.day >= 2 && _adultModePreview)
+              ? 'Email & WhatsApp Lab'
+              : 'Letter Writing Quest',
+          (widget.day >= 2 && _adultModePreview) ? '📧' : '✉️',
           const Color(0xFF38BDF8),
         );
       case 8:
         return _StepInfo(
-          'Diary Entry Adventure',
-          '📖',
+          (widget.day >= 2 && _adultModePreview)
+              ? 'Listening Comprehension'
+              : 'Diary Entry Adventure',
+          (widget.day >= 2 && _adultModePreview) ? '🎧' : '📖',
           const Color(0xFFFFD700),
         );
       case 9:
         return _StepInfo(
-          'Legend Bio Creator',
-          '👤',
+          (widget.day >= 2 && _adultModePreview)
+              ? 'Interview & HR Q&A'
+              : 'Legend Bio Creator',
+          (widget.day >= 2 && _adultModePreview) ? '💼' : '👤',
           const Color(0xFF10B981),
         );
       case 10:
         return _StepInfo(
-          'Notice Masterclass',
-          '📢',
+          (widget.day >= 2 && _adultModePreview)
+              ? 'Prepositions & Phrasal Verbs'
+              : 'Notice Masterclass',
+          (widget.day >= 2 && _adultModePreview) ? '🔗' : '📢',
           const Color(0xFFEF4444),
         );
       case 11:
         return _StepInfo(
-          'Email Etiquette',
-          '📧',
+          (widget.day >= 2 && _adultModePreview)
+              ? 'Common Mistakes Fixer'
+              : 'Email Etiquette',
+          (widget.day >= 2 && _adultModePreview) ? '🛠️' : '📧',
           const Color(0xFF38BDF8),
         );
       case 12:
         return _StepInfo(
-          'Spelling Detective',
-          '🔍',
+          (widget.day >= 2 && _adultModePreview)
+              ? 'Office & Client Roleplay'
+              : 'Spelling Detective',
+          (widget.day >= 2 && _adultModePreview) ? '🎙️' : '🔍',
           const Color(0xFFFFD700),
         );
       case 13:
@@ -3737,6 +3790,27 @@ class _PocketDayOpenWorldAdventurePageState
         onStepFinished: (_) => _onStepCompleted(6),
       );
       await _syncStepCompletionIfDone(6);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day >= 2 && _adultModePreview && s >= 7 && s <= 12) {
+      final mode = switch (s) {
+        7 => AdultCareerStepMode.emailLab,
+        8 => AdultCareerStepMode.listeningQuiz,
+        9 => AdultCareerStepMode.interviewHr,
+        10 => AdultCareerStepMode.prepositionsPhrasal,
+        11 => AdultCareerStepMode.commonMistakes,
+        _ => AdultCareerStepMode.officeRoleplay,
+      };
+      await PocketAdultCareerStepPage.show(
+        context,
+        day: day,
+        stepIndex: s,
+        mode: mode,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(s),
+      );
+      await _syncStepCompletionIfDone(s);
       await _loadState(preserveCarPosition: true);
       return;
     }
