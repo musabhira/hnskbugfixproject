@@ -8,6 +8,7 @@ import 'package:flame/components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import '../pocket_fortress_defense_service.dart';
 import '../curriculum_data/pocket_90day_prepositions_visual_data.dart';
@@ -472,15 +473,17 @@ class _PocketPrepositionsVisualGamePageState
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
-          Text(
-            challenge.sentenceMl,
-            style: GoogleFonts.notoSansMalayalam(
-              color: const Color(0xFF80DEEA),
-              fontSize: 13,
+          if (PocketLanguageService.isMalayalam) ...[
+            const SizedBox(height: 4),
+            Text(
+              challenge.sentenceMl,
+              style: GoogleFonts.notoSansMalayalam(
+                color: const Color(0xFF80DEEA),
+                fontSize: 13,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
+          ],
         ],
       ),
     );

@@ -231,7 +231,26 @@ class PocketLanguageService {
   static bool get isMalayalam => activeLanguageNotifier.value.toLowerCase() == 'malayalam';
   static bool get isTelugu => activeLanguageNotifier.value.toLowerCase() == 'telugu';
   static bool get isKannada => activeLanguageNotifier.value.toLowerCase() == 'kannada';
+  static bool get isMarathi => activeLanguageNotifier.value.toLowerCase() == 'marathi';
+  static bool get isBengali => activeLanguageNotifier.value.toLowerCase() == 'bengali';
+  static bool get isGujarati => activeLanguageNotifier.value.toLowerCase() == 'gujarati';
+  static bool get isPunjabi => activeLanguageNotifier.value.toLowerCase() == 'punjabi';
+  static bool get isArabic => activeLanguageNotifier.value.toLowerCase() == 'arabic';
   static bool get isEnglish => activeLanguageNotifier.value.toLowerCase() == 'english';
+
+  static const List<String> supportedNativeLanguages = [
+    'Malayalam',
+    'Hindi',
+    'Tamil',
+    'Telugu',
+    'Kannada',
+    'Marathi',
+    'Bengali',
+    'Gujarati',
+    'Punjabi',
+    'Arabic',
+    'English',
+  ];
 
   /// Standard 2-letter language code
   static String get languageCode {
@@ -251,6 +270,21 @@ class PocketLanguageService {
       case 'kannada':
       case 'kn':
         return 'kn';
+      case 'marathi':
+      case 'mr':
+        return 'mr';
+      case 'bengali':
+      case 'bn':
+        return 'bn';
+      case 'gujarati':
+      case 'gu':
+        return 'gu';
+      case 'punjabi':
+      case 'pa':
+        return 'pa';
+      case 'arabic':
+      case 'ar':
+        return 'ar';
       default:
         return 'en';
     }
@@ -269,8 +303,11 @@ class PocketLanguageService {
       if (code == 'hi') return 'Hindi';
       if (code == 'te') return 'Telugu';
       if (code == 'kn') return 'Kannada';
-      if (code == 'ar') return 'Arabic';
+      if (code == 'mr') return 'Marathi';
       if (code == 'bn') return 'Bengali';
+      if (code == 'gu') return 'Gujarati';
+      if (code == 'pa') return 'Punjabi';
+      if (code == 'ar') return 'Arabic';
     } catch (_) {}
     // Default fallback: Malayalam as per user directive
     return 'Malayalam';
@@ -321,8 +358,11 @@ class PocketLanguageService {
     if (l.contains('malay') || l == 'ml') return 'Malayalam';
     if (l.contains('telug') || l == 'te') return 'Telugu';
     if (l.contains('kannad') || l == 'kn') return 'Kannada';
-    if (l.contains('arab')) return 'Arabic';
-    if (l.contains('bengal')) return 'Bengali';
+    if (l.contains('marath') || l == 'mr') return 'Marathi';
+    if (l.contains('bengal') || l == 'bn') return 'Bengali';
+    if (l.contains('gujarat') || l == 'gu') return 'Gujarati';
+    if (l.contains('punjab') || l == 'pa') return 'Punjabi';
+    if (l.contains('arab') || l == 'ar') return 'Arabic';
     return 'English';
   }
 

@@ -12,6 +12,11 @@ class PocketRetentionLocalization {
     if (raw.startsWith('hi') || raw.contains('hindi')) return 'hi';
     if (raw.startsWith('kn') || raw.contains('kannada')) return 'kn';
     if (raw.startsWith('te') || raw.contains('telugu')) return 'te';
+    if (raw.startsWith('mr') || raw.contains('marathi')) return 'mr';
+    if (raw.startsWith('bn') || raw.contains('bengali')) return 'bn';
+    if (raw.startsWith('gu') || raw.contains('gujarati')) return 'gu';
+    if (raw.startsWith('pa') || raw.contains('punjabi')) return 'pa';
+    if (raw.startsWith('ar') || raw.contains('arabic')) return 'ar';
     return 'en';
   }
 
@@ -243,6 +248,186 @@ class PocketRetentionLocalization {
       'goal_job_title': 'ఉద్యోగం & కెరీర్ (20+ Job)',
       'goal_exam_title': 'స్కూల్ / పరీక్షలు (<20 Student)',
       'goal_spoken_title': 'రోజువారీ ఇంగ్లీష్ మాట్లాడటం',
+    },
+    'mr': {
+      'skip_btn': 'Skip',
+      'skip_title': 'ही पायरी वगळायची का?',
+      'skip_subtitle': 'कोणतेही गुण मिळणार नाहीत (0 pts). कारण निवडा:',
+      'skip_reason_boring': '😴 कंटाळवाणे / पुन्हा तेच वाटते',
+      'skip_reason_time': '⏱️ सध्या वेळ नाही',
+      'skip_reason_hard': '🤯 कठीण वाटते',
+      'skip_reason_know': '✅ मला हे आधीच येते',
+      'skip_feedback_hint': 'तुमचा अभिप्राय लिहा (ऐच्छिक)...',
+      'skip_confirm_btn': 'वगळा (0 pts)',
+      'cancel_btn': 'सुरू ठेवा',
+      'tomorrow_brief_title': 'पुढील भाग: Day {nextDay} माहिती',
+      'tomorrow_brief_subtitle': 'उद्या तुम्ही काय शिकणार आहात ते पहा:',
+      'tomorrow_job_hook':
+          '💼 जॉब ट्रॅक: उद्या Interview Q&A, Professional Email आणि Office English. Poket Mates वर विश्वास ठेवा — तुम्हाला नोकरी नक्की मिळेल!',
+      'tomorrow_exam_hook':
+          '🎓 विद्यार्थी ट्रॅक: उद्या परीक्षेत अव्वल येण्यासाठी Writing आणि Grammar!',
+      'tomorrow_spoken_hook':
+          '🗣️ स्पोकन ट्रॅक: उद्या रिअल-लाइफ संवाद आणि ऑडिओ सराव!',
+      'feedback_ask_title': 'Day {day} बद्दल तुमचा अभिप्राय द्या 🏛️',
+      'feedback_red_btn': 'Feedback',
+      'feedback_box_hint': 'तुमचा अभिप्राय येथे लिहा...',
+      'feedback_send_btn': 'अभिप्राय पाठवा',
+      'feedback_sent_toast': 'अभिप्राय पाठवला! धन्यवाद 💛',
+      'proceed_next_btn': 'Day {nextDay} गेटवर जा ➔',
+      'president_day_feedback':
+          '🏛️ Day {day} पूर्ण केल्याबद्दल अभिनंदन! लाल Feedback बटण दाबून तुमचा अनुभव सांगा!',
+      'president_morning_job':
+          '🌅 Day {nextDay} तयार आहे! आजचा Interview & Office सराव विसरू नका! 💼🔥',
+      'president_morning_exam':
+          '🌅 Day {nextDay} तयार आहे! आजचा परीक्षा आणि व्याकरण सराव सुरू करा! 🎓✨',
+      'goal_question_title': 'तुमचे मुख्य ध्येय काय आहे?',
+      'goal_job_title': 'नोकरी आणि करिअर (20+ Job)',
+      'goal_exam_title': 'शाळा / परीक्षा (<20 Student)',
+      'goal_spoken_title': 'दररोजचे इंग्रजी बोलणे',
+    },
+    'bn': {
+      'skip_btn': 'Skip',
+      'skip_title': 'এই ধাপটি স্কিপ করবেন?',
+      'skip_subtitle': 'কোনো পয়েন্ট পাবেন না (0 pts). কারণ বেছে নিন:',
+      'skip_reason_boring': '😴 একঘেয়ে লাগছে',
+      'skip_reason_time': '⏱️ এখন সময় নেই',
+      'skip_reason_hard': '🤯 কঠিন লাগছে',
+      'skip_reason_know': '✅ আমি এটা আগে থেকেই জানি',
+      'skip_feedback_hint': 'আপনার মতামত লিখুন (ঐচ্ছিক)...',
+      'skip_confirm_btn': 'স্কিপ করুন (0 pts)',
+      'cancel_btn': 'চালিয়ে যান',
+      'tomorrow_brief_title': 'পরবর্তী পর্ব: Day {nextDay} ব্রিফ',
+      'tomorrow_brief_subtitle': 'আগামীকাল আপনি যা শিখবেন:',
+      'tomorrow_job_hook':
+          '💼 জব ট্র্যাক: কাল Interview Q&A, Professional Email এবং Office English. Poket Mates-এ বিশ্বাস রাখুন — আপনি অবশ্যই চাকরি পাবেন!',
+      'tomorrow_exam_hook':
+          '🎓 স্টুডেন্ট ট্র্যাক: কাল পরীক্ষায় ভালো ফলের জন্য Writing ও Grammar!',
+      'tomorrow_spoken_hook':
+          '🗣️ স্পোকেন ট্র্যাক: কাল রিয়েল-লাইফ কথোপকথন ও অডিও প্র্যাকটিস!',
+      'feedback_ask_title': 'Day {day} সম্পর্কে আপনার মতামত দিন 🏛️',
+      'feedback_red_btn': 'Feedback',
+      'feedback_box_hint': 'এখানে আপনার মতামত লিখুন...',
+      'feedback_send_btn': 'মতামত পাঠান',
+      'feedback_sent_toast': 'মতামত পাঠানো হয়েছে! ধন্যবাদ 💛',
+      'proceed_next_btn': 'Day {nextDay} গেটে যান ➔',
+      'president_day_feedback':
+          '🏛️ Day {day} সম্পূর্ণ করার জন্য অভিনন্দন! লাল Feedback বোতামে ট্যাপ করে আপনার মতামত জানান!',
+      'president_morning_job':
+          '🌅 Day {nextDay} প্রস্তুত! আজকের Interview ও Office প্র্যাকটিস ভুলবেন না! 💼🔥',
+      'president_morning_exam':
+          '🌅 Day {nextDay} প্রস্তুত! আজকের পরীক্ষা ও গ্রামার প্র্যাকটিস শুরু করুন! 🎓✨',
+      'goal_question_title': 'আপনার মূল লক্ষ্য কী?',
+      'goal_job_title': 'চাকরি ও ক্যারিয়ার (20+ Job)',
+      'goal_exam_title': 'স্কুল / পরীক্ষা (<20 Student)',
+      'goal_spoken_title': 'দৈনন্দিন ইংরেজি বলা',
+    },
+    'gu': {
+      'skip_btn': 'Skip',
+      'skip_title': 'આ સ્ટેપ સ્કિપ કરવું છે?',
+      'skip_subtitle': 'કોઈ પોઈન્ટ મળશે નહીં (0 pts). કારણ પસંદ કરો:',
+      'skip_reason_boring': '😴 કંટાળાજનક લાગે છે',
+      'skip_reason_time': '⏱️ અત્યારે સમય નથી',
+      'skip_reason_hard': '🤯 અઘરું લાગે છે',
+      'skip_reason_know': '✅ મને આ પહેલેથી આવડે છે',
+      'skip_feedback_hint': 'તમારો અભિપ્રાય લખો (વૈકલ્પિક)...',
+      'skip_confirm_btn': 'સ્કિપ કરો (0 pts)',
+      'cancel_btn': 'ચાલુ રાખો',
+      'tomorrow_brief_title': 'આગળનો ભાગ: Day {nextDay} માહિતી',
+      'tomorrow_brief_subtitle': 'આવતીકાલે તમે શું શીખશો:',
+      'tomorrow_job_hook':
+          '💼 જોબ ટ્રેક: કાલે Interview Q&A, Professional Email અને Office English. Poket Mates પર વિશ્વાસ રાખો — તમને નોકરી જરૂર મળશે!',
+      'tomorrow_exam_hook':
+          '🎓 સ્ટુડન્ટ ટ્રેક: કાલે પરીક્ષામાં ટોપ કરવા Writing અને Grammar!',
+      'tomorrow_spoken_hook':
+          '🗣️ સ્પોકન ટ્રેક: કાલે રિયલ-લાઇફ વાતચીત અને ઓડિયો પ્રેક્ટિસ!',
+      'feedback_ask_title': 'Day {day} વિશે તમારો અભિપ્રાય આપો 🏛️',
+      'feedback_red_btn': 'Feedback',
+      'feedback_box_hint': 'તમારો અભિપ્રાય અહીં લખો...',
+      'feedback_send_btn': 'અભિપ્રાય મોકલો',
+      'feedback_sent_toast': 'અભિપ્રાય મોકલાયો! આભાર 💛',
+      'proceed_next_btn': 'Day {nextDay} ગેટ પર જાઓ ➔',
+      'president_day_feedback':
+          '🏛️ Day {day} પૂર્ણ કરવા બદલ અભિનંદન! લાલ Feedback બટન દબાવીને તમારો અનુભવ જણાવો!',
+      'president_morning_job':
+          '🌅 Day {nextDay} તૈયાર છે! આજની Interview અને Office પ્રેક્ટિસ ભૂલશો નહીં! 💼🔥',
+      'president_morning_exam':
+          '🌅 Day {nextDay} તૈયાર છે! આજની પરીક્ષા અને ગ્રામર પ્રેક્ટિસ શરૂ કરો! 🎓✨',
+      'goal_question_title': 'તમારો મુખ્ય હેતુ શું છે?',
+      'goal_job_title': 'નોકરી અને કરિયર (20+ Job)',
+      'goal_exam_title': 'શાળા / પરીક્ષા (<20 Student)',
+      'goal_spoken_title': 'રોજિંદી અંગ્રેજી બોલચાલ',
+    },
+    'pa': {
+      'skip_btn': 'Skip',
+      'skip_title': 'ਇਹ ਸਟੈੱਪ ਛੱਡਣਾ ਹੈ?',
+      'skip_subtitle': 'ਕੋਈ ਪੁਆਇੰਟ ਨਹੀਂ ਮਿਲੇਗਾ (0 pts). ਕਾਰਨ ਚੁਣੋ:',
+      'skip_reason_boring': '😴 ਬੋਰਿੰਗ ਲੱਗ ਰਿਹਾ ਹੈ',
+      'skip_reason_time': '⏱️ ਹੁਣ ਸਮਾਂ ਨਹੀਂ ਹੈ',
+      'skip_reason_hard': '🤯 ਔਖਾ ਲੱਗ ਰਿਹਾ ਹੈ',
+      'skip_reason_know': '✅ ਮੈਨੂੰ ਇਹ ਪਹਿਲਾਂ ਹੀ ਆਉਂਦਾ ਹੈ',
+      'skip_feedback_hint': 'ਆਪਣੀ ਰਾਏ ਲਿਖੋ (ਵਿਕਲਪਿਕ)...',
+      'skip_confirm_btn': 'ਛੱਡੋ (0 pts)',
+      'cancel_btn': 'ਜਾਰੀ ਰੱਖੋ',
+      'tomorrow_brief_title': 'ਅਗਲਾ ਐਪੀਸੋਡ: Day {nextDay} ਬ੍ਰੀਫ਼',
+      'tomorrow_brief_subtitle': 'ਕੱਲ੍ਹ ਤੁਸੀਂ ਕੀ ਸਿੱਖੋਗੇ:',
+      'tomorrow_job_hook':
+          '💼 ਜੌਬ ਟਰੈਕ: ਕੱਲ੍ਹ Interview Q&A, Professional Email ਅਤੇ Office English. Poket Mates ਤੇ ਭਰੋਸਾ ਰੱਖੋ — ਤੁਹਾਨੂੰ ਨੌਕਰੀ ਜ਼ਰੂਰ ਮਿਲੇਗੀ!',
+      'tomorrow_exam_hook':
+          '🎓 ਵਿਦਿਆਰਥੀ ਟਰੈਕ: ਕੱਲ੍ਹ ਇਮਤਿਹਾਨ ਵਿੱਚ ਟਾਪ ਕਰਨ ਲਈ Writing ਤੇ Grammar!',
+      'tomorrow_spoken_hook':
+          '🗣️ ਸਪੋਕਨ ਟਰੈਕ: ਕੱਲ੍ਹ ਅਸਲ-ਜ਼ਿੰਦਗੀ ਗੱਲਬਾਤ ਤੇ ਆਡੀਓ ਅਭਿਆਸ!',
+      'feedback_ask_title': 'Day {day} ਬਾਰੇ ਆਪਣੀ ਰਾਏ ਦਿਓ 🏛️',
+      'feedback_red_btn': 'Feedback',
+      'feedback_box_hint': 'ਆਪਣੀ ਰਾਏ ਇੱਥੇ ਲਿਖੋ...',
+      'feedback_send_btn': 'ਰਾਏ ਭੇਜੋ',
+      'feedback_sent_toast': 'ਰਾਏ ਭੇਜੀ ਗਈ! ਧੰਨਵਾਦ 💛',
+      'proceed_next_btn': 'Day {nextDay} ਗੇਟ ਤੇ ਜਾਓ ➔',
+      'president_day_feedback':
+          '🏛️ Day {day} ਪੂਰਾ ਕਰਨ ਤੇ ਵਧਾਈਆਂ! ਲਾਲ Feedback ਬਟਨ ਦਬਾ ਕੇ ਆਪਣਾ ਤਜਰਬਾ ਦੱਸੋ!',
+      'president_morning_job':
+          '🌅 Day {nextDay} ਤਿਆਰ ਹੈ! ਅੱਜ ਦਾ Interview ਤੇ Office ਅਭਿਆਸ ਨਾ ਭੁੱਲੋ! 💼🔥',
+      'president_morning_exam':
+          '🌅 Day {nextDay} ਤਿਆਰ ਹੈ! ਅੱਜ ਦਾ ਇਮਤਿਹਾਨ ਤੇ ਗ੍ਰਾਮਰ ਅਭਿਆਸ ਸ਼ੁਰੂ ਕਰੋ! 🎓✨',
+      'goal_question_title': 'ਤੁਹਾਡਾ ਮੁੱਖ ਟੀਚਾ ਕੀ ਹੈ?',
+      'goal_job_title': 'ਨੌਕਰੀ ਤੇ ਕਰੀਅਰ (20+ Job)',
+      'goal_exam_title': 'ਸਕੂਲ / ਇਮਤਿਹਾਨ (<20 Student)',
+      'goal_spoken_title': 'ਰੋਜ਼ਾਨਾ ਅੰਗਰੇਜ਼ੀ ਬੋਲਣਾ',
+    },
+    'ar': {
+      'skip_btn': 'Skip',
+      'skip_title': 'هل تريد تخطي هذه الخطوة؟',
+      'skip_subtitle': 'لن تحصل على نقاط (0 pts). اختر السبب:',
+      'skip_reason_boring': '😴 ممل / مكرر',
+      'skip_reason_time': '⏱️ لا يوجد وقت الآن',
+      'skip_reason_hard': '🤯 صعب / غير واضح',
+      'skip_reason_know': '✅ أعرف هذا بالفعل',
+      'skip_feedback_hint': 'اكتب ملاحظاتك (اختياري)...',
+      'skip_confirm_btn': 'تخطي (0 pts)',
+      'cancel_btn': 'متابعة',
+      'tomorrow_brief_title': 'الحلقة القادمة: ملخص Day {nextDay}',
+      'tomorrow_brief_subtitle': 'إليك ما ينتظرك غداً:',
+      'tomorrow_job_hook':
+          '💼 مسار الوظيفة: غداً أسئلة المقابلات والبريد المهني وإنجليزية العمل. ثق بـ Poket Mates — ستحصل على وظيفتك بإذن الله!',
+      'tomorrow_exam_hook':
+          '🎓 مسار الطلاب: غداً أسرار الكتابة والقواعد للتفوق في الامتحانات!',
+      'tomorrow_spoken_hook':
+          '🗣️ مسار المحادثة: غداً حوارات واقعية وتدريب صوتي!',
+      'feedback_ask_title': 'شاركنا رأيك في Day {day} 🏛️',
+      'feedback_red_btn': 'Feedback',
+      'feedback_box_hint': 'اكتب رأيك للرئيس هنا...',
+      'feedback_send_btn': 'إرسال الرأي',
+      'feedback_sent_toast': 'تم إرسال رأيك! شكراً لك 💛',
+      'proceed_next_btn': 'الانتقال إلى بوابة Day {nextDay} ➔',
+      'president_day_feedback':
+          '🏛️ تهانينا على إتمام Day {day}! اضغط على زر Feedback الأحمر وأخبرني برأيك!',
+      'president_morning_job':
+          '🌅 Day {nextDay} جاهز! لا تنسَ تدريب المقابلات وإنجليزية العمل اليوم! 💼🔥',
+      'president_morning_exam':
+          '🌅 Day {nextDay} جاهز! ابدأ تدريب الامتحانات والقواعد اليوم! 🎓✨',
+      'goal_question_title': 'ما هو هدفك الرئيسي؟',
+      'goal_job_title': 'الوظيفة والعمل (20+ Job)',
+      'goal_exam_title': 'المدرسة والامتحانات (<20 Student)',
+      'goal_spoken_title': 'التحدث بثقة يومياً',
     },
   };
 }

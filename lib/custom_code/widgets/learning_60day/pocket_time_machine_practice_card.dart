@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'pocket_pronunciation_evaluator.dart';
 import 'pocket_time_machine_trainer_modal.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 
 /// Verb drill item for Time Machine Practice Card
 class TimeMachineCardItem {
@@ -745,7 +746,9 @@ class _PocketTimeMachinePracticeCardState
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: ChoiceChip(
-                    label: Text('${v.baseVerb} (${v.meaningMl})'),
+                    label: Text(PocketLanguageService.isMalayalam
+                        ? '${v.baseVerb} (${v.meaningMl})'
+                        : v.baseVerb),
                     selected: isCur,
                     onSelected: (_) => setState(() {
                       _activeVerbIndex = i;

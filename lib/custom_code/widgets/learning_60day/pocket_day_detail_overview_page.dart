@@ -1996,7 +1996,7 @@ class _PocketDayDetailOverviewPageState
               fontSize: 13,
             ),
           ),
-          if (item.meaningMl.isNotEmpty) ...[
+          if (PocketLanguageService.isMalayalam && item.meaningMl.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
               item.meaningMl,

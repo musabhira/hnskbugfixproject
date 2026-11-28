@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'curriculum_data/pocket_90day_rhythm_chants_data.dart';
 import 'games/karaoke_rhythm_chant_game.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 
 /// 🎤 Minimal Interactive Karaoke Sing-Along Chant Card
 class PocketKaraokeChantCard extends StatefulWidget {
@@ -88,11 +89,13 @@ class _PocketKaraokeChantCardState extends State<PocketKaraokeChantCard> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            _chant.contextMl,
-            style: GoogleFonts.notoSansMalayalam(color: Colors.white70, fontSize: 13),
-          ),
+          if (PocketLanguageService.isMalayalam) ...[
+            const SizedBox(height: 10),
+            Text(
+              _chant.contextMl,
+              style: GoogleFonts.notoSansMalayalam(color: Colors.white70, fontSize: 13),
+            ),
+          ],
           const SizedBox(height: 12),
 
           // Lyric Box
