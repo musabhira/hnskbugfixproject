@@ -10,6 +10,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'pocket_fortress_defense_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
 import 'curriculum_data/pocket_90day_chat_reply_data.dart';
@@ -693,7 +694,9 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
                           ),
                         ),
                         TextSpan(
-                          text: scenario.expectedReplyMl,
+                          text: PocketLanguageService.isMalayalam
+                              ? scenario.expectedReplyMl
+                              : scenario.expectedReply,
                           style: GoogleFonts.outfit(
                             color: const Color(0xFFFDE047),
                             fontSize: 13.5,

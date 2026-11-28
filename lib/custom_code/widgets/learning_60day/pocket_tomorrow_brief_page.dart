@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
@@ -149,6 +150,10 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF090D16),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.symmetric(vertical: 4)),
+      ),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F172A),
         elevation: 0,
@@ -355,7 +360,12 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
+            const PocketTrueNativeAdWidget(
+              placement: PocketAdPlacement.review,
+              margin: EdgeInsets.symmetric(vertical: 4),
+            ),
+            const SizedBox(height: 14),
 
             SizedBox(
               height: 50,

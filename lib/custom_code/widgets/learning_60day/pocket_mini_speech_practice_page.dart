@@ -121,14 +121,15 @@ class _PocketMiniSpeechPracticePageState
             .select('display_name, name')
             .eq('user_id', uid)
             .maybeSingle();
-        final pName = (prof?['display_name'] ?? prof?['name'])?.toString().trim();
+        final pName =
+            (prof?['display_name'] ?? prof?['name'])?.toString().trim();
         if (pName != null && pName.isNotEmpty) {
           userName = pName;
         }
       }
       if (userName == 'Friend') {
-        final metaName =
-            user?.userMetadata?['display_name'] ?? user?.userMetadata?['full_name'];
+        final metaName = user?.userMetadata?['display_name'] ??
+            user?.userMetadata?['full_name'];
         if (metaName != null && metaName.toString().trim().isNotEmpty) {
           userName = metaName.toString().trim();
         } else {
@@ -141,7 +142,8 @@ class _PocketMiniSpeechPracticePageState
       }
     } catch (_) {}
 
-    final lang = PocketLanguageService.activeLanguageNotifier.value.toLowerCase();
+    final lang =
+        PocketLanguageService.activeLanguageNotifier.value.toLowerCase();
     final String region;
     final String regionMl;
     switch (lang) {
@@ -312,8 +314,8 @@ class _PocketMiniSpeechPracticePageState
     _listenStartedAt = null;
 
     final rawSpoken = _liveTranscript.trim();
-    final hasVoiceText = rawSpoken.isNotEmpty &&
-        rawSpoken != '🎙️ Spoken Practice Sent ✓';
+    final hasVoiceText =
+        rawSpoken.isNotEmpty && rawSpoken != '🎙️ Spoken Practice Sent ✓';
 
     final eval = hasVoiceText
         ? PocketPronunciationEvaluator.evaluate(
@@ -697,15 +699,17 @@ class _PocketMiniSpeechPracticePageState
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        topic.passageMl,
-                        style: GoogleFonts.inter(
-                          color: const Color(0xFF94A3B8),
-                          fontSize: 11.5,
-                          height: 1.35,
+                      if (PocketLanguageService.isMalayalam) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          topic.passageMl,
+                          style: GoogleFonts.inter(
+                            color: const Color(0xFF94A3B8),
+                            fontSize: 11.5,
+                            height: 1.35,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -823,7 +827,9 @@ class _PocketMiniSpeechPracticePageState
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    _isListening ? 'Send Voice' : 'Tap to Speak',
+                                    _isListening
+                                        ? 'Send Voice'
+                                        : 'Tap to Speak',
                                     style: GoogleFonts.outfit(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w800,

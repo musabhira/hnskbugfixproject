@@ -11,6 +11,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart'
 import 'pocket_fortress_defense_service.dart';
 import 'curriculum_data/pocket_90day_negative_sentence_data.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
@@ -633,14 +634,16 @@ class _PocketNegativeSentenceBuilderPageState
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            round.positiveSentenceMl,
-            style: GoogleFonts.inter(
-              color: const Color(0xFF94A3B8),
-              fontSize: 13,
+          if (PocketLanguageService.isMalayalam) ...[
+            const SizedBox(height: 3),
+            Text(
+              round.positiveSentenceMl,
+              style: GoogleFonts.inter(
+                color: const Color(0xFF94A3B8),
+                fontSize: 13,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -788,7 +791,9 @@ class _PocketNegativeSentenceBuilderPageState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  round.negativeSentenceMl,
+                  PocketLanguageService.isMalayalam
+                      ? round.negativeSentenceMl
+                      : round.negativeSentence,
                   style: GoogleFonts.outfit(
                     color: const Color(0xFFFFD700),
                     fontSize: 14.5,

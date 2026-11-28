@@ -9,6 +9,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'curriculum_data/pocket_90day_adult_career_data.dart';
@@ -103,6 +104,8 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
     );
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.review);
+    PocketAdPreloadManager.instance
+        .preloadForPlacement(PocketAdPlacement.learningStep);
     _challenges = Pocket90DayAdultCareerData.getChallenges(
       day: widget.day,
       mode: widget.mode,
@@ -373,59 +376,72 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             color: const Color(0xFF141210),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: accent, width: 2),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(emoji, style: const TextStyle(fontSize: 44)),
-              const SizedBox(height: 10),
-              Text(
-                'STEP ${widget.stepIndex} MASTERED!',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
-                  color: const Color(0xFFFFD700),
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '+30 Pocket Score! Great job on Day ${widget.day}.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              const PocketNativeAdCard(placement: PocketAdPlacement.review),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: accent,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 44)),
+                const SizedBox(height: 10),
+                Text(
+                  'STEP ${widget.stepIndex} MASTERED!',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFFFFD700),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
                   ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    Navigator.pop(context);
-                  },
-                  child: Text(
-                    'CONTINUE ➔',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 14,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '+30 Pocket Score! Great job on Day ${widget.day}.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                const PocketTrueNativeAdWidget(
+                  placement: PocketAdPlacement.review,
+                  margin: EdgeInsets.symmetric(vertical: 4),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accent,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      try {
+                        await PocketAdMobService.instance.showInterstitialAd(
+                          context: context,
+                          placement: PocketAdPlacement.learningStep,
+                        );
+                      } catch (_) {}
+                      if (mounted) {
+                        Navigator.pop(this.context);
+                      }
+                    },
+                    child: Text(
+                      'CONTINUE ➔',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -541,9 +557,11 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
     bool strikePrompt = false,
   }) {
     final isVoiceMode = widget.mode == AdultCareerStepMode.officeRoleplay;
+    final isGrammarBig =
+        widget.mode == AdultCareerStepMode.prepositionsPhrasal;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isGrammarBig ? 22 : 18),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(18),
@@ -613,16 +631,29 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
           const SizedBox(height: 10),
           Divider(height: 1, color: border.withValues(alpha: 0.25)),
           const SizedBox(height: 10),
-          Text(
-            item.contextMl,
-            style: GoogleFonts.inter(
-              color: contextColor,
-              fontSize: 12.5,
-              height: 1.4,
-              fontWeight: FontWeight.w500,
+          if (PocketLanguageService.isMalayalam) ...[
+            Text(
+              item.contextMl,
+              style: GoogleFonts.inter(
+                color: contextColor,
+                fontSize: 12.5,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ] else ...[
+            Text(
+              item.tip,
+              style: GoogleFonts.inter(
+                color: contextColor,
+                fontSize: 12.5,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(11),
@@ -642,7 +673,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
                     item.prompt,
                     style: GoogleFonts.outfit(
                       color: promptTextColor,
-                      fontSize: 14.5,
+                      fontSize: isGrammarBig ? 17 : 14.5,
                       fontWeight: FontWeight.w700,
                       height: 1.35,
                       decoration:

@@ -33,9 +33,9 @@ class PocketStepSkipHelper {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: Text(
-        PocketRetentionLocalization.t('skip_btn'),
+        'Skip',
         style: GoogleFonts.outfit(
-          color: Colors.white60,
+          color: Colors.white70,
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
         ),
