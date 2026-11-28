@@ -59,6 +59,7 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/student_spelling_detec
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_useful_phrases_game_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_adult_career_step_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_tomorrow_brief_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_adult_career_data.dart';
 
 /// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
@@ -3996,6 +3997,13 @@ class _PocketDayOpenWorldAdventurePageState
       );
       await _syncStepCompletionIfDone(20);
       await _loadState(preserveCarPosition: true);
+      if (mounted && _subStepFlags['step_20'] == true) {
+        await PocketTomorrowBriefPage.show(
+          context,
+          completedDay: day,
+          userId: uid,
+        );
+      }
       return;
     }
 

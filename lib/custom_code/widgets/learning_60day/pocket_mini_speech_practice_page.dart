@@ -14,6 +14,7 @@ import 'curriculum_data/pocket_90day_speech_practice_data.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
 /// 📢 Model for Mini Speech Exercise
 class MiniSpeechTopic {
@@ -545,7 +546,7 @@ class _PocketMiniSpeechPracticePageState
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 14),
+            margin: const EdgeInsets.only(right: 6),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: const Color(0xFF1E293B),
@@ -568,6 +569,14 @@ class _PocketMiniSpeechPracticePageState
                 ),
               ],
             ),
+          ),
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 18,
+            stepName: 'Mini Speech Practice',
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(18),
           ),
         ],
       ),

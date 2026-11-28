@@ -8,6 +8,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'curriculum_data/pocket_90day_adult_career_data.dart';
 import 'pocket_fortress_defense_service.dart';
@@ -368,7 +369,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 14),
+            margin: const EdgeInsets.only(right: 6),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: const Color(0xFF1E293B),
@@ -383,6 +384,14 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage> {
                 fontSize: 12,
               ),
             ),
+          ),
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: widget.stepIndex,
+            stepName: pageTitle,
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(widget.stepIndex),
           ),
         ],
       ),

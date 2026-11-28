@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
 import 'package:pocket_mates_app/custom_code/services/local_sync_server.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_retention_localization.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_release_service.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -551,6 +552,55 @@ class PocketPresidentService {
         replyText:
             '🏛️ Congratulations on completing Day 1 (20 Steps)! 🎉\nFeedback please — how was your first day? Reply here anytime with your thoughts or suggestions!',
         adminName: 'The President',
+      );
+    } catch (_) {}
+  }
+
+  /// Sends daily Day-N President feedback request + schedules tomorrow's
+  /// localized morning motivation & brief notification.
+  static Future<void> sendDailyFeedbackAndBriefHook({
+    required String userId,
+    required int completedDay,
+    required String goalType, // 'job' | 'exam' | 'spoken'
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final sentKey = 'pres_day_${completedDay}_feedback_sent_$userId';
+      if (prefs.getBool(sentKey) != true) {
+        await prefs.setBool(sentKey, true);
+        final msg = PocketRetentionLocalization.t(
+          'president_day_feedback',
+          params: {'day': '$completedDay'},
+        );
+        if (userId.isNotEmpty) {
+          await sendPresidentReplyToUser(
+            targetUserId: userId,
+            replyText: msg,
+            adminName: 'The President',
+          );
+        }
+        await PushNotificationService.showInstantNotification(
+          id: 9500 + completedDay,
+          title: '🏛️ President • Day $completedDay',
+          body: msg,
+          payload: 'president_feedback_$completedDay',
+        );
+      }
+
+      final nextDay = (completedDay + 1).clamp(1, 90);
+      final morningKey =
+          goalType == 'exam' ? 'president_morning_exam' : 'president_morning_job';
+      final morningBody = PocketRetentionLocalization.t(
+        morningKey,
+        params: {'nextDay': '$nextDay'},
+      );
+      await PushNotificationService.scheduleDailyNotification(
+        id: 9600 + nextDay,
+        title: '🌅 Poket Mates • Day $nextDay',
+        body: morningBody,
+        hour: 8,
+        minute: 30,
+        payload: 'tomorrow_brief_$nextDay',
       );
     } catch (_) {}
   }
