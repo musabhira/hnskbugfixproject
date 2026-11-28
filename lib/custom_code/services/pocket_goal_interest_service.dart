@@ -25,12 +25,10 @@ class PocketGoalInterestService {
         activeGoalNotifier.value = normalizeGoal(stored);
         return;
       }
-      final legacy = prefs.getString('pm_learning_goal') ?? '';
       if (PocketKidsService.isKidAccount) {
         activeGoalNotifier.value = goalExam;
-      } else if (legacy.isNotEmpty) {
-        activeGoalNotifier.value = normalizeGoal(legacy);
       } else {
+        // Default all non-kid users to Job & Interview (20+) unless explicitly switched
         activeGoalNotifier.value = goalJob;
       }
     } catch (_) {}
