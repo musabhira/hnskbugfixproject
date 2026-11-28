@@ -1001,6 +1001,32 @@ class _PocketDayOpenWorldAdventurePageState
 
               const Spacer(),
 
+              if (completedCount < 3) ...[
+                Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.75),
+                      width: 1.1,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '🔥 Quick Win $completedCount/3',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFCD34D),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+
               if (widget.day >= 2) ...[
                 GestureDetector(
                   onTap: () {

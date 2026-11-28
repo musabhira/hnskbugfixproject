@@ -10,6 +10,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'pocket_fortress_defense_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
 import 'curriculum_data/pocket_90day_chat_reply_data.dart';
 
@@ -404,7 +405,7 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 14),
+            margin: const EdgeInsets.only(right: 6),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: const Color(0xFF1E293B),
@@ -427,6 +428,14 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
                 ),
               ],
             ),
+          ),
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 16,
+            stepName: 'Chat Reply Builder',
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(16),
           ),
         ],
       ),

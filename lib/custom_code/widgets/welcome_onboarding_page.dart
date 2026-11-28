@@ -193,7 +193,11 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
         {'code': 'Kannada', 'name': 'ಕನ್ನಡ (Kannada)', 'flag': '🌸'},
         {'code': 'Telugu', 'name': 'తెలుగు (Telugu)', 'flag': '🌺'},
         if (_isGermanTarget)
-          {'code': 'English', 'name': 'English (Mother Tongue)', 'flag': '🇬🇧'},
+          {
+            'code': 'English',
+            'name': 'English (Mother Tongue)',
+            'flag': '🇬🇧'
+          },
         {'code': 'Arabic', 'name': 'العربية (Arabic)', 'flag': '🇸🇦'},
         {'code': 'Bengali', 'name': 'বাংলা (Bengali)', 'flag': '🌊'},
         {'code': 'Other', 'name': 'Other Language', 'flag': '✨'},
@@ -249,6 +253,14 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
   ];
 
   final List<Map<String, dynamic>> _dailyCommitments = [
+    {
+      'minutes': 15,
+      'label': '15 Minutes / day',
+      'desc': 'Quick 3-step daily win for busy learners & job seekers',
+      'badge': 'QUICK WIN',
+      'badgeColor': Color(0xFF10B981),
+      'icon': Icons.local_fire_department_rounded,
+    },
     {
       'minutes': 30,
       'label': '30 Minutes / day',
@@ -1267,7 +1279,8 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
         final googleUser = await GoogleSignIn.instance.authenticate();
         final idToken = googleUser.authentication.idToken;
         if (idToken == null || idToken.isEmpty) {
-          throw const AuthException('Google Sign-In did not return an ID token.');
+          throw const AuthException(
+              'Google Sign-In did not return an ID token.');
         }
         final res = await SupaFlow.client.auth.signInWithIdToken(
           provider: OAuthProvider.google,
@@ -5326,11 +5339,12 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
                             // 📱 Instagram-Style Saved Accounts Switcher Quick Banner
                             if (!_isSignUpMode)
                               FutureBuilder<List<SavedLoginAccount>>(
-                                future:
-                                    PocketSavedAccountService.getSavedAccounts(),
+                                future: PocketSavedAccountService
+                                    .getSavedAccounts(),
                                 builder: (context, snapshot) {
                                   final saved = snapshot.data ?? [];
-                                  if (saved.isEmpty) return const SizedBox.shrink();
+                                  if (saved.isEmpty)
+                                    return const SizedBox.shrink();
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 14),
                                     child: GestureDetector(
@@ -5344,7 +5358,8 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
                                             horizontal: 14, vertical: 10),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF1E293B),
-                                          borderRadius: BorderRadius.circular(14),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
                                           border: Border.all(
                                             color: const Color(0xFFFFFC00)
                                                 .withValues(alpha: 0.4),
@@ -5375,7 +5390,8 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
                                                     'Saved Accounts (${saved.length})',
                                                     style: GoogleFonts.outfit(
                                                       color: Colors.white,
-                                                      fontWeight: FontWeight.bold,
+                                                      fontWeight:
+                                                          FontWeight.bold,
                                                       fontSize: 13.5,
                                                     ),
                                                   ),

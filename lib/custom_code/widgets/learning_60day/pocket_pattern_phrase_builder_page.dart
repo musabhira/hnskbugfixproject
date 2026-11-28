@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_90day_vocab_curriculum.dart';
 
 class _PatternPhraseItem {
@@ -331,6 +332,15 @@ class _PocketPatternPhraseBuilderPageState
           ),
         ),
         centerTitle: true,
+        actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: widget.stepIndex,
+            stepName: 'Pattern Phrase Builder',
+            onSkipped: () => widget.onStepFinished?.call(widget.stepIndex),
+          ),
+        ],
       ),
       bottomNavigationBar: const SafeArea(
         top: false,
