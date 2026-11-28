@@ -28,6 +28,7 @@ import 'dart:io' as io;
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_tasks_master_hub.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_tasks_master_hub.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:math' as math;
@@ -1314,9 +1315,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
       case 'English Learning Tasks':
       case '90-Day Tasks':
         final uid = _currentUserId ?? supabase.auth.currentUser?.id;
-        page = PocketLearningTrackService.isGerman
-            ? GermanTasksMasterHubPage(userId: uid)
-            : EnglishTasksMasterHubPage(userId: uid);
+        page = PocketLearningTrackService.isPsc
+            ? PscTasksMasterHubPage(userId: uid)
+            : (PocketLearningTrackService.isGerman
+                ? GermanTasksMasterHubPage(userId: uid)
+                : EnglishTasksMasterHubPage(userId: uid));
         break;
       case '1-on-1 English Match':
       case 'Stage Match':
@@ -1503,6 +1506,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                       final isDe = track ==
                                           PocketLearningTrackService
                                               .trackGerman;
+                                      final isPsc = track ==
+                                          PocketLearningTrackService
+                                              .trackPsc;
                                       return AnimatedSwitcher(
                                         duration:
                                             const Duration(milliseconds: 450),
@@ -1518,17 +1524,23 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                             child: child,
                                           ),
                                         ),
-                                        child: isDe
-                                            ? GermanTasksMasterHubPage(
+                                        child: isPsc
+                                            ? PscTasksMasterHubPage(
                                                 key: const ValueKey(
-                                                    'german_master_hub'),
+                                                    'psc_master_hub'),
                                                 userId: uid,
                                               )
-                                            : EnglishTasksMasterHubPage(
-                                                key: const ValueKey(
-                                                    'english_master_hub'),
-                                                userId: uid,
-                                              ),
+                                            : isDe
+                                                ? GermanTasksMasterHubPage(
+                                                    key: const ValueKey(
+                                                        'german_master_hub'),
+                                                    userId: uid,
+                                                  )
+                                                : EnglishTasksMasterHubPage(
+                                                    key: const ValueKey(
+                                                        'english_master_hub'),
+                                                    userId: uid,
+                                                  ),
                                       );
                                     },
                                   )

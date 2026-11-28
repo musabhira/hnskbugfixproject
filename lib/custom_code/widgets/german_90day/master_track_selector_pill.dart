@@ -32,9 +32,11 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
   @override
   void initState() {
     super.initState();
-    _pendingTrack = widget.isGermanActive
-        ? PocketLearningTrackService.trackGerman
-        : PocketLearningTrackService.trackEnglish;
+    _pendingTrack = PocketLearningTrackService.isPsc
+        ? PocketLearningTrackService.trackPsc
+        : (widget.isGermanActive
+            ? PocketLearningTrackService.trackGerman
+            : PocketLearningTrackService.trackEnglish);
   }
 
   @override
@@ -70,8 +72,11 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
 
   @override
   Widget build(BuildContext context) {
-    final isDe = widget.isGermanActive;
-    final title = isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK';
+    final isPsc = PocketLearningTrackService.isPsc;
+    final isDe = !isPsc && widget.isGermanActive;
+    final title = isPsc
+        ? 'PSC MASTER TRACK'
+        : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK');
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 240),
@@ -108,7 +113,7 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(isDe ? '🇩🇪' : '🎯',
+                  Text(isPsc ? '🏆' : (isDe ? '🇩🇪' : '🎯'),
                       style: const TextStyle(fontSize: 11.5)),
                   const SizedBox(width: 5),
                   Text(
@@ -204,6 +209,12 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                           flag: '🇩🇪',
                           label: 'German Master Track',
                           value: PocketLearningTrackService.trackGerman,
+                        ),
+                        const SizedBox(height: 6),
+                        _trackOption(
+                          flag: '🏆',
+                          label: 'PSC Master Track',
+                          value: PocketLearningTrackService.trackPsc,
                         ),
                         const SizedBox(height: 10),
                         SizedBox(

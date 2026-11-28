@@ -10,6 +10,7 @@ class PocketLearningTrackService {
 
   static const String trackEnglish = 'english';
   static const String trackGerman = 'german';
+  static const String trackPsc = 'psc';
   static const int germanMaxDay = 90;
   static const int germanPhase1MaxDay = 90;
 
@@ -18,42 +19,58 @@ class PocketLearningTrackService {
 
   static String get currentTrack => activeTrackNotifier.value;
   static bool get isGerman => activeTrackNotifier.value == trackGerman;
-  static bool get isEnglish => !isGerman;
+  static bool get isPsc => activeTrackNotifier.value == trackPsc;
+  static bool get isEnglish => !isGerman && !isPsc;
 
-  static String get ttsLocale => isGerman ? 'de-DE' : 'en-US';
-  static String get sttLocale => isGerman ? 'de_DE' : 'en_US';
+  static String get ttsLocale =>
+      isGerman ? 'de-DE' : (isPsc ? 'ml-IN' : 'en-US');
+  static String get sttLocale =>
+      isGerman ? 'de_DE' : (isPsc ? 'ml_IN' : 'en_US');
 
-  /// Isolated SharedPreferences key prefixes so German progress never overwrites English progress
-  static String get dayPrefPrefix => isGerman ? 'pocket_de_day_' : 'pocket_day_';
-  static String get learningDatePrefix =>
-      isGerman ? 'learning_de_day_' : 'learning_day_';
-  static String get gateBreachedPrefix =>
-      isGerman ? 'pocket_de_gate_' : 'pocket_gate_';
-  static String get stagePrefPrefix =>
-      isGerman ? 'pocket_learning_de_stage_' : 'pocket_learning_user_stage_';
-  static String get activeDayPrefPrefix =>
-      isGerman ? 'learning_de_day_' : 'learning_day_';
+  /// Isolated SharedPreferences key prefixes so German & PSC progress never overwrite English progress
+  static String get dayPrefPrefix => isGerman
+      ? 'pocket_de_day_'
+      : (isPsc ? 'pocket_psc_day_' : 'pocket_day_');
+  static String get learningDatePrefix => isGerman
+      ? 'learning_de_day_'
+      : (isPsc ? 'learning_psc_day_' : 'learning_day_');
+  static String get gateBreachedPrefix => isGerman
+      ? 'pocket_de_gate_'
+      : (isPsc ? 'pocket_psc_gate_' : 'pocket_gate_');
+  static String get stagePrefPrefix => isGerman
+      ? 'pocket_learning_de_stage_'
+      : (isPsc ? 'pocket_learning_psc_stage_' : 'pocket_learning_user_stage_');
+  static String get activeDayPrefPrefix => isGerman
+      ? 'learning_de_day_'
+      : (isPsc ? 'learning_psc_day_' : 'learning_day_');
 
   static String lastCompletedDayKey(String uid) => isGerman
       ? 'learning_de_last_completed_day_$uid'
-      : 'learning_last_completed_day_$uid';
+      : (isPsc
+          ? 'learning_psc_last_completed_day_$uid'
+          : 'learning_last_completed_day_$uid');
 
-  static String currentDayPref(String uid) =>
-      isGerman ? 'learning_de_current_day_$uid' : 'learning_current_day_$uid';
+  static String currentDayPref(String uid) => isGerman
+      ? 'learning_de_current_day_$uid'
+      : (isPsc ? 'learning_psc_current_day_$uid' : 'learning_current_day_$uid');
 
-  static String scorePref(String uid) =>
-      isGerman ? 'learning_de_score_$uid' : 'learning_score_$uid';
+  static String scorePref(String uid) => isGerman
+      ? 'learning_de_score_$uid'
+      : (isPsc ? 'learning_psc_score_$uid' : 'learning_score_$uid');
 
-  static String streakPref(String uid) =>
-      isGerman ? 'learning_de_streak_$uid' : 'learning_streak_$uid';
+  static String streakPref(String uid) => isGerman
+      ? 'learning_de_streak_$uid'
+      : (isPsc ? 'learning_psc_streak_$uid' : 'learning_streak_$uid');
 
   static String completedDayPref(String uid, int day) =>
       '${dayPrefPrefix}${uid}_${day}_completed';
 
-  static String get displayTitle =>
-      isGerman ? 'Deutsch 90-Tage-Kurs' : 'English Mastery Track';
-  static String get displayPillTitle =>
-      isGerman ? 'DEUTSCH 90-DAY TRACK' : 'ENGLISH MASTERY TRACK';
+  static String get displayTitle => isGerman
+      ? 'Deutsch 90-Tage-Kurs'
+      : (isPsc ? 'Kerala PSC 90-Day Master' : 'English Mastery Track');
+  static String get displayPillTitle => isGerman
+      ? 'DEUTSCH 90-DAY TRACK'
+      : (isPsc ? 'PSC 90-DAY TRACK' : 'ENGLISH MASTERY TRACK');
 
   static bool _initialized = false;
 
@@ -74,6 +91,8 @@ class PocketLearningTrackService {
       saved ??= prefs.getString('pm_active_learning_track');
       if (saved == trackGerman) {
         activeTrackNotifier.value = trackGerman;
+      } else if (saved == trackPsc) {
+        activeTrackNotifier.value = trackPsc;
       } else {
         activeTrackNotifier.value = trackEnglish;
       }
@@ -85,7 +104,9 @@ class PocketLearningTrackService {
   }
 
   static Future<void> setTrack(String track, {String? userId}) async {
-    final normalized = track == trackGerman ? trackGerman : trackEnglish;
+    final normalized = track == trackGerman
+        ? trackGerman
+        : (track == trackPsc ? trackPsc : trackEnglish);
     activeTrackNotifier.value = normalized;
     _initialized = true;
     try {
