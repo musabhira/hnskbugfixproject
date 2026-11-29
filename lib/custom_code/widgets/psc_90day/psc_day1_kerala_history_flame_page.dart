@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
@@ -7,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'psc_day1_game_modes_data.dart';
 import 'psc_day1_kerala_history_data.dart';
 import 'psc_theme_service.dart';
 
@@ -159,7 +161,6 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
     final h = size.y;
     if (w <= 0 || h <= 0) return;
 
-    // 1. Kerala twilight sky gradient
     final skyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
@@ -170,7 +171,6 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
-    // 2. Distant Western Ghats hills
     final hillPath = Path()..moveTo(0, h * 0.65);
     for (double x = 0; x <= w; x += 18) {
       final y = h * 0.44 + math.sin(x * 0.015) * 16 + math.cos(x * 0.032) * 8;
@@ -181,7 +181,6 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
     hillPath.close();
     canvas.drawPath(hillPath, Paint()..color = const Color(0xFF0B2F26));
 
-    // 3. Backwater ripples
     canvas.drawRect(
       Rect.fromLTWH(0, h * 0.66, w, h * 0.34),
       Paint()..color = const Color(0xFF0D443A).withValues(alpha: 0.72),
@@ -199,12 +198,10 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
       canvas.drawPath(path, ripplePaint);
     }
 
-    // 4. Coconut palms
     _drawPalmTree(canvas, Offset(w * 0.07, h * 0.68), 0.9, 1);
     _drawPalmTree(canvas, Offset(w * 0.93, h * 0.68), 0.85, -1);
 
     if (!battleMode) {
-      // Story Trail + Glowing Scroll Checkpoints
       if (totalNodes > 1) {
         final trailPath = Path();
         for (int i = 0; i < totalNodes; i++) {
@@ -248,8 +245,8 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
                 ? const Color(0xFF10B981)
                 : const Color(0xFF475569);
 
-        canvas.drawCircle(
-            Offset(nx, ny), isActive ? 17 : 14, Paint()..color = const Color(0xFF061B16));
+        canvas.drawCircle(Offset(nx, ny), isActive ? 17 : 14,
+            Paint()..color = const Color(0xFF061B16));
         canvas.drawCircle(
           Offset(nx, ny),
           isActive ? 17 : 14,
@@ -262,7 +259,6 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
             Offset(nx, ny), isActive ? 9 : 6, Paint()..color = nodeColor);
       }
     } else {
-      // MCQ Battle Mode: Floating Golden PSC Shield Target on the Right
       final tx = w * 0.78 + math.sin(_shieldHit * 24) * 6;
       final ty = h * 0.48 + math.sin(_time * 2.5) * 4;
 
@@ -276,10 +272,7 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
               .withValues(alpha: 0.22),
       );
       canvas.drawCircle(
-        Offset(tx, ty),
-        22,
-        Paint()..color = const Color(0xFF0F172A),
-      );
+          Offset(tx, ty), 22, Paint()..color = const Color(0xFF0F172A));
       canvas.drawCircle(
         Offset(tx, ty),
         22,
@@ -291,22 +284,17 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
           ..strokeWidth = 3.5,
       );
       canvas.drawCircle(
-        Offset(tx, ty),
-        10,
-        Paint()..color = const Color(0xFFF59E0B),
-      );
+          Offset(tx, ty), 10, Paint()..color = const Color(0xFFF59E0B));
 
-      // Flying Golden Bolt from Explorer to Target
       if (_boltProgress >= 0) {
         final sx = w * _explorerX + 16;
         final sy = h * 0.66;
         final bx = sx + (tx - sx) * _boltProgress;
-        final by = sy + (ty - sy) * _boltProgress - math.sin(_boltProgress * math.pi) * 28;
+        final by = sy +
+            (ty - sy) * _boltProgress -
+            math.sin(_boltProgress * math.pi) * 28;
         canvas.drawCircle(
-          Offset(bx, by),
-          9,
-          Paint()..color = const Color(0xFFFDE047),
-        );
+            Offset(bx, by), 9, Paint()..color = const Color(0xFFFDE047));
         canvas.drawCircle(
           Offset(bx, by),
           15,
@@ -315,7 +303,6 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
       }
     }
 
-    // 5. Explorer Kettuvallam Boat
     final shakeX = _missFlash > 0 ? math.sin(_missFlash * 32) * 5 : 0.0;
     final ex = w * _explorerX + shakeX;
     final ey = h * 0.72 + math.sin(_time * 3.0) * 3.5;
@@ -344,7 +331,6 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
       Paint()..color = flameColor.withValues(alpha: 0.9),
     );
 
-    // 6. Render Sparks
     for (final s in _sparks) {
       canvas.drawCircle(
         Offset(s.x, s.y),
@@ -389,6 +375,8 @@ class _KeralaHistoryFlameWorld extends FlameGame with TapCallbacks {
   }
 }
 
+enum _Day1Phase { story, signatureGame, mcqBattle }
+
 class PscDay1KeralaHistoryFlamePage extends StatefulWidget {
   final int chapterIndex;
   final String? userId;
@@ -426,12 +414,35 @@ class PscDay1KeralaHistoryFlamePage extends StatefulWidget {
 class _PscDay1KeralaHistoryFlamePageState
     extends State<PscDay1KeralaHistoryFlamePage> {
   late final KeralaHistoryChapterData _chapter;
+  late final PscDay1GameType _gameType;
   late final _KeralaHistoryFlameWorld _flameWorld;
 
+  _Day1Phase _phase = _Day1Phase.story;
   int _scrollIndex = 0;
   final Set<int> _visitedScrolls = {0};
 
-  bool _inQuizMode = false;
+  // Signature Game States
+  // 1) Map Pinning
+  late final List<PscMapPinItem> _mapPins;
+  int _mapTargetIdx = 0;
+  String? _mapFeedback;
+
+  // 2) Timeline Chronology
+  late final List<PscTimelineEvent> _timelineShuffled;
+  final List<PscTimelineEvent> _timelinePicked = [];
+  bool _timelineDone = false;
+
+  // 3) Statement Trap Fixer
+  late final PscStatementTrapItem _trapItem;
+  bool _trapWordFound = false;
+  bool _trapFixed = false;
+
+  // 4) RPG Boss Duel Timer
+  late final PscRpgEncounter _rpgEncounter;
+  Timer? _bossTimer;
+  int _bossSecondsLeft = 60;
+
+  // MCQ Battle State
   int _quizIndex = 0;
   int? _selectedOption;
   bool _answeredCurrent = false;
@@ -443,31 +454,85 @@ class _PscDay1KeralaHistoryFlamePageState
   void initState() {
     super.initState();
     _chapter = PscDay1KeralaHistoryData.getChapter(widget.chapterIndex);
+    _gameType = PscDay1GameModesData.getGameType(widget.chapterIndex);
     _flameWorld = _KeralaHistoryFlameWorld(
       totalNodes: _chapter.scrolls.length,
       onNodeSelected: _selectScroll,
     );
+
+    _mapPins = PscDay1GameModesData.getMapPins(widget.chapterIndex);
+    _timelineShuffled =
+        List.of(PscDay1GameModesData.getTimelineEvents(widget.chapterIndex))
+          ..shuffle(math.Random(widget.chapterIndex * 17));
+    _trapItem = PscDay1GameModesData.getStatementTrap(widget.chapterIndex);
+    _rpgEncounter = PscDay1GameModesData.getRpgEncounter(widget.chapterIndex);
+  }
+
+  @override
+  void dispose() {
+    _bossTimer?.cancel();
+    super.dispose();
   }
 
   void _selectScroll(int idx) {
     if (!mounted) return;
+    _bossTimer?.cancel();
     setState(() {
-      _inQuizMode = false;
+      _phase = _Day1Phase.story;
       _scrollIndex = idx.clamp(0, _chapter.scrolls.length - 1);
       _visitedScrolls.add(_scrollIndex);
       _flameWorld.focusNode(_scrollIndex, _visitedScrolls);
     });
   }
 
-  void _startQuiz() {
+  void _enterSignatureGame() {
     HapticFeedback.mediumImpact();
+    _flameWorld.enterBattleMode();
+    if (_gameType == PscDay1GameType.rpgBossDuel) {
+      _startBossTimer();
+    }
+    setState(() => _phase = _Day1Phase.signatureGame);
+  }
+
+  void _startBossTimer() {
+    _bossTimer?.cancel();
+    _bossSecondsLeft = 60;
+    _bossTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_bossSecondsLeft > 0) {
+        setState(() => _bossSecondsLeft--);
+      } else {
+        t.cancel();
+      }
+    });
+  }
+
+  void _enterMcqBattle() {
+    HapticFeedback.mediumImpact();
+    _flameWorld.enterBattleMode();
+    if (_gameType == PscDay1GameType.rpgBossDuel && _bossTimer == null) {
+      _startBossTimer();
+    }
     setState(() {
-      _inQuizMode = true;
+      _phase = _Day1Phase.mcqBattle;
       _quizIndex = 0;
       _selectedOption = null;
       _answeredCurrent = false;
-      _flameWorld.enterBattleMode();
     });
+  }
+
+  Future<void> _recordMistake(String questionMl) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('pocket_psc_day1_mistakes') ?? [];
+      if (!list.contains(questionMl)) {
+        list.add(questionMl);
+        await prefs.setStringList('pocket_psc_day1_mistakes', list);
+      }
+    } catch (_) {}
   }
 
   Future<void> _handleOptionTap(int optionIndex) async {
@@ -494,6 +559,7 @@ class _PscDay1KeralaHistoryFlamePageState
       HapticFeedback.heavyImpact();
       PocketGameSfx.instance.playErrorBuzz();
       _flameWorld.triggerMissShake();
+      await _recordMistake(q.questionMl);
     }
   }
 
@@ -511,6 +577,7 @@ class _PscDay1KeralaHistoryFlamePageState
 
   Future<void> _completeChapter() async {
     if (_isSaving) return;
+    _bossTimer?.cancel();
     setState(() => _isSaving = true);
 
     final uid = widget.userId ?? Supabase.instance.client.auth.currentUser?.id;
@@ -543,8 +610,6 @@ class _PscDay1KeralaHistoryFlamePageState
           builder: (context, isMl, __) {
             final bg = theme.bg;
             final cardBg = theme.cardBg;
-            const textPrimary = Colors.white;
-            const textSecondary = Colors.white70;
             final accent = theme.accent;
 
             return Scaffold(
@@ -583,7 +648,7 @@ class _PscDay1KeralaHistoryFlamePageState
                     child: Center(child: PscLanguageTogglePill()),
                   ),
                   IconButton(
-                    tooltip: isMl ? 'ചാപ്റ്റർ സ്കിപ്പ് ചെയ്യുക' : 'Skip Chapter',
+                    tooltip: isMl ? 'സ്കിപ്പ്' : 'Skip',
                     icon: const Icon(Icons.fast_forward_rounded, size: 20),
                     onPressed: _completeChapter,
                   ),
@@ -591,9 +656,9 @@ class _PscDay1KeralaHistoryFlamePageState
               ),
               body: Column(
                 children: [
-                  // Flame Interactive Kerala History World + Battle Arena
+                  // Flame World + HUD
                   SizedBox(
-                    height: 195,
+                    height: 185,
                     width: double.infinity,
                     child: Stack(
                       children: [
@@ -605,7 +670,7 @@ class _PscDay1KeralaHistoryFlamePageState
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.6),
+                              color: Colors.black.withValues(alpha: 0.62),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: const Color(0xFFFBBF24)
@@ -613,82 +678,48 @@ class _PscDay1KeralaHistoryFlamePageState
                               ),
                             ),
                             child: Text(
-                              _inQuizMode
-                                  ? (isMl
-                                      ? '⚔️ MCQ Flame Battle • 🔥 $_streak • ⚡ $_xpScore XP'
-                                      : '⚔️ MCQ Flame Battle • 🔥 $_streak • ⚡ $_xpScore XP')
-                                  : (isMl
-                                      ? '⛵ സ്ക്രോളിൽ ടാപ്പ് ചെയ്ത് വായിക്കൂ (${_visitedScrolls.length}/${_chapter.scrolls.length})'
-                                      : '⛵ Tap glowing scrolls (${_visitedScrolls.length}/${_chapter.scrolls.length})'),
+                              _phase == _Day1Phase.story
+                                  ? '⛵ ${isMl ? "ചരിത്ര യാത്ര" : "History"} • $_xpScore XP'
+                                  : '🔥 $_streak • ⚡ $_xpScore XP${_gameType == PscDay1GameType.rpgBossDuel ? " • ⏱️ ${_bossSecondsLeft}s" : ""}',
                               style: GoogleFonts.notoSansMalayalam(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                                 color: Colors.white,
                               ),
                             ),
                           ),
                         ),
-                        // Quick toggle between History Reader & MCQ Game
+                        // Phase Switcher Pills
                         Positioned(
-                          right: 12,
+                          right: 10,
                           top: 8,
-                          child: GestureDetector(
-                            onTap: _inQuizMode
-                                ? () => _selectScroll(_scrollIndex)
-                                : _startQuiz,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: _inQuizMode
-                                    ? const Color(0xFF0F766E)
-                                    : const Color(0xFFD97706),
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.35),
-                                    blurRadius: 6,
-                                  ),
-                                ],
-                              ),
-                              child: Text(
-                                _inQuizMode
-                                    ? (isMl ? '📖 ചരിത്രം' : '📖 Story')
-                                    : (isMl
-                                        ? '🎯 MCQ (${_chapter.quiz.length})'
-                                        : '🎯 MCQ (${_chapter.quiz.length})'),
-                                style: GoogleFonts.notoSansMalayalam(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
+                          child: Row(
+                            children: [
+                              _phaseChip('📖', _phase == _Day1Phase.story,
+                                  () => _selectScroll(_scrollIndex)),
+                              const SizedBox(width: 6),
+                              _phaseChip(
+                                  '🎮',
+                                  _phase == _Day1Phase.signatureGame,
+                                  _enterSignatureGame),
+                              const SizedBox(width: 6),
+                              _phaseChip('🎯', _phase == _Day1Phase.mcqBattle,
+                                  _enterMcqBattle),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
 
-                  // Story Reader or Flame MCQ Battle
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                      child: _inQuizMode
-                          ? _buildQuizCard(
-                              isMl: isMl,
-                              cardBg: cardBg,
-                              textPrimary: textPrimary,
-                              textSecondary: textSecondary,
-                              accent: accent,
-                            )
-                          : _buildStoryReader(
-                              isMl: isMl,
-                              cardBg: cardBg,
-                              textPrimary: textPrimary,
-                              textSecondary: textSecondary,
-                              accent: accent,
-                            ),
+                      child: _phase == _Day1Phase.story
+                          ? _buildStoryReader(isMl, cardBg, accent)
+                          : _phase == _Day1Phase.signatureGame
+                              ? _buildSignatureGame(isMl, cardBg, accent)
+                              : _buildQuizCard(isMl, cardBg, accent),
                     ),
                   ),
                 ],
@@ -700,6 +731,25 @@ class _PscDay1KeralaHistoryFlamePageState
     );
   }
 
+  Widget _phaseChip(String icon, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: active
+              ? const Color(0xFFFBBF24)
+              : Colors.black.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: active ? Colors.white : Colors.white24,
+          ),
+        ),
+        child: Text(icon, style: const TextStyle(fontSize: 13)),
+      ),
+    );
+  }
+
   Widget _buildImageBanner(String? url, String badgeText, Color accent) {
     if (url == null || url.isEmpty) return const SizedBox.shrink();
     return ClipRRect(
@@ -708,41 +758,25 @@ class _PscDay1KeralaHistoryFlamePageState
         children: [
           Image.network(
             url,
-            height: 165,
+            height: 155,
             width: double.infinity,
             fit: BoxFit.cover,
             loadingBuilder: (context, child, progress) {
               if (progress == null) return child;
               return Container(
-                height: 165,
+                height: 155,
                 color: Colors.white.withValues(alpha: 0.06),
                 child: const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+                    child: CircularProgressIndicator(strokeWidth: 2)),
               );
             },
-            errorBuilder: (context, error, stack) {
-              return Container(
-                height: 90,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      accent.withValues(alpha: 0.25),
-                      const Color(0xFF064E3B),
-                    ],
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    badgeText,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white70,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              );
-            },
+            errorBuilder: (_, __, ___) => Container(
+              height: 80,
+              color: accent.withValues(alpha: 0.2),
+              alignment: Alignment.center,
+              child: Text(badgeText,
+                  style: GoogleFonts.poppins(color: Colors.white70)),
+            ),
           ),
           Positioned(
             left: 10,
@@ -768,13 +802,7 @@ class _PscDay1KeralaHistoryFlamePageState
     );
   }
 
-  Widget _buildStoryReader({
-    required bool isMl,
-    required Color cardBg,
-    required Color textPrimary,
-    required Color textSecondary,
-    required Color accent,
-  }) {
+  Widget _buildStoryReader(bool isMl, Color cardBg, Color accent) {
     final scroll = _chapter.scrolls[_scrollIndex];
     final hasNext = _scrollIndex + 1 < _chapter.scrolls.length;
 
@@ -805,7 +833,7 @@ class _PscDay1KeralaHistoryFlamePageState
                         ? accent
                         : visited
                             ? const Color(0xFF10B981)
-                            : textSecondary.withValues(alpha: 0.3),
+                            : Colors.white24,
                   ),
                 ),
                 child: Text(
@@ -813,7 +841,7 @@ class _PscDay1KeralaHistoryFlamePageState
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: selected ? Colors.black : textPrimary,
+                    color: selected ? Colors.black : Colors.white,
                   ),
                 ),
               ),
@@ -821,8 +849,6 @@ class _PscDay1KeralaHistoryFlamePageState
           }),
         ),
         const SizedBox(height: 14),
-
-        // Detailed History Card with Historical Image
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -834,17 +860,14 @@ class _PscDay1KeralaHistoryFlamePageState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildImageBanner(
-                scroll.imageUrl ?? _chapter.coverImageUrl,
-                scroll.eraYear,
-                accent,
-              ),
+                  scroll.imageUrl ?? _chapter.coverImageUrl, scroll.eraYear, accent),
               const SizedBox(height: 12),
               Text(
                 isMl ? scroll.titleMl : scroll.titleEn,
                 style: GoogleFonts.notoSansMalayalam(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: textPrimary,
+                  color: Colors.white,
                 ),
               ),
               const SizedBox(height: 8),
@@ -853,104 +876,547 @@ class _PscDay1KeralaHistoryFlamePageState
                 style: GoogleFonts.notoSansMalayalam(
                   fontSize: 14.5,
                   height: 1.65,
-                  color: textPrimary,
+                  color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: const Color(0xFF10B981).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                  ),
+                      color: const Color(0xFF10B981).withValues(alpha: 0.4)),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('💡 ', style: TextStyle(fontSize: 16)),
-                    Expanded(
-                      child: Text(
-                        scroll.pscTipMl,
-                        style: GoogleFonts.notoSansMalayalam(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          height: 1.5,
-                          color: textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  '💡 ${scroll.pscTipMl}',
+                  style: GoogleFonts.notoSansMalayalam(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-
-        Row(
-          children: [
-            if (_scrollIndex > 0)
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _selectScroll(_scrollIndex - 1),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  label: Text(isMl ? 'മുൻപത്തേത്' : 'Prev'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white30),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-            if (_scrollIndex > 0) const SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: ElevatedButton.icon(
-                onPressed: hasNext
-                    ? () => _selectScroll(_scrollIndex + 1)
-                    : _startQuiz,
-                icon: Icon(
-                  hasNext ? Icons.arrow_forward_rounded : Icons.bolt_rounded,
-                ),
-                label: Text(
-                  hasNext
-                      ? (isMl ? 'അടുത്ത ചരിത്രം വായിക്കൂ' : 'Next History Scroll')
-                      : (isMl
-                          ? 'MCQ Flame Battle തുടങ്ങാം ⚔️'
-                          : 'Start MCQ Flame Battle ⚔️'),
-                  style: GoogleFonts.notoSansMalayalam(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: hasNext ? accent : const Color(0xFF10B981),
-                  foregroundColor: hasNext ? Colors.black : Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
+        const SizedBox(height: 14),
+        ElevatedButton.icon(
+          onPressed: hasNext
+              ? () => _selectScroll(_scrollIndex + 1)
+              : _enterSignatureGame,
+          icon: Icon(
+              hasNext ? Icons.arrow_forward_rounded : Icons.sports_esports_rounded),
+          label: Text(
+            hasNext
+                ? (isMl ? 'അടുത്ത സ്ക്രോൾ വായിക്കൂ' : 'Next Scroll')
+                : '${PscDay1GameModesData.getModeBadgeMl(_gameType)} ➔',
+            style: GoogleFonts.notoSansMalayalam(
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
             ),
-          ],
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: hasNext ? accent : const Color(0xFF10B981),
+            foregroundColor: hasNext ? Colors.black : Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildQuizCard({
-    required bool isMl,
-    required Color cardBg,
-    required Color textPrimary,
-    required Color textSecondary,
-    required Color accent,
-  }) {
+  Widget _buildSignatureGame(bool isMl, Color cardBg, Color accent) {
+    switch (_gameType) {
+      case PscDay1GameType.mapPinning:
+        return _buildMapPinningGame(cardBg, accent);
+      case PscDay1GameType.timelineOrder:
+        return _buildTimelineGame(cardBg, accent);
+      case PscDay1GameType.statementTrap:
+        return _buildStatementTrapGame(cardBg, accent);
+      case PscDay1GameType.rpgBossDuel:
+        return _buildRpgEncounterCard(cardBg, accent);
+    }
+  }
+
+  Widget _buildMapPinningGame(Color cardBg, Color accent) {
+    final target = _mapPins[_mapTargetIdx];
+    final allDone = _mapTargetIdx >= _mapPins.length - 1 &&
+        _mapFeedback == '✅ ശരിയാണ്!';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '🗺️ കേരള മാപ്പിൽ ശരിയായ ജില്ല പിൻ ചെയ്യൂ (${_mapTargetIdx + 1}/${_mapPins.length})',
+            style: GoogleFonts.notoSansMalayalam(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFFFDE68A),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            target.landmarkMl,
+            style: GoogleFonts.notoSansMalayalam(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+          Text(
+            target.hintMl,
+            style: GoogleFonts.notoSansMalayalam(
+              fontSize: 12.5,
+              color: Colors.white70,
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Interactive Kerala Map Canvas
+          Container(
+            height: 230,
+            decoration: BoxDecoration(
+              color: const Color(0xFF062620),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Stack(
+                  children: [
+                    CustomPaint(
+                      size: Size(constraints.maxWidth, constraints.maxHeight),
+                      painter: _KeralaMapOutlinePainter(),
+                    ),
+                    for (int i = 0; i < _mapPins.length; i++)
+                      Positioned(
+                        left: constraints.maxWidth * _mapPins[i].mapX - 42,
+                        top: constraints.maxHeight * _mapPins[i].mapY - 18,
+                        child: GestureDetector(
+                          onTap: () {
+                            if (i == _mapTargetIdx) {
+                              PocketGameSfx.instance.playSnapCorrect();
+                              _streak++;
+                              _xpScore += 30;
+                              _flameWorld.fireCorrectBolt(_streak);
+                              setState(() => _mapFeedback = '✅ ശരിയാണ്!');
+                              if (_mapTargetIdx + 1 < _mapPins.length) {
+                                Future.delayed(const Duration(milliseconds: 650),
+                                    () {
+                                  if (!mounted) return;
+                                  setState(() {
+                                    _mapTargetIdx++;
+                                    _mapFeedback = null;
+                                  });
+                                });
+                              }
+                            } else {
+                              PocketGameSfx.instance.playErrorBuzz();
+                              _flameWorld.triggerMissShake();
+                              setState(
+                                  () => _mapFeedback = '❌ തെറ്റി! വീണ്ടും ശ്രമിക്കൂ');
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: i < _mapTargetIdx
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF0F172A),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                  color: const Color(0xFFFBBF24), width: 1.5),
+                            ),
+                            child: Text(
+                              '📍 ${_mapPins[i].districtMl}',
+                              style: GoogleFonts.notoSansMalayalam(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          if (_mapFeedback != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _mapFeedback!,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.notoSansMalayalam(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: _mapFeedback!.startsWith('✅')
+                    ? const Color(0xFF34D399)
+                    : const Color(0xFFF87171),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          ElevatedButton(
+            onPressed: allDone ? _enterMcqBattle : _enterMcqBattle,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: allDone ? const Color(0xFF10B981) : accent,
+              foregroundColor: allDone ? Colors.white : Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            child: Text(
+              allDone
+                  ? 'മാപ്പ് പൂർത്തിയായി! MCQ യുദ്ധത്തിലേക്ക് ➔'
+                  : 'MCQ യുദ്ധത്തിലേക്ക് പോകൂ ➔',
+              style: GoogleFonts.notoSansMalayalam(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimelineGame(Color cardBg, Color accent) {
+    final sorted = List.of(_timelineShuffled)
+      ..sort((a, b) => a.year.compareTo(b.year));
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '⏳ കാലഗണന ഗെയിം: പഴയതിൽ നിന്ന് പുതിയതിലേക്ക് ടാപ്പ് ചെയ്യൂ!',
+            style: GoogleFonts.notoSansMalayalam(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFFFDE68A),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final ev in _timelineShuffled)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: InkWell(
+                onTap: () {
+                  if (_timelinePicked.contains(ev) || _timelineDone) return;
+                  final expected = sorted[_timelinePicked.length];
+                  if (ev.year == expected.year) {
+                    PocketGameSfx.instance.playSnapCorrect();
+                    _streak++;
+                    _xpScore += 25;
+                    _flameWorld.fireCorrectBolt(_streak);
+                    setState(() {
+                      _timelinePicked.add(ev);
+                      if (_timelinePicked.length == sorted.length) {
+                        _timelineDone = true;
+                      }
+                    });
+                  } else {
+                    PocketGameSfx.instance.playErrorBuzz();
+                    _flameWorld.triggerMissShake();
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _timelinePicked.contains(ev)
+                        ? const Color(0xFF10B981).withValues(alpha: 0.2)
+                        : Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _timelinePicked.contains(ev)
+                          ? const Color(0xFF10B981)
+                          : Colors.white24,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          ev.labelMl,
+                          style: GoogleFonts.notoSansMalayalam(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      if (_timelinePicked.contains(ev))
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${ev.year}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          ElevatedButton(
+            onPressed: _enterMcqBattle,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _timelineDone ? const Color(0xFF10B981) : accent,
+              foregroundColor: _timelineDone ? Colors.white : Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            child: Text(
+              _timelineDone
+                  ? 'ടൈംലൈൻ ജയിച്ചു! MCQ യുദ്ധത്തിലേക്ക് ➔'
+                  : 'MCQ യുദ്ധത്തിലേക്ക് പോകൂ ➔',
+              style: GoogleFonts.notoSansMalayalam(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatementTrapGame(Color cardBg, Color accent) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '🕵️ PSC പ്രസ്താവനയിലെ തെറ്റായ ഭാഗം കണ്ടെത്തി ടാപ്പ് ചെയ്യൂ:',
+            style: GoogleFonts.notoSansMalayalam(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFFFDE68A),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: List.generate(_trapItem.segments.length, (i) {
+              final isTrap = i == _trapItem.trapIndex;
+              final revealed = _trapWordFound && isTrap;
+              return GestureDetector(
+                onTap: () {
+                  if (_trapWordFound) return;
+                  if (isTrap) {
+                    PocketGameSfx.instance.playSnapCorrect();
+                    setState(() => _trapWordFound = true);
+                  } else {
+                    PocketGameSfx.instance.playErrorBuzz();
+                    _flameWorld.triggerMissShake();
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: revealed
+                        ? (_trapFixed
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFFEF4444))
+                        : Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: revealed ? Colors.white : Colors.white24,
+                    ),
+                  ),
+                  child: Text(
+                    revealed && _trapFixed
+                        ? _trapItem.fixOptions[_trapItem.correctFixIndex]
+                        : _trapItem.segments[i],
+                    style: GoogleFonts.notoSansMalayalam(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      decoration: revealed && !_trapFixed
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          if (_trapWordFound && !_trapFixed) ...[
+            const SizedBox(height: 16),
+            Text(
+              '✅ ശരി! ഇനി ശരിയായ ഉത്തരം തിരഞ്ഞെടുക്കൂ:',
+              style: GoogleFonts.notoSansMalayalam(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF34D399),
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (int i = 0; i < _trapItem.fixOptions.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ElevatedButton(
+                  onPressed: () {
+                    if (i == _trapItem.correctFixIndex) {
+                      PocketGameSfx.instance.playSnapCorrect();
+                      _streak++;
+                      _xpScore += 35;
+                      _flameWorld.fireCorrectBolt(_streak);
+                      setState(() => _trapFixed = true);
+                    } else {
+                      PocketGameSfx.instance.playErrorBuzz();
+                      _flameWorld.triggerMissShake();
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white12,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: Text(_trapItem.fixOptions[i]),
+                ),
+              ),
+          ],
+          if (_trapFixed) ...[
+            const SizedBox(height: 10),
+            Text(
+              '💡 ${_trapItem.explanationMl}',
+              style: GoogleFonts.notoSansMalayalam(
+                  fontSize: 13, color: Colors.white70),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _enterMcqBattle,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF10B981),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Text(
+                'MCQ യുദ്ധത്തിലേക്ക് പോകൂ ➔',
+                style: GoogleFonts.notoSansMalayalam(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRpgEncounterCard(Color cardBg, Color accent) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: accent.withValues(alpha: 0.2),
+                child: Text(_rpgEncounter.heroEmoji,
+                    style: const TextStyle(fontSize: 28)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _rpgEncounter.heroNameMl,
+                  style: GoogleFonts.notoSansMalayalam(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFFFDE68A),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Text(
+              _rpgEncounter.quoteMl,
+              style: GoogleFonts.notoSansMalayalam(
+                fontSize: 15,
+                height: 1.55,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _rpgEncounter.challengePromptMl,
+            style: GoogleFonts.notoSansMalayalam(
+                fontSize: 13, color: Colors.white70),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _enterMcqBattle,
+            icon: const Icon(Icons.bolt_rounded),
+            label: Text(
+              '60s ബോസ് യുദ്ധം തുടങ്ങാം ⚔️',
+              style: GoogleFonts.notoSansMalayalam(
+                  fontWeight: FontWeight.w900, fontSize: 15),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuizCard(bool isMl, Color cardBg, Color accent) {
     final q = _chapter.quiz[_quizIndex];
     final isCorrect = _selectedOption == q.correctIndex;
 
@@ -980,14 +1446,14 @@ class _PscDay1KeralaHistoryFlamePageState
             style: GoogleFonts.notoSansMalayalam(
               fontSize: 16.5,
               fontWeight: FontWeight.w800,
-              color: textPrimary,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: 14),
           ...List.generate(q.options.length, (idx) {
             final isPicked = _selectedOption == idx;
             final isAnswer = idx == q.correctIndex;
-            Color borderColor = textSecondary.withValues(alpha: 0.3);
+            Color borderColor = Colors.white24;
             Color fillColor = Colors.transparent;
             if (_answeredCurrent) {
               if (isAnswer) {
@@ -1037,7 +1503,7 @@ class _PscDay1KeralaHistoryFlamePageState
                           style: GoogleFonts.notoSansMalayalam(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: textPrimary,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -1063,7 +1529,7 @@ class _PscDay1KeralaHistoryFlamePageState
                 style: GoogleFonts.notoSansMalayalam(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: textPrimary,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -1095,4 +1561,40 @@ class _PscDay1KeralaHistoryFlamePageState
       ),
     );
   }
+}
+
+class _KeralaMapOutlinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final kerala = Path()
+      ..moveTo(w * 0.34, h * 0.08)
+      ..lineTo(w * 0.50, h * 0.14)
+      ..lineTo(w * 0.56, h * 0.28)
+      ..lineTo(w * 0.68, h * 0.44)
+      ..lineTo(w * 0.74, h * 0.62)
+      ..lineTo(w * 0.66, h * 0.80)
+      ..lineTo(w * 0.62, h * 0.94)
+      ..lineTo(w * 0.48, h * 0.86)
+      ..lineTo(w * 0.42, h * 0.66)
+      ..lineTo(w * 0.38, h * 0.46)
+      ..lineTo(w * 0.30, h * 0.24)
+      ..close();
+
+    canvas.drawPath(
+      kerala,
+      Paint()..color = const Color(0xFF065F46).withValues(alpha: 0.65),
+    );
+    canvas.drawPath(
+      kerala,
+      Paint()
+        ..color = const Color(0xFF34D399)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
