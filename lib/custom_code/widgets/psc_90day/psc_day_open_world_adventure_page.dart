@@ -59,6 +59,8 @@ import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_serv
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_tomorrow_brief_page.dart';
 import 'psc_90day_curriculum_data.dart';
 import 'psc_citadel_attack_game_page.dart';
+import 'psc_day1_kerala_history_data.dart';
+import 'psc_day1_kerala_history_flame_page.dart';
 import 'psc_drag_drop_game_page.dart';
 import 'psc_flame_detective_game_page.dart';
 import 'psc_step_activity_page.dart';
@@ -627,7 +629,7 @@ class _PscDayOpenWorldAdventurePageState
                 child: Text(
                   stepIndex == _totalSteps
                       ? PocketLanguageService.getAppPhrase('day_mastered')
-                      : 'Step $stepIndex / $_totalSteps Done! +$pointsAwarded PS 🪙 Driving forward 🚀',
+                      : 'Chapter $stepIndex / $_totalSteps Done! +$pointsAwarded PS 🪙 Driving forward 🚀',
                   style: GoogleFonts.outfit(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -929,7 +931,7 @@ class _PscDayOpenWorldAdventurePageState
                 ],
               ),
               child: Text(
-                'YOU • STEP $_currentLedgeStep 🔥',
+                'YOU • CH $_currentLedgeStep 🔥',
                 style: GoogleFonts.outfit(
                   color: const Color(0xFFFFFC00),
                   fontSize: 8.5,
@@ -1217,7 +1219,7 @@ class _PscDayOpenWorldAdventurePageState
                                       style: TextStyle(fontSize: 11)),
                                   const SizedBox(width: 3),
                                   Text(
-                                    'S$approxStep',
+                                    'CH$approxStep',
                                     style: GoogleFonts.outfit(
                                       color: Colors.black,
                                       fontSize: 10,
@@ -1995,7 +1997,7 @@ class _PscDayOpenWorldAdventurePageState
                     _driveToStep(1);
                   },
                   icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                  label: Text('START STEP 1 NOW ➔',
+                  label: Text('START CHAPTER 1 NOW ➔',
                       style: GoogleFonts.outfit(
                           fontWeight: FontWeight.bold, fontSize: 14)),
                 ),
@@ -3225,12 +3227,12 @@ class _PscDayOpenWorldAdventurePageState
                             (stepIndex == _totalSteps)
                                 ? '🔒 Pass the Gate ${widget.day} Spoken Exam on the summit to unlock the Day ${widget.day} Performance Review!'
                                 : PocketLanguageService.localize(
-                                    en: '🔒 Complete Step ${stepIndex - 1} first to unlock Step $stepIndex!',
-                                    ml: '🔒 Step ${stepIndex - 1} പൂർത്തിയാക്കിയ ശേഷം മാത്രമേ Step $stepIndex അൺലോക്ക് ചെയ്യാനാകൂ!',
-                                    hi: '🔒 Step $stepIndex अनलॉक करने के लिए पहले Step ${stepIndex - 1} पूरा करें!',
-                                    ta: '🔒 Step $stepIndex ஐ திறக்க முதலில் Step ${stepIndex - 1} ஐ முடிக்கவும்!',
-                                    te: '🔒 Step $stepIndex అన్‌లాక్ చేయడానికి ముందుగా Step ${stepIndex - 1} పూర్తి చేయండి!',
-                                    kn: '🔒 Step $stepIndex ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಮೊದಲು Step ${stepIndex - 1} ಪೂರ್ಣಗೊಳಿಸಿ!',
+                                    en: '🔒 Complete Chapter ${stepIndex - 1} first to unlock Chapter $stepIndex!',
+                                    ml: '🔒 Chapter ${stepIndex - 1} പൂർത്തിയാക്കിയ ശേഷം മാത്രമേ Chapter $stepIndex അൺലോക്ക് ചെയ്യാനാകൂ!',
+                                    hi: '🔒 Chapter $stepIndex अनलॉक करने के लिए पहले Chapter ${stepIndex - 1} पूरा करें!',
+                                    ta: '🔒 Chapter $stepIndex ஐ திறக்க முதலில் Chapter ${stepIndex - 1} ஐ முடிக்கவும்!',
+                                    te: '🔒 Chapter $stepIndex అన్‌లాక్ చేయడానికి ముందుగా Chapter ${stepIndex - 1} పూర్తి చేయండి!',
+                                    kn: '🔒 Chapter $stepIndex ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಮೊದಲು Chapter ${stepIndex - 1} ಪೂರ್ಣಗೊಳಿಸಿ!',
                                   ),
                             style: GoogleFonts.outfit(
                               color: Colors.white,
@@ -3288,7 +3290,7 @@ class _PscDayOpenWorldAdventurePageState
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          'Step $stepIndex: ${stepInfo.title}',
+                          'Chapter $stepIndex: ${stepInfo.title}',
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           style: GoogleFonts.outfit(
@@ -3490,6 +3492,26 @@ class _PscDayOpenWorldAdventurePageState
   }
 
   _StepInfo _getStepDetails(int s) {
+    if (widget.day == 1) {
+      if (s <= 18) {
+        final ch = PscDay1KeralaHistoryData.getChapter(s);
+        return _StepInfo(
+          ch.titleMl,
+          '📜',
+          s % 3 == 1
+              ? const Color(0xFFFFCE00)
+              : (s % 3 == 2
+                  ? const Color(0xFF00E5FF)
+                  : const Color(0xFF10B981)),
+          isNew: s == 1,
+        );
+      }
+      if (s == 19) {
+        return const _StepInfo('കേരള ചരിത്ര കോട്ട യുദ്ധം', '⚔️', Color(0xFFEF4444));
+      }
+      return const _StepInfo('ഐക്യകേരളം & Day 1 OMR Gate', '📝', Color(0xFFD95D39));
+    }
+
     if (s <= 3) {
       return _StepInfo('Learn: Story & Map ($s/3)', '📖', const Color(0xFFFFCE00));
     }
@@ -3980,7 +4002,14 @@ class _PscDayOpenWorldAdventurePageState
     final day = widget.day;
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
 
-    if (s == 19) {
+    if (day == 1 && s <= 18) {
+      await PscDay1KeralaHistoryFlamePage.show(
+        context,
+        chapterIndex: s,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(s),
+      );
+    } else if (s == 19) {
       await PscCitadelAttackGamePage.show(
         context,
         day: day,
