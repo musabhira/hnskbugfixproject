@@ -531,12 +531,22 @@ class PoketCosmosAllocationService {
       return _allRegisteredProfiles;
     }
     try {
-      final res = await SupaFlow.client
-          .from('profile')
-          .select(
-              'id, user_id, name, bio, profile_image_url, pocket_score, created_at')
-          .order('created_at', ascending: true);
-      _allRegisteredProfiles = List<Map<String, dynamic>>.from(res);
+      final List<Map<String, dynamic>> loaded = [];
+      int offset = 0;
+      const int pageSize = 1000;
+      while (true) {
+        final res = await SupaFlow.client
+            .from('profile')
+            .select(
+                'id, user_id, name, bio, profile_image_url, pocket_score, created_at')
+            .order('created_at', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        final batch = List<Map<String, dynamic>>.from(res);
+        loaded.addAll(batch);
+        if (batch.length < pageSize) break;
+        offset += pageSize;
+      }
+      _allRegisteredProfiles = loaded;
       _profilesLoaded = true;
     } catch (e) {
       debugPrint('⚠️ loadAllRegisteredProfiles non-fatal: $e');
@@ -871,18 +881,16 @@ class PoketCosmosAllocationService {
   static List<Map<String, dynamic>> getWavePlotsCatalog({int maxWaves = 2}) {
     final List<Map<String, dynamic>> list = [];
     final profiles = instance._allRegisteredProfiles;
-    final int neededWaves = profiles.isNotEmpty
-        ? (profiles.length / waveCapacity).ceil()
-        : 1;
+    final int neededWaves =
+        profiles.isNotEmpty ? (profiles.length / waveCapacity).ceil() : 1;
 
     final assignments = _resolveAllUserPlotAssignments();
     final plotToProfile = assignments.plotToProfile;
 
     // Ensure catalog endPlot covers all allocated slots and wave capacities
     final int maxAllocatedPlot = plotToProfile.keys.fold<int>(0, math.max);
-    final int dynamicNeededWaves = maxAllocatedPlot > 0
-        ? ((maxAllocatedPlot - 1) ~/ waveCapacity) + 1
-        : 1;
+    final int dynamicNeededWaves =
+        maxAllocatedPlot > 0 ? ((maxAllocatedPlot - 1) ~/ waveCapacity) + 1 : 1;
     final int effectiveMaxWaves =
         math.max(maxWaves, math.max(neededWaves, dynamicNeededWaves));
     final int endPlot = effectiveMaxWaves * waveCapacity;
@@ -941,7 +949,20 @@ class PoketCosmosAllocationService {
 
         // Fill deterministic pioneer slots matching getOccupiedPlotsForColony
         if (!isOccupied) {
-          const defaultCandidateSlots = [1, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 15];
+          const defaultCandidateSlots = [
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            9,
+            10,
+            11,
+            12,
+            14,
+            15
+          ];
           final slotIdx = defaultCandidateSlots.indexOf(lNum);
           if (slotIdx != -1) {
             final defaultPioneerNames = [
@@ -959,9 +980,21 @@ class PoketCosmosAllocationService {
               'Aero Veteran',
             ];
             final defaultAvatars = [
-              '🧑‍🚀', '👨‍🚀', '👩‍🚀', '🦁', '🦅', '🐺', '🦊', '🐯', '⚡', '🌟', '🚀', '✨'
+              '🧑‍🚀',
+              '👨‍🚀',
+              '👩‍🚀',
+              '🦁',
+              '🦅',
+              '🐺',
+              '🦊',
+              '🐯',
+              '⚡',
+              '🌟',
+              '🚀',
+              '✨'
             ];
-            ownerName = defaultPioneerNames[slotIdx % defaultPioneerNames.length];
+            ownerName =
+                defaultPioneerNames[slotIdx % defaultPioneerNames.length];
             avatar = defaultAvatars[slotIdx % defaultAvatars.length];
             userId = 'pioneer_${colony.code}_$gNum';
             isOccupied = true;
@@ -1499,8 +1532,7 @@ class PoketCosmosAllocationService {
         }
 
         // Mark the reserved plot occupied in this wave & colony
-        await _markPlotOccupied(
-            reservationWave, colony.code, localPlotNum);
+        await _markPlotOccupied(reservationWave, colony.code, localPlotNum);
 
         final plot = CitizenPlot(
           plotNumber: globalPlotNum,
@@ -1834,9 +1866,8 @@ class PoketCosmosAllocationService {
   Future<int> getActiveWaveIndex() async {
     int userBasedWave = 1;
     try {
-      final count = await SupaFlow.client
-          .from('profile')
-          .count(CountOption.exact);
+      final count =
+          await SupaFlow.client.from('profile').count(CountOption.exact);
       if (count > 0) {
         userBasedWave = ((count - 1) ~/ waveCapacity) + 1;
       }
@@ -2047,16 +2078,23 @@ class PoketCosmosAllocationService {
     final coords = IslandAerialPainter.get35PlotCoordinates(colony.shapeStyle);
     final Map<int, CitizenPlot> plotMap = {};
 
-    // 1. Real database users from Supabase profile table
+    // 1. Real database users from Supabase profile table (paginated past 1000 rows)
     try {
-      final res = await SupaFlow.client
-          .from('profile')
-          .select(
-              'id, user_id, name, display_name, profile_image_url, learning_day, day, pocket_score, bio, country, created_at')
-          .order('created_at', ascending: true)
-          .limit(1000);
-
-      final List<dynamic> profiles = res as List<dynamic>;
+      final List<dynamic> profiles = [];
+      int offset = 0;
+      const int pageSize = 1000;
+      while (true) {
+        final res = await SupaFlow.client
+            .from('profile')
+            .select(
+                'id, user_id, name, display_name, profile_image_url, learning_day, day, pocket_score, bio, country, created_at')
+            .order('created_at', ascending: true)
+            .range(offset, offset + pageSize - 1);
+        final batch = res as List<dynamic>;
+        profiles.addAll(batch);
+        if (batch.length < pageSize) break;
+        offset += pageSize;
+      }
       final prefs = await SharedPreferences.getInstance();
       final relocatedUids =
           prefs.getStringList('cosmos_all_relocated_uids') ?? [];
