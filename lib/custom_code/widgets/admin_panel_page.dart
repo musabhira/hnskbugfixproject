@@ -575,7 +575,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   Future<void> _loadStats() async {
     setState(() => isLoadingStats = true);
     try {
-      final usersRes = await supabase.from('profile').select('id, verified');
+      final exactTotalUsers =
+          await supabase.from('users').count(CountOption.exact);
+      final verifiedRes = await supabase
+          .from('profile')
+          .select('id')
+          .eq('verified', true)
+          .count(CountOption.exact);
       final accessRes = await supabase
           .from('user_course_access')
           .select('id')
@@ -583,8 +589,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
 
       if (mounted) {
         setState(() {
-          totalUsers = usersRes.length;
-          verifiedUsers = usersRes.where((u) => u['verified'] == true).length;
+          totalUsers = exactTotalUsers;
+          verifiedUsers = verifiedRes.count;
           pendingCourseAccess = accessRes.length;
 
           isLoadingStats = false;
@@ -609,15 +615,24 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   Future<void> _loadProfiles() async {
     setState(() => isLoadingUsers = true);
     try {
-      // 1. Fetch profiles with created_at, day, pocket_score
-      final res = await supabase
-          .from('profile')
-          .select('*')
-          .order('created_at', ascending: false);
+      // 1. Paginate profiles so >1000 rows are never truncated by PostgREST
+      final List<Map<String, dynamic>> profileList = [];
+      int offset = 0;
+      const int pageSize = 1000;
+      while (true) {
+        final batch = await supabase
+            .from('profile')
+            .select('*')
+            .order('created_at', ascending: false)
+            .range(offset, offset + pageSize - 1);
+        final rows = List<Map<String, dynamic>>.from(batch);
+        profileList.addAll(rows);
+        if (rows.length < pageSize) break;
+        offset += pageSize;
+      }
 
       // 2. Fetch users email mappings in chunks for the loaded profiles
       // (Avoids Supabase PostgREST's 1000-row default cap dropping newest users)
-      final profileList = List<Map<String, dynamic>>.from(res);
       final profileUids = profileList
           .map((p) => p['user_id']?.toString() ?? p['id']?.toString() ?? '')
           .where((id) => id.isNotEmpty)
@@ -2410,6 +2425,51 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none),
             ),
+          ),
+        ),
+
+        // 📊 Total Users & Claimed Summary Strip
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.blue.withValues(alpha: 0.45)),
+                ),
+                child: Text(
+                  '👥 Total Users: ${totalUsers > 0 ? totalUsers : allProfiles.length}',
+                  style: const TextStyle(
+                    color: Colors.lightBlueAccent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+                ),
+                child: Text(
+                  '✅ Claimed: ${allProfiles.length}',
+                  style: const TextStyle(
+                    color: Color(0xFF6EE7B7),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
 

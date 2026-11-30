@@ -1834,8 +1834,9 @@ class PoketCosmosAllocationService {
   Future<int> getActiveWaveIndex() async {
     int userBasedWave = 1;
     try {
-      final res = await SupaFlow.client.from('profile').select('id');
-      final count = (res as List).length;
+      final count = await SupaFlow.client
+          .from('profile')
+          .count(CountOption.exact);
       if (count > 0) {
         userBasedWave = ((count - 1) ~/ waveCapacity) + 1;
       }
