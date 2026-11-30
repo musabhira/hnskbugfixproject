@@ -2554,23 +2554,36 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                                         ],
                                       ),
                                       const SizedBox(height: 2),
-                                      // DOB & Phone
+                                      // DOB (Date + Age) & Phone
                                       Row(
                                         children: [
                                           const Icon(Icons.cake_outlined,
                                               size: 12,
                                               color: Color(0xFFFFD700)),
                                           const SizedBox(width: 4),
-                                          Text(
-                                            (user['day'] != null &&
-                                                    user['month'] != null &&
-                                                    user['year'] != null)
-                                                ? 'DOB: ${user['day'].toString().padLeft(2, '0')}/${user['month'].toString().padLeft(2, '0')}/${user['year']}'
-                                                : 'DOB: Not set',
-                                            style: const TextStyle(
-                                                fontSize: 11,
-                                                color: Color(0xFFFFD700),
-                                                fontWeight: FontWeight.w600),
+                                          Builder(
+                                            builder: (_) {
+                                              final d = int.tryParse(user['day']?.toString() ?? '');
+                                              final m = int.tryParse(user['month']?.toString() ?? '');
+                                              final y = int.tryParse(user['year']?.toString() ?? '');
+                                              String dobText = 'Not set';
+                                              if (d != null && m != null && y != null && y > 1900) {
+                                                final now = DateTime.now();
+                                                int age = now.year - y;
+                                                if (now.month < m || (now.month == m && now.day < d)) {
+                                                  age--;
+                                                }
+                                                dobText =
+                                                    '${d.toString().padLeft(2, '0')}/${m.toString().padLeft(2, '0')}/$y ($age yrs)';
+                                              }
+                                              return Text(
+                                                dobText,
+                                                style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color: Color(0xFFFFD700),
+                                                    fontWeight: FontWeight.w600),
+                                              );
+                                            },
                                           ),
                                           if (user['phone_no'] != null &&
                                               user['phone_no']
@@ -2582,7 +2595,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                                                 '• ${user['phone_no']}',
                                                 style: const TextStyle(
                                                     fontSize: 11,
-                                                    color: Colors.white38),
+                                                    color: Colors.white60),
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
@@ -2592,30 +2605,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF6366F1)
-                                                  .withValues(alpha: 0.25),
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                              border: Border.all(
-                                                  color: const Color(0xFF6366F1)
-                                                      .withValues(alpha: 0.5),
-                                                  width: 0.8),
-                                            ),
-                                            child: Text(
-                                              'Day ${user['day'] ?? user['learning_day'] ?? 1} 🏠',
-                                              style: const TextStyle(
-                                                color: Color(0xFFA5B4FC),
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          // 🌐 User Native Language Tag
+                                          // 🌐 User Native Language Tag (Language name only)
                                           Container(
                                             padding: const EdgeInsets.symmetric(
                                                 horizontal: 6, vertical: 2),
@@ -2630,34 +2620,19 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                                                   width: 0.8),
                                             ),
                                             child: Text(
-                                              _getLanguageRegionLabel((user['native_language'] != null && user['native_language'].toString().trim().isNotEmpty) ? user['native_language'].toString().trim() : 'Malayalam'),
+                                              (user['native_language'] != null &&
+                                                      user['native_language']
+                                                          .toString()
+                                                          .trim()
+                                                          .isNotEmpty)
+                                                  ? user['native_language']
+                                                      .toString()
+                                                      .trim()
+                                                  : 'Malayalam',
                                               style: const TextStyle(
                                                 color: Color(0xFF6EE7B7),
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFF59E0B)
-                                                  .withValues(alpha: 0.2),
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                              border: Border.all(
-                                                  color: const Color(0xFFF59E0B)
-                                                      .withValues(alpha: 0.5),
-                                                  width: 0.8),
-                                            ),
-                                            child: Text(
-                                              '⚡ ${user['pocket_score'] ?? 0} PS',
-                                              style: const TextStyle(
-                                                color: Color(0xFFFCD34D),
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w600,
                                               ),
                                             ),
                                           ),
