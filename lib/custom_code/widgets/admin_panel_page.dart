@@ -615,22 +615,39 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           .select('*')
           .order('created_at', ascending: false);
 
-      // 2. Fetch users email mappings to cross-reference
+      // 2. Fetch users email mappings in chunks for the loaded profiles
+      // (Avoids Supabase PostgREST's 1000-row default cap dropping newest users)
+      final profileList = List<Map<String, dynamic>>.from(res);
+      final profileUids = profileList
+          .map((p) => p['user_id']?.toString() ?? p['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toSet()
+          .toList();
+
       Map<String, String> emailMap = {};
       try {
-        final usersRes = await supabase.from('users').select('id, email');
-        for (var u in usersRes) {
-          final uid = u['id']?.toString();
-          final email = u['email']?.toString();
-          if (uid != null && email != null) {
-            emailMap[uid] = email;
+        for (int i = 0; i < profileUids.length; i += 200) {
+          final chunk = profileUids.sublist(
+            i,
+            (i + 200) > profileUids.length ? profileUids.length : (i + 200),
+          );
+          final usersRes = await supabase
+              .from('users')
+              .select('id, email')
+              .inFilter('id', chunk);
+          for (var u in usersRes) {
+            final uid = u['id']?.toString();
+            final email = u['email']?.toString();
+            if (uid != null && email != null && email.isNotEmpty) {
+              emailMap[uid] = email;
+            }
           }
         }
       } catch (err) {
         debugPrint('Could not fetch email mappings: $err');
       }
 
-      final mappedProfiles = List<Map<String, dynamic>>.from(res).map((p) {
+      final mappedProfiles = profileList.map((p) {
         final uid = p['user_id']?.toString() ?? p['id']?.toString() ?? '';
         final email = emailMap[uid] ?? (p['email']?.toString() ?? 'No Email');
         return {
