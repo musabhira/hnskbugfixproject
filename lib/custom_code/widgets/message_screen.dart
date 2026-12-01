@@ -25,6 +25,7 @@ import 'package:pocket_mates_app/custom_code/widgets/image_viewer.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/voice_player.dart';
 import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_ad_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:gal/gal.dart';
 import 'package:dio/dio.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/voice_recorder.dart';
@@ -2877,14 +2878,67 @@ class _MessageScreenState extends State<MessageScreen> {
       case 'citadel_fight_result':
         return _buildCitadelFightResultBubble(message, isMe);
       default:
-        return Text(
-          message['content'] ?? message['message_text'] ?? '',
-          style: TextStyle(
-            color: isMe ? Colors.black : Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            height: 1.4,
-          ),
+        final msgText =
+            (message['content'] ?? message['message_text'] ?? '').toString();
+        final isPresidentFeedbackPrompt =
+            PocketPresidentService.isPresidentId(widget.receiverId) &&
+                !isMe &&
+                (msgText.toLowerCase().contains('feedback') ||
+                    msgText.toLowerCase().contains('congratulations'));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              msgText,
+              style: TextStyle(
+                color: isMe ? Colors.black : Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
+              ),
+            ),
+            if (isPresidentFeedbackPrompt) ...[
+              const SizedBox(height: 10),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  PocketFeedbackService.showFeedbackBottomSheet(context);
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.35),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.feedback_rounded,
+                          color: Colors.white, size: 16),
+                      SizedBox(width: 6),
+                      Text(
+                        'Give Feedback',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
         );
     }
   }

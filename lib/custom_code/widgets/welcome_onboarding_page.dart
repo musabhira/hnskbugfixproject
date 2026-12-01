@@ -185,21 +185,19 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
         isGerman: _isGermanTarget,
       );
 
+  String _langSearchQuery = '';
+
   // Include English as a native language only when learning German
   List<Map<String, String>> get _nativeLanguages => [
-        {'code': 'Malayalam', 'name': 'മലയാളം (Malayalam)', 'flag': '🌴'},
-        {'code': 'Hindi', 'name': 'हिन्दी (Hindi)', 'flag': '🪷'},
-        {'code': 'Tamil', 'name': 'தமிழ் (Tamil)', 'flag': '🦚'},
-        {'code': 'Kannada', 'name': 'ಕನ್ನಡ (Kannada)', 'flag': '🌸'},
-        {'code': 'Telugu', 'name': 'తెలుగు (Telugu)', 'flag': '🌺'},
-        if (_isGermanTarget)
-          {
-            'code': 'English',
-            'name': 'English (Mother Tongue)',
-            'flag': '🇬🇧'
-          },
-        {'code': 'Arabic', 'name': 'العربية (Arabic)', 'flag': '🇸🇦'},
-        {'code': 'Bengali', 'name': 'বাংলা (Bengali)', 'flag': '🌊'},
+        for (final item in PocketLanguageService.supportedLanguageCatalog)
+          if (item['code'] != 'English' || _isGermanTarget)
+            {
+              'code': item['code']!,
+              'name': item['code'] == 'English'
+                  ? 'English (Mother Tongue)'
+                  : '${item['native']} (${item['code']})',
+              'flag': item['flag']!,
+            },
         {'code': 'Other', 'name': 'Other Language', 'flag': '✨'},
       ];
 
@@ -2458,34 +2456,85 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
 
   // --- Step 2: Native Language ---
   Widget _buildStep2NativeLanguage() {
+    final q = _langSearchQuery.trim().toLowerCase();
+    final filteredLangs = q.isEmpty
+        ? _nativeLanguages
+        : _nativeLanguages
+            .where((l) =>
+                l['code']!.toLowerCase().contains(q) ||
+                l['name']!.toLowerCase().contains(q))
+            .toList();
+
     return _buildStepContainer(
       title: 'What is your native language?',
       mascotHint: _isGermanTarget
           ? 'Learning 🇩🇪 German! Pick your mother tongue so every German explanation & meaning is shown in your own language.'
           : 'Select your native language so all daily explanations, phonics, and grammar hints are personalized for you.',
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const BouncingScrollPhysics(),
-        itemCount: _nativeLanguages.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 6),
-        itemBuilder: (context, index) {
-          final lang = _nativeLanguages[index];
-          final isSelected = _selectedNativeLanguage == lang['code'];
-          return _buildOptionCard(
-            title: lang['name']!,
-            leadingEmoji: lang['flag'],
-            isSelected: isSelected,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              final code = lang['code']!;
-              setState(() {
-                _selectedNativeLanguage = code;
-                _selectedEnglishLevel = _englishLevels.first['title']!;
-              });
-              PocketLanguageService.setNativeLanguage(code);
-            },
-          );
-        },
+      child: Column(
+        children: [
+          TextField(
+            onChanged: (val) => setState(() => _langSearchQuery = val),
+            style: GoogleFonts.inter(color: Colors.white, fontSize: 13.5),
+            decoration: InputDecoration(
+              hintText: 'Search language (e.g. Dari, Pashto, Hindi, Tamil...)',
+              hintStyle: GoogleFonts.inter(color: Colors.white38, fontSize: 12.5),
+              prefixIcon: const Icon(Icons.search_rounded,
+                  color: Color(0xFFFFD700), size: 19),
+              suffixIcon: _langSearchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded,
+                          color: Colors.white54, size: 18),
+                      onPressed: () => setState(() => _langSearchQuery = ''),
+                    )
+                  : null,
+              filled: true,
+              fillColor: const Color(0xFF0F172A),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.14)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.14)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide:
+                    const BorderSide(color: Color(0xFFFFD700), width: 1.4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: ListView.separated(
+              physics: const BouncingScrollPhysics(),
+              itemCount: filteredLangs.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              itemBuilder: (context, index) {
+                final lang = filteredLangs[index];
+                final isSelected = _selectedNativeLanguage == lang['code'];
+                return _buildOptionCard(
+                  title: lang['name']!,
+                  leadingEmoji: lang['flag'],
+                  isSelected: isSelected,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    final code = lang['code']!;
+                    setState(() {
+                      _selectedNativeLanguage = code;
+                      _selectedEnglishLevel = _englishLevels.first['title']!;
+                    });
+                    PocketLanguageService.setNativeLanguage(code);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
       onContinue: _nextStep,
       buttonText: 'CONTINUE',

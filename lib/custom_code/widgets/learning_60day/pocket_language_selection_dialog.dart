@@ -19,43 +19,17 @@ class PocketLanguageSelectionDialog extends StatefulWidget {
   static const String kPrefLangKey = 'pocket_mission_pref_lang';
   static const String kHasChosenLangKey = 'pocket_user_has_selected_lang';
 
-  static const List<Map<String, String>> kLanguages = [
-    {
-      'code': 'Hindi',
-      'name': 'हिन्दी',
-      'englishName': 'Hindi',
-      'flag': '🪷',
-      'desc': 'सरल हिन्दी में सम्पूर्ण व्याख्या और अभ्यास',
-    },
-    {
-      'code': 'Tamil',
-      'name': 'தமிழ்',
-      'englishName': 'Tamil',
-      'flag': '🇮🇳',
-      'desc': 'தமிழ் மூலமாக எளிய ஆங்கிலப் பயிற்சி',
-    },
-    {
-      'code': 'Malayalam',
-      'name': 'മലയാളം',
-      'englishName': 'Malayalam',
-      'flag': '🇮🇳',
-      'desc': 'മാതൃഭാഷയിലൂടെ ഇംഗ്ലീഷ് വേഗത്തിൽ സംസാരിക്കാൻ പഠിക്കാം',
-    },
-    {
-      'code': 'Telugu',
-      'name': 'తెలుగు',
-      'englishName': 'Telugu',
-      'flag': '🇮🇳',
-      'desc': 'తెలుగు ద్వారా స్పష్టమైన ఆంగ్ల సంభాషణ',
-    },
-    {
-      'code': 'Kannada',
-      'name': 'ಕನ್ನಡ',
-      'englishName': 'Kannada',
-      'flag': '🇮🇳',
-      'desc': 'ಕನ್ನಡದ ಮೂಲಕ ಸುಲಭ ಇಂಗ್ಲಿಷ್ ಕಲಿಕೆ',
-    },
-  ];
+  static List<Map<String, String>> get kLanguages => [
+        for (final item in PocketLanguageService.supportedLanguageCatalog)
+          if (item['code'] != 'English')
+            {
+              'code': item['code']!,
+              'name': item['native']!,
+              'englishName': item['code']!,
+              'flag': item['flag']!,
+              'desc': item['desc']!,
+            },
+      ];
 
   static Future<String?> show(
     BuildContext context, {
@@ -84,6 +58,7 @@ class PocketLanguageSelectionDialog extends StatefulWidget {
 class _PocketLanguageSelectionDialogState
     extends State<PocketLanguageSelectionDialog> {
   late String _selected;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -191,14 +166,49 @@ class _PocketLanguageSelectionDialogState
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+
+            // Search Field
+            TextField(
+              onChanged: (v) => setState(() => _searchQuery = v),
+              style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'Search language (Dari, Pashto, Hindi, Tamil...)',
+                hintStyle:
+                    GoogleFonts.inter(color: Colors.white38, fontSize: 12),
+                prefixIcon: const Icon(Icons.search_rounded,
+                    color: Color(0xFF00FFCC), size: 18),
+                filled: true,
+                fillColor: const Color(0xFF0B1120),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Colors.white12),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Colors.white12),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
 
             // Language Options List
             Flexible(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 child: Column(
-                  children: PocketLanguageSelectionDialog.kLanguages.map((item) {
+                  children: PocketLanguageSelectionDialog.kLanguages
+                      .where((item) {
+                        final q = _searchQuery.trim().toLowerCase();
+                        if (q.isEmpty) return true;
+                        return item['code']!.toLowerCase().contains(q) ||
+                            item['name']!.toLowerCase().contains(q) ||
+                            item['englishName']!.toLowerCase().contains(q);
+                      })
+                      .map((item) {
                     final code = item['code']!;
                     final isSelected = _selected == code;
 

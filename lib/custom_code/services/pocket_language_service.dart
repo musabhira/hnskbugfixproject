@@ -72,12 +72,28 @@ class PocketLanguageService {
     String? ta,
     String? te,
     String? kn,
+    String? mr,
+    String? bn,
+    String? gu,
+    String? pa,
+    String? ur,
+    String? ar,
+    String? prs,
+    String? ps,
   }) {
     if (isEnglish) return en;
     if (isHindi) return (hi != null && hi.isNotEmpty) ? hi : en;
     if (isTamil) return (ta != null && ta.isNotEmpty) ? ta : en;
     if (isTelugu) return (te != null && te.isNotEmpty) ? te : en;
     if (isKannada) return (kn != null && kn.isNotEmpty) ? kn : en;
+    if (isMarathi) return (mr != null && mr.isNotEmpty) ? mr : en;
+    if (isBengali) return (bn != null && bn.isNotEmpty) ? bn : en;
+    if (isGujarati) return (gu != null && gu.isNotEmpty) ? gu : en;
+    if (isPunjabi) return (pa != null && pa.isNotEmpty) ? pa : en;
+    if (isUrdu) return (ur != null && ur.isNotEmpty) ? ur : en;
+    if (isArabic) return (ar != null && ar.isNotEmpty) ? ar : en;
+    if (isDari) return (prs != null && prs.isNotEmpty) ? prs : en;
+    if (isPashto) return (ps != null && ps.isNotEmpty) ? ps : en;
     if (isMalayalam) return (ml != null && ml.isNotEmpty) ? ml : en;
     return en;
   }
@@ -235,8 +251,99 @@ class PocketLanguageService {
   static bool get isBengali => activeLanguageNotifier.value.toLowerCase() == 'bengali';
   static bool get isGujarati => activeLanguageNotifier.value.toLowerCase() == 'gujarati';
   static bool get isPunjabi => activeLanguageNotifier.value.toLowerCase() == 'punjabi';
+  static bool get isUrdu => activeLanguageNotifier.value.toLowerCase() == 'urdu';
   static bool get isArabic => activeLanguageNotifier.value.toLowerCase() == 'arabic';
+  static bool get isDari => activeLanguageNotifier.value.toLowerCase() == 'dari';
+  static bool get isPashto => activeLanguageNotifier.value.toLowerCase() == 'pashto';
   static bool get isEnglish => activeLanguageNotifier.value.toLowerCase() == 'english';
+
+  /// 🌐 Single Source of Truth for all Native Languages across Onboarding, Settings, Profile & Switcher
+  static const List<Map<String, String>> supportedLanguageCatalog = [
+    {
+      'code': 'Malayalam',
+      'native': 'മലയാളം',
+      'flag': '🌴',
+      'desc': 'മാതൃഭാഷയിലൂടെ ഇംഗ്ലീഷ് വേഗത്തിൽ പഠിക്കാം',
+    },
+    {
+      'code': 'Hindi',
+      'native': 'हिन्दी',
+      'flag': '🪷',
+      'desc': 'सरल हिन्दी में सम्पूर्ण व्याख्या और अभ्यास',
+    },
+    {
+      'code': 'Tamil',
+      'native': 'தமிழ்',
+      'flag': '🦚',
+      'desc': 'தமிழ் மூலமாக எளிய ஆங்கிலப் பயிற்சி',
+    },
+    {
+      'code': 'Telugu',
+      'native': 'తెలుగు',
+      'flag': '🌺',
+      'desc': 'తెలుగు ద్వారా స్పష్టమైన ఆంగ్ల సంభాషణ',
+    },
+    {
+      'code': 'Kannada',
+      'native': 'ಕನ್ನಡ',
+      'flag': '🌸',
+      'desc': 'ಕನ್ನಡದ ಮೂಲಕ ಸುಲಭ ಇಂಗ್ಲಿಷ್ ಕಲಿಕೆ',
+    },
+    {
+      'code': 'Marathi',
+      'native': 'मराठी',
+      'flag': '🇮🇳',
+      'desc': 'मराठीतून सोप्या पद्धतीने इंग्रजी शिका',
+    },
+    {
+      'code': 'Bengali',
+      'native': 'বাংলা',
+      'flag': '🌊',
+      'desc': 'সহজ বাংলায় ইংরেজি শেখার অনুশীলন',
+    },
+    {
+      'code': 'Gujarati',
+      'native': 'ગુજરાતી',
+      'flag': '🇮🇳',
+      'desc': 'ગુજરાતીમાં સરળ અંગ્રેજી સમજૂતી અને અભ્યાસ',
+    },
+    {
+      'code': 'Punjabi',
+      'native': 'ਪੰਜਾਬੀ',
+      'flag': '🇮🇳',
+      'desc': 'ਪੰਜਾਬੀ ਵਿੱਚ ਆਸਾਨ ਅੰਗਰੇਜ਼ੀ ਸਿੱਖੋ',
+    },
+    {
+      'code': 'Urdu',
+      'native': 'اردو',
+      'flag': '🌙',
+      'desc': 'آسان اردو میں انگریزی سیکھیں',
+    },
+    {
+      'code': 'Arabic',
+      'native': 'العربية',
+      'flag': '🇸🇦',
+      'desc': 'تعلّم الإنجليزية بسهولة باللغة العربية',
+    },
+    {
+      'code': 'Dari',
+      'native': 'دری',
+      'flag': '🇦🇫',
+      'desc': 'یادگیری آسان انگلیسی به زبان دری (افغانستان)',
+    },
+    {
+      'code': 'Pashto',
+      'native': 'پښتو',
+      'flag': '🇦🇫',
+      'desc': 'په پښتو ژبه کې اسانه انګلیسي زده کړه (افغانستان)',
+    },
+    {
+      'code': 'English',
+      'native': 'English',
+      'flag': '🇬🇧',
+      'desc': 'Full English explanations & practice',
+    },
+  ];
 
   static const List<String> supportedNativeLanguages = [
     'Malayalam',
@@ -248,7 +355,10 @@ class PocketLanguageService {
     'Bengali',
     'Gujarati',
     'Punjabi',
+    'Urdu',
     'Arabic',
+    'Dari',
+    'Pashto',
     'English',
   ];
 
@@ -282,9 +392,18 @@ class PocketLanguageService {
       case 'punjabi':
       case 'pa':
         return 'pa';
+      case 'urdu':
+      case 'ur':
+        return 'ur';
       case 'arabic':
       case 'ar':
         return 'ar';
+      case 'dari':
+      case 'prs':
+        return 'prs';
+      case 'pashto':
+      case 'ps':
+        return 'ps';
       default:
         return 'en';
     }
@@ -307,7 +426,10 @@ class PocketLanguageService {
       if (code == 'bn') return 'Bengali';
       if (code == 'gu') return 'Gujarati';
       if (code == 'pa') return 'Punjabi';
+      if (code == 'ur') return 'Urdu';
       if (code == 'ar') return 'Arabic';
+      if (code == 'prs' || code == 'fa') return 'Dari';
+      if (code == 'ps') return 'Pashto';
     } catch (_) {}
     // Default fallback: Malayalam as per user directive
     return 'Malayalam';
@@ -362,7 +484,12 @@ class PocketLanguageService {
     if (l.contains('bengal') || l == 'bn') return 'Bengali';
     if (l.contains('gujarat') || l == 'gu') return 'Gujarati';
     if (l.contains('punjab') || l == 'pa') return 'Punjabi';
+    if (l.contains('urdu') || l == 'ur') return 'Urdu';
     if (l.contains('arab') || l == 'ar') return 'Arabic';
+    if (l.contains('dari') || l == 'prs' || l.contains('دری')) return 'Dari';
+    if (l.contains('pashto') || l.contains('pushto') || l == 'ps' || l.contains('پښتو')) {
+      return 'Pashto';
+    }
     return 'English';
   }
 

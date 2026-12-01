@@ -1977,18 +1977,9 @@ class _ProfileCustomWidgetState extends State<ProfileCustomWidget> {
 
   Widget _buildNativeLanguageSection(DarkModeTheme theme) {
     final languages = [
-      {'name': 'Hindi', 'native': 'हिन्दी'},
-      {'name': 'Tamil', 'native': 'தமிழ்'},
-      {'name': 'Malayalam', 'native': 'മലയാളം'},
-      {'name': 'Telugu', 'native': 'తెలుగు'},
-      {'name': 'Kannada', 'native': 'ಕನ್ನಡ'},
-      {'name': 'Arabic', 'native': 'العربية'},
-      {'name': 'Bengali', 'native': 'বাংলা'},
-      {'name': 'Urdu', 'native': 'اردو'},
-      if (selectedTargetLanguage == 'German')
-        {'name': 'English', 'native': 'English'},
-      {'name': 'Spanish', 'native': 'Español'},
-      {'name': 'French', 'native': 'Français'},
+      for (final item in PocketLanguageService.supportedLanguageCatalog)
+        if (item['code'] != 'English' || selectedTargetLanguage == 'German')
+          {'name': item['code']!, 'native': item['native']!},
       {'name': 'Other', 'native': 'Other'},
     ];
 

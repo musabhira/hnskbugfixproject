@@ -550,7 +550,7 @@ class PocketPresidentService {
       await sendPresidentReplyToUser(
         targetUserId: userId,
         replyText:
-            '🏛️ Congratulations on completing Day 1 (20 Steps)! 🎉\nFeedback please — how was your first day? Reply here anytime with your thoughts or suggestions!',
+            '🏛️ Congratulations on completing Day 1 (21 Steps)! 🎉\nFeedback please — how was your first day? Reply here anytime with your thoughts or suggestions!',
         adminName: 'The President',
       );
     } catch (_) {}

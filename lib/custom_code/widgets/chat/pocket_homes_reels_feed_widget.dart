@@ -1723,6 +1723,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
     bool isFirstAdPlaced = false;
     void addReelItem(ReelFeedItem item) {
       combinedFeed.add(item);
+      if (PocketAdMobService.instance.isUserVipSync()) return;
       itemsSinceLastAd++;
       // 📢 User Directive: Ad appears right after 2-3 scrolls
       final threshold = isFirstAdPlaced ? 3 : 2;
@@ -2346,6 +2347,10 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
 
     // 📜 Clean, unblocked full-screen vertical PageView
     final canGoBack = Navigator.canPop(context) || widget.onBackToChat != null;
+    final bool isVip = PocketAdMobService.instance.isUserVipSync();
+    final List<ReelFeedItem> visibleItems = isVip
+        ? _feedItems.where((e) => e.type != ReelItemType.ad).toList()
+        : _feedItems;
 
     return Scaffold(
       backgroundColor: const Color(0xFF070B0D),
@@ -2355,13 +2360,13 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
             controller: _verticalPageController,
             scrollDirection: Axis.vertical,
             physics: const BouncingScrollPhysics(),
-            itemCount: _feedItems.length,
+            itemCount: visibleItems.length,
             onPageChanged: (index) {
               HapticFeedback.selectionClick();
               _stopAllAudioAndSpeech();
 
               // Track viewed items and handle ambient music
-              final item = _feedItems[index];
+              final item = visibleItems[index];
               _recordItemViewed(item);
 
               if (item.type == ReelItemType.home && item.neighbor != null) {
@@ -2375,12 +2380,12 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
               }
 
               // Infinite lazy loading when near the end
-              if (index >= _feedItems.length - 4) {
+              if (index >= visibleItems.length - 4) {
                 _loadMoreFeedItems();
               }
             },
             itemBuilder: (context, index) {
-              final item = _feedItems[index];
+              final item = visibleItems[index];
               if (item.type == ReelItemType.game && item.gameCard != null) {
                 return _buildInteractiveGameSlide(item.gameCard!, index);
               } else if (item.type == ReelItemType.vibe &&

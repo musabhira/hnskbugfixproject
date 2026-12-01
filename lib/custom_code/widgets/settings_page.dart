@@ -1384,55 +1384,120 @@ class _SettingsPageState extends State<SettingsPage> {
   void _showLanguagePicker() {
     final isGerman = PocketLearningTrackService.isGerman;
     final languages = [
-      if (isGerman) {'name': 'English', 'native': 'English'},
-      {'name': 'Malayalam', 'native': 'മലയാളം'},
-      {'name': 'Tamil', 'native': 'தமிழ்'},
-      {'name': 'Hindi', 'native': 'हिन्दी'},
-      {'name': 'Telugu', 'native': 'తెలుగు'},
-      {'name': 'Kannada', 'native': 'ಕನ್ನಡ'},
+      for (final item in PocketLanguageService.supportedLanguageCatalog)
+        if (item['code'] != 'English' || isGerman)
+          {
+            'name': item['code']!,
+            'native': item['native']!,
+            'flag': item['flag']!,
+          },
     ];
+    String searchQuery = '';
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: const Color(0xFF0F172A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Choose App Interface Language',
-              style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final q = searchQuery.trim().toLowerCase();
+          final filtered = q.isEmpty
+              ? languages
+              : languages
+                  .where((l) =>
+                      l['name']!.toLowerCase().contains(q) ||
+                      l['native']!.toLowerCase().contains(q))
+                  .toList();
+          return DraggableScrollableSheet(
+            initialChildSize: 0.72,
+            maxChildSize: 0.9,
+            minChildSize: 0.45,
+            expand: false,
+            builder: (ctx, scrollCtrl) => Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Choose App Interface Language',
+                    style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    onChanged: (v) => setSheetState(() => searchQuery = v),
+                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      hintText:
+                          'Search language (Dari, Pashto, Hindi, Tamil...)',
+                      hintStyle:
+                          const TextStyle(color: Colors.white38, fontSize: 12.5),
+                      prefixIcon: const Icon(Icons.search_rounded,
+                          color: Color(0xFFFFFC00), size: 19),
+                      filled: true,
+                      fillColor: const Color(0xFF1E293B),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.builder(
+                      controller: scrollCtrl,
+                      itemCount: filtered.length,
+                      itemBuilder: (ctx, index) {
+                        final lang = filtered[index];
+                        final isSelected = _selectedLanguage == lang['name'];
+                        return ListTile(
+                          leading: Text(lang['flag']!,
+                              style: const TextStyle(fontSize: 20)),
+                          title: Text('${lang['name']} (${lang['native']})',
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 14)),
+                          trailing: isSelected
+                              ? const Icon(Icons.check_circle_rounded,
+                                  color: Color(0xFFFFFC00))
+                              : null,
+                          onTap: () async {
+                            final langName = lang['name']!;
+                            final uid = SupaFlow.client.auth.currentUser?.id;
+                            await PocketLanguageService.setNativeLanguage(
+                                langName,
+                                userId: uid);
+                            if (mounted) {
+                              setState(() => _selectedLanguage = langName);
+                            }
+                            if (ctx.mounted) Navigator.pop(ctx);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            ...languages.map((lang) {
-              final isSelected = _selectedLanguage == lang['name'];
-              return ListTile(
-                title: Text('${lang['name']} (${lang['native']})',
-                    style: const TextStyle(color: Colors.white, fontSize: 14)),
-                trailing: isSelected
-                    ? const Icon(Icons.check_circle_rounded,
-                        color: Color(0xFFFFFC00))
-                    : null,
-                onTap: () async {
-                  final langName = lang['name']!;
-                  final uid = SupaFlow.client.auth.currentUser?.id;
-                  await PocketLanguageService.setNativeLanguage(langName,
-                      userId: uid);
-                  if (mounted) setState(() => _selectedLanguage = langName);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-              );
-            }),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

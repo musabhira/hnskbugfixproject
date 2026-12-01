@@ -19747,6 +19747,11 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                             _feedbackTypeFilter,
                             (v) => setState(() => _feedbackTypeFilter = v)),
                         _buildFilterPill(
+                            '✍️ Writing Practice',
+                            'english_writing',
+                            _feedbackTypeFilter,
+                            (v) => setState(() => _feedbackTypeFilter = v)),
+                        _buildFilterPill(
                             '🚀 Features',
                             'feature_request',
                             _feedbackTypeFilter,
@@ -19953,6 +19958,10 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
         badgeColor = const Color(0xFFEF4444);
         badgeLabel = '🐞 Bug Report';
         break;
+      case 'english_writing':
+        badgeColor = const Color(0xFFFFFC00);
+        badgeLabel = '✍️ Writing Practice';
+        break;
       default:
         badgeColor = const Color(0xFFF59E0B);
         badgeLabel = '📝 General';
@@ -20123,15 +20132,20 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
             const SizedBox(height: 8),
           ],
 
-          // Feedback Message Text
-          Text(
-            fb.feedbackText,
-            style: GoogleFonts.outfit(
-              color: Colors.white.withValues(alpha: 0.9),
-              fontSize: 12.5,
-              height: 1.45,
+          // Feedback Message Text (with Writing Practice + Divider + Feedback layout when applicable)
+          if (fb.feedbackText.contains('Writing Practice:') ||
+              fb.feedbackText.contains('App Feedback:') ||
+              fb.feedbackText.contains('Prompt:'))
+            _buildStructuredWritingFeedbackBody(fb.feedbackText)
+          else
+            Text(
+              fb.feedbackText,
+              style: GoogleFonts.outfit(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontSize: 12.5,
+                height: 1.45,
+              ),
             ),
-          ),
           const SizedBox(height: 12),
 
           // Bottom Action Bar: Status & Controls
@@ -20242,6 +20256,88 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildStructuredWritingFeedbackBody(String rawText) {
+    final lines = rawText.split('\n');
+    final promptLines = <String>[];
+    final writingLines = <String>[];
+    final feedbackLines = <String>[];
+    String section = 'writing';
+
+    for (final line in lines) {
+      if (line.startsWith('Prompt:')) {
+        section = 'prompt';
+        final val = line.substring('Prompt:'.length).trim();
+        if (val.isNotEmpty) promptLines.add(val);
+      } else if (line.startsWith('Writing Practice:')) {
+        section = 'writing';
+        final val = line.substring('Writing Practice:'.length).trim();
+        if (val.isNotEmpty) writingLines.add(val);
+      } else if (line.startsWith('App Feedback:')) {
+        section = 'feedback';
+        final val = line.substring('App Feedback:'.length).trim();
+        if (val.isNotEmpty) feedbackLines.add(val);
+      } else {
+        if (section == 'prompt') {
+          promptLines.add(line);
+        } else if (section == 'feedback') {
+          feedbackLines.add(line);
+        } else {
+          writingLines.add(line);
+        }
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (promptLines.isNotEmpty) ...[
+          Text(
+            '❓ ${promptLines.join(' ')}',
+            style: GoogleFonts.outfit(
+              color: const Color(0xFFFFFC00),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
+        if (writingLines.isNotEmpty)
+          Text(
+            writingLines.join('\n'),
+            style: GoogleFonts.outfit(
+              color: Colors.white.withValues(alpha: 0.92),
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+        if (feedbackLines.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Divider(color: Colors.white24, height: 1),
+          ),
+          Text(
+            'Feedback:',
+            style: GoogleFonts.outfit(
+              color: const Color(0xFF38BDF8),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            feedbackLines.join('\n'),
+            style: GoogleFonts.outfit(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
