@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'psc_day1_category_syllabi.dart';
@@ -900,6 +901,52 @@ class _PscDay1KeralaHistoryFlamePageState
             ),
           ),
           const SizedBox(height: 20),
+          if (!PocketAdMobService.instance.isUserVipSync()) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFFFFC00),
+                  side: const BorderSide(color: Color(0xFFFFFC00), width: 1.4),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () async {
+                  await PocketAdMobService.instance.showRewardedAd(
+                    context: context,
+                    onUserEarnedReward: (_) async {
+                      final uid =
+                          widget.userId ?? SupaFlow.client.auth.currentUser?.id;
+                      if (uid != null && uid.isNotEmpty) {
+                        await PocketFortressDefenseService
+                            .recordTrainingPoints(30, uid);
+                      }
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('🪙 +30 Bonus Pocket Score added!'),
+                            backgroundColor: Color(0xFF10B981),
+                          ),
+                        );
+                      }
+                    },
+                  );
+                },
+                icon: const Icon(Icons.play_circle_fill_rounded, size: 18),
+                label: Text(
+                  isMl
+                      ? '🎬 വീഡിയോ കണ്ട് +30 Bonus Score നേടൂ'
+                      : '🎬 Watch Video for +30 Bonus PS',
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(

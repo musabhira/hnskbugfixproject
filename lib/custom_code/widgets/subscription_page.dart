@@ -56,7 +56,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     {
       'id': 'monthly',
       'name': 'Poket VIP Monthly',
-      'tagline': 'Just ₹3.30/day • All 22+ VIP Benefits Unlocked',
+      'tagline': 'Special Offer • Just ₹99/mo • All 22+ VIP Benefits',
       'monthlyPrice': 99,
       'retailPrice': 499,
       'discountBadge': 'SAVE 80%',

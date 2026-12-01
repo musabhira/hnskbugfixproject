@@ -1858,7 +1858,14 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
                   style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
                 ),
               ),
-        bottomNavigationBar: BottomNavigationBar(
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!widget.embeddedInGroup &&
+                !PocketAdMobService.instance.isUserVipSync())
+              const PocketBannerAdWidget(
+                  margin: EdgeInsets.symmetric(vertical: 2)),
+            BottomNavigationBar(
           currentIndex: _tabIndex,
           onTap: (i) => setState(() => _tabIndex = i),
           backgroundColor: t.cardColor,
@@ -1877,6 +1884,8 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
             if (_isCoupleMode)
               const BottomNavigationBarItem(
                   icon: Icon(Icons.favorite_rounded), label: 'Couple'),
+          ],
+        ),
           ],
         ),
       ),

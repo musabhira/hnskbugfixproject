@@ -26,6 +26,9 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_d
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_chat_reply_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_verb_timeline_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/day1_az_and_300vocab_data.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
+import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 
 // ------------------------------- THEME ---------------------------------------
@@ -2458,6 +2461,39 @@ class _CitadelFightDuelPageState extends State<CitadelFightDuelPage>
         const SizedBox(height: 8),
         for (var i = 0; i < _res.length; i++) _breakTile(i, _res[i]),
         const SizedBox(height: 16),
+        if (!PocketAdMobService.instance.isUserVipSync()) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: _bigButton(
+              '🎬 WATCH AD FOR +50 BONUS PS',
+              Icons.play_circle_fill_rounded,
+              () async {
+                await PocketAdMobService.instance.showRewardedAd(
+                  context: context,
+                  onUserEarnedReward: (_) async {
+                    final uid = SupaFlow.client.auth.currentUser?.id ?? '';
+                    if (uid.isNotEmpty) {
+                      await PocketFortressDefenseService.recordTrainingPoints(
+                          50, uid);
+                    }
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('🪙 +50 Bonus Pocket Score added!'),
+                          backgroundColor: _kGreen,
+                        ),
+                      );
+                    }
+                  },
+                );
+              },
+              colors: const [_kCyan, Color(0xFF0284C7)],
+            ),
+          ),
+          const SizedBox(height: 10),
+          const PocketBannerAdWidget(margin: EdgeInsets.symmetric(vertical: 4)),
+          const SizedBox(height: 8),
+        ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: _bigButton('CLOSE', Icons.emoji_events, () => Navigator.maybePop(context),

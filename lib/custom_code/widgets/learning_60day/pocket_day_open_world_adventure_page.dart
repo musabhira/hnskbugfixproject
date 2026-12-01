@@ -763,8 +763,8 @@ class _PocketDayOpenWorldAdventurePageState
                   // 🎯 TODAY'S TOPIC / LESSON BILLBOARD (User Audio Directive: Right after house, big title board before Step 1!)
                   _buildDayTopicBillboard(widget.day),
 
-                  // 🪧 Roadside Highway Advertising Billboards (3 Native Ads on 2 steel poles grounded to roadside)
-                  for (final afterStep in const [3, 9, 15])
+                  // 🪧 Roadside Highway Advertising Billboards (5 Native Ads on 2 steel poles grounded to roadside)
+                  for (final afterStep in const [2, 6, 10, 14, 18])
                     _buildRoadsideBillboardAd(afterStep),
 
                   // 📮 Large Flame Red Feedback Letter Box before Summit House

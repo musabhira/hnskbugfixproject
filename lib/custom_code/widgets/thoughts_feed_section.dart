@@ -663,8 +663,8 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
           },
         );
 
-        // 📢 Interleave Native Sponsored Card every 4 thoughts for non-VIP players per Master Monetization Plan
-        if (index > 0 && index % 4 == 0) {
+        // 📢 Interleave Native Sponsored Card every 3 doubts for non-VIP players
+        if (index > 0 && index % 3 == 0) {
           // ⚡ Preload upcoming native ad 2 cards ahead of scroll
           PocketAdPreloadManager.instance
               .preloadForPlacement(PocketAdPlacement.home);
@@ -672,7 +672,7 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
             mainAxisSize: MainAxisSize.min,
             children: [
               PocketUnifiedDualNativeAdWidget(
-                slotIndex: (index ~/ 4) - 1,
+                slotIndex: (index ~/ 3) - 1,
                 placement: PocketAdPlacement.home,
                 margin: const EdgeInsets.only(bottom: 12),
               ),

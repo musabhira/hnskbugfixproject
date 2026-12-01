@@ -278,9 +278,9 @@ class PocketAdMobService {
 
   // ⚙️ Dynamic Learning Journey Ad Configuration
   static int stepNativeAdFrequency =
-      4; // Show native ad card after every 4 steps
+      3; // Show native ad card after every 3 steps
   static int interstitialStepFrequency =
-      6; // Show interstitial after every 6 steps completed
+      4; // Show interstitial after every 4 steps completed
   static bool enableLearningBannerAds = true;
   static bool enableDailySummaryReviewAd = true;
 
@@ -1786,7 +1786,7 @@ class PocketAdMobService {
   bool _isShowingAppOpenAd = false;
   DateTime? _lastAppOpenShownTime;
   static const Duration _appOpenMaxCacheAge = Duration(hours: 4);
-  static const Duration minAppOpenInterval = Duration(seconds: 60);
+  static const Duration minAppOpenInterval = Duration(seconds: 40);
 
   /// Preload all 3 App Open Ad slots (Launch, Learning, Social) staggered
   void preloadAppOpenAds() {

@@ -1205,6 +1205,35 @@ class PocketPresidentService {
       allVibes.insert(0, dailyVibe);
     }
 
+    // 👑 Presidential ₹99 Ad-Free Offer Vibe (Visible in Vibes Story Carousel)
+    final offerVibe = {
+      'id': 'pres_vibe_99_offer',
+      'user_id': presidentId,
+      'profile_id': presidentId,
+      'media_type': 'text',
+      'media_url': '',
+      'caption':
+          '👑 Special Offer — Just ₹99/mo!\n\nWant to remove ALL ads across the app, unlock all 90 Days instantly, and chat directly with The President? Grab Poket VIP Offer for just ₹99 today! 🚀',
+      'duration': 10,
+      'created_at': DateTime.now()
+          .subtract(const Duration(minutes: 5))
+          .toIso8601String(),
+      'expires_at':
+          DateTime.now().add(const Duration(hours: 48)).toIso8601String(),
+      'is_active': true,
+      'views_count': 514,
+      'profile': {
+        'id': presidentId,
+        'name': presidentName,
+        'profile_image_url': presidentAvatarUrl,
+        'is_president': true,
+        'golden_tick': true,
+      },
+    };
+    if (!allVibes.any((v) => v['id'] == 'pres_vibe_99_offer')) {
+      allVibes.insert(0, offerVibe);
+    }
+
     // 🏛️ Presidential App Feedback & Quality Improvement Story
     try {
       final prefs = await SharedPreferences.getInstance();
