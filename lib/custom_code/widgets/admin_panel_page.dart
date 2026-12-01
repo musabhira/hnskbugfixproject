@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_robots_dat
 import 'package:pocket_mates_app/custom_code/widgets/admin/admin_sentence_marketing_studio.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin_games_hub_widget.dart';
+import 'package:pocket_mates_app/custom_code/widgets/admin_psc_bank_tab.dart';
 import 'package:pocket_mates_app/custom_code/services/app_store_review_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_release_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
@@ -280,7 +281,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 24, vsync: this);
+    _tabController = TabController(length: 25, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1144,6 +1145,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       'AdMob & Ads 📺',
       'Cosmos Islands 🌌',
       'User Feedbacks & Step Ideas 💡',
+      'Marketing Studio 🎬',
+      'Design Posters 🎨',
+      'PSC Question Bank 📚',
     ];
 
     return GestureDetector(
@@ -1331,6 +1335,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.palette_outlined, size: 16),
                         text: 'Design 🎨'),
+                    Tab(
+                        icon: Icon(Icons.quiz_rounded, size: 16),
+                        text: 'PSC Bank 📚'),
                   ],
                 ),
               ),
@@ -1365,6 +1372,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           _buildFeedbacksTab(),
           const AdminSentenceMarketingStudioTab(),
           const AdminDesignPostersTab(),
+          const AdminPscBankTab(),
         ],
       ),
     ),

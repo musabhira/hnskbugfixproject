@@ -8,6 +8,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart'
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
+import 'package:pocket_mates_app/custom_code/services/psc_question_bank_service.dart';
 import 'psc_day1_category_syllabi.dart';
 import 'psc_day1_kerala_history_data.dart';
 import 'psc_theme_service.dart';
@@ -61,7 +62,7 @@ class PscDay1KeralaHistoryFlamePage extends StatefulWidget {
 class _PscDay1KeralaHistoryFlamePageState
     extends State<PscDay1KeralaHistoryFlamePage> {
   late final KeralaHistoryChapterData _chapter;
-  late final List<KeralaHistoryQuizQ> _mcqs;
+  late List<KeralaHistoryQuizQ> _mcqs;
 
   _ChapterStepPhase _phase = _ChapterStepPhase.brief;
   int _scrollIndex = 0;
@@ -85,7 +86,23 @@ class _PscDay1KeralaHistoryFlamePageState
       category: PocketPscExamCatalog.currentExam.category,
       baseQuiz: _chapter.quiz,
     );
+    _loadNonRepeatingMcqsLazy();
     _loadVibrationPref();
+  }
+
+  Future<void> _loadNonRepeatingMcqsLazy() async {
+    try {
+      final fresh = await PscQuestionBankService.getNonRepeatingMcqs(
+        category: PocketPscExamCatalog.currentExam.category,
+        day: widget.day,
+        chapter: widget.chapterIndex,
+        basePool: _mcqs,
+        count: 20,
+      );
+      if (mounted && fresh.isNotEmpty && _phase == _ChapterStepPhase.brief) {
+        setState(() => _mcqs = fresh);
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadVibrationPref() async {
@@ -177,6 +194,11 @@ class _PscDay1KeralaHistoryFlamePageState
           'pocket_psc_day_${uid}_${widget.day}_step_${widget.chapterIndex}_completed',
           true);
     }
+
+    await PscQuestionBankService.markQuestionsSeen(
+      PocketPscExamCatalog.currentExam.category,
+      _mcqs,
+    );
 
     if (mounted) {
       widget.onStepFinished(true);
@@ -919,9 +941,14 @@ class _PscDay1KeralaHistoryFlamePageState
                       final uid =
                           widget.userId ?? SupaFlow.client.auth.currentUser?.id;
                       if (uid != null && uid.isNotEmpty) {
-                        await PocketFortressDefenseService
-                            .recordTrainingPoints(30, uid);
+                        await PocketFortressDefenseService.recordTrainingPoints(
+                            30, uid);
                       }
+                      await PscQuestionBankService.markQuestionsSeen(
+                        PocketPscExamCatalog.currentExam.category,
+                        _mcqs,
+                      );
+
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
