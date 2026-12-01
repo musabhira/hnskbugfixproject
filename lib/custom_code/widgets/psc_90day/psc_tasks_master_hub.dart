@@ -531,7 +531,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     final savedLevel = await PocketSyllabusRepository.getSavedLevel();
 
     final Map<String, bool> subFlags = {};
-    for (int step = 1; step <= 20; step++) {
+    for (int step = 1; step <= 21; step++) {
       final userKey =
           'pocket_de_day_${uid}_${calculatedCurrentDay}_step_${step}_done';
       final guestKey =

@@ -1717,8 +1717,11 @@ class PocketRobotService {
 
     final questions = [
       '🎯 English Quiz of the Day:\n\nWhat is the difference between "advice" (noun) and "advise" (verb)?\n\nDrop your best example sentence in the comments! 👇',
+      '🏛️ Kerala PSC (LDC / 10th) Doubt:\n\nWhat is the difference between the 73rd Amendment (Panchayati Raj) and 74th Amendment (Municipalities)? Comment your answer! 👇',
       '💡 Pro Tip for today:\n\nWhen speaking, don\'t translate in your head from your native language. Start thinking directly in short English phrases. Who wants to practice with me in chat? 💬',
+      '🌴 Kerala PSC Renaissance Doubt:\n\nWho founded Sadhujana Paripalana Sangham in 1907 — Sree Narayana Guru or Ayyankali? Also share the year of Vaikom Satyagraha! 📝',
       '🌟 Word of the Week:\n\n"Resilience" — the ability to bounce back from challenges.\n\nLearning a new language takes resilience. You are doing amazing!',
+      '🎓 Degree Level / KAS Polity Doubt:\n\nWhich Article did Dr. B.R. Ambedkar call the "Heart and Soul of the Constitution"? Let\'s revise Part III together! ⚖️',
       '🗣️ Quick Question:\n\nWhat is the hardest English sound for you to pronounce? Let\'s discuss and break it down together! 🎙️',
     ];
 

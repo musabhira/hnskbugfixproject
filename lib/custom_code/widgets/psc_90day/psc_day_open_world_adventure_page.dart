@@ -57,6 +57,7 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/student_spelling_detec
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_useful_phrases_game_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_tomorrow_brief_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 import 'psc_90day_curriculum_data.dart';
 import 'psc_citadel_attack_game_page.dart';
 import 'psc_day1_kerala_history_data.dart';
@@ -292,10 +293,10 @@ class _PscDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => 20;
+  int get _totalSteps => 21;
 
-  /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
-  static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
+  /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 21)
+  static Offset getStepPosition(int stepIndex, {int totalSteps = 21}) {
     final stepsForSlope = totalSteps; // Steps 1 to 19 along the scenic slope
     final denominator =
         (stepsForSlope > 1) ? (stepsForSlope - 1).toDouble() : 1.0;
@@ -364,6 +365,20 @@ class _PscDayOpenWorldAdventurePageState
     for (int step = 1; step <= _totalSteps; step++) {
       final rawDone = flags['step_$step'] ?? false;
       flags['step_$step'] = rawDone;
+    }
+
+    // Backward compatibility: if this PSC day was already marked completed under 20 steps,
+    // keep Step 21 marked done so finished days never regress.
+    final bool alreadyDayCompleted =
+        (uid != null &&
+                uid.isNotEmpty &&
+                prefs.getBool(
+                        'pocket_psc_day_${uid}_${widget.day}_steps_completed') ==
+                    true) ||
+            (prefs.getBool('pocket_psc_day_guest_${widget.day}_steps_completed') ==
+                true);
+    if (alreadyDayCompleted && flags['step_21'] != true) {
+      flags['step_21'] = true;
     }
 
     if (mounted) {
@@ -3819,6 +3834,9 @@ class _PscDayOpenWorldAdventurePageState
       case 20:
         return _StepInfo('Satzmuster & Tag-${widget.day}-Test', '🧩',
             const Color(0xFFD95D39));
+      case 21:
+        return const _StepInfo('Writing Practice & Feedback', '✍️',
+            Color(0xFFFFFC00), isNew: true);
       default:
         return const _StepInfo('Deutsch Übung', '⭐', Colors.white);
     }
@@ -4037,6 +4055,27 @@ class _PscDayOpenWorldAdventurePageState
     final day = widget.day;
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
 
+    if (s == 21) {
+      await PocketDay21WritingFeedbackModal.show(
+        context,
+        day: day,
+        onStepCompleted: () => _onStepCompleted(21),
+      );
+      await _syncStepCompletionIfDone(21);
+      await _loadState(preserveCarPosition: true);
+      if (mounted && _subStepFlags['step_21'] == true) {
+        final shouldExitToHub = await PocketTomorrowBriefPage.show(
+          context,
+          completedDay: day,
+          userId: uid,
+        );
+        if (mounted && shouldExitToHub == true) {
+          Navigator.of(context).pop(true);
+        }
+      }
+      return;
+    }
+
     if (day <= 90 && s <= 18) {
       await PscDay1KeralaHistoryFlamePage.show(
         context,
@@ -4091,13 +4130,6 @@ class _PscDayOpenWorldAdventurePageState
     }
     await _syncStepCompletionIfDone(s);
     await _loadState(preserveCarPosition: true);
-    if (s == 20 && mounted && _subStepFlags['step_20'] == true) {
-      await PocketTomorrowBriefPage.show(
-        context,
-        completedDay: day,
-        userId: uid,
-      );
-    }
     return;
   }
 

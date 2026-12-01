@@ -114,28 +114,49 @@ class PscCategoryDay1Syllabi {
     final titleEn = '${phase.$2}: ${topic.$2}';
     final img = _getVisualForChapter(category, d, chapter);
 
+    // Rotate across all available pool chapters & quizzes so Days 2–90 never repeat Day 1 Ch 1
+    final pool = _categoryDay1Pools[category] ?? const [];
+    final poolChapter = pool.isNotEmpty
+        ? pool[(d + chapter - 2) % pool.length]
+        : null;
+    final rotatedScrolls = <KeralaHistoryScroll>[
+      KeralaHistoryScroll(
+        badge: '📘 Day $d • Ch $chapter',
+        titleMl: titleMl,
+        titleEn: titleEn,
+        eraYear: 'Day $d • $category',
+        imageUrl: img,
+        storyMl:
+            'Day $d ($category): "$titleMl" എന്ന അധ്യായത്തിലെ പ്രധാന വസ്തുതകളും പരീക്ഷാ പോയിന്റുകളും വായിച്ച ശേഷം 20 MCQ ചോദ്യങ്ങൾ പരിശീലിക്കാം.',
+        storyEn:
+            'Day $d ($category): Review the core concepts of "$titleEn" and practice high-yield MCQs in the next step.',
+        pscTipMl:
+            'Day $d Tip: തെറ്റിയ ചോദ്യങ്ങൾ ശ്രദ്ധിച്ച് വിശദീകരണം വായിക്കുക!',
+      ),
+      if (poolChapter != null) ...poolChapter.scrolls,
+    ];
+
+    final combinedQuiz = <KeralaHistoryQuizQ>[
+      if (poolChapter != null) ...poolChapter.quiz,
+      for (final p in pool)
+        if (p != poolChapter) ...p.quiz,
+    ];
+    final startOffset = combinedQuiz.isEmpty ? 0 : (d * 3 + chapter) % combinedQuiz.length;
+    final rotatedQuiz = combinedQuiz.isEmpty
+        ? const <KeralaHistoryQuizQ>[]
+        : List<KeralaHistoryQuizQ>.generate(
+            combinedQuiz.length.clamp(1, 20),
+            (i) => combinedQuiz[(startOffset + i) % combinedQuiz.length],
+          );
+
     return KeralaHistoryChapterData(
       chapter: chapter,
       titleMl: titleMl,
       titleEn: titleEn,
       subtitleMl: 'Day $d/90 • $category',
       coverImageUrl: img,
-      scrolls: [
-        KeralaHistoryScroll(
-          badge: '📘 Day $d • Ch $chapter',
-          titleMl: titleMl,
-          titleEn: titleEn,
-          eraYear: 'Day $d • $category',
-          imageUrl: img,
-          storyMl:
-              'Day $d ($category): "$titleMl" എന്ന അധ്യായത്തിലെ പ്രധാന വസ്തുതകളും പരീക്ഷാ പോയിന്റുകളും വായിച്ച ശേഷം 20 MCQ ചോദ്യങ്ങൾ പരിശീലിക്കാം.',
-          storyEn:
-              'Day $d ($category): Review the core concepts of "$titleEn" and practice all 20 high-yield MCQs in the next step.',
-          pscTipMl:
-              'Day $d Tip: തെറ്റിയ ചോദ്യങ്ങൾ ശ്രദ്ധിച്ച് വിശദീകരണം വായിക്കുക!',
-        ),
-      ],
-      quiz: (_categoryDay1Pools[category]?.first.quiz ?? const []),
+      scrolls: rotatedScrolls,
+      quiz: rotatedQuiz,
     );
   }
 
@@ -187,6 +208,46 @@ class PscCategoryDay1Syllabi {
   }
 
   static const Map<String, List<(String, String)>> _category18ChapterTopics = {
+    '10th Level': [
+      ('കേരള ചരിത്രം: പ്രാചീന കാലം & മഹാശിലായുഗം', 'Kerala History: Ancient & Megalithic'),
+      ('കേരള നവോത്ഥാന പ്രസ്ഥാനങ്ങൾ', 'Kerala Renaissance Movements'),
+      ('ഇന്ത്യൻ സ്വാതന്ത്ര്യ സമരം (1857–1947)', 'Indian Freedom Struggle'),
+      ('ഇന്ത്യൻ ഭരണഘടന: ആമുഖവും പൗരത്വവും', 'Constitution: Preamble & Citizenship'),
+      ('മൗലികാവകാശങ്ങളും കടമകളും', 'Fundamental Rights & Duties'),
+      ('കേരള ഭൂമിശാസ്ത്രം: നദികളും പർവ്വതങ്ങളും', 'Kerala Rivers & Mountains'),
+      ('ഇന്ത്യൻ ഭൂമിശാസ്ത്രം: മൺസൂണും കൃഷിയും', 'Indian Monsoon & Agriculture'),
+      ('ഇന്ത്യൻ സമ്പദ്‌വ്യവസ്ഥ & പഞ്ചവത്സര പദ്ധതികൾ', 'Indian Economy & Five-Year Plans'),
+      ('ഭൗതികശാസ്ത്രം: ബലം, ചലനം & പ്രകാശം', 'Physics: Force, Motion & Light'),
+      ('രസതന്ത്രം: ആസിഡുകൾ, ആൽക്കലികൾ & ലോഹങ്ങൾ', 'Chemistry: Acids, Bases & Metals'),
+      ('ജീവശാസ്ത്രം: മനുഷ്യശരീരവും രോഗങ്ങളും', 'Biology: Human Body & Diseases'),
+      ('വൈറ്റമിനുകളും പോഷകാഹാരവും', 'Vitamins & Nutrition'),
+      ('ഐടി & സൈബർ നിയമങ്ങൾ', 'IT & Cyber Laws'),
+      ('ലളിതഗണിതം: ശതമാനം, ലാഭം & നഷ്ടം', 'Maths: Percentage, Profit & Loss'),
+      ('സമയവും ദൂരവും & ട്രെയിൻ കണക്കുകൾ', 'Time, Distance & Trains'),
+      ('ഇംഗ്ലീഷ് വ്യാകരണം: Tenses & Prepositions', 'English: Tenses & Prepositions'),
+      ('മലയാളം: സന്ധി, സമാസം & പദശുദ്ധി', 'Malayalam: Sandhi, Samasam & Usage'),
+      ('10th പ്രിലിംസ് & മെയിൻസ് ആനുകാലികം', '10th Prelims & Mains Current Affairs'),
+    ],
+    'LDC Mains': [
+      ('LDC: കേരള ചരിത്രവും തിരുവിതാംകൂർ-കൊച്ചി-മലബാർ', 'LDC: Travancore, Cochin & Malabar'),
+      ('LDC: കേരള നവോത്ഥാന നായകരും കൃതികളും', 'LDC: Renaissance Leaders & Works'),
+      ('LDC: ഇന്ത്യൻ ദേശീയ പ്രസ്ഥാനം & ഗാന്ധിയൻ യുഗം', 'LDC: National Movement & Gandhian Era'),
+      ('LDC: ഭരണഘടനാ ഭേദഗതികളും ഷെഡ്യൂളുകളും', 'LDC: Constitutional Amendments & Schedules'),
+      ('LDC: പഞ്ചായത്തീരാജ് & തദ്ദേശ സ്വയംഭരണം', 'LDC: Panchayati Raj & Local Self Govt'),
+      ('LDC: കേരള നദികൾ, കായലുകൾ & അണക്കെട്ടുകൾ', 'LDC: Kerala Rivers, Lakes & Dams'),
+      ('LDC: ഇന്ത്യയിലെ ദേശീയോദ്യാനങ്ങളും ബയോസ്ഫിയറും', 'LDC: National Parks & Biosphere Reserves'),
+      ('LDC: ധനകാര്യ കമ്മീഷൻ, RBI & ജിഎസ്ടി', 'LDC: Finance Commission, RBI & GST'),
+      ('LDC: ഭൗതികശാസ്ത്ര നിയമങ്ങളും യൂണിറ്റുകളും', 'LDC: Physics Laws & SI Units'),
+      ('LDC: രസതന്ത്രം: മൂലകങ്ങളും സംയുക്തങ്ങളും', 'LDC: Elements, Alloys & Compounds'),
+      ('LDC: ജീവശാസ്ത്രം: രക്തം, ഹോർമോണുകൾ & രോഗങ്ങൾ', 'LDC: Blood, Hormones & Diseases'),
+      ('LDC: കമ്പ്യൂട്ടർ & ഇ-ഗവേണൻസ്', 'LDC: Computer & E-Governance'),
+      ('LDC: ഗണിതം: പലിശ, അനുപാതം & ശരാശരി', 'LDC: Interest, Ratio & Average'),
+      ('LDC: മെന്റൽ എബിലിറ്റി & കോഡിംഗ്', 'LDC: Mental Ability & Coding'),
+      ('LDC: ഇംഗ്ലീഷ്: Question Tags, Active/Passive', 'LDC: English Grammar & Usage'),
+      ('LDC: ഇംഗ്ലീഷ് വൊക്കാബുലറി: Idioms & Synonyms', 'LDC: Idioms, Phrases & Synonyms'),
+      ('LDC: മലയാളം വ്യാകരണവും വിവർത്തനവും', 'LDC: Malayalam Grammar & Translation'),
+      ('LDC: റാങ്ക് മേക്കർ ആനുകാലിക വിവരങ്ങൾ', 'LDC Rank-Maker Current Affairs'),
+    ],
     '7th Level': [
       ('കേരള രൂപീകരണം & 14 ജില്ലകൾ', 'Kerala Formation & 14 Districts'),
       ('സംസ്ഥാന ചിഹ്നങ്ങൾ & പ്രതീകങ്ങൾ', 'Kerala State Symbols'),
@@ -460,6 +521,167 @@ class PscCategoryDay1Syllabi {
 
   static final Map<String, List<KeralaHistoryChapterData>> _categoryDay1Pools =
       {
+    '10th Level': [
+      const KeralaHistoryChapterData(
+        chapter: 1,
+        titleMl: '10th: കേരള നവോത്ഥാനവും സ്വാതന്ത്ര്യ സമരവും',
+        titleEn: '10th Level: Kerala Renaissance & Freedom Struggle',
+        subtitleMl: 'നവോത്ഥാന പ്രസ്ഥാനങ്ങൾ, ഭരണഘടന & 10th പ്രിലിംസ് അടിസ്ഥാനം',
+        scrolls: [
+          KeralaHistoryScroll(
+            badge: '📘 10th Level • Ch 1',
+            titleMl: 'കേരള നവോത്ഥാനത്തിലെ നാഴികക്കല്ലുകൾ',
+            titleEn: 'Milestones of Kerala Renaissance',
+            eraYear: '1888–1936',
+            imageUrl: _imgVaikom,
+            storyMl:
+                '1888-ൽ ശ്രീനാരായണ ഗുരു അരുവിപ്പുറം പ്രതിഷ്ഠ നടത്തി. 1903-ൽ SNDP യോഗം, 1907-ൽ അയ്യങ്കാളിയുടെ സാധുജന പരിപാലന സംഘം എന്നിവ രൂപീകരിച്ചു. 1924–25-ലെ വൈക്കം സത്യാഗ്രഹവും 1936 നവംബർ 12-ലെ ക്ഷേത്രപ്രവേശന വിളംബരവും പ്രധാനമാണ്.',
+            storyEn:
+                'Sree Narayana Guru performed Aruvippuram Consecration in 1888 and founded SNDP in 1903. Ayyankali founded Sadhujana Paripalana Sangham in 1907. Vaikom Satyagraha (1924–25) and Temple Entry Proclamation (Nov 12, 1936) are top 10th-level PYQs.',
+            pscTipMl:
+                '10th Prelims-ൽ വർഷങ്ങളും സ്ഥാപകരും കൃത്യമായി ചോദിക്കാറുണ്ട്.',
+          ),
+        ],
+        quiz: [
+          KeralaHistoryQuizQ(
+            questionMl: 'ക്ഷേത്രപ്രവേശന വിളംബരം പുറപ്പെടുവിച്ച വർഷം ഏത്?',
+            questionEn: 'In which year was the Temple Entry Proclamation issued?',
+            options: ['1924', '1931', '1936', '1947'],
+            correctIndex: 2,
+            explanationMl:
+                '1936 നവംബർ 12-ന് ശ്രീ ചിത്തിര തിരുനാൾ ബാലരാമവർമ്മയാണ് വിളംബരം പുറപ്പെടുവിച്ചത്.',
+          ),
+          KeralaHistoryQuizQ(
+            questionMl: 'സാധുജന പരിപാലന സംഘം (1907) സ്ഥാപിച്ചത് ആര്?',
+            questionEn: 'Who founded Sadhujana Paripalana Sangham in 1907?',
+            options: [
+              'ശ്രീനാരായണ ഗുരു',
+              'അയ്യങ്കാളി',
+              'ചട്ടമ്പി സ്വാമികൾ',
+              'വക്കം മൗലവി'
+            ],
+            correctIndex: 1,
+            explanationMl:
+                '1907-ൽ അയ്യങ്കാളിയാണ് സാധുജന പരിപാലന സംഘം സ്ഥാപിച്ചത്.',
+          ),
+        ],
+      ),
+      const KeralaHistoryChapterData(
+        chapter: 2,
+        titleMl: '10th: ഭരണഘടന & സയൻസ് അടിസ്ഥാനങ്ങൾ',
+        titleEn: '10th Level: Constitution & Science Basics',
+        subtitleMl: 'മൗലികാവകാശങ്ങൾ, വൈറ്റമിനുകൾ, SI യൂണിറ്റുകൾ',
+        scrolls: [
+          KeralaHistoryScroll(
+            badge: '⚗️ 10th Level • Ch 2',
+            titleMl: 'ഭരണഘടന & ജനറൽ സയൻസ് ഹൈലൈറ്റുകൾ',
+            titleEn: 'Constitution & Science Highlights',
+            eraYear: 'Part III • General Science',
+            imageUrl: _imgParliament,
+            storyMl:
+                'ഭരണഘടനയുടെ 3-ാം ഭാഗത്ത് (Article 12–35) മൗലികാവകാശങ്ങൾ പ്രതിപാദിക്കുന്നു. Article 32-നെ ഡോ. ബി.ആർ. അംബേദ്കർ "ഭരണഘടനയുടെ ഹൃദയവും ആത്മാവും" എന്ന് വിശേഷിപ്പിച്ചു. വൈറ്റമിൻ C യുടെ കുറവുമൂലം സ്കർവി രോഗമുണ്ടാകുന്നു.',
+            storyEn:
+                'Part III (Articles 12–35) covers Fundamental Rights. Dr. B.R. Ambedkar called Article 32 the Heart and Soul of the Constitution. Vitamin C deficiency causes Scurvy.',
+            pscTipMl:
+                'Article 17 (അയിത്ത നിർമ്മാർജ്ജനം) & Article 21A (വിദ്യാഭ്യാസ അവകാശം) സ്ഥിരം ചോദ്യങ്ങളാണ്.',
+          ),
+        ],
+        quiz: [
+          KeralaHistoryQuizQ(
+            questionMl:
+                'അയിത്ത നിർമ്മാർജ്ജനവുമായി ബന്ധപ്പെട്ട ഭരണഘടനാ അനുച്ഛേദം ഏത്?',
+            questionEn: 'Which Constitutional Article abolishes Untouchability?',
+            options: ['Article 14', 'Article 17', 'Article 19', 'Article 21'],
+            correctIndex: 1,
+            explanationMl: 'Article 17 അയിത്താചരണം നിയമവിരുദ്ധമാക്കുന്നു.',
+          ),
+        ],
+      ),
+    ],
+    'LDC Mains': [
+      const KeralaHistoryChapterData(
+        chapter: 1,
+        titleMl: 'LDC Mains: കേരള ഭരണവും പഞ്ചായത്തീരാജും',
+        titleEn: 'LDC Mains: Kerala Governance & Panchayati Raj',
+        subtitleMl: '73, 74 ഭേദഗതികൾ, പഞ്ചായത്ത് രാജ് ആക്ട്, ഇ-ഗവേണൻസ്',
+        scrolls: [
+          KeralaHistoryScroll(
+            badge: '🏛️ LDC Mains • Ch 1',
+            titleMl: 'തദ്ദേശ സ്വയംഭരണവും ഭരണഘടനാ ഭേദഗതികളും',
+            titleEn: 'Local Self Government & Amendments',
+            eraYear: '1992–1994',
+            imageUrl: _imgSupremeCourt,
+            storyMl:
+                '1992-ലെ 73-ാം ഭരണഘടനാ ഭേദഗതി പഞ്ചായത്തീരാജിനും 74-ാം ഭേദഗതി മുനിസിപ്പാലിറ്റികൾക്കും ഭരണഘടനാ പദവി നൽകി. 1994 ഏപ്രിൽ 23-ന് കേരള പഞ്ചായത്ത് രാജ് ആക്ട് നിലവിൽ വന്നു.',
+            storyEn:
+                'The 73rd Amendment (1992) gave constitutional status to Panchayati Raj and the 74th Amendment to Municipalities. The Kerala Panchayat Raj Act came into force on April 23, 1994.',
+            pscTipMl:
+                '11-ാം പട്ടികയിൽ 29 വിഷയങ്ങളും 12-ാം പട്ടികയിൽ 18 വിഷയങ്ങളുമുണ്ട്.',
+          ),
+        ],
+        quiz: [
+          KeralaHistoryQuizQ(
+            questionMl:
+                'ഭരണഘടനയുടെ ഏത് ഭേദഗതിയാണ് പഞ്ചായത്തീരാജിന് ഭരണഘടനാ പദവി നൽകിയത്?',
+            questionEn:
+                'Which Amendment gave constitutional status to Panchayati Raj?',
+            options: [
+              '42-ാം ഭേദഗതി',
+              '73-ാം ഭേദഗതി',
+              '74-ാം ഭേദഗതി',
+              '86-ാം ഭേദഗതി'
+            ],
+            correctIndex: 1,
+            explanationMl:
+                '1992-ലെ 73-ാം ഭരണഘടനാ ഭേദഗതിയാണ് പഞ്ചായത്തീരാജിന് പദവി നൽകിയത്.',
+          ),
+          KeralaHistoryQuizQ(
+            questionMl:
+                'ഭരണഘടനയുടെ 11-ാം പട്ടികയിൽ എത്ര വിഷയങ്ങൾ ഉൾപ്പെടുന്നു?',
+            questionEn: 'How many subjects are listed in the 11th Schedule?',
+            options: ['18', '22', '29', '32'],
+            correctIndex: 2,
+            explanationMl: '11-ാം പട്ടികയിൽ (പഞ്ചായത്തുകൾ) 29 വിഷയങ്ങളാണുള്ളത്.',
+          ),
+        ],
+      ),
+      const KeralaHistoryChapterData(
+        chapter: 2,
+        titleMl: 'LDC Mains: ഇന്ത്യൻ സമ്പദ്‌വ്യവസ്ഥ & ഇംഗ്ലീഷ്-മലയാളം',
+        titleEn: 'LDC Mains: Economy, RBI & Language',
+        subtitleMl: 'RBI, GST, പഞ്ചവത്സര പദ്ധതികൾ & ഇംഗ്ലീഷ് ഗ്രാമർ',
+        scrolls: [
+          KeralaHistoryScroll(
+            badge: '📊 LDC Mains • Ch 2',
+            titleMl: 'RBI, GST & ധനകാര്യ കമ്മീഷൻ',
+            titleEn: 'RBI, GST & Finance Commission',
+            eraYear: '1935 • 2017',
+            imageUrl: _imgParliament,
+            storyMl:
+                'റിസർവ് ബാങ്ക് ഓഫ് ഇന്ത്യ 1935 ഏപ്രിൽ 1-ന് സ്ഥാപിതമായി (ദേശസാൽക്കരണം: 1949 ജനുവരി 1). 2017 ജൂലൈ 1-ന് 101-ാം ഭേദഗതിയിലൂടെ GST ഇന്ത്യയിൽ നിലവിൽ വന്നു.',
+            storyEn:
+                'RBI was established on April 1, 1935 and nationalized on January 1, 1949. GST was implemented on July 1, 2017 via the 101st Constitutional Amendment.',
+            pscTipMl:
+                'Article 280 പ്രകാരം രാഷ്ട്രപതിയാണ് ധനകാര്യ കമ്മീഷനെ നിയമിക്കുന്നത്.',
+          ),
+        ],
+        quiz: [
+          KeralaHistoryQuizQ(
+            questionMl: 'ഇന്ത്യയിൽ GST നിലവിൽ വന്ന ഭരണഘടനാ ഭേദഗതി ഏത്?',
+            questionEn: 'Which Constitutional Amendment introduced GST in India?',
+            options: [
+              '100-ാം ഭേദഗതി',
+              '101-ാം ഭേദഗതി',
+              '102-ാം ഭേദഗതി',
+              '103-ാം ഭേദഗതി'
+            ],
+            correctIndex: 1,
+            explanationMl:
+                '101-ാം ഭരണഘടനാ ഭേദഗതിയിലൂടെയാണ് 2017 ജൂലൈ 1-ന് GST നിലവിൽ വന്നത്.',
+          ),
+        ],
+      ),
+    ],
     '7th Level': [
       const KeralaHistoryChapterData(
         chapter: 1,
