@@ -7,6 +7,11 @@ import 'curriculum_data/pocket_90day_verb_timeline_data.dart';
 import 'curriculum_data/pocket_90day_speech_practice_data.dart';
 import 'pocket_90day_vocab_curriculum.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_category_syllabi.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_kerala_history_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_theme_service.dart';
 
 /// 🎮 Detailed Information on each available Defense Game Type
 class DefenseGameTypeInfo {
@@ -196,6 +201,13 @@ class PocketCitadelChallengeGenerator {
     List<HouseShieldQuestion>? customArmedQuestions,
     List<String>? equippedDefenses,
   }) {
+    if (PocketLearningTrackService.isPsc) {
+      return _generatePscAttackQuestions(
+        defenderLevel: defenderLevel,
+        defenderId: defenderId,
+      );
+    }
+
     if (isPresident) {
       return _generatePresidentialGauntlet();
     }
@@ -316,6 +328,39 @@ class PocketCitadelChallengeGenerator {
     }
 
     return result;
+  }
+
+  /// 🏆 Generates PSC-specific Citadel Attack questions from the user's active
+  /// PSC exam category & current syllabus so Profile/Robot Attacks test PSC!
+  static List<HouseShieldQuestion> _generatePscAttackQuestions({
+    required int defenderLevel,
+    required String defenderId,
+  }) {
+    final exam = PocketPscExamCatalog.currentExam;
+    final chapter = defenderLevel > 0 ? defenderLevel.clamp(1, 18) : 1;
+    final chData = PscDay1KeralaHistoryData.getChapter(chapter);
+    final mcqs = PscCategoryDay1Syllabi.getExpandedMcqsForChapter(
+      chapter: chapter,
+      category: exam.category,
+      baseQuiz: chData.quiz,
+    );
+    final isMl = PscThemeService.isMalayalamNotifier.value;
+    final count = defenderLevel.clamp(5, mcqs.length);
+
+    return List.generate(count, (i) {
+      final q = mcqs[i % mcqs.length];
+      return HouseShieldQuestion(
+        id: 'psc_raid_${defenderId}_${chapter}_$i',
+        question: isMl ? q.questionMl : q.questionEn,
+        options: q.options,
+        correctIndex: q.correctIndex,
+        explanation: q.explanationMl,
+        category: '${exam.title} (${exam.levelTag})',
+        trapType: 'PSC Raid Gate',
+        gameFormat: 'grammar_defusal',
+        difficulty: chapter <= 5 ? 'Easy' : (chapter <= 12 ? 'Medium' : 'Hard'),
+      );
+    });
   }
 
   /// 🛠️ Generates a specific challenge matching the selected format, day, and difficulty

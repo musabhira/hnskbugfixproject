@@ -57,6 +57,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.
 import 'package:pocket_mates_app/custom_code/widgets/english_match/pocket_talk_card_swiper_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_vibes_upload_manager.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_home_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_pure_kids_home_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_world_mode_selection_dialog.dart';
@@ -116,7 +117,6 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   int _chatTabIndex = 0;
-  int _vibesSubTabIndex = 0; // 0: Vibes, 1: Thoughts
   int _refreshKeyCount = 0;
   late PageController _pageController;
   int _searchTabIndex = 0; // 0 for People, 1 for Products
@@ -332,6 +332,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     PocketActionChatService.attackSyncNotifier.addListener(_onAttackSync);
     _loadCachedData();
     _loadAllUserData();
+    PocketRankingService.applyDailyInactivityDecayIfNeeded();
     _loadPendingRequests();
     _refreshPocketTalkPeers();
     _searchController.addListener(_onSearchChanged);
@@ -1449,21 +1450,14 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                               borderRadius: const BorderRadius.horizontal(
                                 right: Radius.circular(10),
                               ),
-                              onTap: () {
-                                HapticFeedback.mediumImpact();
-                                PocketWorldRankingTrailWidget
-                                    .showMatesRankingModal(
-                                  context,
-                                  userId: _currentUserId,
-                                );
-                              },
+                              onTap: _startQuickLiveFight,
                               child: const Padding(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: 16,
                                   vertical: 12,
                                 ),
                                 child: Icon(
-                                  Icons.people_alt_rounded,
+                                  Icons.flash_on_rounded,
                                   color: material.Colors.black,
                                   size: 22,
                                 ),
@@ -1779,91 +1773,21 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
   }
 
   Widget _buildVibesSection() {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(48, 8, 48, 4),
-          child: Container(
-            height: 34,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: const Color(0xFF131722),
-              borderRadius: BorderRadius.circular(17),
-              border: Border.all(
-                color: material.Colors.white.withValues(alpha: 0.08),
-              ),
-            ),
-            child: Row(
-              children: [
-                _buildVibesSubTabItem('Vibes', 0),
-                _buildVibesSubTabItem('Thoughts', 1),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          child: _vibesSubTabIndex == 0
-              ? StatusDisplayWidget(
-                  key: ValueKey('vibes_list_$_refreshKeyCount'),
-                  currentUserId: _currentUserId ?? '',
-                  currentProfileId: profileId ?? '',
-                  searchQuery: _chatTabIndex == 1 ? _searchQuery : '',
-                  filterNotifier: _vibesFilterNotifier,
-                  isVertical: true,
-                  onStatusWatched: () {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted) {
-                        ref.read(conversationsProvider.notifier).refreshNow();
-                        safeSetState(() {});
-                      }
-                    });
-                  },
-                )
-              : ThoughtsFeedSection(
-                  key: ValueKey('thoughts_feed_$_refreshKeyCount'),
-                  currentUserId: _currentUserId ?? '',
-                  currentProfileId: profileId ?? '',
-                  onStatusShared: _handleRefresh,
-                  searchQuery: _chatTabIndex == 1 ? _searchQuery : '',
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVibesSubTabItem(String label, int subIndex) {
-    final isSelected = _vibesSubTabIndex == subIndex;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          if (_vibesSubTabIndex != subIndex) {
-            HapticFeedback.selectionClick();
-            safeSetState(() {
-              _vibesSubTabIndex = subIndex;
-            });
+    return StatusDisplayWidget(
+      key: ValueKey('vibes_list_$_refreshKeyCount'),
+      currentUserId: _currentUserId ?? '',
+      currentProfileId: profileId ?? '',
+      searchQuery: _chatTabIndex == 1 ? _searchQuery : '',
+      filterNotifier: _vibesFilterNotifier,
+      isVertical: true,
+      onStatusWatched: () {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref.read(conversationsProvider.notifier).refreshNow();
+            safeSetState(() {});
           }
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSelected
-                ? const Color(0xFFFFFC00)
-                : material.Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Text(
-            label,
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-              color: isSelected
-                  ? material.Colors.black
-                  : material.Colors.white.withValues(alpha: 0.65),
-            ),
-          ),
-        ),
-      ),
+        });
+      },
     );
   }
 
@@ -2586,7 +2510,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   ),
                   child: Center(
                     child: Text(
-                      'Poket Talk',
+                      'Poket Cards',
                       style: GoogleFonts.outfit(
                         color: Colors.black,
                         fontWeight: FontWeight.bold,
@@ -6171,6 +6095,51 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     );
   }
 
+  Future<void> _startQuickLiveFight() async {
+    HapticFeedback.heavyImpact();
+    final myId = _currentUserId ?? supabase.auth.currentUser?.id ?? '';
+    String oppId = '';
+    String oppName = 'Challenger';
+    String oppAvatar = '🥊';
+    int oppDay = 1;
+
+    try {
+      final humans = await PocketRankingService.fetchHumansOnlyLeaderboard(
+        limit: 40,
+      );
+      final others = humans.where((u) => u.userId != myId).toList();
+      if (others.isNotEmpty && math.Random().nextBool()) {
+        final pick = others[math.Random().nextInt(others.length)];
+        oppId = pick.userId;
+        oppName = pick.name;
+        oppAvatar = pick.profileImageUrl ?? '🥊';
+        oppDay = pick.level;
+      }
+    } catch (_) {}
+
+    if (oppId.isEmpty) {
+      final robots = PocketRobotService.getAllRobots();
+      if (robots.isNotEmpty) {
+        final r = robots[math.Random().nextInt(robots.length)];
+        oppId = r.id;
+        // Present naturally without exposing robot status
+        oppName = r.name.replaceAll('Bot', '').replaceAll('Robot', '').trim();
+        if (oppName.isEmpty) oppName = 'Alex';
+        oppAvatar = r.avatarUrl;
+        oppDay = PocketRobotService.getDynamicLevel(r);
+      }
+    }
+
+    if (!mounted || oppId.isEmpty) return;
+    PocketCitadelFightModal.show(
+      context,
+      opponentId: oppId,
+      opponentName: oppName,
+      opponentAvatar: oppAvatar,
+      opponentDay: oppDay,
+    );
+  }
+
   Widget _buildBottomNavigationBar(BuildContext context) {
     final rawBottomPadding = material.MediaQuery.of(context).padding.bottom;
     // Android navigation bar protection: If device has 0 or negligible inset (e.g. 3-button nav bar),
@@ -6687,7 +6656,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                           final isAuthenticated =
                               await AuthAlertBox.checkAuthAndShowAlert(
                             context: context,
-                            customMessage: "Please login to add Thought",
+                            customMessage: "Please login to add a Doubt",
                           );
                           if (isAuthenticated && mounted) {
                             final posted = await Navigator.push(
@@ -6724,7 +6693,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                 const Icon(material.Icons.lightbulb_rounded,
                                     color: Colors.white, size: 30),
                                 const SizedBox(height: 8),
-                                Text('Add\nThought',
+                                Text('Add\nDoubt',
                                     textAlign: TextAlign.center,
                                     style: GoogleFonts.poppins(
                                         color: Colors.white, fontSize: 12)),
@@ -8138,7 +8107,7 @@ class _HomeMainHeaderDelegate extends SliverPersistentHeaderDelegate {
                         hintText: selectedIndex == 2
                             ? 'Search tools, games, or features...'
                             : selectedIndex == 1
-                                ? 'Search vibes & thoughts...'
+                                ? 'Search vibes...'
                                 : 'Search chats, mates, tools...',
                         hintStyle: GoogleFonts.outfit(
                           color: material.Colors.white.withValues(alpha: 0.35),

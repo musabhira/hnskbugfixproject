@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_localization_helper.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_exam_selector_sheet.dart';
 
 /// 🎯 Expandable Master Track Selector Pill with Dropdown Arrow & Save Button
 /// Tapping opens a compact selection box (`English Master Track` vs `German Master Track`),
@@ -32,6 +34,7 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
   @override
   void initState() {
     super.initState();
+    PocketPscExamCatalog.init(userId: widget.userId);
     _pendingTrack = PocketLearningTrackService.isPsc
         ? PocketLearningTrackService.trackPsc
         : (widget.isGermanActive
@@ -64,10 +67,14 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
     }
 
     if (!mounted) return;
+    final switchedToPsc = _pendingTrack == PocketLearningTrackService.trackPsc;
     setState(() {
       _isSwitching = false;
       _isExpanded = false;
     });
+    if (switchedToPsc && mounted) {
+      await PscExamSelectorSheet.show(context, userId: widget.userId);
+    }
   }
 
   @override
@@ -139,6 +146,67 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
               ),
             ),
           ),
+          if (isPsc && !_isExpanded) ...[
+            const SizedBox(height: 5),
+            ValueListenableBuilder<PscExamItem>(
+              valueListenable: PocketPscExamCatalog.activeExamNotifier,
+              builder: (context, exam, _) {
+                return GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    PscExamSelectorSheet.show(context, userId: widget.userId);
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.62),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.28),
+                        width: 1.1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(exam.icon, style: const TextStyle(fontSize: 11.5)),
+                        const SizedBox(width: 5),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 165),
+                          child: Text(
+                            '${exam.title.toUpperCase()} (${exam.levelTag.toUpperCase()})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white.withValues(alpha: 0.95),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 10.5,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
           if (_isExpanded) ...[
             const SizedBox(height: 6),
             Container(

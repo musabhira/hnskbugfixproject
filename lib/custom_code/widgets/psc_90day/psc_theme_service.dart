@@ -27,31 +27,40 @@ class PscThemePalette {
 class PscThemeService {
   static const List<PscThemePalette> themes = [
     PscThemePalette(
-      id: 'royal_gold',
-      name: 'Royal Gold',
+      id: 'pocket_gold',
+      name: 'Pocket Gold',
       emoji: '👑',
-      bg: Color(0xFF0B1020),
-      cardBg: Color(0xFF131B33),
-      accent: Color(0xFFFFCE00),
+      bg: Color(0xFF0B1015),
+      cardBg: Color(0xFF121B22),
+      accent: Color(0xFFFFD600),
       secondary: Color(0xFF38BDF8),
     ),
     PscThemePalette(
-      id: 'kerala_emerald',
-      name: 'Kerala Emerald',
-      emoji: '🌴',
-      bg: Color(0xFF071A15),
-      cardBg: Color(0xFF0D2B23),
-      accent: Color(0xFF10B981),
-      secondary: Color(0xFFFCD34D),
+      id: 'ocean_cyan',
+      name: 'Ocean Cyan',
+      emoji: '🌊',
+      bg: Color(0xFF082032),
+      cardBg: Color(0xFF132A40),
+      accent: Color(0xFF38BDF8),
+      secondary: Color(0xFF22D3EE),
     ),
     PscThemePalette(
-      id: 'midnight_indigo',
-      name: 'Midnight Focus',
+      id: 'emerald_mint',
+      name: 'Emerald Mint',
+      emoji: '🌴',
+      bg: Color(0xFF06211A),
+      cardBg: Color(0xFF0E2B22),
+      accent: Color(0xFF34D399),
+      secondary: Color(0xFF10B981),
+    ),
+    PscThemePalette(
+      id: 'royal_violet',
+      name: 'Royal Violet',
       emoji: '🌌',
-      bg: Color(0xFF0F0D1E),
-      cardBg: Color(0xFF1C1738),
+      bg: Color(0xFF130B29),
+      cardBg: Color(0xFF1E133D),
       accent: Color(0xFFA855F7),
-      secondary: Color(0xFF00E5FF),
+      secondary: Color(0xFF22D3EE),
     ),
     PscThemePalette(
       id: 'crimson_fire',
@@ -113,23 +122,28 @@ class PscLanguageTogglePill extends StatelessWidget {
             PscThemeService.toggleLanguage();
           },
           child: Container(
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 9),
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 7),
             decoration: BoxDecoration(
-              color: theme.cardBg.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(10),
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(9),
               border: Border.all(
-                  color: theme.secondary.withValues(alpha: 0.75), width: 1.1),
+                  color: theme.accent.withValues(alpha: 0.45), width: 1.0),
             ),
-            child: Center(
-              child: Text(
-                isMl ? 'മലയാളം' : 'EN',
-                style: GoogleFonts.outfit(
-                  color: theme.secondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.translate_rounded, color: theme.accent, size: 14),
+                const SizedBox(width: 3),
+                Text(
+                  isMl ? 'ML' : 'EN',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         );

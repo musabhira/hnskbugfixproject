@@ -1,6 +1,7 @@
 /// 🏆 Kerala PSC 90-Day Master Track Curriculum Data
 /// Covers LDC, LGS, Degree Level, Police & Secretariat Syllabus across 90 Days
 /// with zero-duplicate daily combinations and curated historical/landmark visuals.
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 
 enum PscStepMode {
   conceptStory, // Steps 1–3: Visual Story Card + Image + Audio
@@ -42,36 +43,91 @@ class PscMatchPair {
 
 class Psc90DayCurriculumData {
   static String getDayTitle(int day) {
-    final d = day.clamp(1, 90);
-    if (d <= 20) return 'Day $d • കേരള നവോത്ഥാനം & ചരിത്രം';
-    if (d <= 40) return 'Day $d • ഇന്ത്യൻ ചരിത്രം & ഭരണഘടന';
-    if (d <= 60) return 'Day $d • ഭൂമിശാസ്ത്രം & സയൻസ്';
-    if (d <= 75) return 'Day $d • പി.എസ്.സി കണക്ക് & ഇംഗ്ലീഷ്';
-    return 'Day $d • കറന്റ് അഫയേഴ്സ് & PYQ റാങ്ക് മേക്കർ';
+    return PocketPscExamCatalog.getDayTitleForExam(
+      day,
+      PocketPscExamCatalog.currentExam,
+    );
   }
 
   static List<PscFactItem> getItemsForStep(int day, PscStepMode mode) {
     final d = day.clamp(1, 90);
+    final exam = PocketPscExamCatalog.currentExam;
+    final tailored = PocketPscExamCatalog.getExamTailoredFacts(exam);
+    List<PscFactItem> base;
     switch (mode) {
       case PscStepMode.conceptStory:
-        return _pickUniquePair(d, _storyPoolA, _storyPoolB);
+        base = _pickUniquePair(d, _storyPoolA, _storyPoolB);
+        break;
       case PscStepMode.wordBankBuilder:
-        return _pickUniquePair(d, _builderPoolA, _builderPoolB);
+        base = _pickUniquePair(d, _builderPoolA, _builderPoolB);
+        break;
       case PscStepMode.statementFixer:
-        return _pickUniquePair(d, _statementPoolA, _statementPoolB);
+        base = _pickUniquePair(d, _statementPoolA, _statementPoolB);
+        break;
       case PscStepMode.mathsSprint:
-        return _pickUniquePair(d, _mathsPoolA, _mathsPoolB);
+        base = _pickUniquePair(d, _mathsPoolA, _mathsPoolB);
+        break;
       case PscStepMode.pyqAudio:
       case PscStepMode.citadelAttack:
       case PscStepMode.omrGate:
-        return _pickUniqueTriple(d, _pyqPoolA, _pyqPoolB, _storyPoolA);
+        base = _pickUniqueTriple(d, _pyqPoolA, _pyqPoolB, _storyPoolA);
+        break;
       case PscStepMode.factMatcher:
-        return _pickUniquePair(d, _storyPoolA, _storyPoolB);
+        base = _pickUniquePair(d, _storyPoolA, _storyPoolB);
+        break;
     }
+    if (tailored.isNotEmpty &&
+        (mode == PscStepMode.conceptStory ||
+            mode == PscStepMode.pyqAudio ||
+            mode == PscStepMode.omrGate)) {
+      return [tailored[d % tailored.length], ...base.skip(1)];
+    }
+    return base;
   }
 
   static List<PscMatchPair> getMatchPairs(int day) {
     final d = day.clamp(1, 90);
+    final cat = PocketPscExamCatalog.currentExam.category;
+    if (cat == 'Teaching') {
+      return const [
+        PscMatchPair('Piaget', 'Cognitive Stages'),
+        PscMatchPair('Vygotsky', 'ZPD & Scaffolding'),
+        PscMatchPair('Kohlberg', 'Moral Development'),
+        PscMatchPair('Bloom', 'Taxonomy Domains'),
+      ];
+    }
+    if (cat == 'Driver') {
+      return const [
+        PscMatchPair('Mandatory Sign', 'Circle (വൃത്തം)'),
+        PscMatchPair('Cautionary Sign', 'Triangle (ത്രികോണം)'),
+        PscMatchPair('Informatory Sign', 'Rectangle (ചതുരം)'),
+        PscMatchPair('MV Act', '1988 (Amended 2019)'),
+      ];
+    }
+    if (cat == 'SSC & RRB') {
+      return const [
+        PscMatchPair('Southern Railway', 'Chennai HQ'),
+        PscMatchPair('km/hr → m/s', 'Multiply by 5/18'),
+        PscMatchPair('First Indian Train', '1853 Apr 16'),
+        PscMatchPair('m/s → km/hr', 'Multiply by 18/5'),
+      ];
+    }
+    if (cat == 'Kerala Bank') {
+      return const [
+        PscMatchPair('Co-op Act', '1969'),
+        PscMatchPair('Kerala Bank', '2019 Nov 29'),
+        PscMatchPair('Father of Co-op', 'Robert Owen'),
+        PscMatchPair('RBI Founded', '1935 Apr 1'),
+      ];
+    }
+    if (cat == 'Devaswom') {
+      return const [
+        PscMatchPair('Travancore Board', 'Nanthancode, TVM'),
+        PscMatchPair('Cochin Board', 'Thrissur'),
+        PscMatchPair('Malabar Board', 'Kozhikode'),
+        PscMatchPair('Koodalmanikyam', 'Irinjalakuda'),
+      ];
+    }
     final start = ((d - 1) * 3) % _matchPool.length;
     return List.generate(4, (i) => _matchPool[(start + i) % _matchPool.length]);
   }

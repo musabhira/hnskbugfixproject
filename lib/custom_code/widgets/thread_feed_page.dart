@@ -23,6 +23,7 @@ import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_widget
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_score_level_engine.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 
 class ThreadFeedPage extends StatefulWidget {
   final double? width;
@@ -86,7 +87,8 @@ class _ThreadFeedPageState extends State<ThreadFeedPage> {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final robotLiked = prefs.getStringList('robot_liked_threads_${currentUserId}') ?? [];
+      final robotLiked =
+          prefs.getStringList('robot_liked_threads_${currentUserId}') ?? [];
       final Set<String> likes = Set<String>.from(robotLiked);
 
       final response = await supabase
@@ -321,8 +323,10 @@ class _ThreadFeedPageState extends State<ThreadFeedPage> {
     if (threadId.contains('robot')) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        final likedList = likedThreadIds.where((id) => id.contains('robot')).toList();
-        await prefs.setStringList('robot_liked_threads_${currentUserId}', likedList);
+        final likedList =
+            likedThreadIds.where((id) => id.contains('robot')).toList();
+        await prefs.setStringList(
+            'robot_liked_threads_${currentUserId}', likedList);
       } catch (_) {}
       return;
     }
@@ -402,7 +406,8 @@ class _ThreadFeedPageState extends State<ThreadFeedPage> {
   }
 
   // OPTIMIZED: Update comment count without rebuilding ListView
-  void _showComments(String threadId, String threadContent, [Map<String, dynamic>? threadData]) {
+  void _showComments(String threadId, String threadContent,
+      [Map<String, dynamic>? threadData]) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -485,9 +490,11 @@ class _ThreadFeedPageState extends State<ThreadFeedPage> {
           .range(_currentPage * _pageSize, (_currentPage + 1) * _pageSize - 1);
 
       if (mounted) {
-        final List<Map<String, dynamic>> combined = List<Map<String, dynamic>>.from(response);
+        final List<Map<String, dynamic>> combined =
+            List<Map<String, dynamic>>.from(response);
         // Interleave educational thoughts from active Pocket Robots
-        final roboThoughts = PocketRobotService.getRobotThreads('robot_citadel_1_0');
+        final roboThoughts =
+            PocketRobotService.getRobotThreads('robot_citadel_1_0');
         if (roboThoughts.isNotEmpty) {
           combined.insert(0, roboThoughts.first);
           if (roboThoughts.length > 1 && combined.length > 3) {
@@ -575,7 +582,7 @@ class _ThreadFeedPageState extends State<ThreadFeedPage> {
         elevation: 0,
         centerTitle: true,
         title: const Text(
-          'Thoughts',
+          'Doubts',
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -652,7 +659,8 @@ class _ThreadFeedPageState extends State<ThreadFeedPage> {
                         }
 
                         final thread = threads[index];
-                        final String threadId = thread['id']?.toString() ?? '$index';
+                        final String threadId =
+                            thread['id']?.toString() ?? '$index';
                         final bool isLikedByCurrentUser =
                             likedThreadIds.contains(threadId);
 
@@ -676,7 +684,7 @@ class _ThreadFeedPageState extends State<ThreadFeedPage> {
         onPressed: () async {
           final isAuthenticated = await AuthAlertBox.checkAuthAndShowAlert(
             context: context,
-            customMessage: "Please login to create a thought",
+            customMessage: "Please login to ask a doubt",
           );
           if (isAuthenticated && context.mounted) {
             Navigator.push(
@@ -759,7 +767,8 @@ class ModernCard extends StatelessWidget {
     // Define colors
     const Color primaryColor = Color(0xFFFFD700); // Bright Yellow (Gold tone)
     const Color accentColor = Color(0xFFFFFC00); // Deep Yellow/Amber
-    final Color backgroundColor = FlutterFlowTheme.of(context).secondaryBackground;
+    final Color backgroundColor =
+        FlutterFlowTheme.of(context).secondaryBackground;
     final Color textColor = FlutterFlowTheme.of(context).primaryText;
     // const Color lightGrey =
     //     Color(0xFF1A1A1A); // Dark Grey for subtle backgrounds
@@ -979,7 +988,7 @@ class ModernCard extends StatelessWidget {
                           ReportButton(
                             contentType: 'thought',
                             contentId: cardData['id'].toString(),
-                            contentTitle: cardData['content'] ?? 'Thought',
+                            contentTitle: cardData['content'] ?? 'Doubt',
                             onReportSubmitted: () {
                               // Optional: Show feedback to user
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -999,8 +1008,10 @@ class ModernCard extends StatelessWidget {
                             ),
                             tooltip: 'Block User',
                             onPressed: () async {
-                              final authorId = cardData['user_id']?.toString() ?? '';
-                              final authorName = cardData['name']?.toString() ?? 'User';
+                              final authorId =
+                                  cardData['user_id']?.toString() ?? '';
+                              final authorName =
+                                  cardData['name']?.toString() ?? 'User';
                               if (authorId.isNotEmpty) {
                                 await ReportHelper.blockUser(
                                   context: context,
@@ -1157,6 +1168,8 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
   String? _authorAvatarUrl;
   int _authorStage = 1;
   String? _authorTalisman;
+  static const List<String> _doubtCategories = ['English', 'PSC', 'German'];
+  late String _selectedCategory;
 
   List<Map<String, String>> get _promptStarters =>
       widget.isKid || PocketKidsService.isKidAccount
@@ -1200,6 +1213,9 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
   @override
   void initState() {
     super.initState();
+    _selectedCategory = PocketLearningTrackService.isPsc
+        ? 'PSC'
+        : (PocketLearningTrackService.isGerman ? 'German' : 'English');
     _contentController.addListener(_onTextChanged);
     _loadUserProfile();
   }
@@ -1222,7 +1238,8 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
     try {
       final profile = await supabase
           .from('profile')
-          .select('name, profile_image_url, pocket_score, learning_day, learning_stage, xp, stage, level, equipped_talisman, talisman_id')
+          .select(
+              'name, profile_image_url, pocket_score, learning_day, learning_stage, xp, stage, level, equipped_talisman, talisman_id')
           .eq('user_id', uid)
           .maybeSingle();
 
@@ -1238,7 +1255,8 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
           _authorName = profile['name']?.toString() ?? 'You';
           _authorAvatarUrl = profile['profile_image_url']?.toString();
           _authorStage = stage.clamp(1, 90);
-          _authorTalisman = profile['equipped_talisman']?.toString() ?? profile['talisman_id']?.toString();
+          _authorTalisman = profile['equipped_talisman']?.toString() ??
+              profile['talisman_id']?.toString();
         });
       }
     } catch (_) {}
@@ -1250,13 +1268,14 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
 
     final currentUser = supabase.auth.currentUser;
     if (currentUser == null) {
-      _showSnackBar('Please login to share your thought', Colors.redAccent);
+      _showSnackBar('Please login to share your doubt', Colors.redAccent);
       return;
     }
     final userId = currentUser.id;
 
     if (_containsObjectionableContent(text)) {
-      _showSnackBar('Please avoid using inappropriate language.', Colors.orangeAccent);
+      _showSnackBar(
+          'Please avoid using inappropriate language.', Colors.orangeAccent);
       return;
     }
 
@@ -1264,15 +1283,26 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
 
     try {
       final isKidPost = widget.isKid || PocketKidsService.isKidAccount;
-      final inserted = await supabase.from('threads').insert({
-        'user_id': userId,
-        'content': text,
-        'is_kid': isKidPost,
-      }).select().maybeSingle();
+      final inserted = await supabase
+          .from('threads')
+          .insert({
+            'user_id': userId,
+            'content': text,
+            'is_kid': isKidPost,
+            'category': _selectedCategory,
+          })
+          .select()
+          .maybeSingle();
 
-      // Simulated robot classmate peer interactions (likes / cheers)
+      // Simulated robot classmate peer interactions (likes / cheers + doubt reply + notification)
       if (inserted != null && inserted['id'] != null) {
         final threadId = inserted['id'].toString();
+        PocketRobotService.scheduleRobotDoubtReply(
+          threadId: threadId,
+          userId: userId,
+          doubtContent: text,
+          category: _selectedCategory,
+        );
         Future.delayed(const Duration(seconds: 4), () async {
           try {
             await supabase.from('threads').update({
@@ -1283,16 +1313,18 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
       }
 
       if (mounted) {
-        _showSnackBar('Thought shared successfully! ✨', const Color(0xFF22C55E));
+        _showSnackBar('Doubt shared successfully! ✨', const Color(0xFF22C55E));
         await Future.delayed(const Duration(milliseconds: 300));
         if (mounted) {
-          Navigator.pop(context, inserted ?? {'content': text, 'user_id': userId});
+          Navigator.pop(
+              context, inserted ?? {'content': text, 'user_id': userId});
         }
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        _showSnackBar('Error creating thought: ${e.toString()}', Colors.redAccent);
+        _showSnackBar(
+            'Error creating doubt: ${e.toString()}', Colors.redAccent);
       }
     }
   }
@@ -1300,7 +1332,8 @@ class _CreateThreadPageState extends State<CreateThreadPage> {
   Future<void> _polishThought() async {
     final currentText = _contentController.text.trim();
     if (currentText.isEmpty) {
-      _showSnackBar('Write your thought first, then tap polish! ✍️', Colors.amber);
+      _showSnackBar(
+          'Write your doubt first, then tap polish! ✍️', Colors.amber);
       return;
     }
 
@@ -1337,7 +1370,8 @@ Requirements:
         _showSnackBar('Polished by AI! ✨', const Color(0xFF38BDF8));
       } else {
         setState(() => _isPolishing = false);
-        _showSnackBar('Could not polish right now: ${response.error}', Colors.orange);
+        _showSnackBar(
+            'Could not polish right now: ${response.error}', Colors.orange);
       }
     } catch (e) {
       setState(() => _isPolishing = false);
@@ -1348,9 +1382,24 @@ Requirements:
   bool _containsObjectionableContent(String text) {
     final lower = text.toLowerCase();
     const badWords = [
-      'fuck', 'shit', 'bitch', 'dick', 'motherfucker', 'cock',
-      'racist', 'terrorist', 'sexist', 'violence', 'murder',
-      'nude', 'naked', 'porn', 'xxx', 'drug', 'cocaine', 'scam',
+      'fuck',
+      'shit',
+      'bitch',
+      'dick',
+      'motherfucker',
+      'cock',
+      'racist',
+      'terrorist',
+      'sexist',
+      'violence',
+      'murder',
+      'nude',
+      'naked',
+      'porn',
+      'xxx',
+      'drug',
+      'cocaine',
+      'scam',
     ];
     for (final word in badWords) {
       if (lower.contains(word)) return true;
@@ -1364,7 +1413,8 @@ Requirements:
       SnackBar(
         content: Text(
           message,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13.5),
+          style: const TextStyle(
+              color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13.5),
         ),
         backgroundColor: color,
         behavior: SnackBarBehavior.floating,
@@ -1388,9 +1438,11 @@ Requirements:
     );
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0C1017) : const Color(0xFFF8FAFC),
+      backgroundColor:
+          isDark ? const Color(0xFF0C1017) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF0C1017) : const Color(0xFFF8FAFC),
+        backgroundColor:
+            isDark ? const Color(0xFF0C1017) : const Color(0xFFF8FAFC),
         elevation: 0,
         leading: IconButton(
           icon: Icon(
@@ -1401,7 +1453,7 @@ Requirements:
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'New Thought',
+          'New Doubt',
           style: GoogleFonts.outfit(
             color: isDark ? Colors.white : Colors.black87,
             fontWeight: FontWeight.w700,
@@ -1420,20 +1472,24 @@ Requirements:
                     ? Colors.white.withValues(alpha: 0.10)
                     : Colors.black.withValues(alpha: 0.08),
                 foregroundColor: Colors.black,
-                disabledForegroundColor: isDark ? Colors.white30 : Colors.black26,
+                disabledForegroundColor:
+                    isDark ? Colors.white30 : Colors.black26,
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18)),
               ),
               child: _isSubmitting
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.black),
                     )
                   : const Text(
                       'Post',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13.5),
                     ),
             ),
           ),
@@ -1445,7 +1501,8 @@ Requirements:
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1458,7 +1515,8 @@ Requirements:
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFFFFFC00).withValues(alpha: 0.4),
+                              color: const Color(0xFFFFFC00)
+                                  .withValues(alpha: 0.4),
                               width: 1.2,
                             ),
                           ),
@@ -1486,22 +1544,31 @@ Requirements:
                             Row(
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1E293B) : Colors.grey.shade200,
+                                    color: isDark
+                                        ? const Color(0xFF1E293B)
+                                        : Colors.grey.shade200,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.public, size: 11, color: isDark ? Colors.white60 : Colors.black54),
+                                      Icon(Icons.public,
+                                          size: 11,
+                                          color: isDark
+                                              ? Colors.white60
+                                              : Colors.black54),
                                       const SizedBox(width: 4),
                                       Text(
                                         'Public',
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w500,
-                                          color: isDark ? Colors.white70 : Colors.black54,
+                                          color: isDark
+                                              ? Colors.white70
+                                              : Colors.black54,
                                         ),
                                       ),
                                     ],
@@ -1509,9 +1576,11 @@ Requirements:
                                 ),
                                 const SizedBox(width: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFC00).withValues(alpha: 0.15),
+                                    color: const Color(0xFFFFFC00)
+                                        .withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
@@ -1547,7 +1616,8 @@ Requirements:
                       ),
                       cursorColor: const Color(0xFFFFFC00),
                       decoration: InputDecoration(
-                        hintText: "What's on your mind? Share your thought or question...",
+                        hintText:
+                            "What's your doubt? Ask a question or share...",
                         hintStyle: GoogleFonts.inter(
                           color: isDark ? Colors.white38 : Colors.black38,
                           fontSize: 16,
@@ -1581,21 +1651,27 @@ Requirements:
                       HapticFeedback.selectionClick();
                       if (_contentController.text.trim().isEmpty) {
                         _contentController.text = item['starter']!;
-                        _contentController.selection = TextSelection.fromPosition(
+                        _contentController.selection =
+                            TextSelection.fromPosition(
                           TextPosition(offset: _contentController.text.length),
                         );
                       } else {
-                        _contentController.text = '${_contentController.text}\n\n${item['starter']}';
-                        _contentController.selection = TextSelection.fromPosition(
+                        _contentController.text =
+                            '${_contentController.text}\n\n${item['starter']}';
+                        _contentController.selection =
+                            TextSelection.fromPosition(
                           TextPosition(offset: _contentController.text.length),
                         );
                       }
                     },
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF161F2E) : Colors.grey.shade200,
+                        color: isDark
+                            ? const Color(0xFF161F2E)
+                            : Colors.grey.shade200,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isDark ? Colors.white10 : Colors.black12,
@@ -1618,6 +1694,78 @@ Requirements:
               ),
             ),
 
+            // Category Selector Strip (Defaulted from active Target track)
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Row(
+                children: [
+                  Text(
+                    'Category:',
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: _doubtCategories.map((cat) {
+                          final isSelected = _selectedCategory == cat;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: InkWell(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() => _selectedCategory = cat);
+                              },
+                              borderRadius: BorderRadius.circular(14),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? const Color(0xFFFFFC00)
+                                      : (isDark
+                                          ? const Color(0xFF161F2E)
+                                          : Colors.grey.shade200),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? const Color(0xFFFFFC00)
+                                        : (isDark
+                                            ? Colors.white12
+                                            : Colors.black12),
+                                  ),
+                                ),
+                                child: Text(
+                                  cat,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 12,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.black
+                                        : (isDark
+                                            ? Colors.white70
+                                            : Colors.black87),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             // Bottom Minimal Toolbar
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -1625,7 +1773,9 @@ Requirements:
                 color: isDark ? const Color(0xFF0F141E) : Colors.white,
                 border: Border(
                   top: BorderSide(
-                    color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.black.withValues(alpha: 0.06),
                     width: 1,
                   ),
                 ),
@@ -1637,12 +1787,14 @@ Requirements:
                     onTap: _isPolishing ? null : _polishThought,
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFFC00).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: const Color(0xFFFFFC00).withValues(alpha: 0.35),
+                          color:
+                              const Color(0xFFFFFC00).withValues(alpha: 0.35),
                           width: 1,
                         ),
                       ),
@@ -1809,14 +1961,18 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
         if (fetchedComments.length <= 1) {
           final authorUserId = _threadDetail?['user_id']?.toString() ?? '';
           final stageNum = (_threadDetail?['stage'] as num?)?.toInt() ?? 8;
-          final robot = PocketRobotService.getRobotByLevel(math.max(1, stageNum));
+          final robot =
+              PocketRobotService.getRobotByLevel(math.max(1, stageNum));
           final dynLvl = PocketRobotService.getDynamicLevel(robot);
           fetchedComments.add({
             'id': 'robot_peer_${widget.threadId}_0',
             'thread_id': widget.threadId,
             'user_id': robot.id,
-            'content': 'Great reflection! Daily consistency in thinking in English is the fastest route to fluency. Keep it up! 🌟💪',
-            'created_at': DateTime.now().subtract(const Duration(minutes: 12)).toIso8601String(),
+            'content':
+                'Great reflection! Daily consistency in thinking in English is the fastest route to fluency. Keep it up! 🌟💪',
+            'created_at': DateTime.now()
+                .subtract(const Duration(minutes: 12))
+                .toIso8601String(),
             'name': robot.name,
             'profile_image_url': robot.avatarUrl,
             'is_robot': true,
@@ -1908,8 +2064,10 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
         Future.delayed(const Duration(milliseconds: 1500), () async {
           if (!mounted) return;
           try {
-            final authorRobotId = _threadDetail?['user_id']?.toString() ?? 'pocket_robot_lvl_5';
-            final robot = PocketRobotService.getRobotById(authorRobotId) ?? PocketRobotService.getRobotByLevel(5);
+            final authorRobotId =
+                _threadDetail?['user_id']?.toString() ?? 'pocket_robot_lvl_5';
+            final robot = PocketRobotService.getRobotById(authorRobotId) ??
+                PocketRobotService.getRobotByLevel(5);
             final dynLvl = PocketRobotService.getDynamicLevel(robot);
 
             final replies = [
@@ -1982,7 +2140,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
         final isDark = Theme.of(context).brightness == Brightness.dark;
         return AlertDialog(
           backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
             'Delete Reply',
             style: GoogleFonts.outfit(
@@ -2002,14 +2161,16 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(
                 'Cancel',
-                style: TextStyle(color: isDark ? Colors.white60 : Colors.black54),
+                style:
+                    TextStyle(color: isDark ? Colors.white60 : Colors.black54),
               ),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text(
                 'Delete',
-                style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                    color: Colors.redAccent, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -2053,23 +2214,34 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
   }
 
   Widget _buildParentThread(bool isDark) {
-    final authorName = _threadDetail?['name'] ?? _threadDetail?['author_name'] ?? 'Author';
-    final authorUserId = _threadDetail?['user_id']?.toString() ?? _threadDetail?['author_id']?.toString() ?? '';
+    final authorName =
+        _threadDetail?['name'] ?? _threadDetail?['author_name'] ?? 'Author';
+    final authorUserId = _threadDetail?['user_id']?.toString() ??
+        _threadDetail?['author_id']?.toString() ??
+        '';
     final isAuthorRobot = PocketRobotService.isRobotId(authorUserId);
     final timeStr = _threadDetail?['created_at']?.toString();
     final timeFormatted = timeStr != null
         ? timeago.format(DateTime.tryParse(timeStr) ?? DateTime.now())
         : '';
-    final authorTier = (_threadDetail?['subscription_tier'] ?? '').toString().toLowerCase().trim();
-    final bool isAuthorSub = authorTier.isNotEmpty && authorTier != 'free' && authorTier != 'none';
-    final isVerified = _threadDetail?['verified'] == true || _threadDetail?['is_verified'] == true || isAuthorSub;
+    final authorTier = (_threadDetail?['subscription_tier'] ?? '')
+        .toString()
+        .toLowerCase()
+        .trim();
+    final bool isAuthorSub =
+        authorTier.isNotEmpty && authorTier != 'free' && authorTier != 'none';
+    final isVerified = _threadDetail?['verified'] == true ||
+        _threadDetail?['is_verified'] == true ||
+        isAuthorSub;
     final day = (_threadDetail?['learning_day'] as num?)?.toInt() ?? 1;
     final mediaUrl = _threadDetail?['media_url']?.toString();
 
     VectorAvatarConfig authorAvatarConfig;
     if (isAuthorRobot) {
-      final robot = PocketRobotService.getRobotById(authorUserId) ?? PocketRobotService.getRobotByLevel(1);
-      authorAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(PocketRobotService.getDynamicLevel(robot));
+      final robot = PocketRobotService.getRobotById(authorUserId) ??
+          PocketRobotService.getRobotByLevel(1);
+      authorAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(
+          PocketRobotService.getDynamicLevel(robot));
     } else {
       final score = (_threadDetail?['pocket_score'] as num?)?.toInt() ?? 0;
       final stage = ((_threadDetail?['learning_day'] ??
@@ -2078,8 +2250,11 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
               _threadDetail?['level'] ??
               1) as num)
           .toInt();
-      final talisman = _threadDetail?['equipped_talisman']?.toString() ?? _threadDetail?['talisman_id']?.toString();
-      authorAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(stage.clamp(1, 90), talismanId: talisman);
+      final talisman = _threadDetail?['equipped_talisman']?.toString() ??
+          _threadDetail?['talisman_id']?.toString();
+      authorAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(
+          stage.clamp(1, 90),
+          talismanId: talisman);
     }
 
     return Padding(
@@ -2097,7 +2272,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
                       if (authorUserId.isNotEmpty) {
-                        PocketCitadelAttackPage.openForUser(context, userId: authorUserId);
+                        PocketCitadelAttackPage.openForUser(context,
+                            userId: authorUserId);
                       }
                     },
                     child: Container(
@@ -2141,7 +2317,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
                               if (authorUserId.isNotEmpty) {
-                                PocketCitadelAttackPage.openForUser(context, userId: authorUserId);
+                                PocketCitadelAttackPage.openForUser(context,
+                                    userId: authorUserId);
                               }
                             },
                             child: Text(
@@ -2158,13 +2335,16 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                         ),
                         if (isVerified) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.verified_rounded, size: 14, color: Color(0xFF3897F0)),
+                          const Icon(Icons.verified_rounded,
+                              size: 14, color: Color(0xFF3897F0)),
                         ],
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                            color:
+                                const Color(0xFFFFD700).withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -2191,7 +2371,9 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                     Text(
                       widget.threadContent,
                       style: GoogleFonts.inter(
-                        color: isDark ? Colors.white.withValues(alpha: 0.95) : Colors.black87,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.95)
+                            : Colors.black87,
                         fontSize: 15.5,
                         height: 1.45,
                         letterSpacing: 0.1,
@@ -2209,10 +2391,12 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                             height: 180,
                             color: isDark ? Colors.white10 : Colors.black12,
                             child: const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFFFFC00)),
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Color(0xFFFFFC00)),
                             ),
                           ),
-                          errorWidget: (context, url, error) => const SizedBox.shrink(),
+                          errorWidget: (context, url, error) =>
+                              const SizedBox.shrink(),
                         ),
                       ),
                     ],
@@ -2234,7 +2418,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
     );
   }
 
-  Widget _buildCommentItem(Map<String, dynamic> comment, int index, bool isDark) {
+  Widget _buildCommentItem(
+      Map<String, dynamic> comment, int index, bool isDark) {
     final currentUserId = supabase.auth.currentUser?.id;
     final isOwner = comment['user_id'] == currentUserId;
     final authorName = comment['name'] ?? 'User';
@@ -2242,17 +2427,22 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
     final isCommentRobot = PocketRobotService.isRobotId(commentUserId);
     final timeStr = comment['created_at']?.toString();
     final timeFormatted = timeStr != null
-        ? timeago.format(DateTime.tryParse(timeStr) ?? DateTime.now(), locale: 'en_short')
+        ? timeago.format(DateTime.tryParse(timeStr) ?? DateTime.now(),
+            locale: 'en_short')
         : '';
     final commentId = comment['id']?.toString() ?? '$index';
     final isLiked = _likedCommentIds.contains(commentId);
-    final likesCount = _commentLikesCount[commentId] ?? (comment['likes_count'] as num?)?.toInt() ?? 0;
+    final likesCount = _commentLikesCount[commentId] ??
+        (comment['likes_count'] as num?)?.toInt() ??
+        0;
     final isLast = index == comments.length - 1;
 
     VectorAvatarConfig commentAvatarConfig;
     if (isCommentRobot) {
-      final robot = PocketRobotService.getRobotById(commentUserId) ?? PocketRobotService.getRobotByLevel(1);
-      commentAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(PocketRobotService.getDynamicLevel(robot));
+      final robot = PocketRobotService.getRobotById(commentUserId) ??
+          PocketRobotService.getRobotByLevel(1);
+      commentAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(
+          PocketRobotService.getDynamicLevel(robot));
     } else {
       final score = (comment['pocket_score'] as num?)?.toInt() ?? 0;
       final stage = ((_threadDetail?['learning_day'] ??
@@ -2261,8 +2451,11 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
               _threadDetail?['level'] ??
               1) as num)
           .toInt();
-      final talisman = comment['equipped_talisman']?.toString() ?? comment['talisman_id']?.toString();
-      commentAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(stage.clamp(1, 90), talismanId: talisman);
+      final talisman = comment['equipped_talisman']?.toString() ??
+          comment['talisman_id']?.toString();
+      commentAvatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(
+          stage.clamp(1, 90),
+          talismanId: talisman);
     }
 
     return Padding(
@@ -2280,7 +2473,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
                       if (commentUserId.isNotEmpty) {
-                        PocketCitadelAttackPage.openForUser(context, userId: commentUserId);
+                        PocketCitadelAttackPage.openForUser(context,
+                            userId: commentUserId);
                       }
                     },
                     child: Container(
@@ -2329,7 +2523,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
                               if (commentUserId.isNotEmpty) {
-                                PocketCitadelAttackPage.openForUser(context, userId: commentUserId);
+                                PocketCitadelAttackPage.openForUser(context,
+                                    userId: commentUserId);
                               }
                             },
                             child: Text(
@@ -2356,7 +2551,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                         const Spacer(),
                         if (isOwner)
                           InkWell(
-                            onTap: () => _deleteComment(comment['id']?.toString() ?? '', index),
+                            onTap: () => _deleteComment(
+                                comment['id']?.toString() ?? '', index),
                             borderRadius: BorderRadius.circular(12),
                             child: Padding(
                               padding: const EdgeInsets.all(4),
@@ -2374,7 +2570,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                           onReportSubmitted: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Thank you for your report. We\'ll review it soon.'),
+                                content: Text(
+                                    'Thank you for your report. We\'ll review it soon.'),
                                 backgroundColor: Colors.green,
                               ),
                             );
@@ -2386,7 +2583,9 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                     Text(
                       comment['content']?.toString() ?? '',
                       style: GoogleFonts.inter(
-                        color: isDark ? Colors.white.withValues(alpha: 0.9) : Colors.black87,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.9)
+                            : Colors.black87,
                         fontSize: 14,
                         height: 1.4,
                       ),
@@ -2401,7 +2600,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                             setState(() {
                               if (isLiked) {
                                 _likedCommentIds.remove(commentId);
-                                _commentLikesCount[commentId] = math.max(0, likesCount - 1);
+                                _commentLikesCount[commentId] =
+                                    math.max(0, likesCount - 1);
                               } else {
                                 _likedCommentIds.add(commentId);
                                 _commentLikesCount[commentId] = likesCount + 1;
@@ -2410,21 +2610,32 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                           },
                           borderRadius: BorderRadius.circular(16),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 4),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                  isLiked
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
                                   size: 16,
-                                  color: isLiked ? Colors.redAccent : (isDark ? Colors.white38 : Colors.black38),
+                                  color: isLiked
+                                      ? Colors.redAccent
+                                      : (isDark
+                                          ? Colors.white38
+                                          : Colors.black38),
                                 ),
                                 if (likesCount > 0) ...[
                                   const SizedBox(width: 4),
                                   Text(
                                     '$likesCount',
                                     style: TextStyle(
-                                      color: isLiked ? Colors.redAccent : (isDark ? Colors.white54 : Colors.black54),
+                                      color: isLiked
+                                          ? Colors.redAccent
+                                          : (isDark
+                                              ? Colors.white54
+                                              : Colors.black54),
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -2439,27 +2650,33 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                           onTap: () {
                             HapticFeedback.selectionClick();
                             _commentController.text = '@$authorName ';
-                            _commentController.selection = TextSelection.fromPosition(
-                              TextPosition(offset: _commentController.text.length),
+                            _commentController.selection =
+                                TextSelection.fromPosition(
+                              TextPosition(
+                                  offset: _commentController.text.length),
                             );
                             _commentFocusNode.requestFocus();
                           },
                           borderRadius: BorderRadius.circular(16),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 4),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   size: 15,
-                                  color: isDark ? Colors.white38 : Colors.black38,
+                                  color:
+                                      isDark ? Colors.white38 : Colors.black38,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   'Reply',
                                   style: TextStyle(
-                                    color: isDark ? Colors.white38 : Colors.black38,
+                                    color: isDark
+                                        ? Colors.white38
+                                        : Colors.black38,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -2477,8 +2694,10 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => ShareContentScreen(
-                                    contentToShare: comment['content']?.toString() ?? '',
-                                    currentUserId: supabase.auth.currentUser?.id ?? '',
+                                    contentToShare:
+                                        comment['content']?.toString() ?? '',
+                                    currentUserId:
+                                        supabase.auth.currentUser?.id ?? '',
                                     contentId: commentId,
                                     contentType: 'thought_comment',
                                     metadata: comment,
@@ -2489,7 +2708,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                           },
                           borderRadius: BorderRadius.circular(16),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 4),
                             child: Icon(
                               Icons.share_outlined,
                               size: 15,
@@ -2529,10 +2749,12 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
             CircleAvatar(
               radius: 16,
               backgroundColor: const Color(0xFFFFD700).withValues(alpha: 0.2),
-              backgroundImage: (_currentUserAvatarUrl != null && _currentUserAvatarUrl!.isNotEmpty)
+              backgroundImage: (_currentUserAvatarUrl != null &&
+                      _currentUserAvatarUrl!.isNotEmpty)
                   ? CachedNetworkImageProvider(_currentUserAvatarUrl!)
                   : null,
-              child: (_currentUserAvatarUrl == null || _currentUserAvatarUrl!.isEmpty)
+              child: (_currentUserAvatarUrl == null ||
+                      _currentUserAvatarUrl!.isEmpty)
                   ? Text(
                       (_currentUserName != null && _currentUserName!.isNotEmpty)
                           ? _currentUserName![0].toUpperCase()
@@ -2550,7 +2772,9 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF161E28) : const Color(0xFFF1F5F9),
+                  color: isDark
+                      ? const Color(0xFF161E28)
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: isDark ? Colors.white12 : Colors.black12,
@@ -2592,7 +2816,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                   borderRadius: BorderRadius.circular(20),
                   onTap: (isPosting || !_hasCommentText) ? null : _postComment,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: isPosting
                         ? const SizedBox(
                             width: 16,
@@ -2637,7 +2862,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
             size: 18,
             color: isDark ? Colors.white : Colors.black87,
           ),
-          onPressed: () => Navigator.pop(context, {'commentCount': comments.length}),
+          onPressed: () =>
+              Navigator.pop(context, {'commentCount': comments.length}),
         ),
         title: Text(
           'Thread',
@@ -2684,22 +2910,28 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                                   Icon(
                                     Icons.chat_bubble_outline_rounded,
                                     size: 42,
-                                    color: isDark ? Colors.white24 : Colors.black26,
+                                    color: isDark
+                                        ? Colors.white24
+                                        : Colors.black26,
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
                                     'No replies yet',
                                     style: GoogleFonts.outfit(
-                                      color: isDark ? Colors.white54 : Colors.black54,
+                                      color: isDark
+                                          ? Colors.white54
+                                          : Colors.black54,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Be the first to reply to this thought!',
+                                    'Be the first to reply to this doubt!',
                                     style: GoogleFonts.inter(
-                                      color: isDark ? Colors.white38 : Colors.black38,
+                                      color: isDark
+                                          ? Colors.white38
+                                          : Colors.black38,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -2712,7 +2944,8 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
                         SliverList(
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
-                              return _buildCommentItem(comments[index], index, isDark);
+                              return _buildCommentItem(
+                                  comments[index], index, isDark);
                             },
                             childCount: comments.length,
                           ),
@@ -2729,5 +2962,3 @@ class _ThreadCommentsPageState extends State<ThreadCommentsPage>
     );
   }
 }
-
-

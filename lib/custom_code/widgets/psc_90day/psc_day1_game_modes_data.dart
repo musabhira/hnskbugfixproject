@@ -1,6 +1,7 @@
 // Interactive Game Mode Data for PSC Day 1 Signature Experience
 // Supports: Kerala Map Pinning, Timeline Chronology, Statement Trap Fixer,
 // and RPG Historical Boss Encounters.
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 
 enum PscDay1GameType {
   mapPinning, // Chapters 1–3: Flame Kerala Map Pinning
@@ -206,6 +207,70 @@ class PscDay1GameModesData {
   }
 
   static PscStatementTrapItem getStatementTrap(int chapter) {
+    final cat = PocketPscExamCatalog.currentExam.category;
+    if (cat == 'Teaching') {
+      return const PscStatementTrapItem(
+        segments: ['പിയാഷെയുടെ', 'Sensorimotor', 'ഘട്ടത്തിലാണ്', 'Conservation വികസിക്കുന്നത്'],
+        trapIndex: 1,
+        fixOptions: ['Concrete Operational', 'Preoperational', 'Formal Operational'],
+        correctFixIndex: 0,
+        explanationMl: '7–11 വയസ്സിലെ Concrete Operational Stage-ലാണ് Conservation വികസിക്കുന്നത്.',
+      );
+    }
+    if (cat == 'Driver') {
+      return const PscStatementTrapItem(
+        segments: ['മുന്നറിയിപ്പ് ചിഹ്നങ്ങൾ', 'വൃത്താകൃതിയിൽ', '(Circle)', 'ആണ് വരയ്ക്കുന്നത്'],
+        trapIndex: 1,
+        fixOptions: ['ത്രികോണാകൃതിയിൽ', 'ചതുരാകൃതിയിൽ', 'അഷ്ടഭുജാകൃതിയിൽ'],
+        correctFixIndex: 0,
+        explanationMl: 'Cautionary (മുന്നറിയിപ്പ്) ചിഹ്നങ്ങൾ ത്രികോണാകൃതിയിലാണ് (Triangle).',
+      );
+    }
+    if (cat == 'SSC & RRB') {
+      return const PscStatementTrapItem(
+        segments: ['ദക്ഷിണ റെയിൽവേയുടെ', 'ആസ്ഥാനം', 'ബംഗളൂരു', 'നഗരത്തിലാണ്'],
+        trapIndex: 2,
+        fixOptions: ['ചെന്നൈ', 'സെക്കന്തരാബാദ്', 'തിരുവനന്തപുരം'],
+        correctFixIndex: 0,
+        explanationMl: 'ചെന്നൈ ആണ് ദക്ഷിണ റെയിൽവേയുടെ (Southern Railway) ആസ്ഥാനം.',
+      );
+    }
+    if (cat == 'Kerala Bank') {
+      return const PscStatementTrapItem(
+        segments: ['2019 നവംബർ 29-ന്', '10 ജില്ലാ ബാങ്കുകളെ', 'ലയിപ്പിച്ച്', 'കേരള ബാങ്ക് രൂപീകരിച്ചു'],
+        trapIndex: 1,
+        fixOptions: ['13 ജില്ലാ ബാങ്കുകളെ', '14 ജില്ലാ ബാങ്കുകളെ', '7 ജില്ലാ ബാങ്കുകളെ'],
+        correctFixIndex: 0,
+        explanationMl: '13 ജില്ലാ സഹകരണ ബാങ്കുകളെ ലയിപ്പിച്ചാണ് കേരള ബാങ്ക് രൂപീകരിച്ചത്.',
+      );
+    }
+    if (cat == 'Devaswom') {
+      return const PscStatementTrapItem(
+        segments: ['തിരുവിതാംകൂർ', 'ദേവസ്വം ബോർഡിന്റെ', 'ആസ്ഥാനം', 'തൃശൂർ ആണ്'],
+        trapIndex: 3,
+        fixOptions: ['നന്തൻകോട് (തിരുവനന്തപുരം)', 'കോഴിക്കോട്', 'ഇരിങ്ങാലക്കുട'],
+        correctFixIndex: 0,
+        explanationMl: 'തിരുവനന്തപുരത്തെ നന്തൻകോടാണ് തിരുവിതാംകൂർ ദേവസ്വം ബോർഡിന്റെ ആസ്ഥാനം.',
+      );
+    }
+    if (cat == 'Degree Level' || cat == 'High Court') {
+      return const PscStatementTrapItem(
+        segments: ['1978-ലെ', '44-ാം ഭേദഗതിയിലൂടെയാണ്', 'Socialist, Secular', 'ആമുഖത്തിൽ ചേർത്തത്'],
+        trapIndex: 1,
+        fixOptions: ['42-ാം ഭേദഗതി (1976)', '52-ാം ഭേദഗതി (1985)', '73-ാം ഭേദഗതി (1992)'],
+        correctFixIndex: 0,
+        explanationMl: '1976-ലെ 42-ാം ഭേദഗതിയിലൂടെയാണ് Socialist, Secular, Integrity ചേർത്തത്.',
+      );
+    }
+    if (cat == 'Plus Two (+2)') {
+      return const PscStatementTrapItem(
+        segments: ['ഭരണഘടനയിലെ', 'Article 19', 'ഹൃദയവും ആത്മാവുമെന്ന്', 'അംബേദ്കർ വിശേഷിപ്പിച്ചു'],
+        trapIndex: 1,
+        fixOptions: ['Article 32', 'Article 21', 'Article 14'],
+        correctFixIndex: 0,
+        explanationMl: 'Article 32 (Right to Constitutional Remedies) ആണ് ഭരണഘടനയുടെ ഹൃദയവും ആത്മാവും.',
+      );
+    }
     switch (chapter) {
       case 9:
         return const PscStatementTrapItem(
@@ -251,6 +316,47 @@ class PscDay1GameModesData {
   }
 
   static PscRpgEncounter getRpgEncounter(int chapter) {
+    final cat = PocketPscExamCatalog.currentExam.category;
+    if (cat == 'Teaching') {
+      return const PscRpgEncounter(
+        heroNameMl: 'ഡോ. എസ്. രാധാകൃഷ്ണൻ',
+        heroEmoji: '👩‍🏫',
+        quoteMl: '“അധ്യാപകരാണ് ഒരു രാഷ്ട്രത്തിന്റെ യഥാർത്ഥ ശിൽപ്പികൾ!”',
+        challengePromptMl: 'Pedagogy & Child Psychology ചോദ്യങ്ങൾ ജയിച്ച് Teaching Day 1 സ്വന്തമാക്കൂ!',
+      );
+    }
+    if (cat == 'Driver') {
+      return const PscRpgEncounter(
+        heroNameMl: 'മോട്ടോർ വെഹിക്കിൾ ഇൻസ്പെക്ടർ',
+        heroEmoji: '🚐',
+        quoteMl: '“ഓരോ ട്രാഫിക് ചിഹ്നവും റോഡിലെ ഓരോ ജീവനും സംരക്ഷിക്കുന്നു!”',
+        challengePromptMl: 'MV Act & Traffic Sign ചോദ്യങ്ങൾ 60 സെക്കൻഡിൽ ജയിക്കൂ!',
+      );
+    }
+    if (cat == 'SSC & RRB') {
+      return const PscRpgEncounter(
+        heroNameMl: 'ലോക്കോ പൈലറ്റ് & ക്വാണ്ട് മാസ്റ്റർ',
+        heroEmoji: '🚆',
+        quoteMl: '“വേഗതയും കൃത്യതയുമാണ് SSC & RRB CBT വിജയരഹസ്യം!”',
+        challengePromptMl: '60 സെക്കൻഡിൽ Railway & Quant ചോദ്യങ്ങൾ ജയിക്കൂ!',
+      );
+    }
+    if (cat == 'Kerala Bank') {
+      return const PscRpgEncounter(
+        heroNameMl: 'സഹകരണ ബാങ്ക് ഗുരു',
+        heroEmoji: '🏦',
+        quoteMl: '“ഒരുമയിലൂടെ വളർച്ച — സഹകരണ നിയമം 1969 ആണ് കരുത്ത്!”',
+        challengePromptMl: 'Banking & Co-op Act ചോദ്യങ്ങൾ ജയിച്ച് Day 1 പൂർത്തിയാക്കൂ!',
+      );
+    }
+    if (cat == 'Devaswom') {
+      return const PscRpgEncounter(
+        heroNameMl: 'ക്ഷേത്ര പൈതൃക പണ്ഡിതൻ',
+        heroEmoji: '🛕',
+        quoteMl: '“കേരളത്തിന്റെ ക്ഷേത്ര കലകളും ദേവസ്വം ചരിത്രവുമാണ് നമ്മുടെ സാംസ്കാരിക പൈതൃകം!”',
+        challengePromptMl: 'Devaswom & Heritage ചോദ്യങ്ങൾ ജയിക്കൂ!',
+      );
+    }
     switch (chapter) {
       case 14:
         return const PscRpgEncounter(

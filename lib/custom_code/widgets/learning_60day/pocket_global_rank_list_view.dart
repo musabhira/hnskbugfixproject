@@ -42,13 +42,15 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
   final ScrollController _humansScrollController = ScrollController();
   final ScrollController _robotsScrollController = ScrollController();
   final ScrollController _animalsScrollController = ScrollController();
+  final ScrollController _matesScrollController = ScrollController();
 
   late TabController _tabController;
-  int _currentTabIndex = 0; // 0 = Humans, 1 = Robots, 2 = Animals
+  int _currentTabIndex = 0; // 0 = Humans, 1 = Robots, 2 = Animals, 3 = Mates Rank
 
   List<PocketRankedUser> _humansList = [];
   List<PocketRankedUser> _robotsList = [];
   List<PocketRankedUser> _animalsList = [];
+  List<PocketRankedUser> _matesList = [];
   Set<String> _hiddenUserIds = {};
 
   bool _isLoading = true;
@@ -65,7 +67,7 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging && mounted) {
         setState(() {
@@ -75,7 +77,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
     });
 
     _checkAdminStatus();
-    _loadAllRankings();
+    PocketRankingService.applyDailyInactivityDecayIfNeeded().then((_) {
+      if (mounted) _loadAllRankings();
+    });
   }
 
   @override
@@ -85,6 +89,7 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
     _humansScrollController.dispose();
     _robotsScrollController.dispose();
     _animalsScrollController.dispose();
+    _matesScrollController.dispose();
     super.dispose();
   }
 
@@ -156,7 +161,20 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
         forceRefresh: forceRefresh,
       );
 
-      // 4. Load hidden IDs
+      // 4. Fetch Connected Mates Rank
+      List<PocketRankedUser> matesRank = [];
+      try {
+        if (_effectiveUserId.isNotEmpty) {
+          matesRank = await PocketRankingService.fetchMatesLeaderboard(
+            _effectiveUserId,
+          );
+          for (int i = 0; i < matesRank.length; i++) {
+            matesRank[i] = matesRank[i].copyWith(matesRank: i + 1);
+          }
+        }
+      } catch (_) {}
+
+      // 5. Load hidden IDs
       final hidden = await PocketRankingService.getHiddenRankingUserIds();
 
       int? myRank;
@@ -173,6 +191,7 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
           _humansList = humans;
           _robotsList = robots;
           _animalsList = animals;
+          _matesList = matesRank;
           _hiddenUserIds = hidden;
           _myHumanRank = myRank;
           _isLoading = false;
@@ -188,7 +207,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
   List<PocketRankedUser> get _activeList {
     if (_currentTabIndex == 0) return _humansList;
     if (_currentTabIndex == 1) return _robotsList;
-    return _animalsList;
+    if (_currentTabIndex == 2) return _animalsList;
+    return _matesList;
   }
 
   List<PocketRankedUser> get _filteredUsers {
@@ -312,7 +332,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                                     ? _humansScrollController
                                     : (_currentTabIndex == 1
                                         ? _robotsScrollController
-                                        : _animalsScrollController),
+                                        : (_currentTabIndex == 2
+                                            ? _animalsScrollController
+                                            : _matesScrollController)),
                                 physics: const AlwaysScrollableScrollPhysics(
                                   parent: BouncingScrollPhysics(),
                                 ),
@@ -569,6 +591,58 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                               fontSize: 9.5,
                               fontWeight: FontWeight.w900,
                             ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 3),
+
+          // 🤝 Mates Rank Tab
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                _tabController.animateTo(3);
+                setState(() => _currentTabIndex = 3);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  gradient: _currentTabIndex == 3
+                      ? const LinearGradient(
+                          colors: [Color(0xFF0284C7), Color(0xFF0369A1)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(10),
+                  border: _currentTabIndex == 3
+                      ? Border.all(color: const Color(0xFF38BDF8), width: 1.2)
+                      : null,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('🤝', style: TextStyle(fontSize: 13)),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Mates Rank',
+                          style: GoogleFonts.outfit(
+                            color: _currentTabIndex == 3
+                                ? Colors.white
+                                : Colors.white60,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
                           ),
                         ),
                       ],

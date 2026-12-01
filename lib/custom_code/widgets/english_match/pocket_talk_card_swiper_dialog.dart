@@ -15,6 +15,7 @@ import 'dart:async';
 import 'package:pocket_mates_app/custom_code/services/pocket_talk_engine.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_fight_dialog.dart';
 
 /// ⚡ Model representing a learner candidate card in the Pocket Talk deck
 class PocketTalkCandidate {
@@ -1558,27 +1559,26 @@ class _PocketTalkCardSwiperDialogState extends State<PocketTalkCardSwiperDialog>
                             ),
                             const SizedBox(width: 6),
 
-                            // 3. Pocket Talk Pact Challenge Button (User Audio: "ipparathu Pocket Talk-um kodukka")
+                            // 3. Direct Live Fight Button
                             Expanded(
                               child: SizedBox(
                                 height: 40,
                                 child: ElevatedButton.icon(
-                                  onPressed: candidate.isRequestSent
-                                      ? null
-                                      : () => _sendPocketTalkRequest(candidate),
-                                  icon: candidate.isRequestSent
-                                      ? const Icon(Icons.check_circle_rounded, color: Colors.black, size: 15)
-                                      : (_rateLimitStatus?.isAllowed == false)
-                                          ? const Text('⏳', style: TextStyle(fontSize: 13))
-                                          : const Text('⚡', style: TextStyle(fontSize: 13)),
+                                  onPressed: () {
+                                    HapticFeedback.heavyImpact();
+                                    PocketCitadelFightModal.show(
+                                      context,
+                                      opponentId: candidate.userId,
+                                      opponentName: candidate.name,
+                                      opponentAvatar: candidate.avatarUrl ?? '🥊',
+                                      opponentDay: candidate.dayLevel,
+                                    );
+                                  },
+                                  icon: const Text('🥊', style: TextStyle(fontSize: 13)),
                                   label: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
-                                      candidate.isRequestSent
-                                          ? 'SENT ✓'
-                                          : (_rateLimitStatus?.isAllowed == false)
-                                              ? _rateLimitStatus!.formattedCooldown
-                                              : 'POKET TALK',
+                                      'FIGHT',
                                       style: GoogleFonts.outfit(
                                         color: Colors.black,
                                         fontWeight: FontWeight.w900,
@@ -1588,11 +1588,7 @@ class _PocketTalkCardSwiperDialogState extends State<PocketTalkCardSwiperDialog>
                                     ),
                                   ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: candidate.isRequestSent
-                                        ? const Color(0xFF10B981)
-                                        : (_rateLimitStatus?.isAllowed == false)
-                                            ? const Color(0xFFFBBF24)
-                                            : const Color(0xFFFFFC00),
+                                    backgroundColor: const Color(0xFFFFFC00),
                                     foregroundColor: Colors.black,
                                     elevation: 3,
                                     shape: RoundedRectangleBorder(

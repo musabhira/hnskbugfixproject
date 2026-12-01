@@ -83,6 +83,7 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
     try {
       await PocketFeedbackService.instance.submitFeedback(
         text: '[Day ${widget.completedDay} Brief] $txt',
+        suggestedStep: 'Day ${widget.completedDay} Brief Box',
         dayNumber: widget.completedDay,
         rating: 5,
         type: 'day_completion',

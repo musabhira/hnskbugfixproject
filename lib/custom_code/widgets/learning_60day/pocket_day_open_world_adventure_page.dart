@@ -61,6 +61,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_goal_interest_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_adult_career_step_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_tomorrow_brief_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_adult_career_data.dart';
 
 /// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
@@ -282,10 +283,10 @@ class _PocketDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => 20;
+  int get _totalSteps => 21;
 
-  /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
-  static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
+  /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 21)
+  static Offset getStepPosition(int stepIndex, {int totalSteps = 21}) {
     final stepsForSlope = totalSteps; // Steps 1 to 19 along the scenic slope
     final denominator =
         (stepsForSlope > 1) ? (stepsForSlope - 1).toDouble() : 1.0;
@@ -354,6 +355,19 @@ class _PocketDayOpenWorldAdventurePageState
     for (int step = 1; step <= _totalSteps; step++) {
       final rawDone = flags['step_$step'] ?? false;
       flags['step_$step'] = rawDone;
+    }
+
+    // Backward compatibility: if the day was already marked fully completed under 20 steps,
+    // keep Step 21 marked done so previously finished days never regress.
+    final bool alreadyDayCompleted =
+        (uid != null &&
+                uid.isNotEmpty &&
+                prefs.getBool('pocket_day_${uid}_${widget.day}_steps_completed') ==
+                    true) ||
+            (prefs.getBool('pocket_day_guest_${widget.day}_steps_completed') ==
+                true);
+    if (alreadyDayCompleted && flags['step_21'] != true) {
+      flags['step_21'] = true;
     }
 
     if (mounted) {
@@ -3715,6 +3729,13 @@ class _PocketDayOpenWorldAdventurePageState
           '🧩',
           const Color(0xFFD95D39),
         );
+      case 21:
+        return _StepInfo(
+          'AI English Writing & Feedback',
+          '✍️',
+          const Color(0xFF0284C7),
+          isNew: true,
+        );
       default:
         return const _StepInfo(
           'Practice Ledge',
@@ -4066,7 +4087,17 @@ class _PocketDayOpenWorldAdventurePageState
       );
       await _syncStepCompletionIfDone(20);
       await _loadState(preserveCarPosition: true);
-      if (mounted && _subStepFlags['step_20'] == true) {
+      return;
+    }
+    if (s == 21) {
+      await PocketDay21WritingFeedbackModal.show(
+        context,
+        day: day,
+        onStepCompleted: () => _onStepCompleted(21),
+      );
+      await _syncStepCompletionIfDone(21);
+      await _loadState(preserveCarPosition: true);
+      if (mounted && _subStepFlags['step_21'] == true) {
         await PocketTomorrowBriefPage.show(
           context,
           completedDay: day,

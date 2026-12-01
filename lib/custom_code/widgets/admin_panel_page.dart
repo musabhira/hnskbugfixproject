@@ -1146,7 +1146,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       'User Feedbacks & Step Ideas 💡',
     ];
 
-    return Scaffold(
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         title: Column(
@@ -1364,6 +1367,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const AdminDesignPostersTab(),
         ],
       ),
+    ),
     );
   }
 
@@ -20037,9 +20041,11 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                       ],
                     ),
                     Text(
-                      '${fb.createdAt.day}/${fb.createdAt.month}/${fb.createdAt.year} • ${fb.language.toUpperCase()}',
+                      '${fb.createdAt.day}/${fb.createdAt.month}/${fb.createdAt.year} • ${fb.language.toUpperCase()}${fb.suggestedStep != null && fb.suggestedStep!.isNotEmpty ? ' • 📍 ${fb.suggestedStep}' : ''}',
                       style: GoogleFonts.outfit(
-                          color: Colors.white38, fontSize: 10),
+                          color: Colors.white54, fontSize: 10),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

@@ -60,6 +60,8 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
   final int _pageSize = 15;
 
   String _activeTab = 'Public'; // 'Public' or 'Following'
+  String _selectedCategory = 'All';
+  static const List<String> _categories = ['All', 'English', 'PSC', 'German'];
 
   @override
   void initState() {
@@ -73,7 +75,8 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
     // ⚡ Preload Native Ad for Thoughts Feed upfront
     PocketAdMobService.instance.isUserVip().then((vip) {
       if (!vip) {
-        PocketAdPreloadManager.instance.preloadForPlacement(PocketAdPlacement.home);
+        PocketAdPreloadManager.instance
+            .preloadForPlacement(PocketAdPlacement.home);
       }
     });
   }
@@ -121,7 +124,9 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
 
   Future<void> _loadCache() async {
     final prefs = await SharedPreferences.getInstance();
-    final cacheKey = _isKid ? 'cached_kids_thoughts_$_activeTab' : 'cached_thoughts_$_activeTab';
+    final cacheKey = _isKid
+        ? 'cached_kids_thoughts_$_activeTab'
+        : 'cached_thoughts_$_activeTab';
     final cached = prefs.getString(cacheKey);
     if (cached != null && widget.searchQuery.isEmpty) {
       setState(() {
@@ -139,7 +144,9 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
   Future<void> _saveCache(List<Map<String, dynamic>> data) async {
     if (widget.searchQuery.isNotEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    final cacheKey = _isKid ? 'cached_kids_thoughts_$_activeTab' : 'cached_thoughts_$_activeTab';
+    final cacheKey = _isKid
+        ? 'cached_kids_thoughts_$_activeTab'
+        : 'cached_thoughts_$_activeTab';
     await prefs.setString(cacheKey, jsonEncode(data));
   }
 
@@ -147,7 +154,9 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
     final Set<String> likes = {};
     try {
       final prefs = await SharedPreferences.getInstance();
-      final robotLiked = prefs.getStringList('robot_liked_threads_${widget.currentUserId}') ?? [];
+      final robotLiked =
+          prefs.getStringList('robot_liked_threads_${widget.currentUserId}') ??
+              [];
       likes.addAll(robotLiked);
 
       if (widget.currentUserId.isNotEmpty) {
@@ -195,6 +204,11 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
         query = query.or('is_kid.is.null,is_kid.eq.false');
       }
 
+      // Apply Category Filter
+      if (_selectedCategory != 'All') {
+        query = query.eq('category', _selectedCategory);
+      }
+
       // Apply Search Filter
       if (widget.searchQuery.isNotEmpty) {
         query = query.ilike('content', '%${widget.searchQuery}%');
@@ -210,7 +224,8 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
         final followedIds =
             followingResponse.map((e) => e['followed_id']).toList();
         try {
-          final mateIds = await PocketMateService.getMatesList(widget.currentUserId);
+          final mateIds =
+              await PocketMateService.getMatesList(widget.currentUserId);
           for (final mid in mateIds) {
             if (mid.isNotEmpty && !followedIds.contains(mid)) {
               followedIds.add(mid);
@@ -251,14 +266,21 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
             : PocketRobotService.getAllRobotFeedThoughts(
                 currentUserId: widget.currentUserId,
               );
+        final categoryFilteredRobo = _selectedCategory == 'All'
+            ? robotThoughts
+            : robotThoughts
+                .where((t) =>
+                    (t['category'] ?? 'English').toString() ==
+                    _selectedCategory)
+                .toList();
         final filteredRobo = widget.searchQuery.isNotEmpty
-            ? robotThoughts.where((t) {
+            ? categoryFilteredRobo.where((t) {
                 final content = (t['content'] ?? '').toString().toLowerCase();
                 final name = (t['name'] ?? '').toString().toLowerCase();
                 final q = widget.searchQuery.toLowerCase();
                 return content.contains(q) || name.contains(q);
               }).toList()
-            : robotThoughts;
+            : categoryFilteredRobo;
 
         // Ensure real human & user thoughts ALWAYS appear first at the top of the feed!
         if (newThreads.isEmpty) {
@@ -323,8 +345,10 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
     if (threadId.contains('robot')) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        final likedList = _likedThreadIds.where((id) => id.contains('robot')).toList();
-        await prefs.setStringList('robot_liked_threads_${widget.currentUserId}', likedList);
+        final likedList =
+            _likedThreadIds.where((id) => id.contains('robot')).toList();
+        await prefs.setStringList(
+            'robot_liked_threads_${widget.currentUserId}', likedList);
 
         final threads =
             _activeTab == 'Public' ? _publicThreads : _followingThreads;
@@ -382,124 +406,192 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
       color: Colors.transparent,
       child: Column(
         children: [
-        // Thoughts Compose Prompt Bar (Public only - no Mates filter)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-          child: InkWell(
-            onTap: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CreateThreadPage(
-                    userId: widget.currentUserId,
-                    isKid: _isKid,
+          // Thoughts Compose Prompt Bar (Public only - no Mates filter)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            child: InkWell(
+              onTap: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CreateThreadPage(
+                      userId: widget.currentUserId,
+                      isKid: _isKid,
+                    ),
                   ),
-                ),
-              );
-              if (!mounted) return;
-              if (result != null) {
-                await _fetchThreads(refresh: true);
+                );
                 if (!mounted) return;
-                if (result is Map<String, dynamic>) {
-                  _showInstantShareModal(context, result);
+                if (result != null) {
+                  await _fetchThreads(refresh: true);
+                  if (!mounted) return;
+                  if (result is Map<String, dynamic>) {
+                    _showInstantShareModal(context, result);
+                  }
                 }
-              }
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: _isKid
-                    ? Colors.white
-                    : (isDark ? const Color(0xFF1B2232) : Colors.grey.shade100),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
+              },
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
                   color: _isKid
-                      ? const Color(0xFFFFD700)
+                      ? Colors.white
                       : (isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.grey.shade300),
-                  width: _isKid ? 1.5 : 1,
+                          ? const Color(0xFF1B2232)
+                          : Colors.grey.shade100),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _isKid
+                        ? const Color(0xFFFFD700)
+                        : (isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.grey.shade300),
+                    width: _isKid ? 1.5 : 1,
+                  ),
+                  boxShadow: _isKid
+                      ? [
+                          BoxShadow(
+                            color:
+                                const Color(0xFFFFD700).withValues(alpha: 0.15),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
                 ),
-                boxShadow: _isKid
-                    ? [
-                        BoxShadow(
-                          color: const Color(0xFFFFD700).withValues(alpha: 0.15),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 15,
-                    backgroundColor: const Color(0xFFFFFC00).withValues(alpha: 0.2),
-                    child: Icon(
-                      _isKid ? Icons.auto_awesome_rounded : Icons.edit_note_rounded,
-                      color: _isKid ? const Color(0xFFD97706) : const Color(0xFFFFFC00),
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _isKid
-                          ? "Share a fun thought, puzzle, or animal rhyme! 🎈✏️"
-                          : "What's on your mind? Share a thought...",
-                      style: GoogleFonts.outfit(
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 15,
+                      backgroundColor:
+                          const Color(0xFFFFFC00).withValues(alpha: 0.2),
+                      child: Icon(
+                        _isKid
+                            ? Icons.auto_awesome_rounded
+                            : Icons.edit_note_rounded,
                         color: _isKid
-                            ? const Color(0xFF475569)
-                            : (isDark ? Colors.white54 : Colors.black45),
-                        fontSize: 13,
-                        fontWeight: _isKid ? FontWeight.w500 : FontWeight.w400,
+                            ? const Color(0xFFD97706)
+                            : const Color(0xFFFFFC00),
+                        size: 18,
                       ),
                     ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFC00),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      _isKid ? 'Share 🚀' : 'Post',
-                      style: GoogleFonts.outfit(
-                        color: Colors.black,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _isKid
+                            ? "Ask a fun doubt, puzzle, or riddle! 🎈✏️"
+                            : "Have a doubt? Ask the community...",
+                        style: GoogleFonts.outfit(
+                          color: _isKid
+                              ? const Color(0xFF475569)
+                              : (isDark ? Colors.white54 : Colors.black45),
+                          fontSize: 13,
+                          fontWeight:
+                              _isKid ? FontWeight.w500 : FontWeight.w400,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFC00),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        _isKid ? 'Share 🚀' : 'Post',
+                        style: GoogleFonts.outfit(
+                          color: Colors.black,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
 
-        // Feed List
-        Expanded(
-          child: _isLoading &&
-                  (_activeTab == 'Public'
-                      ? _publicThreads.isEmpty
-                      : _followingThreads.isEmpty)
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xFFFFFC00)))
-              : NotificationListener<ScrollNotification>(
-                  onNotification: _onScrollNotification,
-                  child: RefreshIndicator(
-                    onRefresh: () => _fetchThreads(refresh: true),
-                    color: const Color(0xFFFFFC00),
-                    backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    child: _buildFeedList(),
+          // Category Filter Pills: All, English, PSC, German
+          SizedBox(
+            height: 34,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _categories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, idx) {
+                final cat = _categories[idx];
+                final isSelected = _selectedCategory == cat;
+                return GestureDetector(
+                  onTap: () {
+                    if (_selectedCategory != cat) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedCategory = cat);
+                      _fetchThreads(refresh: true);
+                    }
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFFFFFC00)
+                          : (isDark
+                              ? const Color(0xFF1B2232)
+                              : Colors.grey.shade200),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFFFFFC00)
+                            : (isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.black12),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      cat,
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        fontWeight:
+                            isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: isSelected
+                            ? Colors.black
+                            : (isDark ? Colors.white70 : Colors.black87),
+                      ),
+                    ),
                   ),
-                ),
-        ),
-      ],
-    ),
-   );
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 4),
+
+          // Feed List
+          Expanded(
+            child: _isLoading &&
+                    (_activeTab == 'Public'
+                        ? _publicThreads.isEmpty
+                        : _followingThreads.isEmpty)
+                ? const Center(
+                    child: CircularProgressIndicator(color: Color(0xFFFFFC00)))
+                : NotificationListener<ScrollNotification>(
+                    onNotification: _onScrollNotification,
+                    child: RefreshIndicator(
+                      onRefresh: () => _fetchThreads(refresh: true),
+                      color: const Color(0xFFFFFC00),
+                      backgroundColor:
+                          isDark ? const Color(0xFF1E293B) : Colors.white,
+                      child: _buildFeedList(),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildFeedList() {
@@ -512,16 +604,21 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
           Center(
             child: Column(
               children: [
-                Icon(Icons.forum_outlined, size: 64, color: FlutterFlowTheme.of(context).secondaryText.withValues(alpha: 0.4)),
+                Icon(Icons.forum_outlined,
+                    size: 64,
+                    color: FlutterFlowTheme.of(context)
+                        .secondaryText
+                        .withValues(alpha: 0.4)),
                 const SizedBox(height: 16),
                 Text(
                   widget.searchQuery.isNotEmpty
                       ? 'No items found matching "${widget.searchQuery}"'
                       : (_activeTab == 'Public'
-                          ? 'No thoughts yet'
+                          ? 'No doubts yet'
                           : 'Not following anyone yet'),
-                  style:
-                      GoogleFonts.outfit(color: FlutterFlowTheme.of(context).secondaryText, fontSize: 16),
+                  style: GoogleFonts.outfit(
+                      color: FlutterFlowTheme.of(context).secondaryText,
+                      fontSize: 16),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -569,7 +666,8 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
         // 📢 Interleave Native Sponsored Card every 4 thoughts for non-VIP players per Master Monetization Plan
         if (index > 0 && index % 4 == 0) {
           // ⚡ Preload upcoming native ad 2 cards ahead of scroll
-          PocketAdPreloadManager.instance.preloadForPlacement(PocketAdPlacement.home);
+          PocketAdPreloadManager.instance
+              .preloadForPlacement(PocketAdPlacement.home);
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -588,7 +686,8 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
     );
   }
 
-  void _showInstantShareModal(BuildContext context, Map<String, dynamic> thoughtData) {
+  void _showInstantShareModal(
+      BuildContext context, Map<String, dynamic> thoughtData) {
     final content = (thoughtData['content'] ?? '').toString();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -636,7 +735,7 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Thought Shared! ✨',
+                    'Doubt Shared! ✨',
                     style: GoogleFonts.outfit(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -671,7 +770,8 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
                         const CircleAvatar(
                           radius: 16,
                           backgroundColor: Color(0xFFFFFC00),
-                          child: Icon(Icons.person, color: Colors.black87, size: 18),
+                          child: Icon(Icons.person,
+                              color: Colors.black87, size: 18),
                         ),
                         const SizedBox(width: 10),
                         Column(
@@ -686,7 +786,7 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
                               ),
                             ),
                             Text(
-                              'Just now • Public Thought',
+                              'Just now • Public Doubt',
                               style: GoogleFonts.inter(
                                 fontSize: 10.5,
                                 color: isDark ? Colors.white54 : Colors.black54,
@@ -717,11 +817,13 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
                       onPressed: () {
                         Navigator.pop(ctx);
                         SharePlus.instance.share(ShareParams(
-                          text: '💬 "$content"\n\n— Shared via Pocket Mates\nhttps://pocketmates.app',
-                          subject: 'Pocket Mates Thought',
+                          text:
+                              '💬 "$content"\n\n— Shared via Pocket Mates\nhttps://pocketmates.app',
+                          subject: 'Pocket Mates Doubt',
                         ));
                       },
-                      icon: const Icon(Icons.share_rounded, size: 18, color: Colors.black),
+                      icon: const Icon(Icons.share_rounded,
+                          size: 18, color: Colors.black),
                       label: Text(
                         'Share with Mates',
                         style: GoogleFonts.outfit(
@@ -747,7 +849,7 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
                       Clipboard.setData(ClipboardData(text: content));
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Thought copied to clipboard! 📋'),
+                          content: Text('Doubt copied to clipboard! 📋'),
                           backgroundColor: Color(0xFF10B981),
                           duration: Duration(seconds: 2),
                         ),
@@ -755,9 +857,12 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
                     },
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 13),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade200,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.grey.shade200,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isDark ? Colors.white12 : Colors.grey.shade300,
@@ -828,13 +933,16 @@ class _TwitterThreadCardState extends State<TwitterThreadCard> {
     // Resolve author's evolution avatar
     VectorAvatarConfig avatarConfig;
     if (isRobot) {
-      final robot = PocketRobotService.getRobotById(widget.thread['user_id']?.toString() ?? '') ??
+      final robot = PocketRobotService.getRobotById(
+              widget.thread['user_id']?.toString() ?? '') ??
           PocketRobotService.getRobotByLevel(1);
       final dynLvl = PocketRobotService.getDynamicLevel(robot);
       avatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(dynLvl);
     } else {
-      final profile = widget.thread['profile'] is Map ? widget.thread['profile'] : null;
-      final rawScore = widget.thread['pocket_score'] ?? profile?['pocket_score'];
+      final profile =
+          widget.thread['profile'] is Map ? widget.thread['profile'] : null;
+      final rawScore =
+          widget.thread['pocket_score'] ?? profile?['pocket_score'];
       final score = (rawScore as num?)?.toInt() ?? 0;
       final stage = ((widget.thread['learning_day'] ??
               profile?['learning_day'] ??
@@ -842,8 +950,12 @@ class _TwitterThreadCardState extends State<TwitterThreadCard> {
               profile?['level'] ??
               1) as num)
           .toInt();
-      final talisman = widget.thread['equipped_talisman']?.toString() ?? profile?['equipped_talisman']?.toString() ?? profile?['talisman_id']?.toString();
-      avatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(stage.clamp(1, 90), talismanId: talisman);
+      final talisman = widget.thread['equipped_talisman']?.toString() ??
+          profile?['equipped_talisman']?.toString() ??
+          profile?['talisman_id']?.toString();
+      avatarConfig = VectorAvatarConfig.getEvolutionAvatarForStage(
+          stage.clamp(1, 90),
+          talismanId: talisman);
     }
 
     final authorId = widget.thread['user_id']?.toString() ?? '';
@@ -888,7 +1000,8 @@ class _TwitterThreadCardState extends State<TwitterThreadCard> {
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
                     if (authorId.isNotEmpty) {
-                      PocketCitadelAttackPage.openForUser(context, userId: authorId);
+                      PocketCitadelAttackPage.openForUser(context,
+                          userId: authorId);
                     }
                   },
                   child: Container(
@@ -921,7 +1034,8 @@ class _TwitterThreadCardState extends State<TwitterThreadCard> {
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           if (authorId.isNotEmpty) {
-                            PocketCitadelAttackPage.openForUser(context, userId: authorId);
+                            PocketCitadelAttackPage.openForUser(context,
+                                userId: authorId);
                           }
                         },
                         child: Text(
@@ -944,10 +1058,35 @@ class _TwitterThreadCardState extends State<TwitterThreadCard> {
                     ],
                   ),
                 ),
+                if ((widget.thread['category'] ?? '')
+                    .toString()
+                    .isNotEmpty) ...[
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFC00).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: const Color(0xFFFFFC00).withValues(alpha: 0.35),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      widget.thread['category'].toString(),
+                      style: GoogleFonts.outfit(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFFFFC00),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 ReportButton(
                   contentType: 'thought',
                   contentId: widget.thread['id'].toString(),
-                  contentTitle: widget.thread['content'] ?? 'Thought',
+                  contentTitle: widget.thread['content'] ?? 'Doubt',
                   onReportSubmitted: () {},
                 ),
               ],
@@ -1045,7 +1184,6 @@ class _TwitterThreadCardState extends State<TwitterThreadCard> {
     );
   }
 
-
   Widget _buildAction({
     required IconData icon,
     required String label,
@@ -1053,7 +1191,8 @@ class _TwitterThreadCardState extends State<TwitterThreadCard> {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    final Color color = isActive ? activeColor : FlutterFlowTheme.of(context).secondaryText;
+    final Color color =
+        isActive ? activeColor : FlutterFlowTheme.of(context).secondaryText;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,

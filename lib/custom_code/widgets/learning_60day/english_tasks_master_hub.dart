@@ -86,6 +86,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_world_mode_selection_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
 import 'pocket_english_library_view.dart';
+import 'package:pocket_mates_app/custom_code/widgets/thoughts_feed_section.dart';
 
 /// 🗺️ Model for In-Path Syllabus Sub-Steps along the Climbing Trail (Audio Directive)
 class InPathSubStep {
@@ -607,7 +608,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     final savedLevel = await PocketSyllabusRepository.getSavedLevel();
 
     final Map<String, bool> subFlags = {};
-    for (int step = 1; step <= 20; step++) {
+    for (int step = 1; step <= 21; step++) {
       final userKey =
           'pocket_day_${uid}_${calculatedCurrentDay}_step_${step}_done';
       final guestKey =
@@ -3354,12 +3355,17 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
 
-                // 2. 📚 Minimal English Reading Library
+                // 2. ❓ Doubts Space (Ask & discuss doubts)
                 Padding(
                   padding: EdgeInsets.only(
                     top: MediaQuery.of(context).padding.top + 76,
                   ),
-                  child: const PocketEnglishLibraryView(),
+                  child: ThoughtsFeedSection(
+                    currentUserId: widget.userId ??
+                        SupaFlow.client.auth.currentUser?.id ??
+                        '',
+                    currentProfileId: '',
+                  ),
                 ),
 
                 // 3. 🏅 Global Leaderboard Tile List (Audio Directive)
@@ -3894,6 +3900,52 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
                 const SizedBox(width: 6),
+                // 📚 Library Icon Button (Moved from segmented tab to top bar)
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => Scaffold(
+                          backgroundColor: const Color(0xFF0A0F14),
+                          appBar: AppBar(
+                            backgroundColor: const Color(0xFF0A0F14),
+                            elevation: 0,
+                            leading: IconButton(
+                              icon: const Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                            title: Text(
+                              '📚 Library',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 17,
+                              ),
+                            ),
+                          ),
+                          body: const PocketEnglishLibraryView(),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white24, width: 0.8),
+                    ),
+                    child: const Icon(Icons.menu_book_rounded,
+                        color: Color(0xFFFFD700), size: 16),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 // 🌐 Minimal Open World Globe Icon
                 GestureDetector(
                   onTap: () {
@@ -4014,7 +4066,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                   ),
 
-                  // Tab 1: 📚 Library (Minimal Book Reading)
+                  // Tab 1: ❓ Doubts (Ask & discuss doubts)
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
@@ -4037,10 +4089,10 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('📚', style: TextStyle(fontSize: 10.5)),
+                            const Text('❓', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
-                              'Library',
+                              'Doubts',
                               style: GoogleFonts.outfit(
                                 fontSize: 11.0,
                                 fontWeight: FontWeight.w800,

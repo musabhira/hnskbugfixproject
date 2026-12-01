@@ -17,6 +17,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_kids_avatar_system.
 import 'package:pocket_mates_app/custom_code/services/pocket_spoken_dialogue_catalog.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 
 
 /// 🎭 Archetypes for Pocket Robot Personalities
@@ -1819,9 +1820,13 @@ class PocketRobotService {
             ? PocketReelsGameEngine.getGameByIndex((i * 5) + j)
             : null;
 
+        final categories = ['English', 'PSC', 'German'];
+        final cat = categories[(i + j) % categories.length];
+
         feed.add({
           'id': t['id'],
           'content': t['content'],
+          'category': cat,
           'user_id': robot.id,
           'name': robot.name,
           'profile_image_url': robot.avatarUrl,
@@ -4142,6 +4147,130 @@ class PocketRobotService {
       'avatar_url': robot.avatarUrl,
       'level': dynLvl,
     };
+  }
+
+  /// 🤖 Schedules an autonomous study-robot reply to a user's Doubt and
+  /// delivers a notification to the user's NotificationsPage.
+  static Future<void> scheduleRobotDoubtReply({
+    required String threadId,
+    required String userId,
+    required String doubtContent,
+    required String category,
+  }) async {
+    if (threadId.isEmpty || userId.isEmpty) return;
+
+    Future.delayed(const Duration(seconds: 2), () async {
+      try {
+        final allRobots = getAllRobots();
+        if (allRobots.isEmpty) return;
+        final rng = math.Random();
+        final robot = allRobots[rng.nextInt(math.min(18, allRobots.length))];
+        final dynLvl = getDynamicLevel(robot);
+        final lower = doubtContent.toLowerCase();
+
+        String replyText;
+        if (category == 'PSC') {
+          if (lower.contains('article') ||
+              lower.contains('constitution') ||
+              lower.contains('amendment')) {
+            replyText =
+                'Great PSC doubt! 📌 Tip: Group Constitutional Articles by Part (Part III = Fundamental Rights Art 12–35, Part IV = DPSP Art 36–51) and revise 5 articles daily with short mnemonics!';
+          } else if (lower.contains('kerala') ||
+              lower.contains('river') ||
+              lower.contains('renaissance')) {
+            replyText =
+                'Nice Kerala PSC question! 🌴 Always link Kerala Renaissance leaders with their key publications & organizations (e.g., Sree Narayana Guru → SNDP 1903, Ayyankali → SJPS 1907). Keep revising!';
+          } else {
+            final pscReplies = [
+              'Good PSC doubt! 📝 Break this topic into 3 bullet facts + 1 previous-year question pattern. Consistency beats cramming!',
+              'Spot-on PSC question! 🏆 Try solving 10 PYQs on this sub-topic right after reviewing the core fact — it locks it into memory!',
+              'Helpful doubt! 📚 Make a quick flashcard for this in your notes and revisit it before your next mock test.',
+            ];
+            replyText = pscReplies[rng.nextInt(pscReplies.length)];
+          }
+        } else if (category == 'German') {
+          if (lower.contains('der') ||
+              lower.contains('die') ||
+              lower.contains('das') ||
+              lower.contains('article')) {
+            replyText =
+                'Super Deutsch question! 🇩🇪 Tip: Always learn every German noun together with its article (der/die/das) — e.g., "der Tisch", "die Lampe", "das Buch". Endings like -ung, -heit, -keit are always "die"!';
+          } else if (lower.contains('verb') ||
+              lower.contains('tense') ||
+              lower.contains('akkusativ') ||
+              lower.contains('dativ')) {
+            replyText =
+                'Great German grammar doubt! 🦉 Remember V2 word order in main clauses: the conjugated verb ALWAYS sits in position 2, and in Perfekt the Partizip II goes to the very end!';
+          } else {
+            final deReplies = [
+              'Gute Frage! 🇩🇪 Try saying your German sentence aloud 3 times — speaking builds muscle memory much faster than silent reading!',
+              'Great German doubt! ✨ Focus on the verb position (Position 2) and gender articles first; fluency follows naturally!',
+              'Awesome effort! 🚀 Pair this phrase with a daily example sentence so you remember it in real conversations.',
+            ];
+            replyText = deReplies[rng.nextInt(deReplies.length)];
+          }
+        } else {
+          if (lower.contains('tense') ||
+              lower.contains('has') ||
+              lower.contains('have') ||
+              lower.contains('did') ||
+              lower.contains('was')) {
+            replyText =
+                'Great English grammar doubt! 💡 Quick rule: use "did + base verb" for past questions (e.g., "Did you go?"), and "have/has + V3" when the action connects to the present!';
+          } else if (lower.contains('speak') ||
+              lower.contains('fluent') ||
+              lower.contains('pronunciation')) {
+            replyText =
+                'Awesome speaking doubt! 🎙️ Try shadowing 2 short sentences a day and recording yourself — clarity and rhythm improve faster than memorizing rules!';
+          } else {
+            final enReplies = [
+              'Great English doubt! 🌟 Try framing 2 short everyday sentences with this concept — real-life usage makes it stick immediately!',
+              'Good question! 📖 Keep your sentences simple and natural first; native-like flow comes from daily practice!',
+              'Nice doubt to ask! 💬 Practicing this in a 2-line conversation with your study mates will lock it in.',
+            ];
+            replyText = enReplies[rng.nextInt(enReplies.length)];
+          }
+        }
+
+        // 1. Persist reply in local_thread_comments_<threadId> so ThreadDetailPage displays it
+        final prefs = await SharedPreferences.getInstance();
+        final localKey = 'local_thread_comments_$threadId';
+        final localRaw = prefs.getString(localKey);
+        List<Map<String, dynamic>> localList = [];
+        if (localRaw != null && localRaw.isNotEmpty) {
+          try {
+            localList = List<Map<String, dynamic>>.from(jsonDecode(localRaw));
+          } catch (_) {}
+        }
+        localList.add({
+          'id': 'robot_doubt_${DateTime.now().millisecondsSinceEpoch}',
+          'thread_id': threadId,
+          'user_id': robot.id,
+          'content': replyText,
+          'created_at': DateTime.now().toIso8601String(),
+          'name': robot.name,
+          'profile_image_url': robot.avatarUrl,
+          'is_robot': true,
+          'level': dynLvl,
+          'has_trophy': dynLvl == 90,
+        });
+        await prefs.setString(localKey, jsonEncode(localList));
+
+        // 2. Insert notification into Supabase notifications table so it appears in NotificationsPage
+        final preview = replyText.length > 90
+            ? '${replyText.substring(0, 90)}...'
+            : replyText;
+        await SupaFlow.client.from('notifications').insert({
+          'user_id': userId,
+          'type': 'doubt_reply',
+          'source_id': threadId,
+          'message': '🤖 ${robot.name} replied to your $category doubt: $preview',
+          'status': 'unread',
+        });
+      } catch (e) {
+        debugPrint('Error scheduling robot doubt reply: $e');
+      }
+    });
   }
 }
 

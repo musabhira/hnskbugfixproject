@@ -52,6 +52,7 @@ import 'psc_day_open_world_adventure_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/master_track_selector_pill.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/english_tasks_master_hub.dart'
     show InPathSubStep, HouseMasterPainter, TargetMilestoneItem;
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day_open_world_adventure_page.dart';
@@ -90,6 +91,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_world_mode_selection_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_english_library_view.dart';
+import 'package:pocket_mates_app/custom_code/widgets/thoughts_feed_section.dart';
 
 final List<TargetMilestoneItem> kGermanTargetMilestones = [
   const TargetMilestoneItem(
@@ -303,9 +305,15 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
   bool get _effectiveRulesAccepted => _hasAcceptedRules || _isMasterAdmin;
 
+  void _onPscExamChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    PocketPscExamCatalog.init(userId: widget.userId);
+    PocketPscExamCatalog.activeExamNotifier.addListener(_onPscExamChanged);
     _targetTabPageController = PageController(initialPage: 0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -368,6 +376,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
   @override
   void dispose() {
+    PocketPscExamCatalog.activeExamNotifier.removeListener(_onPscExamChanged);
     PocketGameAudioService.instance.pause();
     _activeRoadmapAdDays.clear();
     _targetTabPageController.dispose();
@@ -3271,12 +3280,17 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                   ),
                 ),
 
-                // 2. 📚 Minimal English Reading Library
+                // 2. ❓ Doubts Space (Ask & discuss doubts)
                 Padding(
                   padding: EdgeInsets.only(
                     top: MediaQuery.of(context).padding.top + 76,
                   ),
-                  child: const PocketEnglishLibraryView(),
+                  child: ThoughtsFeedSection(
+                    currentUserId: widget.userId ??
+                        SupaFlow.client.auth.currentUser?.id ??
+                        '',
+                    currentProfileId: '',
+                  ),
                 ),
 
                 // 3. 🏅 Global Leaderboard Tile List (Audio Directive)
@@ -3811,6 +3825,52 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                   ),
                 ),
                 const SizedBox(width: 6),
+                // 📚 Library Icon Button (Moved from segmented tab to top bar)
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => Scaffold(
+                          backgroundColor: const Color(0xFF0A0F14),
+                          appBar: AppBar(
+                            backgroundColor: const Color(0xFF0A0F14),
+                            elevation: 0,
+                            leading: IconButton(
+                              icon: const Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                            title: Text(
+                              '📚 Library',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 17,
+                              ),
+                            ),
+                          ),
+                          body: const PocketEnglishLibraryView(),
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white24, width: 0.8),
+                    ),
+                    child: const Icon(Icons.menu_book_rounded,
+                        color: Color(0xFFFFD700), size: 16),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 // 🌐 Minimal Open World Globe Icon
                 GestureDetector(
                   onTap: () {
@@ -3931,7 +3991,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                     ),
                   ),
 
-                  // Tab 1: 📚 Library (Minimal Book Reading)
+                  // Tab 1: ❓ Doubts (Ask & discuss doubts)
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
@@ -3954,10 +4014,10 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('📚', style: TextStyle(fontSize: 10.5)),
+                            const Text('❓', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
-                              'Library',
+                              'Doubts',
                               style: GoogleFonts.outfit(
                                 fontSize: 11.0,
                                 fontWeight: FontWeight.w800,
@@ -4770,7 +4830,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
   Widget _buildSyllabusSelectorMenu(double screenWidth) {
     final x = screenWidth / 2;
     // Positioned cleanly right above the Rules node (_ruleNodeY is 240, top of sphere is 203)
-    final y = _ruleNodeY - 54.0;
+    final y = _ruleNodeY - 72.0;
     const pillWidth = 250.0;
 
     return Positioned(
@@ -4984,17 +5044,24 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                     style: const TextStyle(fontSize: 12)),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(
-                    hasUpdate
-                        ? 'Please update the new app'
-                        : 'Daily update German Master',
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: hasUpdate ? Colors.white : const Color(0xFFA7F3D0),
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11.5,
-                      letterSpacing: 0.2,
-                    ),
+                  child: ValueListenableBuilder<PscExamItem>(
+                    valueListenable: PocketPscExamCatalog.activeExamNotifier,
+                    builder: (context, exam, _) {
+                      return Text(
+                        hasUpdate
+                            ? 'Please update the new app'
+                            : 'Daily update PSC Master • ${exam.title}',
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: hasUpdate
+                              ? Colors.white
+                              : const Color(0xFFA7F3D0),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                          letterSpacing: 0.2,
+                        ),
+                      );
+                    },
                   ),
                 ),
                 if (hasUpdate) ...[

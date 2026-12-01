@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import '/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 
 /// Placement types for AdMob units across Pocket Mates
 enum PocketAdPlacement {
@@ -1356,6 +1358,12 @@ class PocketAdMobService {
       return;
     }
 
+    // Silence AI voice (TTS) and background music before showing Rewarded Ad
+    try {
+      await PocketGameAudioService.instance.pause();
+      await FlutterTts().stop();
+    } catch (_) {}
+
     // 🛡️ Policy Compliance Check: Daily Cap & Cooldown
     final eligibility = await checkRewardedAdEligibility();
     if (eligibility['allowed'] != true) {
@@ -1739,6 +1747,12 @@ class PocketAdMobService {
       onDismissed?.call();
       return;
     }
+
+    // Silence AI voice (TTS) and background music before showing Interstitial Ad
+    try {
+      await PocketGameAudioService.instance.pause();
+      await FlutterTts().stop();
+    } catch (_) {}
 
     // ⏱️ Policy Safeguard: Enforce minimum interval between interstitials
     final minInterval = (placement == PocketAdPlacement.attack)

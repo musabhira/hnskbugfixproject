@@ -1129,18 +1129,29 @@ class PocketRankingService {
 
       final row = await SupaFlow.client
           .from('profile')
-          .select('pocket_score')
+          .select('pocket_score, learning_day, day')
           .eq('user_id', user.id)
           .maybeSingle();
 
       if (row != null) {
         final currentScore = (row['pocket_score'] as num?)?.toInt() ?? 0;
+        final currentDay = ((row['learning_day'] ?? row['day']) as num?)?.toInt() ?? 1;
         if (currentScore > 0) {
           final newScore = (currentScore - penalty).clamp(0, currentScore);
-          await SupaFlow.client
-              .from('profile')
-              .update({'pocket_score': newScore})
-              .eq('user_id', user.id);
+          final newLevel = PocketScoreLevelEngine.calculateEffectiveLevel(
+            day: currentDay,
+            pocketScore: newScore,
+          );
+          await SupaFlow.client.from('profile').update({
+            'pocket_score': newScore,
+            'level': newLevel,
+          }).eq('user_id', user.id);
+          try {
+            await SupaFlow.client
+                .from('pocket_homes')
+                .update({'points': newScore})
+                .eq('user_id', user.id);
+          } catch (_) {}
           _cachedGlobalTop = []; // Invalidate cache so new score shows
         }
       }

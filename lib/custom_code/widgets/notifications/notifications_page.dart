@@ -296,6 +296,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
           } else if (type.contains('vibe_like')) {
             icon = '❤️';
             defaultTitle = 'Liked your vibe';
+          } else if (type.contains('doubt_reply')) {
+            icon = '💡';
+            defaultTitle = 'Doubt Answered';
           } else if (type.contains('vibe_reply')) {
             icon = '💬';
             defaultTitle = 'Replied to your vibe';

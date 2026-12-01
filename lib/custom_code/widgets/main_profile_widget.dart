@@ -2792,13 +2792,21 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                 const SizedBox(height: 14),
                 // "Add Product" hidden per directive to align app strictly with English Learning ecosystem
                 _buildAddSheetOption(
-                  icon: Icons.chat_bubble_outline_rounded,
+                  icon: Icons.help_outline_rounded,
                   iconColor: const Color(0xFF38BDF8),
-                  title: 'Add Thought',
-                  subtitle: 'Post a quick quote, idea or note',
-                  onTap: () {
+                  title: 'Add Doubt',
+                  subtitle: 'Ask a question & get help from peers & AI tutors',
+                  onTap: () async {
                     Navigator.pop(ctx);
-                    _showAddThoughtModal();
+                    final posted = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CreateThreadPage(userId: userId),
+                      ),
+                    );
+                    if (posted != null && mounted) {
+                      _loadInitialData();
+                    }
                   },
                   isDark: isDark,
                 ),
@@ -2958,7 +2966,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Share a Thought 💭',
+                            'Ask a Doubt ❓',
                             style: GoogleFonts.outfit(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -2984,7 +2992,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                             fontSize: 15),
                         decoration: InputDecoration(
                           hintText:
-                              "What's on your mind today? Write in English or Malayalam...",
+                              "What is your doubt? Write in English, Malayalam, or German...",
                           hintStyle: GoogleFonts.outfit(
                               color: isDark ? Colors.white38 : Colors.black38),
                           filled: true,
@@ -3020,7 +3028,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                                           .showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'Thought posted successfully! ✨',
+                                            'Doubt posted successfully! ✨',
                                             style: GoogleFonts.outfit(
                                                 color: Colors.black,
                                                 fontWeight: FontWeight.bold),
@@ -3040,7 +3048,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                                           .showSnackBar(
                                         SnackBar(
                                             content: Text(
-                                                'Failed to post thought: $e')),
+                                                'Failed to post doubt: $e')),
                                       );
                                     }
                                   }
@@ -3060,7 +3068,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                                       strokeWidth: 2, color: Colors.black),
                                 )
                               : Text(
-                                  'Post Thought',
+                                  'Post Doubt',
                                   style: GoogleFonts.outfit(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
@@ -9409,7 +9417,7 @@ class _ThreadsTab extends StatelessWidget {
             Icon(material.Icons.chat,
                 size: 40, color: textColor.withValues(alpha: 0.3)),
             const SizedBox(height: 12),
-            Text("No thoughts shared yet",
+            Text("No doubts asked yet",
                 style: TextStyle(
                     color: textColor.withValues(alpha: 0.5), fontSize: 13)),
           ],

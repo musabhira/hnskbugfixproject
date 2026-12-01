@@ -87,30 +87,10 @@ class PocketGoalInterestService {
     }
   }
 
-  /// Shuffles Steps 1–20 on Day 2+ based on user's selected Goal so
-  /// high-priority steps appear in the first 3–5 minutes instead of Step 9+.
-  /// Day 1 always remains [1..20].
+  /// Keeps Steps 1–20 in strict sequential order (1 -> 2 -> 3 -> 4 ... -> 20)
+  /// so the vehicle always drives smoothly forward without jumping out of order.
   static List<int> getStepOrderForGoal(int day, String goal) {
-    if (day <= 1) {
-      return List<int>.generate(20, (i) => i + 1);
-    }
-    switch (normalizeGoal(goal)) {
-      case goalJob:
-        return const [
-          1, 9, 7, 11, 2, 12, 13, 6, 8, 10, 3, 4, 5, 14, 15, 16, 17, 18, 19, 20
-        ];
-      case goalAbroad:
-        return const [
-          1, 12, 8, 6, 13, 10, 11, 2, 7, 9, 3, 4, 5, 14, 15, 16, 17, 18, 19, 20
-        ];
-      case goalSpoken:
-        return const [
-          1, 4, 8, 12, 13, 18, 6, 2, 16, 11, 3, 5, 7, 9, 10, 14, 15, 17, 19, 20
-        ];
-      case goalExam:
-      default:
-        return List<int>.generate(20, (i) => i + 1);
-    }
+    return List<int>.generate(20, (i) => i + 1);
   }
 
   /// Arms an 8:00 PM daily local notification immediately after onboarding/goal selection

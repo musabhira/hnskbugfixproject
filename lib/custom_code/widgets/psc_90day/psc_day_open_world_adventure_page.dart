@@ -60,6 +60,9 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_tomor
 import 'psc_90day_curriculum_data.dart';
 import 'psc_citadel_attack_game_page.dart';
 import 'psc_day1_kerala_history_data.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
 import 'psc_day1_kerala_history_flame_page.dart';
 import 'psc_drag_drop_game_page.dart';
 import 'psc_flame_detective_game_page.dart';
@@ -125,8 +128,7 @@ class PscDayOpenWorldAdventurePage extends StatefulWidget {
 }
 
 class _PscDayOpenWorldAdventurePageState
-    extends State<PscDayOpenWorldAdventurePage>
-    with TickerProviderStateMixin {
+    extends State<PscDayOpenWorldAdventurePage> with TickerProviderStateMixin {
   final _supabase = SupaFlow.client;
   final TransformationController _transformController =
       TransformationController();
@@ -3492,9 +3494,9 @@ class _PscDayOpenWorldAdventurePageState
   }
 
   _StepInfo _getStepDetails(int s) {
-    if (widget.day == 1) {
+    if (widget.day <= 90) {
       if (s <= 18) {
-        final ch = PscDay1KeralaHistoryData.getChapter(s);
+        final ch = PscDay1KeralaHistoryData.getChapterForDay(widget.day, s);
         return _StepInfo(
           ch.titleMl,
           '📜',
@@ -3507,22 +3509,30 @@ class _PscDayOpenWorldAdventurePageState
         );
       }
       if (s == 19) {
-        return const _StepInfo('കേരള ചരിത്ര കോട്ട യുദ്ധം', '⚔️', Color(0xFFEF4444));
+        final exam = PocketPscExamCatalog.currentExam;
+        return _StepInfo(
+            '${exam.levelTag} കോട്ട യുദ്ധം', '⚔️', const Color(0xFFEF4444));
       }
-      return const _StepInfo('ഐക്യകേരളം & Day 1 OMR Gate', '📝', Color(0xFFD95D39));
+      final exam = PocketPscExamCatalog.currentExam;
+      return _StepInfo('${exam.title} • Day ${widget.day} OMR Gate', '📝',
+          const Color(0xFFD95D39));
     }
 
     if (s <= 3) {
-      return _StepInfo('Learn: Story & Map ($s/3)', '📖', const Color(0xFFFFCE00));
+      return _StepInfo(
+          'Learn: Story & Map ($s/3)', '📖', const Color(0xFFFFCE00));
     }
     if (s <= 6) {
-      return const _StepInfo('Play: Drag & Drop Connect', '🗺️', Color(0xFF00E5FF));
+      return const _StepInfo(
+          'Play: Drag & Drop Connect', '🗺️', Color(0xFF00E5FF));
     }
     if (s <= 9) {
-      return const _StepInfo('Play: Flame Detective Mode', '🕵️', Color(0xFFA855F7));
+      return const _StepInfo(
+          'Play: Flame Detective Mode', '🕵️', Color(0xFFA855F7));
     }
     if (s <= 12) {
-      return const _StepInfo('Remember: Statement Trap', '❌', Color(0xFFEF4444));
+      return const _StepInfo(
+          'Remember: Statement Trap', '❌', Color(0xFFEF4444));
     }
     if (s <= 15) {
       return const _StepInfo('Play: Maths & Grammar', '⚡', Color(0xFFF59E0B));
@@ -3531,54 +3541,77 @@ class _PscDayOpenWorldAdventurePageState
       return const _StepInfo('Remember: PYQ Audio', '🎧', Color(0xFF10B981));
     }
     if (s == 19) {
-      return _StepInfo('Master: PSC Citadel Attack D${widget.day}', '⚔️', const Color(0xFFEF4444));
+      return _StepInfo('Master: PSC Citadel Attack D${widget.day}', '⚔️',
+          const Color(0xFFEF4444));
     }
-    return _StepInfo('Master: OMR Gate D${widget.day}', '📝', const Color(0xFFD95D39));
+    return _StepInfo(
+        'Master: OMR Gate D${widget.day}', '📝', const Color(0xFFD95D39));
   }
 
   _StepInfo _getLegacyStepDetailsUnused(int s) {
     if (widget.day == 2) {
       switch (s) {
         case 1:
-          return const _StepInfo('German Numbers 1–10 (Eins–Zehn)', '🔢', Color(0xFFFFCE00));
+          return const _StepInfo(
+              'German Numbers 1–10 (Eins–Zehn)', '🔢', Color(0xFFFFCE00));
         case 2:
-          return const _StepInfo('German Numbers 11–20 (Elf–Zwanzig)', '🔢', Color(0xFF00E5FF));
+          return const _StepInfo(
+              'German Numbers 11–20 (Elf–Zwanzig)', '🔢', Color(0xFF00E5FF));
         case 3:
-          return const _StepInfo('Number Balloon Pop (1–20)', '🎈', Color(0xFF38BDF8));
+          return const _StepInfo(
+              'Number Balloon Pop (1–20)', '🎈', Color(0xFF38BDF8));
         case 4:
-          return const _StepInfo('Number Spelling & Typing', '⌨️', Color(0xFF10B981));
+          return const _StepInfo(
+              'Number Spelling & Typing', '⌨️', Color(0xFF10B981));
         case 5:
-          return const _StepInfo('Pronouns (ich, du, wir)', '🗣️', Color(0xFFF59E0B));
+          return const _StepInfo(
+              'Pronouns (ich, du, wir)', '🗣️', Color(0xFFF59E0B));
         case 6:
-          return const _StepInfo('Write Numbers 1–10 (Trace)', '✍️', Color(0xFF06B6D4), isNew: true);
+          return const _StepInfo(
+              'Write Numbers 1–10 (Trace)', '✍️', Color(0xFF06B6D4),
+              isNew: true);
         case 7:
-          return const _StepInfo('Everyday Objects Drive', '🚗', Color(0xFF38BDF8));
+          return const _StepInfo(
+              'Everyday Objects Drive', '🚗', Color(0xFF38BDF8));
         case 8:
-          return const _StepInfo('Article Gender Lab (der/die/das)', '⚖️', Color(0xFFFFCE00));
+          return const _StepInfo(
+              'Article Gender Lab (der/die/das)', '⚖️', Color(0xFFFFCE00));
         case 9:
-          return const _StepInfo('Deutsch Lesesaal: Tag 2', '📖', Color(0xFF10B981));
+          return const _StepInfo(
+              'Deutsch Lesesaal: Tag 2', '📖', Color(0xFF10B981));
         case 10:
-          return const _StepInfo('Verb sein (ich bin, du bist)', '⏳', Color(0xFFFF9100));
+          return const _StepInfo(
+              'Verb sein (ich bin, du bist)', '⏳', Color(0xFFFF9100));
         case 11:
-          return const _StepInfo('Verb haben (ich habe, du hast)', '💬', Color(0xFF38BDF8));
+          return const _StepInfo(
+              'Verb haben (ich habe, du hast)', '💬', Color(0xFF38BDF8));
         case 12:
-          return const _StepInfo('2–3 Word Sentence Builder', '🧩', Color(0xFFFFD700));
+          return const _StepInfo(
+              '2–3 Word Sentence Builder', '🧩', Color(0xFFFFD700));
         case 13:
-          return const _StepInfo('Pattern Phrase (Mein Name ist...)', '🧱', Color(0xFFEC4899));
+          return const _StepInfo(
+              'Pattern Phrase (Mein Name ist...)', '🧱', Color(0xFFEC4899));
         case 14:
-          return const _StepInfo('Simple Negation (nicht / kein)', '🔄', Color(0xFF60A5FA));
+          return const _StepInfo(
+              'Simple Negation (nicht / kein)', '🔄', Color(0xFF60A5FA));
         case 15:
-          return const _StepInfo('Quick Chat Reply (Deutsch)', '💬', Color(0xFF00E676));
+          return const _StepInfo(
+              'Quick Chat Reply (Deutsch)', '💬', Color(0xFF00E676));
         case 16:
-          return const _StepInfo('Polite Phrases (Bitte, Danke)', '🙏', Color(0xFF06B6D4));
+          return const _StepInfo(
+              'Polite Phrases (Bitte, Danke)', '🙏', Color(0xFF06B6D4));
         case 17:
-          return const _StepInfo('Simple Questions (Wie heißt du?)', '❓', Color(0xFFA855F7));
+          return const _StepInfo(
+              'Simple Questions (Wie heißt du?)', '❓', Color(0xFFA855F7));
         case 18:
-          return const _StepInfo('Spoken German Avatar Chat', '🎙️', Color(0xFFE11D48));
+          return const _StepInfo(
+              'Spoken German Avatar Chat', '🎙️', Color(0xFFE11D48));
         case 19:
-          return const _StepInfo('Burg-Quest: Deutsch Tag 2', '⚔️', Color(0xFFEF4444));
+          return const _StepInfo(
+              'Burg-Quest: Deutsch Tag 2', '⚔️', Color(0xFFEF4444));
         case 20:
-          return const _StepInfo('Day 2 Final Mastery & Gate Prep', '🏆', Color(0xFFD95D39));
+          return const _StepInfo(
+              'Day 2 Final Mastery & Gate Prep', '🏆', Color(0xFFD95D39));
       }
     }
     switch (s) {
@@ -3680,7 +3713,9 @@ class _PscDayOpenWorldAdventurePageState
         );
       case 7:
         return _StepInfo(
-          widget.day == 1 ? 'Write German N–Z (Trace)' : 'der / die / das Labor',
+          widget.day == 1
+              ? 'Write German N–Z (Trace)'
+              : 'der / die / das Labor',
           widget.day == 1 ? '✍️' : '⚖️',
           const Color(0xFF38BDF8),
         );
@@ -4002,20 +4037,24 @@ class _PscDayOpenWorldAdventurePageState
     final day = widget.day;
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
 
-    if (day == 1 && s <= 18) {
+    if (day <= 90 && s <= 18) {
       await PscDay1KeralaHistoryFlamePage.show(
         context,
+        day: day,
         chapterIndex: s,
         userId: uid,
         onStepFinished: (_) => _onStepCompleted(s),
       );
     } else if (s == 19) {
-      await PscCitadelAttackGamePage.show(
+      final robot = PocketRobotService.getRobotByLevel(day.clamp(1, 90));
+      await PocketCitadelAttackPage.openForUser(
         context,
-        day: day,
-        userId: uid,
-        onStepFinished: (_) => _onStepCompleted(19),
+        userId: robot.id,
+        targetName: robot.name,
+        attackerDay: day,
+        targetDay: day,
       );
+      await _onStepCompleted(19);
     } else if (s >= 4 && s <= 6) {
       await PscDragDropGamePage.show(
         context,

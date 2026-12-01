@@ -37,7 +37,7 @@ class AppFeedbackItem {
     return AppFeedbackItem(
       id: map['id']?.toString() ?? '',
       userId: map['user_id']?.toString(),
-      userName: map['user_name']?.toString() ?? 'Learner',
+      userName: map['user_name']?.toString() ?? 'User',
       dayNumber: (map['day_number'] as num?)?.toInt(),
       feedbackType: map['feedback_type']?.toString() ?? 'roadmap_idea',
       rating: (map['rating'] as num?)?.toInt() ?? 5,
@@ -72,28 +72,54 @@ class PocketFeedbackService {
   }) async {
     try {
       final user = _supabase.auth.currentUser;
-      String userName = 'Learner';
+      String userName = 'User';
       if (user != null) {
         try {
           final res = await _supabase
               .from('profile')
-              .select('name, first_name')
+              .select('display_name, name, first_name')
               .eq('user_id', user.id)
               .maybeSingle();
           if (res != null) {
-            userName = res['first_name'] ?? res['name'] ?? 'Learner';
-          } else {
+            final candidate = (res['display_name'] ??
+                    res['name'] ??
+                    res['first_name'] ??
+                    '')
+                .toString()
+                .trim();
+            if (candidate.isNotEmpty) userName = candidate;
+          }
+          if (userName == 'User') {
             final userRes = await _supabase
                 .from('users')
-                .select('name, display_name')
+                .select('display_name, name, username')
                 .eq('id', user.id)
                 .maybeSingle();
             if (userRes != null) {
-              userName = userRes['display_name'] ?? userRes['name'] ?? 'Learner';
+              final candidate = (userRes['display_name'] ??
+                      userRes['name'] ??
+                      userRes['username'] ??
+                      '')
+                  .toString()
+                  .trim();
+              if (candidate.isNotEmpty) userName = candidate;
             }
+          }
+          if (userName == 'User' && user.email != null && user.email!.isNotEmpty) {
+            userName = user.email!.split('@').first;
           }
         } catch (_) {}
       }
+
+      final String resolvedSource = (suggestedStep != null && suggestedStep.trim().isNotEmpty)
+          ? suggestedStep.trim()
+          : (dayNumber != null
+              ? 'Day $dayNumber Brief Box'
+              : (type == 'bug_report'
+                  ? 'Bug Report Box'
+                  : (type == 'step_skip'
+                      ? 'Step Skip Box'
+                      : 'App Feedback Box')));
 
       final String resolvedLanguage =
           (language != null && language.isNotEmpty && language != 'ml')
@@ -117,10 +143,7 @@ class PocketFeedbackService {
         'feedback_type': type,
         'rating': rating.clamp(1, 5),
         'feedback_text': text.trim(),
-        'suggested_step':
-            (suggestedStep != null && suggestedStep.trim().isNotEmpty)
-                ? suggestedStep.trim()
-                : null,
+        'suggested_step': resolvedSource,
         'language': resolvedLanguage,
         'status': 'new',
       });
@@ -312,7 +335,10 @@ class _FeedbackBottomSheetContentState
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Container(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
@@ -519,6 +545,7 @@ class _FeedbackBottomSheetContentState
           ],
         ),
       ),
+    ),
     );
   }
 }

@@ -231,14 +231,13 @@ class PocketStepSkipHelper {
       );
     } catch (_) {}
 
-    // Show ad only on every 3rd skip so users aren't spammed
-    final skipCount = (prefs.getInt('pocket_step_skip_count') ?? 0) + 1;
-    await prefs.setInt('pocket_step_skip_count', skipCount);
-    if (skipCount % 3 == 0 && context.mounted) {
+    // Mandatory Interstitial Ad on skip across English, German, and PSC
+    if (context.mounted) {
       try {
         await PocketAdMobService.instance.showInterstitialAd(
           context: context,
           placement: PocketAdPlacement.learningStep,
+          forceShowForTesting: true,
         );
       } catch (_) {}
     }
