@@ -63,6 +63,7 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_pure_kids_home_
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_world_mode_selection_dialog.dart';
 import 'package:pocket_mates_app/custom_code/widgets/pocketgang/pocket_spend_page.dart';
 import 'package:pocket_mates_app/custom_code/services/app_store_review_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_vip_promo_interstitial_dialog.dart';
 import 'chat/pocket_homes_reels_feed_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_world_ranking_trail_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
@@ -348,6 +349,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
       AppStoreReviewService.fetchRemoteReviewConfig();
       PocketConnectivityGuardService.ensureConnected(context,
           isBlocking: false);
+      Future.delayed(const Duration(seconds: 4), () {
+        if (mounted) {
+          PocketVipPromoInterstitialDialog.maybeShowOnHome(context);
+        }
+      });
     });
   }
 

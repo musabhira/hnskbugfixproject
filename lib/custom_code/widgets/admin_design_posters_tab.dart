@@ -8,6 +8,7 @@ import 'package:gal/gal.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_vip_promo_interstitial_dialog.dart';
 
 enum DesignPosterFormat { story9x16, portrait4x5, square1x1 }
 
@@ -524,7 +525,23 @@ class _AdminDesignPostersTabState extends State<AdminDesignPostersTab> {
         ? _posters
         : _posters.where((p) => p.category == _selectedCategory).toList();
 
-    return SingleChildScrollView(
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'test_vip_99_promo_fab',
+        onPressed: () {
+          HapticFeedback.mediumImpact();
+          PocketVipPromoInterstitialDialog.show(context);
+        },
+        backgroundColor: const Color(0xFFFFFC00),
+        foregroundColor: Colors.black,
+        icon: const Icon(Icons.workspace_premium_rounded, size: 20),
+        label: Text(
+          'Test ₹99 Popup',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w900, fontSize: 13),
+        ),
+      ),
+      body: SingleChildScrollView(
       child: Column(
         children: [
         // Top Controls: Aspect Ratio + Category Filter
@@ -652,6 +669,7 @@ class _AdminDesignPostersTabState extends State<AdminDesignPostersTab> {
             },
           ),
         ],
+      ),
       ),
     );
   }
