@@ -3784,47 +3784,6 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
                 const Spacer(),
 
-                // 🔄 Refresh Button (User Audio Directive: "ഒരു റീഫ്രഷ് ചെയ്യാനുള്ള ബട്ടൺ കൊടുക്കണം കേട്ടോ അവിടെ")
-                GestureDetector(
-                  onTap: () async {
-                    HapticFeedback.lightImpact();
-                    setState(() => _isRefreshing = true);
-                    await _loadData();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Roadmap Refreshed! Day ${prog.currentDay} • 🪙 $_unifiedPocketScore PTS • 🏆 $_unifiedTrophies',
-                            style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold, fontSize: 12),
-                          ),
-                          backgroundColor: const Color(0xFF10B981),
-                          duration: const Duration(milliseconds: 1200),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white24, width: 0.8),
-                    ),
-                    child: _isRefreshing
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Color(0xFFFFD700)),
-                          )
-                        : const Icon(Icons.refresh_rounded,
-                            color: Colors.white, size: 16),
-                  ),
-                ),
-                const SizedBox(width: 6),
                 // 📚 Library Icon Button (Moved from segmented tab to top bar)
                 GestureDetector(
                   onTap: () {

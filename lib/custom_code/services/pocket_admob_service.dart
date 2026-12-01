@@ -24,6 +24,9 @@ enum PocketAdPlacement {
   storeCoins,
   banner, // 📱 Dedicated Standard 320x50 Sticky Banner Unit
   target, // 🎯 Roadmap target page between gate and next house
+  appOpenLaunch, // 🚀 App Open Ad 1: App Launch / Resume
+  appOpenLearning, // 📚 App Open Ad 2: Learning Hub / Fight Transitions
+  appOpenSocial, // 💬 App Open Ad 3: Poket Cards / Chats / Feed
 }
 
 /// 📊 Real-time AdMob Telemetry & Event Model
@@ -138,6 +141,8 @@ class PocketAdMobService {
       'ca-app-pub-3940256099942544/5224354917';
   static const String _testNativeIdAndroid =
       'ca-app-pub-3940256099942544/2247696110';
+  static const String _testAppOpenIdAndroid =
+      'ca-app-pub-3940256099942544/9257395921';
 
   // iOS Test IDs:
   static const String _testBannerIdIos =
@@ -148,6 +153,8 @@ class PocketAdMobService {
       'ca-app-pub-3940256099942544/1712485313';
   static const String _testNativeIdIos =
       'ca-app-pub-3940256099942544/3986624511';
+  static const String _testAppOpenIdIos =
+      'ca-app-pub-3940256099942544/5575463023';
 
   static String get testBannerId =>
       Platform.isIOS ? _testBannerIdIos : _testBannerIdAndroid;
@@ -157,6 +164,8 @@ class PocketAdMobService {
       Platform.isIOS ? _testRewardedIdIos : _testRewardedIdAndroid;
   static String get testNativeId =>
       Platform.isIOS ? _testNativeIdIos : _testNativeIdAndroid;
+  static String get testAppOpenId =>
+      Platform.isIOS ? _testAppOpenIdIos : _testAppOpenIdAndroid;
 
   // 🚀 Android Production Ad Unit IDs
   // Banner / Medium Rectangle In-Feed Units (300x250)
@@ -189,6 +198,14 @@ class PocketAdMobService {
   // Rewarded Ad Units (Android)
   static String prodStoreCoinsRewardedId =
       'ca-app-pub-8489571803367790/9802234672';
+
+  // 🚀 App Open Ad Units (Android — 3 Dedicated Units for Zero Load-Miss)
+  static String prodAppOpenLaunchId =
+      'ca-app-pub-8489571803367790/6978246270'; // PM_Android_AppOpen_Launch
+  static String prodAppOpenLearningId =
+      'ca-app-pub-8489571803367790/5044675516'; // PM_Android_AppOpen_Learning
+  static String prodAppOpenSocialId =
+      'ca-app-pub-8489571803367790/6281735562'; // PM_Android_AppOpen_Social
 
   // 🍏 iOS Production Ad Unit IDs
   // Banner / Medium Rectangle In-Feed Units (300x250)
@@ -223,6 +240,14 @@ class PocketAdMobService {
   // Rewarded Ad Units (iOS)
   static String prodIosStoreCoinsRewardedId =
       'ca-app-pub-8489571803367790/5688865317';
+
+  // 🚀 App Open Ad Units (iOS — 3 Dedicated Units for Zero Load-Miss)
+  static String prodIosAppOpenLaunchId =
+      'ca-app-pub-8489571803367790/4597952951'; // PM_iOS_AppOpen_Launch
+  static String prodIosAppOpenLearningId =
+      'ca-app-pub-8489571803367790/8239357056'; // PM_iOS_AppOpen_Learning
+  static String prodIosAppOpenSocialId =
+      'ca-app-pub-8489571803367790/6086681483'; // PM_iOS_AppOpen_Social
 
   // 📱 Dedicated Standard 320x50 Banner Unit (Android)
   static String prodStandardBannerAdUnitId =
@@ -277,6 +302,10 @@ class PocketAdMobService {
           return testInterstitialId;
         case PocketAdPlacement.storeCoins:
           return testRewardedId;
+        case PocketAdPlacement.appOpenLaunch:
+        case PocketAdPlacement.appOpenLearning:
+        case PocketAdPlacement.appOpenSocial:
+          return testAppOpenId;
       }
     }
 
@@ -303,6 +332,12 @@ class PocketAdMobService {
           return prodIosAttackInterstitialId;
         case PocketAdPlacement.storeCoins:
           return prodIosStoreCoinsRewardedId;
+        case PocketAdPlacement.appOpenLaunch:
+          return prodIosAppOpenLaunchId;
+        case PocketAdPlacement.appOpenLearning:
+          return prodIosAppOpenLearningId;
+        case PocketAdPlacement.appOpenSocial:
+          return prodIosAppOpenSocialId;
       }
     }
 
@@ -328,6 +363,12 @@ class PocketAdMobService {
         return prodAttackInterstitialId;
       case PocketAdPlacement.storeCoins:
         return prodStoreCoinsRewardedId;
+      case PocketAdPlacement.appOpenLaunch:
+        return prodAppOpenLaunchId;
+      case PocketAdPlacement.appOpenLearning:
+        return prodAppOpenLearningId;
+      case PocketAdPlacement.appOpenSocial:
+        return prodAppOpenSocialId;
     }
   }
 
@@ -1164,12 +1205,13 @@ class PocketAdMobService {
     return false;
   }
 
-  /// Preload Native, Interstitial and Rewarded Ads in background
+  /// Preload Native, Interstitial, Rewarded, and App Open Ads in background
   void preloadAds() {
     isUserVip().then((vip) {
       if (vip) return;
       _loadInterstitialAd();
       _loadRewardedAd();
+      preloadAppOpenAds();
 
       // 🚀 Prioritize preparing native ads for all key placements immediately!
       // Stagger slightly so we don't hammer AdMob with simultaneous requests.
@@ -1732,6 +1774,149 @@ class PocketAdMobService {
     });
   }
 
+  // 🚀 3-Slot App Open Ad Engine (Continue to App) with Cross-Slot Fallback
+  static const List<PocketAdPlacement> _appOpenPlacements = [
+    PocketAdPlacement.appOpenLaunch,
+    PocketAdPlacement.appOpenLearning,
+    PocketAdPlacement.appOpenSocial,
+  ];
+  final Map<PocketAdPlacement, AppOpenAd> _appOpenAds = {};
+  final Map<PocketAdPlacement, DateTime> _appOpenLoadedAt = {};
+  final Set<PocketAdPlacement> _appOpenLoading = {};
+  bool _isShowingAppOpenAd = false;
+  DateTime? _lastAppOpenShownTime;
+  static const Duration _appOpenMaxCacheAge = Duration(hours: 4);
+  static const Duration minAppOpenInterval = Duration(seconds: 60);
+
+  /// Preload all 3 App Open Ad slots (Launch, Learning, Social) staggered
+  void preloadAppOpenAds() {
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
+    if (isUserVipSync()) return;
+    for (int i = 0; i < _appOpenPlacements.length; i++) {
+      final slot = _appOpenPlacements[i];
+      Future.delayed(Duration(milliseconds: 300 * (i + 1)), () {
+        if (!isUserVipSync()) {
+          _loadAppOpenAdSlot(slot);
+        }
+      });
+    }
+  }
+
+  void _loadAppOpenAdSlot(PocketAdPlacement placement) {
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
+    if (_appOpenLoading.contains(placement)) return;
+    final existing = _appOpenAds[placement];
+    final loadedAt = _appOpenLoadedAt[placement];
+    if (existing != null &&
+        loadedAt != null &&
+        DateTime.now().difference(loadedAt) < _appOpenMaxCacheAge) {
+      return;
+    }
+    if (existing != null) {
+      existing.dispose();
+      _appOpenAds.remove(placement);
+      _appOpenLoadedAt.remove(placement);
+    }
+
+    final unitId = getUnitIdForPlacement(placement);
+    if (unitId.isEmpty) return; // Wait until real Ad Unit ID is configured
+
+    _appOpenLoading.add(placement);
+    AppOpenAd.load(
+      adUnitId: unitId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          _appOpenLoading.remove(placement);
+          _appOpenAds[placement] = ad;
+          _appOpenLoadedAt[placement] = DateTime.now();
+          debugPrint('✅ [PocketAdMob] AppOpenAd loaded ($placement)');
+        },
+        onAdFailedToLoad: (err) {
+          _appOpenLoading.remove(placement);
+          debugPrint(
+              '⚠️ [PocketAdMob] AppOpenAd failed ($placement): ${err.message}');
+        },
+      ),
+    );
+  }
+
+  /// Show "Continue to App" App Open Ad with automatic fallback across all 3 pools
+  Future<void> showAppOpenAd({
+    PocketAdPlacement placement = PocketAdPlacement.appOpenLaunch,
+    VoidCallback? onDismissed,
+    bool forceShowForTesting = false,
+  }) async {
+    if (_isShowingAppOpenAd) {
+      onDismissed?.call();
+      return;
+    }
+    final vip = await isUserVip();
+    if (vip && !forceShowForTesting) {
+      onDismissed?.call();
+      return;
+    }
+    if (!forceShowForTesting &&
+        _lastAppOpenShownTime != null &&
+        DateTime.now().difference(_lastAppOpenShownTime!) <
+            minAppOpenInterval) {
+      onDismissed?.call();
+      return;
+    }
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
+      onDismissed?.call();
+      return;
+    }
+
+    // Pick requested slot first, else fall back to any ready App Open slot
+    PocketAdPlacement? chosenSlot;
+    for (final candidate in [placement, ..._appOpenPlacements]) {
+      final ad = _appOpenAds[candidate];
+      final loadedAt = _appOpenLoadedAt[candidate];
+      if (ad != null &&
+          loadedAt != null &&
+          DateTime.now().difference(loadedAt) < _appOpenMaxCacheAge) {
+        chosenSlot = candidate;
+        break;
+      }
+    }
+
+    if (chosenSlot == null) {
+      preloadAppOpenAds();
+      onDismissed?.call();
+      return;
+    }
+
+    final ad = _appOpenAds.remove(chosenSlot)!;
+    _appOpenLoadedAt.remove(chosenSlot);
+    _isShowingAppOpenAd = true;
+
+    try {
+      await PocketGameAudioService.instance.pause();
+      await FlutterTts().stop();
+    } catch (_) {}
+
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) {
+        _lastAppOpenShownTime = DateTime.now();
+      },
+      onAdDismissedFullScreenContent: (ad) {
+        _isShowingAppOpenAd = false;
+        ad.dispose();
+        _loadAppOpenAdSlot(chosenSlot!);
+        onDismissed?.call();
+      },
+      onAdFailedToShowFullScreenContent: (ad, err) {
+        _isShowingAppOpenAd = false;
+        ad.dispose();
+        _loadAppOpenAdSlot(chosenSlot!);
+        onDismissed?.call();
+      },
+    );
+
+    await ad.show();
+  }
+
   /// 📺 Show Interstitial Ad (e.g. after completing major Day milestones or finishing an attack)
   Future<void> showInterstitialAd({
     BuildContext? context,
@@ -1936,12 +2121,23 @@ class PocketAdMobService {
     bool isNative = false,
     bool isInterstitial = false,
     bool isRewarded = false,
+    bool isAppOpen = false,
   }) async {
     final String targetUnitId = isNative
         ? getNativeAdUnitId(placement)
         : getUnitIdForPlacement(placement);
 
     final Completer<Map<String, dynamic>> completer = Completer();
+
+    if (targetUnitId.isEmpty) {
+      return {
+        'success': false,
+        'unitId': '(Not Configured)',
+        'errorCode': 'MISSING_ID',
+        'errorMessage':
+            'Ad Unit ID is not set yet. Create it in AdMob and paste the ID.',
+      };
+    }
 
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
       return {
@@ -1953,7 +2149,35 @@ class PocketAdMobService {
       };
     }
 
-    if (isNative) {
+    if (isAppOpen) {
+      AppOpenAd.load(
+        adUnitId: targetUnitId,
+        request: const AdRequest(),
+        adLoadCallback: AppOpenAdLoadCallback(
+          onAdLoaded: (ad) {
+            ad.dispose();
+            if (!completer.isCompleted) {
+              completer.complete({
+                'success': true,
+                'unitId': targetUnitId,
+                'message': 'App Open Ad loaded successfully!',
+              });
+            }
+          },
+          onAdFailedToLoad: (err) {
+            if (!completer.isCompleted) {
+              completer.complete({
+                'success': false,
+                'unitId': targetUnitId,
+                'errorCode': err.code.toString(),
+                'errorMessage': err.message,
+                'domain': err.domain,
+              });
+            }
+          },
+        ),
+      );
+    } else if (isNative) {
       NativeAd(
         adUnitId: targetUnitId,
         factoryId: 'pocketNativeCardFactory',

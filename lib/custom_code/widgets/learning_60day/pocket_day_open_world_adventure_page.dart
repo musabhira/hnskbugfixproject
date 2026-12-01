@@ -672,6 +672,14 @@ class _PocketDayOpenWorldAdventurePageState
               );
             }
           });
+        } else if (stepIndex == 3 || stepIndex == 9 || stepIndex == 15) {
+          Future.delayed(const Duration(milliseconds: 600), () {
+            if (mounted) {
+              PocketAdMobService.instance.showAppOpenAd(
+                placement: PocketAdPlacement.appOpenLearning,
+              );
+            }
+          });
         }
       } else {
         // Step 20 (and day) fully completed!
@@ -772,8 +780,10 @@ class _PocketDayOpenWorldAdventurePageState
                         widget.day,
                         PocketGoalInterestService.activeGoalNotifier.value,
                       );
-                      final s = order[i];
-                      final prevS = i > 0 ? order[i - 1] : null;
+                      final s = i < order.length ? order[i] : (i + 1);
+                      final prevS = i > 0
+                          ? (i - 1 < order.length ? order[i - 1] : i)
+                          : null;
                       return _buildMountainStepNode(
                         s,
                         slotPosition: i + 1,
@@ -4098,11 +4108,14 @@ class _PocketDayOpenWorldAdventurePageState
       await _syncStepCompletionIfDone(21);
       await _loadState(preserveCarPosition: true);
       if (mounted && _subStepFlags['step_21'] == true) {
-        await PocketTomorrowBriefPage.show(
+        final shouldExitToHub = await PocketTomorrowBriefPage.show(
           context,
           completedDay: day,
           userId: uid,
         );
+        if (mounted && shouldExitToHub == true) {
+          Navigator.of(context).pop(true);
+        }
       }
       return;
     }

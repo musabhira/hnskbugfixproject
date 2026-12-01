@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_fight_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_trophy_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_citadel_fight_duel_page.dart';
@@ -41,15 +42,25 @@ class PocketCitadelFightModal {
     final myName = myMetadata['display_name']?.toString() ?? 'Challenger';
     final myAvatar = myMetadata['avatar_url']?.toString() ?? '🥊';
 
+    final cleanOppName = opponentName
+        .replaceAll('Robot', '')
+        .replaceAll('Bot', '')
+        .trim();
+    final safeOppName = cleanOppName.isEmpty ? 'Challenger' : cleanOppName;
+    final safeOppAvatar =
+        (opponentAvatar.contains('🤖') || opponentAvatar.toLowerCase().contains('robot'))
+            ? ''
+            : opponentAvatar;
+
     final challenge = await PocketCitadelFightService.sendFightChallenge(
       challengerId: myId,
       challengerName: myName,
       challengerAvatar: myAvatar,
       opponentId: opponentId,
-      opponentName: opponentName,
-      opponentAvatar: opponentAvatar,
+      opponentName: safeOppName,
+      opponentAvatar: safeOppAvatar,
       gameFormat: 'citadel_speed_duel',
-      gameTitle: 'Citadel Speed Duel',
+      gameTitle: 'Live 1v1 Duel',
       questionCount: questionCount,
       scheduledTime: 'Instant',
     );
@@ -141,6 +152,9 @@ class PocketCitadelFightArenaDialog extends StatelessWidget {
                 : challenge.challengerId;
             await PocketTrophyService.recordPactFight(myId, opponentUserId);
           }
+          PocketAdMobService.instance.showAppOpenAd(
+            placement: PocketAdPlacement.appOpenLearning,
+          );
         },
       ),
     );

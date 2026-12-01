@@ -87,10 +87,10 @@ class PocketGoalInterestService {
     }
   }
 
-  /// Keeps Steps 1–20 in strict sequential order (1 -> 2 -> 3 -> 4 ... -> 20)
+  /// Keeps Steps 1–21 in strict sequential order (1 -> 2 -> 3 -> 4 ... -> 21)
   /// so the vehicle always drives smoothly forward without jumping out of order.
   static List<int> getStepOrderForGoal(int day, String goal) {
-    return List<int>.generate(20, (i) => i + 1);
+    return List<int>.generate(21, (i) => i + 1);
   }
 
   /// Arms an 8:00 PM daily local notification immediately after onboarding/goal selection

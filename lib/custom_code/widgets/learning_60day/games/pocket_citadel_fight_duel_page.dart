@@ -29,15 +29,15 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_d
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 
 // ------------------------------- THEME ---------------------------------------
-const _kBg = Color(0xFF080C24);
-const _kPanel = Color(0xFF141A3F);
-const _kPanel2 = Color(0xFF232C60);
-const _kCyan = Color(0xFF00E5FF);
-const _kPink = Color(0xFFFF2D95);
-const _kGold = Color(0xFFFFC832);
-const _kGreen = Color(0xFF00E676);
-const _kRed = Color(0xFFFF5252);
-const _kPurple = Color(0xFF8C5CFF);
+const _kBg = Color(0xFF0B111E);
+const _kPanel = Color(0xFF151E2E);
+const _kPanel2 = Color(0xFF1E293B);
+const _kCyan = Color(0xFF38BDF8);
+const _kPink = Color(0xFFFB7185);
+const _kGold = Color(0xFFFBBF24);
+const _kGreen = Color(0xFF10B981);
+const _kRed = Color(0xFFEF4444);
+const _kPurple = Color(0xFF818CF8);
 
 Color _a(Color c, double o) => c.withAlpha((o.clamp(0.0, 1.0) * 255).round());
 
@@ -1763,22 +1763,16 @@ class _CitadelFightDuelPageState extends State<CitadelFightDuelPage>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [_kCyan, _kPink]),
+                    color: _kPanel2,
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _a(_kCyan, .35),
-                        blurRadius: 12,
-                        spreadRadius: 1,
-                      )
-                    ],
+                    border: Border.all(color: _a(_kCyan, .55), width: 1.2),
                   ),
-                  child: const Text('⚔️ SPEED DUEL ARENA',
+                  child: const Text('⚔️ LIVE 1v1 ARENA',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         color: Colors.white,
-                        letterSpacing: 1.2,
+                        letterSpacing: 1.0,
                       )),
                 ),
               ),
@@ -1836,14 +1830,18 @@ class _CitadelFightDuelPageState extends State<CitadelFightDuelPage>
   }
 
   Widget _avatar(String a, String name) {
+    final cleanName =
+        name.replaceAll('Robot', '').replaceAll('Bot', '').trim();
     if (a.startsWith('http')) {
       return Image.network(a,
           width: 40,
           height: 40,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _initial(name));
+          errorBuilder: (_, __, ___) => _initial(cleanName));
     }
-    if (a.isEmpty) return _initial(name);
+    if (a.isEmpty || a.contains('🤖') || a.toLowerCase().contains('robot')) {
+      return _initial(cleanName);
+    }
     return Text(a, style: const TextStyle(fontSize: 22));
   }
 
@@ -2062,18 +2060,19 @@ class _CitadelFightDuelPageState extends State<CitadelFightDuelPage>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [_kCyan, _kPink]),
+                        color: _kPanel2,
                         borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _a(_kCyan, .5)),
                       ),
                       child: Text('⚡ VS ⚡',
                           style: GoogleFonts.outfit(
-                              color: Colors.white,
+                              color: _kCyan,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.2)),
                     ),
                     const SizedBox(height: 3),
-                    Text('SPEED DUEL',
+                    Text('1v1 ARENA',
                         style: GoogleFonts.outfit(color: Colors.white38, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
                   ],
                 ),
@@ -2109,13 +2108,14 @@ class _CitadelFightDuelPageState extends State<CitadelFightDuelPage>
           ),
           const SizedBox(height: 12),
 
-          ShaderMask(
-            shaderCallback: (r) =>
-                const LinearGradient(colors: [_kCyan, _kPink, _kGold]).createShader(r),
-            child: Text(b ? 'DEFEND CITADEL DUEL' : 'CITADEL SPEED DUEL',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
-                    color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+          Text(
+            b ? 'DEFEND YOUR CITADEL' : '1v1 ENGLISH DUEL',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.0),
           ),
           const SizedBox(height: 3),
           Text(
@@ -2168,7 +2168,7 @@ class _CitadelFightDuelPageState extends State<CitadelFightDuelPage>
           ),
           const Spacer(),
           _bigButton(
-            b ? 'ACCEPT & FIGHT' : 'START 20Q DUEL FIGHT ⚔️',
+            b ? 'ACCEPT & FIGHT' : 'START ${_count}Q FIGHT ⚔️',
             Icons.local_fire_department,
             _start,
           ),

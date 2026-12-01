@@ -205,7 +205,7 @@ class PocketSpendPage extends StatefulWidget {
 }
 
 class _PocketSpendPageState extends State<PocketSpendPage> {
-  static const int kFreeEntryLimit = 5;
+  static const int kFreeEntryLimit = 10;
 
   final _supabase = Supabase.instance.client;
 
@@ -607,12 +607,12 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
     final goalsRaw = prefs.getString('pocket_spend_goals_$_storageScope');
     var budget =
         prefs.getDouble('pocket_spend_budget_$_storageScope') ?? 15000.0;
-    final pBudget =
+    var pBudget =
         prefs.getDouble('pocket_spend_partner_budget_$_storageScope') ??
             15000.0;
-    final mySal =
+    var mySal =
         prefs.getDouble('pocket_spend_my_salary_$_storageScope') ?? 0.0;
-    final pSal =
+    var pSal =
         prefs.getDouble('pocket_spend_partner_salary_$_storageScope') ?? 0.0;
 
     List<Map<String, dynamic>> loadedEntries = [];
@@ -658,6 +658,31 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
             loadedEntries.removeWhere((e) => e['id'] == data['id']);
           } else if (action == 'set_budget' && data['budget'] != null) {
             budget = (data['budget'] as num).toDouble();
+          } else if (action == 'set_salary_budget') {
+            final senderUid = data['uid']?.toString() ?? '';
+            if (senderUid == _uid) {
+              if (data['my_salary'] != null) {
+                mySal = (data['my_salary'] as num).toDouble();
+              }
+              if (data['partner_salary'] != null) {
+                pSal = (data['partner_salary'] as num).toDouble();
+              }
+              if (data['partner_budget'] != null) {
+                pBudget = (data['partner_budget'] as num).toDouble();
+              }
+            } else {
+              if (data['my_salary'] != null) {
+                pSal = (data['my_salary'] as num).toDouble();
+              }
+              if (data['partner_salary'] != null) {
+                mySal = (data['partner_salary'] as num).toDouble();
+              }
+              if (data['partner_budget'] != null) {
+                pBudget = (data['partner_budget'] as num).toDouble();
+              }
+            }
+          } else if (action == 'delete_task' && data['id'] != null) {
+            loadedTasks.removeWhere((t) => t['id'] == data['id']);
           } else if (action == 'upsert_task' && data['id'] != null) {
             final idx = loadedTasks.indexWhere((t) => t['id'] == data['id']);
             if (idx >= 0) {
@@ -782,6 +807,12 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
       await prefs.setDouble(
           'pocket_spend_partner_budget_$_storageScope', partnerBudget);
     }
+    await _syncCoupleEvent('set_salary_budget', {
+      'uid': _uid,
+      if (mySalary != null) 'my_salary': mySalary,
+      if (partnerSalary != null) 'partner_salary': partnerSalary,
+      if (partnerBudget != null) 'partner_budget': partnerBudget,
+    });
   }
 
   Future<void> _showCurrencyPickerSheet() async {
@@ -3005,48 +3036,150 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
               onPressed: () {
                 final ctrl = TextEditingController();
                 final amtCtrl = TextEditingController();
-                showDialog(
+                showModalBottomSheet(
                   context: context,
-                  builder: (ctx) => AlertDialog(
-                    backgroundColor: t.cardColor,
-                    title: Text('Add Bill',
-                        style: GoogleFonts.outfit(color: t.textColor)),
-                    content: Column(
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (ctx) => Container(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      12,
+                      20,
+                      20 + MediaQuery.of(ctx).viewInsets.bottom,
+                    ),
+                    decoration: BoxDecoration(
+                      color: t.cardColor,
+                      borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(24)),
+                    ),
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            margin: const EdgeInsets.only(bottom: 14),
+                            decoration: BoxDecoration(
+                              color: t.subTextColor.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            IconButton(
+                              icon: Icon(Icons.close_rounded,
+                                  color: t.subTextColor),
+                              onPressed: () => Navigator.pop(ctx),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Add Bill',
+                              style: GoogleFonts.outfit(
+                                color: t.textColor,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         TextField(
                           controller: ctrl,
+                          autofocus: true,
                           style: TextStyle(color: t.textColor),
-                          decoration: const InputDecoration(hintText: 'Bill name'),
+                          decoration: InputDecoration(
+                            hintText: 'Bill name (e.g. Electricity, Rent)',
+                            hintStyle: TextStyle(
+                                color: t.subTextColor.withValues(alpha: 0.7)),
+                            filled: true,
+                            fillColor: t.textColor.withValues(alpha: 0.06),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
                         ),
+                        const SizedBox(height: 10),
                         TextField(
                           controller: amtCtrl,
                           keyboardType: TextInputType.number,
                           style: TextStyle(color: t.textColor),
                           decoration: InputDecoration(
-                              hintText: 'Amount ($_currencySymbol)'),
+                            hintText: 'Amount ($_currencySymbol)',
+                            hintStyle: TextStyle(
+                                color: t.subTextColor.withValues(alpha: 0.7)),
+                            filled: true,
+                            fillColor: t.textColor.withValues(alpha: 0.06),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: t.subTextColor,
+                                  side: BorderSide(
+                                      color: t.subTextColor
+                                          .withValues(alpha: 0.3)),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 13),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Text('Cancel',
+                                    style: GoogleFonts.outfit(
+                                        fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: ElevatedButton(
+                                onPressed: () async {
+                                  if (ctrl.text.trim().isEmpty) return;
+                                  final newBill = {
+                                    'id':
+                                        'bt_${DateTime.now().millisecondsSinceEpoch}',
+                                    'title': ctrl.text.trim(),
+                                    'amount':
+                                        double.tryParse(amtCtrl.text.trim()) ??
+                                            0.0,
+                                    'done': false,
+                                  };
+                                  setState(() => _billTasks.add(newBill));
+                                  await _saveTasks();
+                                  await _syncCoupleEvent(
+                                      'upsert_task', newBill);
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: t.accent,
+                                  foregroundColor: Colors.white,
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 13),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Text('Add Bill',
+                                    style: GoogleFonts.outfit(
+                                        fontWeight: FontWeight.w800)),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    actions: [
-                      ElevatedButton(
-                        onPressed: () async {
-                          if (ctrl.text.trim().isEmpty) return;
-                          setState(() {
-                            _billTasks.add({
-                              'id': 'bt_${DateTime.now().millisecondsSinceEpoch}',
-                              'title': ctrl.text.trim(),
-                              'amount':
-                                  double.tryParse(amtCtrl.text.trim()) ?? 0.0,
-                              'done': false,
-                            });
-                          });
-                          await _saveTasks();
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        },
-                        child: const Text('Add'),
-                      ),
-                    ],
                   ),
                 );
               },
@@ -3077,6 +3210,7 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
             onDismissed: (_) async {
               setState(() => _billTasks.removeAt(idx));
               await _saveTasks();
+              await _syncCoupleEvent('delete_task', {'id': billId});
             },
             child: Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -3140,6 +3274,7 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
                   onPressed: () async {
                     setState(() => _billTasks.removeAt(idx));
                     await _saveTasks();
+                    await _syncCoupleEvent('delete_task', {'id': billId});
                   },
                 ),
               ),

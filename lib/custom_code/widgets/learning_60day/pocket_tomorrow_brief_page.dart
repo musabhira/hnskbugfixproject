@@ -21,12 +21,12 @@ class PocketTomorrowBriefPage extends StatefulWidget {
     this.userId,
   });
 
-  static Future<void> show(
+  static Future<bool?> show(
     BuildContext context, {
     required int completedDay,
     String? userId,
   }) {
-    return Navigator.push(
+    return Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => PocketTomorrowBriefPage(
@@ -166,10 +166,7 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
         title: Text(
           isGraduated
               ? '🏆 Day 90 Graduation!'
-              : PocketRetentionLocalization.t(
-                  'tomorrow_brief_title',
-                  params: {'nextDay': '$nextDay'},
-                ),
+              : 'Next Episode • Day $nextDay',
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontSize: 16,
@@ -205,10 +202,7 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
                         child: Text(
                           isGraduated
                               ? '🏆 90-Day English Mastery Complete!'
-                              : PocketRetentionLocalization.t(
-                                  'tomorrow_brief_title',
-                                  params: {'nextDay': '$nextDay'},
-                                ),
+                              : 'Next Episode: Day $nextDay',
                           style: GoogleFonts.outfit(
                             color: const Color(0xFFFFD700),
                             fontSize: 17,
@@ -372,11 +366,11 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
               height: 50,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF38BDF8),
+                  backgroundColor: const Color(0xFFFFFC00),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
                 ),
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(context, true),
                 child: Text(
                   isGraduated
                       ? '🏆 Claim Master Certificate ➔'

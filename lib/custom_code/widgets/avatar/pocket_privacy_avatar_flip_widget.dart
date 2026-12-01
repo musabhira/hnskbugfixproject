@@ -234,13 +234,6 @@ class _PocketPrivacyAvatarFlipWidgetState
     if (!widget.enableTapPeekFlip && !widget.enableAutoShowcaseFlip) return;
     HapticFeedback.selectionClick();
     if (!_canRevealPhoto) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('🔒 Private account • Become Mates to view photo!'),
-          duration: Duration(seconds: 2),
-        ),
-      );
       return;
     }
     if (_showingPhoto) {

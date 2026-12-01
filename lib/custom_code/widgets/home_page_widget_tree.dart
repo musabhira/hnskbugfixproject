@@ -6192,6 +6192,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   onTap: () {
                     PocketGameAudioService.instance.stop();
                     setState(() => _currentIndex = 0);
+                    PocketAdMobService.instance.showAppOpenAd(
+                      placement: PocketAdPlacement.appOpenLaunch,
+                    );
                   },
                 ),
 
@@ -6242,6 +6245,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                       }
                     } else {
                       setState(() => _currentIndex = 3);
+                      PocketAdMobService.instance.showAppOpenAd(
+                        placement: PocketAdPlacement.appOpenLaunch,
+                      );
                     }
                   },
                 ),

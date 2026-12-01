@@ -161,6 +161,36 @@ class _AdminAdsManagementTabState extends State<AdminAdsManagementTab> {
           isNative: true,
         ),
         AdUnitMetadata(
+          key: 'android_app_open_launch',
+          name: 'PM_Android_AppOpen_Launch',
+          format: 'App Open (Continue to App)',
+          platform: 'Android',
+          unitId: PocketAdMobService.prodAppOpenLaunchId,
+          screen: 'App Launch & Resume',
+          placement: PocketAdPlacement.appOpenLaunch,
+          isAppOpen: true,
+        ),
+        AdUnitMetadata(
+          key: 'android_app_open_learning',
+          name: 'PM_Android_AppOpen_Learning',
+          format: 'App Open (Continue to App)',
+          platform: 'Android',
+          unitId: PocketAdMobService.prodAppOpenLearningId,
+          screen: 'Learning Hub / Fight Transitions',
+          placement: PocketAdPlacement.appOpenLearning,
+          isAppOpen: true,
+        ),
+        AdUnitMetadata(
+          key: 'android_app_open_social',
+          name: 'PM_Android_AppOpen_Social',
+          format: 'App Open (Continue to App)',
+          platform: 'Android',
+          unitId: PocketAdMobService.prodAppOpenSocialId,
+          screen: 'Poket Cards / Chats / Feed',
+          placement: PocketAdPlacement.appOpenSocial,
+          isAppOpen: true,
+        ),
+        AdUnitMetadata(
           key: 'android_native_learning_summary',
           name: 'Native Learning Summary',
           format: 'Native Advanced (pocketNativeCardFactory)',
@@ -303,6 +333,36 @@ class _AdminAdsManagementTabState extends State<AdminAdsManagementTab> {
           placement: PocketAdPlacement.review,
           isNative: true,
         ),
+        AdUnitMetadata(
+          key: 'ios_app_open_launch',
+          name: 'PM_iOS_AppOpen_Launch',
+          format: 'App Open (Continue to App)',
+          platform: 'iOS',
+          unitId: PocketAdMobService.prodIosAppOpenLaunchId,
+          screen: 'App Launch & Resume',
+          placement: PocketAdPlacement.appOpenLaunch,
+          isAppOpen: true,
+        ),
+        AdUnitMetadata(
+          key: 'ios_app_open_learning',
+          name: 'PM_iOS_AppOpen_Learning',
+          format: 'App Open (Continue to App)',
+          platform: 'iOS',
+          unitId: PocketAdMobService.prodIosAppOpenLearningId,
+          screen: 'Learning Hub / Fight Transitions',
+          placement: PocketAdPlacement.appOpenLearning,
+          isAppOpen: true,
+        ),
+        AdUnitMetadata(
+          key: 'ios_app_open_social',
+          name: 'PM_iOS_AppOpen_Social',
+          format: 'App Open (Continue to App)',
+          platform: 'iOS',
+          unitId: PocketAdMobService.prodIosAppOpenSocialId,
+          screen: 'Poket Cards / Chats / Feed',
+          placement: PocketAdPlacement.appOpenSocial,
+          isAppOpen: true,
+        ),
       ];
     }
   }
@@ -329,6 +389,7 @@ class _AdminAdsManagementTabState extends State<AdminAdsManagementTab> {
         isNative: item.isNative,
         isInterstitial: item.isInterstitial,
         isRewarded: item.isRewarded,
+        isAppOpen: item.isAppOpen,
       );
 
       if (mounted) {
@@ -1174,6 +1235,7 @@ class AdUnitMetadata {
   final bool isNative;
   final bool isInterstitial;
   final bool isRewarded;
+  final bool isAppOpen;
 
   AdUnitMetadata({
     required this.key,
@@ -1186,6 +1248,7 @@ class AdUnitMetadata {
     this.isNative = false,
     this.isInterstitial = false,
     this.isRewarded = false,
+    this.isAppOpen = false,
   });
 }
 
