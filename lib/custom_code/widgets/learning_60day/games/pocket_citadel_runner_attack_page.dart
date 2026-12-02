@@ -22,6 +22,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/services/psc_question_bank_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_kerala_history_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_card_flame_game.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_cards_viewer_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_avatar_house_widget.dart';
@@ -126,6 +128,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
     this.onListen,
     this.onRaidFinished,
     this.isEscort = false,
+    this.isPscMode = false,
   });
 
   final String defenderName;
@@ -141,6 +144,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
   final Future<String?> Function(String expected)? onListen;
   final void Function(Map<String, dynamic> result)? onRaidFinished;
   final bool isEscort;
+  final bool isPscMode;
 
   /// 🚀 Static convenient launcher from anywhere in the app
   static Future<Map<String, dynamic>?> open(
@@ -152,6 +156,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
     double passMark = 0.8,
     List<Map<String, String>>? customSentences,
     bool isEscort = false,
+    bool isPscMode = false,
   }) {
     return Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
@@ -164,6 +169,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
           passMark: passMark,
           customSentences: customSentences,
           isEscort: isEscort,
+          isPscMode: isPscMode,
         ),
       ),
     );
@@ -399,6 +405,7 @@ class _PocketCitadelRunnerAttackPageState
     'Word Bank Train',
     'Voice Echo (Audio)',
     'Negative Sentence',
+    'PSC Quiz',
   ];
 
   // ═══════════════════════ STATE ═══════════════════════
@@ -426,8 +433,9 @@ class _PocketCitadelRunnerAttackPageState
       _gateOpen = 0,
       _passT = 0,
       _atkT = 0;
-  bool _shattered = false, _victory = false, _won = false;
+  bool _shattered = false, _victory = false, _won = false, _isSprinting = false;
   int _atkSpawned = 0, _dmg = 0;
+  List<KeralaHistoryQuizQ> _pscPool = [];
 
   static const double _baseSpeed = 330;
   static const double _approachDist = 380;
@@ -459,7 +467,25 @@ class _PocketCitadelRunnerAttackPageState
     super.initState();
     _initTts();
     _newRaid();
+    if (widget.isPscMode) {
+      _loadPscPool();
+    }
     _ticker = createTicker(_onTick)..start();
+  }
+
+  Future<void> _loadPscPool() async {
+    try {
+      final list = await PscQuestionBankService.getNonRepeatingMcqs(
+        category: 'General',
+        day: widget.defenderLevel,
+        chapter: 1,
+        basePool: const <KeralaHistoryQuizQ>[],
+        count: max(10, _total),
+      );
+      if (mounted && list.isNotEmpty) {
+        setState(() => _pscPool = list);
+      }
+    } catch (_) {}
   }
 
   Future<void> _initTts() async {
@@ -577,6 +603,40 @@ class _PocketCitadelRunnerAttackPageState
 
   // ═══════════════════════ CHALLENGE ENGINE ═══════════════════════
   _Ch _makeChallenge(int g) {
+    if (widget.isPscMode) {
+      const fallbackPsc = <KeralaHistoryQuizQ>[
+        KeralaHistoryQuizQ(
+          questionEn: 'Who is known as the Father of the Indian Constitution?',
+          questionMl: 'ഇന്ത്യൻ ഭരണഘടനയുടെ പിതാവ് എന്നറിയപ്പെടുന്നത് ആര്?',
+          options: [
+            'Dr. B.R. Ambedkar',
+            'Mahatma Gandhi',
+            'Jawaharlal Nehru',
+            'Sardar Patel'
+          ],
+          correctIndex: 0,
+          explanationMl: 'ഡോ. ബി.ആർ. അംബേദ്കർ ആണ് ഭരണഘടനയുടെ ശില്പി.',
+        ),
+        KeralaHistoryQuizQ(
+          questionEn: 'Which river is the longest river in Kerala?',
+          questionMl: 'കേരളത്തിലെ ഏറ്റവും നീളം കൂടിയ നദി ഏത്?',
+          options: ['Periyar', 'Bharathapuzha', 'Pamba', 'Chaliyar'],
+          correctIndex: 0,
+          explanationMl: 'കേരളത്തിലെ ഏറ്റവും നീളം കൂടിയ നദി പെരിയാർ (244 km) ആണ്.',
+        ),
+      ];
+      final pool = _pscPool.isNotEmpty ? _pscPool : fallbackPsc;
+      final q = pool[g % pool.length];
+      return _Ch(
+        type: 5,
+        instruction: 'PSC Attack Challenge • Pick the right answer',
+        prompt: '${q.questionMl}\n${q.questionEn}',
+        correct: q.options[q.correctIndex],
+        options: [q.options],
+        correctIdx: [q.correctIndex],
+      );
+    }
+
     // Progressive Difficulty Scaling across the gates:
     // Gate 0 corresponds to Day 1 (Peak Simplicity).
     // As gate g approaches _total - 1, targetDay climbs towards defenderLevel (clamped to 90).
@@ -984,7 +1044,9 @@ class _PocketCitadelRunnerAttackPageState
           final o = ch.options[0];
           mine = o[_pickD!];
           earned = _pickD == ch.correctIdx[0] ? 1 : 0;
-          question = 'Voice Echo – choose the sentence you heard';
+          question = ch.type == 5
+              ? ch.prompt
+              : 'Voice Echo – choose the sentence you heard';
           break;
         }
     }
@@ -1355,7 +1417,7 @@ class _PocketCitadelRunnerAttackPageState
   }
 
   void _runStep(double dt) {
-    var target = _baseSpeed;
+    var target = _isSprinting ? _baseSpeed * 2.25 : _baseSpeed;
 
     if (_phase == _Ph.running) {
       if (_gate < _total && _gateX(_gate) - _dist <= _approachDist) {
@@ -2053,6 +2115,16 @@ class _PocketCitadelRunnerAttackPageState
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _jump,
+                onLongPressStart: (_) {
+                  if (_phase == _Ph.running ||
+                      _phase == _Ph.approach ||
+                      _phase == _Ph.toHouse) {
+                    HapticFeedback.lightImpact();
+                    setState(() => _isSprinting = true);
+                  }
+                },
+                onLongPressEnd: (_) => setState(() => _isSprinting = false),
+                onLongPressCancel: () => setState(() => _isSprinting = false),
                 onHorizontalDragUpdate: (d) {
                   if (_phase == _Ph.courtyard) {
                     setState(() {
@@ -2412,6 +2484,84 @@ class _PocketCitadelRunnerAttackPageState
 
   Widget _challengeBody(_Ch ch, Color col) {
     switch (ch.type) {
+      case 5:
+        {
+          final opts = ch.options.isNotEmpty ? ch.options[0] : const <String>[];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _label(ch.instruction),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: _pop(Colors.white, r: 16, sh: 4),
+                child: Text(
+                  ch.prompt,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              for (var j = 0; j < opts.length; j++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _pickD = j);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 13),
+                      decoration: _pop(
+                        _pickD == j ? const Color(0xFFFFD600) : Colors.white,
+                        r: 14,
+                        sh: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _pickD == j
+                                  ? Colors.black
+                                  : const Color(0xFFE2E8F0),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              String.fromCharCode(65 + j),
+                              style: TextStyle(
+                                color: _pickD == j ? Colors.white : Colors.black,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              opts[j],
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        }
       case 0:
       case 4:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -2571,7 +2571,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   ),
                   child: Center(
                     child: Text(
-                      'Premium',
+                      'Get Premium',
                       style: GoogleFonts.outfit(
                         color: Colors.black,
                         fontWeight: FontWeight.bold,

@@ -92,7 +92,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.
 import 'pocket_english_library_view.dart';
 import 'package:pocket_mates_app/custom_code/widgets/thoughts_feed_section.dart';
 
-/// 🗺️ Model for In-Path Syllabus Sub-Steps along the Climbing Trail (Audio Directive)
+/// ðŸ—ºï¸ Model for In-Path Syllabus Sub-Steps along the Climbing Trail (Audio Directive)
 class InPathSubStep {
   final int stepIndex; // 1, 2, 3, 4
   final String title;
@@ -115,7 +115,7 @@ class InPathSubStep {
   });
 }
 
-/// 🏡 High-Performance CustomPainter for Progressive 90-Day English Houses
+/// ðŸ¡ High-Performance CustomPainter for Progressive 90-Day English Houses
 /// Seamlessly invokes HouseMasterComponent's Flutter canvas rendering engine
 class HouseMasterPainter extends CustomPainter {
   final int day;
@@ -157,7 +157,7 @@ class HouseMasterPainter extends CustomPainter {
   }
 }
 
-/// 🎯 Model for Minimal Target Roadmaps (Audio Requirement)
+/// ðŸŽ¯ Model for Minimal Target Roadmaps (Audio Requirement)
 class TargetMilestoneItem {
   final int stageNumber;
   final String title;
@@ -189,7 +189,7 @@ final List<TargetMilestoneItem> kTargetMilestones = [
     rangeText: 'Step -3',
     targetDay: -3,
     houseStage: 'Identity & Voice',
-    houseEmoji: '👤',
+    houseEmoji: 'ðŸ‘¤',
     rewardSummary: 'Learner Profile & Avatar Calibration',
     defenseSummary: 'Voice & Account Setup',
     themeColor: Color(0xFF818CF8),
@@ -200,7 +200,7 @@ final List<TargetMilestoneItem> kTargetMilestones = [
     rangeText: 'Step -2',
     targetDay: -2,
     houseStage: 'Daily Schedule',
-    houseEmoji: '⏱️',
+    houseEmoji: 'â±ï¸',
     rewardSummary: '15-Min Habit Commitment',
     defenseSummary: 'Study Anchor & Streak Shield',
     themeColor: Color(0xFFF472B6),
@@ -211,7 +211,7 @@ final List<TargetMilestoneItem> kTargetMilestones = [
     rangeText: 'Step -1',
     targetDay: -1,
     houseStage: 'Fluency Level Check',
-    houseEmoji: '📋',
+    houseEmoji: 'ðŸ“‹',
     rewardSummary: 'Speech Diagnostic Placement',
     defenseSummary: 'Pronunciation & Track Calibration',
     themeColor: Color(0xFFA78BFA),
@@ -222,63 +222,63 @@ final List<TargetMilestoneItem> kTargetMilestones = [
     rangeText: 'Charter',
     targetDay: 0,
     houseStage: 'Rules & Pledge',
-    houseEmoji: '📜',
-    rewardSummary: 'Charter Badge • 12 Rules',
+    houseEmoji: 'ðŸ“œ',
+    rewardSummary: 'Charter Badge â€¢ 12 Rules',
     defenseSummary: 'Complete Rule Guide',
     themeColor: Color(0xFF38BDF8),
   ),
   const TargetMilestoneItem(
     stageNumber: 1,
-    title: 'Levels 1–7',
-    rangeText: 'Days 1–7',
+    title: 'Levels 1â€“7',
+    rangeText: 'Days 1â€“7',
     targetDay: 7,
     houseStage: 'Wooden Cabin',
-    houseEmoji: '🌱',
-    rewardSummary: '+50 Coins • Beginner Pass',
+    houseEmoji: 'ðŸŒ±',
+    rewardSummary: '+50 Coins â€¢ Beginner Pass',
     defenseSummary: '2 Shield Trap Qs',
     themeColor: Color(0xFF10B981),
   ),
   const TargetMilestoneItem(
     stageNumber: 2,
-    title: 'Levels 8–20',
-    rangeText: 'Days 8–20',
+    title: 'Levels 8â€“20',
+    rangeText: 'Days 8â€“20',
     targetDay: 20,
     houseStage: 'Brick Villa',
-    houseEmoji: '🏡',
-    rewardSummary: '+150 Coins • Habit Anchor',
+    houseEmoji: 'ðŸ¡',
+    rewardSummary: '+150 Coins â€¢ Habit Anchor',
     defenseSummary: 'Army Knight Guard',
     themeColor: Color(0xFF38BDF8),
   ),
   const TargetMilestoneItem(
     stageNumber: 3,
-    title: 'Levels 21–45',
-    rangeText: 'Days 21–45',
+    title: 'Levels 21â€“45',
+    rangeText: 'Days 21â€“45',
     targetDay: 45,
     houseStage: 'Stone Fortress',
-    houseEmoji: '🏰',
-    rewardSummary: '+300 Coins • Silver Knight',
+    houseEmoji: 'ðŸ°',
+    rewardSummary: '+300 Coins â€¢ Silver Knight',
     defenseSummary: 'Iron Dome Shield Core',
     themeColor: Color(0xFFA855F7),
   ),
   const TargetMilestoneItem(
     stageNumber: 4,
-    title: 'Levels 46–70',
-    rangeText: 'Days 46–70',
+    title: 'Levels 46â€“70',
+    rangeText: 'Days 46â€“70',
     targetDay: 70,
     houseStage: 'Imperial Manor',
-    houseEmoji: '🏛️',
-    rewardSummary: '+600 Coins • Gold Sovereign',
+    houseEmoji: 'ðŸ›ï¸',
+    rewardSummary: '+600 Coins â€¢ Gold Sovereign',
     defenseSummary: '15 Question Shield Traps',
     themeColor: Color(0xFFF59E0B),
   ),
   const TargetMilestoneItem(
     stageNumber: 5,
-    title: 'Levels 71–89',
-    rangeText: 'Days 71–89',
+    title: 'Levels 71â€“89',
+    rangeText: 'Days 71â€“89',
     targetDay: 89,
     houseStage: 'Cyber Citadel',
-    houseEmoji: '💎',
-    rewardSummary: '+1000 Coins • Royal Platoon',
+    houseEmoji: 'ðŸ’Ž',
+    rewardSummary: '+1000 Coins â€¢ Royal Platoon',
     defenseSummary: 'Titanium Dome + 22 Qs',
     themeColor: Color(0xFFEC4899),
   ),
@@ -288,26 +288,26 @@ final List<TargetMilestoneItem> kTargetMilestones = [
     rangeText: 'Day 90 Master',
     targetDay: 90,
     houseStage: 'Supreme Empire',
-    houseEmoji: '👑',
+    houseEmoji: 'ðŸ‘‘',
     rewardSummary: 'VIP Limousine + 2 Armed Escorts + NFT Card',
     defenseSummary: 'Max 25 Q Shield + Citadel',
     themeColor: Color(0xFFFFD700),
   ),
   const TargetMilestoneItem(
     stageNumber: 7,
-    title: 'Level 91 (Palace Raid ⚔️)',
+    title: 'Level 91 (Palace Raid âš”ï¸)',
     rangeText: 'Presidential Citadel',
     targetDay: 91,
     houseStage: 'Sovereign Citadel Raid',
-    houseEmoji: '⚔️',
+    houseEmoji: 'âš”ï¸',
     rewardSummary: 'Official Fluency Diploma + Presidential Honors',
-    defenseSummary: '250 Boss Trials • Sovereign Citadel Raid',
+    defenseSummary: '250 Boss Trials â€¢ Sovereign Citadel Raid',
     themeColor: Color(0xFFFFD700),
   ),
 ];
 
-/// 🎮 91-Day Full English Transformation Gamified Adventure Map
-/// Super Mario World / Candy Crush / Duolingo style snaking level progression trail (Days 1–91)
+/// ðŸŽ® 91-Day Full English Transformation Gamified Adventure Map
+/// Super Mario World / Candy Crush / Duolingo style snaking level progression trail (Days 1â€“91)
 class EnglishTasksMasterHubPage extends StatefulWidget {
   final String? userId;
 
@@ -338,15 +338,15 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   bool _hasConqueredCitadel = false;
   bool _isSubscribed = false;
 
-  // 🏆 Target Segmented Tabs (0 = Roadmap, 1 = Library, 2 = Global Rank)
+  // ðŸ† Target Segmented Tabs (0 = Roadmap, 1 = Library, 2 = Global Rank)
   int _activeTargetTab = 0;
   int _selectedMilestoneJump = 21;
   late final PageController _targetTabPageController;
   String? _pendingUpdateStoreUrl;
 
-  // ⏱️ Midnight Daily Unlock Ticker
+  // â±ï¸ Midnight Daily Unlock Ticker
   Timer? _midnightTicker;
-  // 🌐 Connectivity re-check timer
+  // ðŸŒ Connectivity re-check timer
   Timer? _connectivityTimer;
   Duration _timeUntilMidnight =
       Learning60DayService.getRemainingTimeUntilMidnight();
@@ -359,7 +359,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   int _levelRivalShuffleSeed = 0;
 
   // Spacing & node dimensions for upward climbing roadmap with 90 English Houses
-  // User audio directive: "ഒരു വീട് കഴിഞ്ഞ് ഒരു ഗ്യാപ്പ് ഇട്ടിട്ട് ഗേറ്റ്... ഗേറ്റ് കഴിഞ്ഞ ഉടനെ കുറച്ച് ഗ്യാപ്പ് വേണം. എന്നിട്ട് ആഡിന്റെ ഇത് കഴിഞ്ഞിട്ട് പിന്നെയും കുറച്ച് ഗ്യാപ്പ് വേണം. അടുപ്പിച്ച് വേണ്ട കുറച്ച് ലൂസ് ആക്കുക. കുറച്ചുകൂടി ഗ്യാപ്പ് കൂട്ടുക. കുറച്ചുകൂടി നീളം വരും അപ്പോൾ നമ്മുടെ ടാർഗറ്റിലേക്ക്."
+  // User audio directive: "à´’à´°àµ à´µàµ€à´Ÿàµ à´•à´´à´¿à´žàµà´žàµ à´’à´°àµ à´—àµà´¯à´¾à´ªàµà´ªàµ à´‡à´Ÿàµà´Ÿà´¿à´Ÿàµà´Ÿàµ à´—àµ‡à´±àµà´±àµ... à´—àµ‡à´±àµà´±àµ à´•à´´à´¿à´žàµà´ž à´‰à´Ÿà´¨àµ† à´•àµà´±à´šàµà´šàµ à´—àµà´¯à´¾à´ªàµà´ªàµ à´µàµ‡à´£à´‚. à´Žà´¨àµà´¨à´¿à´Ÿàµà´Ÿàµ à´†à´¡à´¿à´¨àµà´±àµ† à´‡à´¤àµ à´•à´´à´¿à´žàµà´žà´¿à´Ÿàµà´Ÿàµ à´ªà´¿à´¨àµà´¨àµ†à´¯àµà´‚ à´•àµà´±à´šàµà´šàµ à´—àµà´¯à´¾à´ªàµà´ªàµ à´µàµ‡à´£à´‚. à´…à´Ÿàµà´ªàµà´ªà´¿à´šàµà´šàµ à´µàµ‡à´£àµà´Ÿ à´•àµà´±à´šàµà´šàµ à´²àµ‚à´¸àµ à´†à´•àµà´•àµà´•. à´•àµà´±à´šàµà´šàµà´•àµ‚à´Ÿà´¿ à´—àµà´¯à´¾à´ªàµà´ªàµ à´•àµ‚à´Ÿàµà´Ÿàµà´•. à´•àµà´±à´šàµà´šàµà´•àµ‚à´Ÿà´¿ à´¨àµ€à´³à´‚ à´µà´°àµà´‚ à´…à´ªàµà´ªàµ‹àµ¾ à´¨à´®àµà´®àµà´Ÿàµ† à´Ÿà´¾àµ¼à´—à´±àµà´±à´¿à´²àµ‡à´•àµà´•àµ."
   // Expanded node spacing to 1080.0 so there is a generous, loose, breathable gap after the Gate for the Native Ad Card before the next House!
   static const double _nodeSpacingY = 1080.0;
   static const double _expandedActiveGap = 0.0;
@@ -381,7 +381,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   final Set<int> _activeRoadmapAdDays = {};
   int? _adminSelectedDay;
 
-  /// 🔐 Master Admin check for musabthonippadam@gmail.com (Audio Directive: all days, gates, steps unlocked)
+  /// ðŸ” Master Admin check for musabthonippadam@gmail.com (Audio Directive: all days, gates, steps unlocked)
   bool get _isMasterAdmin {
     final email = _supabase.auth.currentUser?.email;
     if (AdminAuthService.isMasterAdminEmail(email)) return true;
@@ -436,10 +436,10 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         setState(() => _pendingUpdateStoreUrl = url);
       }
     });
-    // ⚡ Preload Native Ad for roadmap gaps between Gate and next House
+    // âš¡ Preload Native Ad for roadmap gaps between Gate and next House
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.target);
-    // 🎵 Play gentle ambient target roadmap loop music
+    // ðŸŽµ Play gentle ambient target roadmap loop music
     PocketGameAudioService.instance.playTargetTheme();
     PocketSyllabusRepository.getSavedLevel().then((lvl) {
       if (mounted) setState(() => _currentLearnerLevel = lvl);
@@ -472,7 +472,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
   bool _isDayWaitingForMidnight(int day) {
     if (_isMasterAdmin)
-      return false; // 🔐 Master Admin bypasses all midnight locks
+      return false; // ðŸ” Master Admin bypasses all midnight locks
     if (_isSubscribed)
       return false; // VIP Subscribers bypass the 24-hour midnight wait lock!
     if (day <= 1) return false;
@@ -483,7 +483,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     final now = DateTime.now();
     final todayStr = '${now.year}-${now.month}-${now.day}';
 
-    // 🎯 If the previous day's learning steps were completed on a prior date (e.g. yesterday),
+    // ðŸŽ¯ If the previous day's learning steps were completed on a prior date (e.g. yesterday),
     // the user has ALREADY waited overnight! Attacking the gate today must NOT trigger another 24-hour wait!
     final stepsDate = _stepsCompletedDates[day - 1];
     if (stepsDate != null && stepsDate.isNotEmpty && stepsDate != todayStr) {
@@ -506,10 +506,10 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// 2. Level N-1 has been COMPLETED with exam passed
   /// 3. Pocket Score >= getRequiredScoreForLevel(N)
   /// 4. Not waiting for midnight digestion interval (bypassed by VIP subscription or admin)
-  /// 🔐 Note: musabthonippadam@gmail.com (Master Admin) bypasses all locks instantly!
+  /// ðŸ” Note: musabthonippadam@gmail.com (Master Admin) bypasses all locks instantly!
   bool _isDayUnlocked(int day, int currentDay) {
     if (_isMasterAdmin)
-      return true; // 🔐 Master admin bypass: All 90 days unlocked!
+      return true; // ðŸ” Master admin bypass: All 90 days unlocked!
     if (day == 1) return true;
     // Sequential prerequisite check: previous level MUST be completed!
     if (!_isDayCompleted(day - 1)) return false;
@@ -576,7 +576,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         prefs.getString(
             'learning_day_${uid}_${effectiveLastCompDay}_completed_date');
 
-    // 🪙 Find the current active incomplete level sequentially
+    // ðŸª™ Find the current active incomplete level sequentially
     int activeDay = 1;
     for (int d = 1; d <= _totalDays; d++) {
       if (!completed.contains(d)) {
@@ -692,7 +692,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           }
         }
 
-        // 🚨 Check Daily Consistency (User Audio Directive: Consistency loss / focus loss downgrade)
+        // ðŸš¨ Check Daily Consistency (User Audio Directive: Consistency loss / focus loss downgrade)
         if (!_hasCheckedConsistencyToday) {
           _hasCheckedConsistencyToday = true;
           final consistencyRes =
@@ -717,7 +717,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   double _getNodeXFractional(double dayFraction, double screenWidth) {
     final center = screenWidth / 2;
     if (dayFraction >= 33) {
-      // 🎯 Audio Directive: From Day 33 onwards, track goes straight through center with subtle micro-bends!
+      // ðŸŽ¯ Audio Directive: From Day 33 onwards, track goes straight through center with subtle micro-bends!
       // This prevents big estates and castles (Day 33, 51, 52, 55, 56, 64 etc.) from clipping on screen edges.
       final subtleWave = math.sin((dayFraction - 33) * 0.55) * 14.0;
       return center + subtleWave;
@@ -778,9 +778,9 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     if (day % 2 == 0) return false;
     final adY = _getNodeY(day) - (_nodeSpacingY * 0.68);
 
-    // 🛡️ Hysteresis Culling Window (Anti-Wipeout & Anti-Flicker):
+    // ðŸ›¡ï¸ Hysteresis Culling Window (Anti-Wipeout & Anti-Flicker):
     // Enter buffer (1400px): Mounts smoothly ~1.5 screens before user arrives.
-    // Exit buffer (2600px): Unmounts ONLY after user scrolls ~2.5–3 screens away.
+    // Exit buffer (2600px): Unmounts ONLY after user scrolls ~2.5â€“3 screens away.
     // When the user scrolls slightly up or down to inspect the ad, it NEVER unmounts or vanishes!
     final bool isCurrentlyActive = _activeRoadmapAdDays.contains(day);
     const double enterBuffer = 1400.0;
@@ -899,7 +899,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               'learning_day_${uid}_${day}_steps_date', todayStr);
         }
 
-        // 🚀 User Audio Requirement: As soon as Day D learning missions are completed,
+        // ðŸš€ User Audio Requirement: As soon as Day D learning missions are completed,
         // user has mastered Day D! Upgrade their level & learning_day in Supabase profile immediately:
         final nextDay = day + 1;
         await prefs.setInt('pocket_learning_user_stage_$uid', nextDay);
@@ -929,13 +929,13 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         SnackBar(
           content: Row(
             children: [
-              const Text('🪙', style: TextStyle(fontSize: 18)),
+              const Text('ðŸª™', style: TextStyle(fontSize: 18)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   stepIndex == 17
-                      ? '🎉 Day $day Mastered! +$pointsAwarded PS 🪙 • House ${day + 1} Gate Unlocked!'
-                      : 'Step $stepIndex / 17 Done! +$pointsAwarded PS 🪙 Keep climbing up the trail 🚀',
+                      ? 'ðŸŽ‰ Day $day Mastered! +$pointsAwarded PS ðŸª™ â€¢ House ${day + 1} Gate Unlocked!'
+                      : 'Step $stepIndex / 17 Done! +$pointsAwarded PS ðŸª™ Keep climbing up the trail ðŸš€',
                   style: GoogleFonts.outfit(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -1081,7 +1081,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               onPressed: () => Navigator.pop(pageCtx),
             ),
             title: Text(
-              'Day $day • 10 Core Vocabulary Words',
+              'Day $day â€¢ 10 Core Vocabulary Words',
               style: GoogleFonts.outfit(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -1111,7 +1111,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       },
                       icon: const Icon(Icons.check_circle_rounded, size: 20),
                       label: Text(
-                        'I MEMORIZED ALL 10 WORDS ✓',
+                        'I MEMORIZED ALL 10 WORDS âœ“',
                         style: GoogleFonts.outfit(
                             fontWeight: FontWeight.w900, fontSize: 13),
                       ),
@@ -1210,7 +1210,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  // 3: Day 1 Alphabet & 44 Phonics; Days 2–90 Unique Opposite Words Quest
+  // 3: Day 1 Alphabet & 44 Phonics; Days 2â€“90 Unique Opposite Words Quest
   Future<void> _launchStep3_Phonics(int day, LearnerLevel level) async {
     HapticFeedback.lightImpact();
     if (day >= 2) {
@@ -1761,7 +1761,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 1,
         title: 'Interactive Teacher Class',
         subtitle: '1-on-1 Avatar game & sentence builder',
-        icon: '🎮',
+        icon: 'ðŸŽ®',
         color: const Color(0xFF3B82F6),
         isCompleted: _subStepFlags['step_1'] ?? false,
         isUnlocked: admin || _effectiveRulesAccepted,
@@ -1771,7 +1771,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 2,
         title: '10 Core Vocabulary Words',
         subtitle: 'Definitions, audio & native meanings',
-        icon: '🧠',
+        icon: 'ðŸ§ ',
         color: const Color(0xFFFF8906),
         isCompleted: _subStepFlags['step_2'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_1'] ?? false),
@@ -1783,7 +1783,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         subtitle: day >= 2
             ? 'Match unique opposite pairs'
             : 'Acoustic mouth placement frequencies',
-        icon: day >= 2 ? '🔄' : '🔤',
+        icon: day >= 2 ? 'ðŸ”„' : 'ðŸ”¤',
         color: const Color(0xFFFF9100),
         isCompleted: _subStepFlags['step_3'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_2'] ?? false),
@@ -1793,7 +1793,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 4,
         title: 'Fluency Gym Workout',
         subtitle: '8 vocal stations & speech reflexes',
-        icon: '🎙️',
+        icon: 'ðŸŽ™ï¸',
         color: const Color(0xFF10B981),
         isCompleted: _subStepFlags['step_4'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_3'] ?? false),
@@ -1803,7 +1803,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 5,
         title: 'Secret Code Grammar',
         subtitle: 'Formula-based sentence codes',
-        icon: '⚡',
+        icon: 'âš¡',
         color: const Color(0xFFFFD700),
         isCompleted: _subStepFlags['step_5'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_4'] ?? false),
@@ -1813,7 +1813,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 6,
         title: 'Sentence Builder Puzzle',
         subtitle: 'Scrambled word block assembly',
-        icon: '🏗️',
+        icon: 'ðŸ—ï¸',
         color: const Color(0xFF00E5FF),
         isCompleted: _subStepFlags['step_6'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_5'] ?? false),
@@ -1823,7 +1823,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 7,
         title: 'Slang to Smart English',
         subtitle: 'Professional native idioms',
-        icon: '💬',
+        icon: 'ðŸ’¬',
         color: const Color(0xFFFF6D00),
         isCompleted: _subStepFlags['step_7'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_6'] ?? false),
@@ -1833,7 +1833,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 8,
         title: 'Practice Speaking Aloud',
         subtitle: 'Speech tone & voice accuracy',
-        icon: '🎤',
+        icon: 'ðŸŽ¤',
         color: const Color(0xFFE040FB),
         isCompleted: _subStepFlags['step_8'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_7'] ?? false),
@@ -1843,7 +1843,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 9,
         title: 'Time Machine Verbs Trainer',
         subtitle: 'Past, present & future reflex drills',
-        icon: '⏳',
+        icon: 'â³',
         color: const Color(0xFFFFC107),
         isCompleted: _subStepFlags['step_9'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_8'] ?? false),
@@ -1853,7 +1853,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 10,
         title: 'English Hub Community Chat',
         subtitle: 'Send 15 English peer messages',
-        icon: '💬',
+        icon: 'ðŸ’¬',
         color: const Color(0xFFFFFC00),
         isCompleted: _subStepFlags['step_10'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_9'] ?? false),
@@ -1863,7 +1863,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 11,
         title: 'Verb Timeline & Tenses Arcade',
         subtitle: '3-zone arcade sorting & rhythm chant',
-        icon: '⏳',
+        icon: 'â³',
         color: const Color(0xFFFF9100),
         isCompleted: _subStepFlags['step_18'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_10'] ?? false),
@@ -1873,7 +1873,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 12,
         title: 'Karaoke Sing-Along Rhythm Chant',
         subtitle: 'Rhythmic chant recitation & earworm memory',
-        icon: '🎤',
+        icon: 'ðŸŽ¤',
         color: const Color(0xFFFF4081),
         isCompleted: _subStepFlags['step_19'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_18'] ?? false),
@@ -1883,7 +1883,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 13,
         title: 'Prepositions 2D Spatial Lab',
         subtitle: 'Interactive Glass & Object 2D physics',
-        icon: '🥛',
+        icon: 'ðŸ¥›',
         color: const Color(0xFF00E5FF),
         isCompleted: _subStepFlags['step_20'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_19'] ?? false),
@@ -1893,7 +1893,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 14,
         title: 'AI Speech Practice Lab',
         subtitle: 'Listen, repeat & AI pronunciation scoring',
-        icon: '🗣️',
+        icon: 'ðŸ—£ï¸',
         color: const Color(0xFF38BDF8),
         isCompleted: _subStepFlags['step_11'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_10'] ?? false),
@@ -1903,7 +1903,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 12,
         title: 'Daily Adventure Quest',
         subtitle: 'Cyber vocab & career challenges',
-        icon: '🎮',
+        icon: 'ðŸŽ®',
         color: const Color(0xFFE11D48),
         isCompleted: _subStepFlags['step_12'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_11'] ?? false),
@@ -1913,7 +1913,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 13,
         title: 'Grammar Notes & Story Aloud',
         subtitle: 'Authentic multi-page story reading',
-        icon: '📖',
+        icon: 'ðŸ“–',
         color: const Color(0xFF60A5FA),
         isCompleted: _subStepFlags['step_13'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_12'] ?? false),
@@ -1923,7 +1923,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 14,
         title: 'Code English Decoder',
         subtitle: 'Mnemonic syntax algorithms',
-        icon: '⚡',
+        icon: 'âš¡',
         color: const Color(0xFF00FFCC),
         isCompleted: _subStepFlags['step_14'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_13'] ?? false),
@@ -1933,7 +1933,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 15,
         title: 'Sovereign Fluency Shortcut',
         subtitle: 'Colloquial speech contractions and lightning rules',
-        icon: '⚡',
+        icon: 'âš¡',
         color: const Color(0xFFFFB300),
         isCompleted: _subStepFlags['step_15'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_14'] ?? false),
@@ -1943,7 +1943,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 16,
         title: 'Arm Home Defense Shield',
         subtitle: 'Fortify front gate with grammar trap',
-        icon: '🛡️',
+        icon: 'ðŸ›¡ï¸',
         color: const Color(0xFF8B5CF6),
         isCompleted: _subStepFlags['step_16'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_15'] ?? false),
@@ -1953,7 +1953,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         stepIndex: 17,
         title: 'Level $day Mastery Exam',
         subtitle: 'Pass exam to certify & unlock House ${day + 1}',
-        icon: '🎓',
+        icon: 'ðŸŽ“',
         color: const Color(0xFF10B981),
         isCompleted: _subStepFlags['step_17'] ?? false,
         isUnlocked: admin || (_subStepFlags['step_16'] ?? false),
@@ -1999,11 +1999,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         SnackBar(
           content: Row(
             children: [
-              const Text('🎉', style: TextStyle(fontSize: 22)),
+              const Text('ðŸŽ‰', style: TextStyle(fontSize: 22)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Today\'s English Missions Complete! +70 Score • +30 FDC Awarded.',
+                  'Today\'s English Missions Complete! +70 Score â€¢ +30 FDC Awarded.',
                   style: GoogleFonts.outfit(
                       fontWeight: FontWeight.bold, color: Colors.white),
                 ),
@@ -2036,7 +2036,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         }
       });
 
-      // 💡 Prompt user for Day Review / Startup Feedback
+      // ðŸ’¡ Prompt user for Day Review / Startup Feedback
       Future.delayed(const Duration(milliseconds: 1600), () {
         if (mounted) {
           PocketFeedbackService.showFeedbackBottomSheet(
@@ -2049,8 +2049,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     }
   }
 
-  /// 🎯 Opens the dedicated Open World Level Adventure Page for the Day!
-  /// User Audio Directive: "ഡീറ്റെയിൽ പേജ് ഇപ്പോഴത്തെ തന്നെ മതി, ഓരോ ദിവസത്തിലും കാർ ഡ്രൈവ് ചെയ്തു പോയി ടാസ്കുകളിൽ പോകുന്ന സാധനം!"
+  /// ðŸŽ¯ Opens the dedicated Open World Level Adventure Page for the Day!
+  /// User Audio Directive: "à´¡àµ€à´±àµà´±àµ†à´¯à´¿àµ½ à´ªàµ‡à´œàµ à´‡à´ªàµà´ªàµ‹à´´à´¤àµà´¤àµ† à´¤à´¨àµà´¨àµ† à´®à´¤à´¿, à´“à´°àµ‹ à´¦à´¿à´µà´¸à´¤àµà´¤à´¿à´²àµà´‚ à´•à´¾àµ¼ à´¡àµà´°àµˆà´µàµ à´šàµ†à´¯àµà´¤àµ à´ªàµ‹à´¯à´¿ à´Ÿà´¾à´¸àµà´•àµà´•à´³à´¿àµ½ à´ªàµ‹à´•àµà´¨àµà´¨ à´¸à´¾à´§à´¨à´‚!"
   Future<void> _startActiveSubStep(int day) async {
     final res = await Navigator.push<dynamic>(
       context,
@@ -2318,7 +2318,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text('•',
+                    const Text('â€¢',
                         style: TextStyle(color: Colors.white30, fontSize: 11)),
                     const SizedBox(width: 8),
                     Text(
@@ -2330,7 +2330,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text('•',
+                    const Text('â€¢',
                         style: TextStyle(color: Colors.white30, fontSize: 11)),
                     const SizedBox(width: 8),
                     Text(
@@ -2345,7 +2345,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 ),
                 const SizedBox(height: 12),
 
-                // ⚔️ Direct Citadel Attack Action (User Audio Directive: House 4+ Attack Arena)
+                // âš”ï¸ Direct Citadel Attack Action (User Audio Directive: House 4+ Attack Arena)
                 if (day >= 4) ...[
                   StatefulBuilder(
                     builder: (context, setModalState) {
@@ -2391,7 +2391,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                         .withValues(alpha: 0.25),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: Text(isRobo ? '🤖' : '⚔️',
+                                  child: Text(isRobo ? 'ðŸ¤–' : 'âš”ï¸',
                                       style: const TextStyle(fontSize: 18)),
                                 ),
                                 const SizedBox(width: 10),
@@ -2439,7 +2439,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                                       size: 10,
                                                       color: Color(0xFFFDA4AF)),
                                                   SizedBox(width: 2),
-                                                  Text('Reroll 🎲',
+                                                  Text('Reroll ðŸŽ²',
                                                       style: TextStyle(
                                                           color:
                                                               Color(0xFFFDA4AF),
@@ -2464,8 +2464,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                       ),
                                       Text(
                                         isRobo
-                                            ? '🤖 AI Robot Citadel • Balanced Fair Defense'
-                                            : '👤 Real Human House • Higher Loot',
+                                            ? 'ðŸ¤– AI Robot Citadel â€¢ Balanced Fair Defense'
+                                            : 'ðŸ‘¤ Real Human House â€¢ Higher Loot',
                                         style: const TextStyle(
                                           color: Colors.white60,
                                           fontSize: 9.5,
@@ -2502,7 +2502,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                     elevation: 0,
                                   ),
                                   child: Text(
-                                    'ATTACK ⚔️',
+                                    'ATTACK âš”ï¸',
                                     style: GoogleFonts.outfit(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 12,
@@ -2536,7 +2536,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                             shape: BoxShape.circle,
                           ),
                           child:
-                              const Text('🔒', style: TextStyle(fontSize: 14)),
+                              const Text('ðŸ”’', style: TextStyle(fontSize: 14)),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -2553,7 +2553,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                 ),
                               ),
                               Text(
-                                'Master foundational grammar in Houses 1–3 first. Level 4–10+ student fortresses unlock at Day 4!',
+                                'Master foundational grammar in Houses 1â€“3 first. Level 4â€“10+ student fortresses unlock at Day 4!',
                                 style: GoogleFonts.inter(
                                   color: Colors.white60,
                                   fontSize: 10,
@@ -2626,7 +2626,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                             borderRadius: BorderRadius.circular(12)),
                       ),
                       child: Text(
-                        'REVIEW LEVEL $day (COMPLETED ✓)',
+                        'REVIEW LEVEL $day (COMPLETED âœ“)',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFF10B981),
                           fontWeight: FontWeight.w700,
@@ -2651,7 +2651,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text('🔒', style: TextStyle(fontSize: 14)),
+                          const Text('ðŸ”’', style: TextStyle(fontSize: 14)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -2686,7 +2686,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text('⏳', style: TextStyle(fontSize: 16)),
+                              const Text('â³', style: TextStyle(fontSize: 16)),
                               const SizedBox(width: 8),
                               Text(
                                 'House $day Unlocks At Midnight',
@@ -2723,7 +2723,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     const SizedBox(height: 10),
 
-                    // 👑 Poket VIP: Instant Binge Mode
+                    // ðŸ‘‘ Poket VIP: Instant Binge Mode
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -2738,7 +2738,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         icon: const Icon(Icons.workspace_premium_rounded,
                             size: 18, color: Colors.black),
                         label: Text(
-                          '👑 UNLOCK INSTANT BINGE MODE • Poket VIP',
+                          'ðŸ‘‘ UNLOCK INSTANT BINGE MODE â€¢ Poket VIP',
                           style: GoogleFonts.outfit(
                             color: Colors.black,
                             fontWeight: FontWeight.w900,
@@ -2791,8 +2791,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// ⚔️ Citadel Matchmaking Modal (User Audio Directive: House 4+ Attack Arena)
-  /// Features target rival matchmaking (Levels 4 to 10+), profile details, 🎲 Reroll/Shuffle, and direct attack launcher.
+  /// âš”ï¸ Citadel Matchmaking Modal (User Audio Directive: House 4+ Attack Arena)
+  /// Features target rival matchmaking (Levels 4 to 10+), profile details, ðŸŽ² Reroll/Shuffle, and direct attack launcher.
   // ignore: unused_element
   void _showCitadelMatchmakingModal(int userDay) {
     HapticFeedback.mediumImpact();
@@ -2851,7 +2851,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                             shape: BoxShape.circle,
                           ),
                           child:
-                              const Text('⚔️', style: TextStyle(fontSize: 20)),
+                              const Text('âš”ï¸', style: TextStyle(fontSize: 20)),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -2868,7 +2868,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                 ),
                               ),
                               Text(
-                                'Attack Rival Student Fortresses (Lvl 4–10+)',
+                                'Attack Rival Student Fortresses (Lvl 4â€“10+)',
                                 style: GoogleFonts.inter(
                                   color: Colors.white70,
                                   fontSize: 11,
@@ -2917,7 +2917,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                 rival.statusMessage.isNotEmpty)
                             ? rival.statusMessage
                             : (isRobo
-                                ? 'Pocket AI Sentinel • Automated 4-Defense Trap System'
+                                ? 'Pocket AI Sentinel â€¢ Automated 4-Defense Trap System'
                                 : 'Dedicated English Learner');
 
                         return Container(
@@ -2972,8 +2972,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                           children: [
                                             Text(
                                               isRobo
-                                                  ? '🤖 AI ROBOT CITADEL'
-                                                  : '👤 RIVAL LEARNER',
+                                                  ? 'ðŸ¤– AI ROBOT CITADEL'
+                                                  : 'ðŸ‘¤ RIVAL LEARNER',
                                               style: GoogleFonts.outfit(
                                                 color: const Color(0xFFFECDD3),
                                                 fontSize: 10,
@@ -3047,7 +3047,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                   children: [
                                     Row(
                                       children: [
-                                        const Text('🪙 ',
+                                        const Text('ðŸª™ ',
                                             style: TextStyle(fontSize: 12)),
                                         Text('+50 Coins',
                                             style: GoogleFonts.outfit(
@@ -3062,7 +3062,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                         color: Colors.white12),
                                     Row(
                                       children: [
-                                        const Text('🏆 ',
+                                        const Text('ðŸ† ',
                                             style: TextStyle(fontSize: 12)),
                                         Text('+30 Trophies',
                                             style: GoogleFonts.outfit(
@@ -3077,7 +3077,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                         color: Colors.white12),
                                     Row(
                                       children: [
-                                        const Text('🛡️ ',
+                                        const Text('ðŸ›¡ï¸ ',
                                             style: TextStyle(fontSize: 12)),
                                         Text('4 Trap Shields',
                                             style: GoogleFonts.outfit(
@@ -3104,7 +3104,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                     icon: const Icon(Icons.shuffle_rounded,
                                         size: 14, color: Color(0xFFFDA4AF)),
                                     label: Text(
-                                      'Reroll 🎲',
+                                      'Reroll ðŸŽ²',
                                       style: GoogleFonts.outfit(
                                         color: const Color(0xFFFDA4AF),
                                         fontWeight: FontWeight.bold,
@@ -3144,7 +3144,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                       icon: const Icon(Icons.flash_on_rounded,
                                           size: 16),
                                       label: Text(
-                                        'LAUNCH RAID ⚔️',
+                                        'LAUNCH RAID âš”ï¸',
                                         style: GoogleFonts.outfit(
                                           fontWeight: FontWeight.w900,
                                           fontSize: 13,
@@ -3243,7 +3243,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
       backgroundColor: const Color(0xFF0A1118),
       body: Stack(
         children: [
-          // 📱 Swipeable View: Page 0 = Roadmap, Page 1 = World Rank
+          // ðŸ“± Swipeable View: Page 0 = Roadmap, Page 1 = World Rank
           Positioned.fill(
             child: PageView(
               controller: _targetTabPageController,
@@ -3286,7 +3286,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           // Biome Zone Banners & Scenery Props
                           ..._buildBiomeProps(screenWidth),
 
-                          // 🏡 Viewport-Culled 90 Progressive Architectural English Houses & 3D Level Nodes
+                          // ðŸ¡ Viewport-Culled 90 Progressive Architectural English Houses & 3D Level Nodes
                           // User Audio Directive: "hang aavaruthu... lightweight aayirikkanam... lazy loading okke koduthittu"
                           Positioned.fill(
                             child: AnimatedBuilder(
@@ -3303,31 +3303,31 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
                                 return Stack(
                                   children: [
-                                    // 🏡 90 Progressive Architectural English Houses (Viewport Culled)
+                                    // ðŸ¡ 90 Progressive Architectural English Houses (Viewport Culled)
                                     for (int day = 1; day <= _totalDays; day++)
                                       if (_isDayInViewport(day, minY, maxY))
                                         _buildRoadmapHouse(
                                             day, screenWidth, targetActiveDay),
 
-                                    // 🏰 Dedicated Home Visit Button (Spaced cleanly before the house)
+                                    // ðŸ° Dedicated Home Visit Button (Spaced cleanly before the house)
                                     for (int day = 1; day <= _totalDays; day++)
                                       if (_isDayInViewport(day, minY, maxY))
                                         _buildRoadmapHomeVisit(
                                             day, screenWidth, targetActiveDay),
 
-                                    // 🌟 Prominent Resident Guardian Avatars (User Audio Directive: after Home Visit with generous space!)
+                                    // ðŸŒŸ Prominent Resident Guardian Avatars (User Audio Directive: after Home Visit with generous space!)
                                     for (int day = 1; day <= _totalDays; day++)
                                       if (_isDayInViewport(day, minY, maxY))
                                         _buildRoadmapResidentAvatar(
                                             day, screenWidth, targetActiveDay),
 
-                                    // 🏰 Fortress Exam Gates & Stone Walls between Houses (User Audio Directive!)
+                                    // ðŸ° Fortress Exam Gates & Stone Walls between Houses (User Audio Directive!)
                                     for (int day = 1; day < _totalDays; day++)
                                       if (_isDayInViewport(day, minY, maxY))
                                         _buildRoadmapGate(
                                             day, screenWidth, targetActiveDay),
 
-                                    // 🏆 Milestone 80% Attack Exam, Finish Line, Progress Graph & Next-Stage Syllabus
+                                    // ðŸ† Milestone 80% Attack Exam, Finish Line, Progress Graph & Next-Stage Syllabus
                                     for (final mDay in const [21, 30, 60, 75, 90])
                                       if (_isDayInViewport(mDay, minY, maxY) ||
                                           (mDay < _totalDays &&
@@ -3336,7 +3336,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                         _buildMilestoneExamAndAchievementZone(
                                             mDay, screenWidth, targetActiveDay),
 
-                                    // 📱 Roadmap Native Ad Slots (Repeats persistently across gates without wipeout)
+                                    // ðŸ“± Roadmap Native Ad Slots (Repeats persistently across gates without wipeout)
                                     for (int day = 1; day < _totalDays; day++)
                                       if (_isRoadmapAdInViewport(
                                           day, minY, maxY))
@@ -3353,19 +3353,19 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                             ),
                           ),
 
-                          // 🌿 Grassy Ground Syllabus Notice (Above Day 1 on green ground)
+                          // ðŸŒ¿ Grassy Ground Syllabus Notice (Above Day 1 on green ground)
                           _buildGroundEnglishSyllabusNotice(screenWidth),
 
-                          // 💡 Grassy Ground Startup Feedback & Step Suggestion Box (Audio Directive)
+                          // ðŸ’¡ Grassy Ground Startup Feedback & Step Suggestion Box (Audio Directive)
                           _buildGroundFeedbackBox(screenWidth),
 
-                          // 🏛️ Official Community & Club Membership Box (WhatsApp & Instagram)
+                          // ðŸ›ï¸ Official Community & Club Membership Box (WhatsApp & Instagram)
                           _buildGroundCommunityClubBox(screenWidth),
 
                           // Bouncing Animated Character Avatar at Current Level or Rules Node
                           _buildAnimatedAvatar(screenWidth, targetActiveDay),
 
-                          // 🎯 Unified Syllabus Track Pill (Top Z-Order so dropdown expands cleanly over ground cards)
+                          // ðŸŽ¯ Unified Syllabus Track Pill (Top Z-Order so dropdown expands cleanly over ground cards)
                           _buildSyllabusSelectorMenu(screenWidth),
                         ],
                       ),
@@ -3373,7 +3373,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
 
-                // 2. ❓ Doubts Space (Ask & discuss doubts)
+                // 2. â“ Doubts Space (Ask & discuss doubts)
                 Padding(
                   padding: EdgeInsets.only(
                     top: MediaQuery.of(context).padding.top + 76,
@@ -3386,7 +3386,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
 
-                // 3. 🏅 Global Leaderboard Tile List (Audio Directive)
+                // 3. ðŸ… Global Leaderboard Tile List (Audio Directive)
                 Padding(
                   padding: EdgeInsets.only(
                     top: MediaQuery.of(context).padding.top + 76,
@@ -3415,7 +3415,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           // 2. Sticky Glassmorphism Top HUD (Without Back button on tab navigation!)
           _buildTopHUD(prog),
 
-          // 3. ⚔️ & 🌐 & 🛒 Floating Actions Dock + Battery Reward & Mission Button (Symmetrical Dual Columns)
+          // 3. âš”ï¸ & ðŸŒ & ðŸ›’ Floating Actions Dock + Battery Reward & Mission Button (Symmetrical Dual Columns)
           if (_activeTargetTab == 0)
             Positioned(
               left: 12,
@@ -3425,14 +3425,14 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  // Left Column: 💬 WhatsApp & Watch Rewards
+                  // Left Column: ðŸ’¬ WhatsApp & Watch Rewards
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // 💬 WhatsApp English Community Pill
+                      // ðŸ’¬ WhatsApp English Community Pill
                       _buildMinimalFloatingPill(
-                        icon: '💬',
+                        icon: 'ðŸ’¬',
                         label: 'WhatsApp',
                         onTap: () async {
                           HapticFeedback.mediumImpact();
@@ -3449,7 +3449,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                       const SizedBox(height: 6),
                       _buildMinimalFloatingPill(
-                        icon: '🦁',
+                        icon: 'ðŸ¦',
                         label: 'Kids',
                         onTap: () {
                           HapticFeedback.mediumImpact();
@@ -3459,7 +3459,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ],
                   ),
 
-                  // Right Column: 🔋 Watch Reward (+50 PS) (Top) + 🎯 Today Mission Button (Under Reward)
+                  // Right Column: ðŸ”‹ Watch Reward (+50 PS) (Top) + ðŸŽ¯ Today Mission Button (Under Reward)
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -3504,7 +3504,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                               const SizedBox(width: 4),
                               Text(
                                 !_effectiveRulesAccepted
-                                    ? 'Rules 📜'
+                                    ? 'Rules ðŸ“œ'
                                     : 'Mission $targetActiveDay',
                                 style: GoogleFonts.outfit(
                                   color: Colors.black,
@@ -3522,7 +3522,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
             ),
 
-          // 4. 🚀 Mobile Fast Scroll Scrubber Bar on right side (User Audio Directive!)
+          // 4. ðŸš€ Mobile Fast Scroll Scrubber Bar on right side (User Audio Directive!)
           if (_activeTargetTab == 0)
             _buildFastScrollScrubber(
                 screenWidth, MediaQuery.of(context).size.height),
@@ -3531,7 +3531,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🚀 Vertical Fast Scroll Scrubber Bar on right side + Minimal Milestone Jump Bar below it (above VIP Bonus)
+  /// ðŸš€ Vertical Fast Scroll Scrubber Bar on right side + Minimal Milestone Jump Bar below it (above VIP Bonus)
   Widget _buildFastScrollScrubber(double screenWidth, double screenHeight) {
     const double scrubberHeight = 160.0;
     final double stackTop =
@@ -3606,7 +3606,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               // Top milestone: Summit Citadel
               const Positioned(
                 top: 6,
-                child: Text('🏰', style: TextStyle(fontSize: 10)),
+                child: Text('ðŸ°', style: TextStyle(fontSize: 10)),
               ),
               Positioned(
                 top: scrubberHeight * 0.33,
@@ -3633,7 +3633,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               // Bottom milestone: Valley House 1
               const Positioned(
                 bottom: 6,
-                child: Text('🏡', style: TextStyle(fontSize: 10)),
+                child: Text('ðŸ¡', style: TextStyle(fontSize: 10)),
               ),
 
               // Draggable Glowing Thumb with Live Day Badge (Rebuilt smoothly on scroll)
@@ -3725,16 +3725,24 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
                     HapticFeedback.mediumImpact();
+                    final activeDay =
+                        (_progress?.currentDay ?? 1).clamp(1, _totalDays);
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => _PocketTargetDaysListPage(
                           totalDays: _totalDays,
-                          currentDay: targetActiveDay,
+                          currentDay: activeDay,
                           isDayCompleted: _isDayCompleted,
-                          isDayUnlocked: (d) =>
-                              _isDayUnlocked(d, targetActiveDay),
+                          isDayUnlocked: (d) => _isDayUnlocked(d, activeDay),
                           onDayTap: (d) {
                             _navigateToMissionPage(d);
+                          },
+                          onMilestoneExamTap: (mDay) {
+                            PocketMilestoneAttackExamPage.open(
+                              context,
+                              milestoneDay: mDay,
+                              onPassed: () => _loadData(),
+                            );
                           },
                         ),
                       ),
@@ -3918,7 +3926,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 ),
                 const SizedBox(width: 8),
 
-                // 🪙 Pocket Score (PS) & 🏆 Trophies Capsule (Audio Directive: Show PS, Coins, and Trophies count)
+                // ðŸª™ Pocket Score (PS) & ðŸ† Trophies Capsule (Audio Directive: Show PS, Coins, and Trophies count)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -3951,7 +3959,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '🪙 $_unifiedPocketScore',
+                        'ðŸª™ $_unifiedPocketScore',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFFFFD700),
                           fontWeight: FontWeight.w900,
@@ -3967,7 +3975,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        '🏆 $_unifiedTrophies',
+                        'ðŸ† $_unifiedTrophies',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFFFFD700),
                           fontWeight: FontWeight.w900,
@@ -3981,7 +3989,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
                 const Spacer(),
 
-                // 📚 Library Icon Button (Moved from segmented tab to top bar)
+                // ðŸ“š Library Icon Button (Moved from segmented tab to top bar)
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -4002,7 +4010,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                               onPressed: () => Navigator.pop(context),
                             ),
                             title: Text(
-                              '📚 Library',
+                              'ðŸ“š Library',
                               style: GoogleFonts.outfit(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,
@@ -4027,7 +4035,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
                 const SizedBox(width: 6),
-                // 🌐 Minimal Open World Globe Icon
+                // ðŸŒ Minimal Open World Globe Icon
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.mediumImpact();
@@ -4054,7 +4062,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 ),
                 const SizedBox(width: 8),
 
-                // 🔊 Minimal BGM Speaker Toggle (Audio Directive)
+                // ðŸ”Š Minimal BGM Speaker Toggle (Audio Directive)
                 ValueListenableBuilder<bool>(
                   valueListenable:
                       PocketGameAudioService.instance.isMutedNotifier,
@@ -4096,7 +4104,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
             const SizedBox(height: 6),
 
-            // 🏆 Segmented Tabs: 🗺️ Roadmap vs 🌐 Open World vs 🏅 Global Rank (Audio Directive)
+            // ðŸ† Segmented Tabs: ðŸ—ºï¸ Roadmap vs ðŸŒ Open World vs ðŸ… Global Rank (Audio Directive)
             Container(
               height: 32,
               decoration: BoxDecoration(
@@ -4129,7 +4137,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('🗺️', style: TextStyle(fontSize: 10.5)),
+                            const Text('ðŸ—ºï¸', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
                               'Roadmap',
@@ -4147,7 +4155,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                   ),
 
-                  // Tab 1: ❓ Doubts (Ask & discuss doubts)
+                  // Tab 1: â“ Doubts (Ask & discuss doubts)
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
@@ -4170,7 +4178,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('❓', style: TextStyle(fontSize: 10.5)),
+                            const Text('â“', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
                               'Doubts',
@@ -4211,7 +4219,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('🏅', style: TextStyle(fontSize: 10.5)),
+                            const Text('ðŸ…', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
                               'Global Rank',
@@ -4232,9 +4240,9 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
             ),
 
-            // 🎯 Minimal Horizontal Level Milestones Strip (Only Shown on Roadmap tab)
+            // ðŸŽ¯ Minimal Horizontal Level Milestones Strip (Only Shown on Roadmap tab)
             if (_activeTargetTab == 0) ...[
-              // ✨ Red Update App Pill when new release is live
+              // âœ¨ Red Update App Pill when new release is live
               if (_pendingUpdateStoreUrl != null) ...[
                 const SizedBox(height: 6),
                 GestureDetector(
@@ -4264,7 +4272,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('🚀', style: TextStyle(fontSize: 10)),
+                        const Text('ðŸš€', style: TextStyle(fontSize: 10)),
                         const SizedBox(width: 4),
                         Text(
                           'Please update the new app',
@@ -4292,11 +4300,20 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🎯 Centered Clean White Header (No Box)
+  /// ðŸŽ¯ Centered Clean White Header (No Box)
   Widget _build21DayQuickJumpStrip(UserLearningProgress prog) {
+    final completed21 = _completedDays.where((d) => d >= 1 && d <= 21).length;
+    final unlockedCount =
+        math.max(completed21, (prog.currentDay - 1).clamp(0, 21));
+    final codesLeft = (21 - unlockedCount).clamp(0, 21);
+    final label = codesLeft == 0
+        ? '🎉 All 21 Secret Codes Unlocked!'
+        : (codesLeft == 1
+            ? '21 Days English • 1 Code Left'
+            : '21 Days English • $codesLeft Codes Left');
     return Center(
       child: Text(
-        '21 Days English • 21 Secret Codes',
+        label,
         style: GoogleFonts.outfit(
           color: Colors.white,
           fontSize: 13.5,
@@ -4307,7 +4324,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🎯 Minimal Horizontal Level Milestones Strip (Audio Requirement: Foundation Steps -3, -2, -1, 0, 1..)
+  /// ðŸŽ¯ Minimal Horizontal Level Milestones Strip (Audio Requirement: Foundation Steps -3, -2, -1, 0, 1..)
   Widget _buildMilestonesStrip(UserLearningProgress prog) {
     return SizedBox(
       height: 28,
@@ -4396,7 +4413,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   Text(
                     (isRule || isNegativeFoundation)
                         ? item.title
-                        : '${item.title} (PS ${PocketScoreLevelEngine.getRequiredScoreForLevel(item.targetDay)}${PocketScoreLevelEngine.getRequiredTrophiesForLevel(item.targetDay) > 0 ? " & 🏆${PocketScoreLevelEngine.getRequiredTrophiesForLevel(item.targetDay)} Trophy" : ""})',
+                        : '${item.title} (PS ${PocketScoreLevelEngine.getRequiredScoreForLevel(item.targetDay)}${PocketScoreLevelEngine.getRequiredTrophiesForLevel(item.targetDay) > 0 ? " & ðŸ†${PocketScoreLevelEngine.getRequiredTrophiesForLevel(item.targetDay)} Trophy" : ""})',
                     style: GoogleFonts.outfit(
                       color: isCurrentTarget
                           ? item.themeColor
@@ -4410,12 +4427,12 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   const SizedBox(width: 3),
                   Text(
                     isNegativeFoundation
-                        ? (isUnlocked ? '✓' : '⚡')
+                        ? (isUnlocked ? 'âœ“' : 'âš¡')
                         : isRule
-                            ? (_effectiveRulesAccepted ? '✓' : '📜')
+                            ? (_effectiveRulesAccepted ? 'âœ“' : 'ðŸ“œ')
                             : (isUnlocked
-                                ? '✓'
-                                : (isCurrentTarget ? '🔥' : '🔒')),
+                                ? 'âœ“'
+                                : (isCurrentTarget ? 'ðŸ”¥' : 'ðŸ”’')),
                     style: const TextStyle(fontSize: 8.5),
                   ),
                 ],
@@ -4427,7 +4444,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 👤 Milestone Step -3: Profile Setup Modal
+  /// ðŸ‘¤ Milestone Step -3: Profile Setup Modal
   void _showProfileSetupModal(UserLearningProgress prog) {
     final track = PocketSyllabusRepository.getTrack(_currentLearnerLevel);
     final avatar = _getAvatarForDay(prog.currentDay);
@@ -4485,7 +4502,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           ),
                         ),
                         Text(
-                          'Active Track: ${track.nameEn} • Level ${prog.currentDay}',
+                          'Active Track: ${track.nameEn} â€¢ Level ${prog.currentDay}',
                           style: const TextStyle(
                               color: Colors.white70, fontSize: 12),
                         ),
@@ -4548,7 +4565,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   icon: const Icon(Icons.done_rounded, color: Colors.white),
-                  label: Text('Profile Ready ✓',
+                  label: Text('Profile Ready âœ“',
                       style: GoogleFonts.outfit(
                           color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
@@ -4560,7 +4577,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// ⏱️ Milestone Step -2: Daily Routine Setup Modal
+  /// â±ï¸ Milestone Step -2: Daily Routine Setup Modal
   void _showDailyRoutineModal(UserLearningProgress prog) {
     showModalBottomSheet(
       context: context,
@@ -4589,7 +4606,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Text('⏱️', style: TextStyle(fontSize: 26)),
+                  const Text('â±ï¸', style: TextStyle(fontSize: 26)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -4629,7 +4646,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Daily Study Window: 15–20 Minutes',
+                            'Daily Study Window: 15â€“20 Minutes',
                             style: GoogleFonts.outfit(
                                 color: Colors.white, fontSize: 13),
                           ),
@@ -4644,7 +4661,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Streak Shield Active • Daily Habit Loop Engaged',
+                            'Streak Shield Active â€¢ Daily Habit Loop Engaged',
                             style: GoogleFonts.outfit(
                                 color: Colors.white, fontSize: 13),
                           ),
@@ -4666,7 +4683,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   icon: const Icon(Icons.done_rounded, color: Colors.white),
-                  label: Text('Routine Committed ✓',
+                  label: Text('Routine Committed âœ“',
                       style: GoogleFonts.outfit(
                           color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
@@ -4678,7 +4695,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🎯 Milestone Target Detail & House Growth Preview Dialog
+  /// ðŸŽ¯ Milestone Target Detail & House Growth Preview Dialog
   void _showTargetStagePreviewDialog(TargetMilestoneItem item, int currentDay) {
     final isUnlocked = currentDay >= item.targetDay;
     final stageAvatar =
@@ -4710,8 +4727,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                   Text(
                     isUnlocked
-                        ? '✅ Milestone Achieved'
-                        : '🎯 Target In Progress',
+                        ? 'âœ… Milestone Achieved'
+                        : 'ðŸŽ¯ Target In Progress',
                     style: TextStyle(
                       color:
                           isUnlocked ? const Color(0xFF10B981) : Colors.amber,
@@ -4764,12 +4781,12 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     child: Row(
                       children: [
-                        const Text('🪙', style: TextStyle(fontSize: 15)),
+                        const Text('ðŸª™', style: TextStyle(fontSize: 15)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             isUnlocked
-                                ? 'Pocket Score Target: PS ${PocketScoreLevelEngine.getRequiredScoreForLevel(item.targetDay)} (Achieved ✓)'
+                                ? 'Pocket Score Target: PS ${PocketScoreLevelEngine.getRequiredScoreForLevel(item.targetDay)} (Achieved âœ“)'
                                 : 'Pocket Score Target: PS ${PocketScoreLevelEngine.getRequiredScoreForLevel(item.targetDay)} (${math.max(0, PocketScoreLevelEngine.getRequiredScoreForLevel(item.targetDay) - _unifiedPocketScore)} PS needed)',
                             style: GoogleFonts.outfit(
                               color: const Color(0xFFFFD700),
@@ -4797,14 +4814,14 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                       child: Row(
                         children: [
-                          const Text('🏆', style: TextStyle(fontSize: 16)),
+                          const Text('ðŸ†', style: TextStyle(fontSize: 16)),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Required Pocket Talk Trophies: 🏆 ${PocketScoreLevelEngine.getRequiredTrophiesForLevel(item.targetDay)}',
+                                  'Required Pocket Talk Trophies: ðŸ† ${PocketScoreLevelEngine.getRequiredTrophiesForLevel(item.targetDay)}',
                                   style: GoogleFonts.outfit(
                                     color: const Color(0xFF00E5FF),
                                     fontWeight: FontWeight.bold,
@@ -4825,17 +4842,17 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         ],
                       ),
                     ),
-                  Text('🏡 House Stage: ${item.houseStage}',
+                  Text('ðŸ¡ House Stage: ${item.houseStage}',
                       style: GoogleFonts.outfit(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                           fontSize: 13)),
                   const SizedBox(height: 4),
-                  Text('🛡️ Defense Unlock: ${item.defenseSummary}',
+                  Text('ðŸ›¡ï¸ Defense Unlock: ${item.defenseSummary}',
                       style: GoogleFonts.inter(
                           color: Colors.white70, fontSize: 11.5)),
                   const SizedBox(height: 4),
-                  Text('🪙 Rewards: ${item.rewardSummary}',
+                  Text('ðŸª™ Rewards: ${item.rewardSummary}',
                       style: GoogleFonts.inter(
                           color: const Color(0xFFFFD700),
                           fontSize: 11.5,
@@ -4863,7 +4880,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   borderRadius: BorderRadius.circular(10)),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             ),
-            icon: const Text('⚔️', style: TextStyle(fontSize: 14)),
+            icon: const Text('âš”ï¸', style: TextStyle(fontSize: 14)),
             label: Text('ATTACK TARGET CITADEL',
                 style: GoogleFonts.outfit(
                     fontWeight: FontWeight.bold, fontSize: 12)),
@@ -4887,7 +4904,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 📝 Open CEFR Syllabus Interactive Examination
+  /// ðŸ“ Open CEFR Syllabus Interactive Examination
   // ignore: unused_element
   void _openSyllabusExamination(SyllabusTrack track) {
     showDialog(
@@ -4906,7 +4923,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🚨 Consistency / Focus Loss Dialog (Audio Requirement!)
+  /// ðŸš¨ Consistency / Focus Loss Dialog (Audio Requirement!)
   void _showConsistencyLossDialog(ConsistencyCheckResult res) {
     HapticFeedback.mediumImpact();
     showDialog(
@@ -4920,7 +4937,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         ),
         title: Row(
           children: [
-            const Text('⚠️', style: TextStyle(fontSize: 24)),
+            const Text('âš ï¸', style: TextStyle(fontSize: 24)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -4950,7 +4967,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Day ${res.previousDay} ➔ Day ${res.newDay}',
+                    'Day ${res.previousDay} âž” Day ${res.newDay}',
                     style: GoogleFonts.outfit(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -4987,7 +5004,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
             ),
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              'REGAIN FOCUS 🎯',
+              'REGAIN FOCUS ðŸŽ¯',
               style: GoogleFonts.outfit(fontWeight: FontWeight.w900),
             ),
           ),
@@ -4996,7 +5013,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 📚 Minimal Syllabus Track Selector Menu directly above the Rules / Level 1 Node (User Audio Directive!)
+  /// ðŸ“š Minimal Syllabus Track Selector Menu directly above the Rules / Level 1 Node (User Audio Directive!)
   /// Displays "YOUR SYLLABUS" initially as generated during onboarding.
   /// Tapping opens the 6-track switcher without any bottomsheet.
   Widget _buildSyllabusSelectorMenu(double screenWidth) {
@@ -5037,7 +5054,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('📄', style: TextStyle(fontSize: 12)),
+                  const Text('ðŸ“„', style: TextStyle(fontSize: 12)),
                   const SizedBox(width: 6),
                   Text(
                     '21-Day Syllabus & Secret Map',
@@ -5059,7 +5076,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 📜 Special "Rule" Level Node (Audio Directive: Before Level 1, show Rule level)
+  /// ðŸ“œ Special "Rule" Level Node (Audio Directive: Before Level 1, show Rule level)
   Widget _buildRuleLevelNode(double screenWidth) {
     final x = screenWidth / 2;
     final y = _ruleNodeY;
@@ -5147,7 +5164,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('📜', style: TextStyle(fontSize: 24)),
+                      const Text('ðŸ“œ', style: TextStyle(fontSize: 24)),
                       Text(
                         _hasAcceptedRules ? 'RULES' : 'GET STARTED',
                         style: GoogleFonts.outfit(
@@ -5183,7 +5200,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                     ),
                     child: Text(
-                      _hasAcceptedRules ? '✓ VERIFIED' : 'START HERE 🔥',
+                      _hasAcceptedRules ? 'âœ“ VERIFIED' : 'START HERE ðŸ”¥',
                       style: GoogleFonts.outfit(
                         color: _hasAcceptedRules ? Colors.white : Colors.black,
                         fontSize: 8.5,
@@ -5200,7 +5217,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🌿 Grassy Ground Syllabus Notice (or Red New-Build Update Alert when available)
+  /// ðŸŒ¿ Grassy Ground Syllabus Notice (or Red New-Build Update Alert when available)
   Widget _buildGroundEnglishSyllabusNotice(double screenWidth) {
     final x = screenWidth / 2;
     final y = _ruleNodeY + 64.0;
@@ -5253,7 +5270,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(hasUpdate ? '🚀' : '🌱',
+                Text(hasUpdate ? 'ðŸš€' : 'ðŸŒ±',
                     style: const TextStyle(fontSize: 12)),
                 const SizedBox(width: 6),
                 Flexible(
@@ -5283,7 +5300,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 📮 Postbox Feedback Box copied from Day 1 Step 20, planted at the very bottom of the Target Page
+  /// ðŸ“® Postbox Feedback Box copied from Day 1 Step 20, planted at the very bottom of the Target Page
   Widget _buildGroundFeedbackBox(double screenWidth) {
     final x = screenWidth / 2;
     const boxW = 220.0;
@@ -5310,7 +5327,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏛️ Official Community & Club Membership Box (WhatsApp & Instagram Community)
+  /// ðŸ›ï¸ Official Community & Club Membership Box (WhatsApp & Instagram Community)
   Widget _buildGroundCommunityClubBox(double screenWidth) {
     final x = screenWidth / 2;
     final y = _ruleNodeY + 112.0;
@@ -5349,7 +5366,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('🏛️', style: TextStyle(fontSize: 13)),
+                  const Text('ðŸ›ï¸', style: TextStyle(fontSize: 13)),
                   const SizedBox(width: 6),
                   Text(
                     'POKET MATES MEMBERSHIP',
@@ -5364,7 +5381,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
               const SizedBox(height: 3),
               Text(
-                'Join Community • Daily Updates',
+                'Join Community â€¢ Daily Updates',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.outfit(
                   color: Colors.white70,
@@ -5608,7 +5625,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 ),
                 content: Row(
                   children: [
-                    const Text('📜', style: TextStyle(fontSize: 18)),
+                    const Text('ðŸ“œ', style: TextStyle(fontSize: 18)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -5773,7 +5790,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ? Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('⏳', style: TextStyle(fontSize: 15)),
+                            const Text('â³', style: TextStyle(fontSize: 15)),
                             Text(
                               '$day',
                               style: GoogleFonts.outfit(
@@ -5848,7 +5865,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 ),
               ),
 
-              // 🪙 Pocket Score (PS) Target Badge Under Each Level Node (Audio Directive: Significantly larger & prominent!)
+              // ðŸª™ Pocket Score (PS) Target Badge Under Each Level Node (Audio Directive: Significantly larger & prominent!)
               if (!isWaitingForMidnight)
                 Positioned(
                   top: nodeSize - 4,
@@ -5892,7 +5909,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           final reqTrophies = PocketScoreLevelEngine
                               .getRequiredTrophiesForLevel(day);
                           final label = reqTrophies > 0
-                              ? 'PS $reqScore • 🏆$reqTrophies'
+                              ? 'PS $reqScore â€¢ ðŸ†$reqTrophies'
                               : 'PS $reqScore';
                           return Text(
                             label,
@@ -5913,7 +5930,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
 
-              // ⏳ Live Midnight Countdown Pill under waiting node
+              // â³ Live Midnight Countdown Pill under waiting node
               if (isWaitingForMidnight)
                 Positioned(
                   top: nodeSize + 3,
@@ -5940,7 +5957,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('⏳', style: TextStyle(fontSize: 8)),
+                          const Text('â³', style: TextStyle(fontSize: 8)),
                           const SizedBox(width: 3),
                           Text(
                             Learning60DayService.formatRemainingCountdown(
@@ -6015,11 +6032,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏡 90 Progressive Architectural English Houses along the Climbing Mountain Trail (User Audio Directive!)
+  /// ðŸ¡ 90 Progressive Architectural English Houses along the Climbing Mountain Trail (User Audio Directive!)
   /// Renders the progressive English architectural house at each level.
   /// The road climbs directly to the front entrance / doorstep of each house.
   /// When completed, the house glows with warm windows and flame effects.
-  /// 🔐 Secret Code Treasure Chest Box per Day (Days 1..21)
+  /// ðŸ” Secret Code Treasure Chest Box per Day (Days 1..21)
   /// Stays locked until the user's car/progress reaches that day!
   Widget _buildSecretCodeChest(int day, double screenWidth, int currentDay) {
     final nodeX = _getNodeX(day, screenWidth);
@@ -6046,7 +6063,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 backgroundColor: const Color(0xFF161B2A),
                 duration: const Duration(seconds: 2),
                 content: Text(
-                  '🔒 Day $day എത്തുമ്പോൾ ഈ Secret Code Box തുറക്കും!',
+                  'ðŸ”’ Day $day à´Žà´¤àµà´¤àµà´®àµà´ªàµ‹àµ¾ à´ˆ Secret Code Box à´¤àµà´±à´•àµà´•àµà´‚!',
                   style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
                 ),
               ),
@@ -6081,7 +6098,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(isUnlocked ? '🎁' : '🔒',
+              Text(isUnlocked ? 'ðŸŽ' : 'ðŸ”’',
                   style: const TextStyle(fontSize: 11)),
               const SizedBox(width: 4),
               Text(
@@ -6099,7 +6116,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏆 Milestone Exam, Race Finish Line, Progress Graph & Next-Phase Start Zone
+  /// ðŸ† Milestone Exam, Race Finish Line, Progress Graph & Next-Phase Start Zone
   Widget _buildMilestoneExamAndAchievementZone(
       int milestoneDay, double screenWidth, int currentDay) {
     final yA = _getNodeY(milestoneDay);
@@ -6156,12 +6173,12 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     final achievementTier = MilestoneAchievementTier.forDay(milestoneDay);
 
     final String nextSyllabusBrief = milestoneDay == 21
-        ? 'Day 22–30: Real-Life Fluency, Daily Conversations & Confidence Boost'
+        ? 'Day 22â€“30: Real-Life Fluency, Daily Conversations & Confidence Boost'
         : (milestoneDay == 30
-            ? 'Day 31–60: Interview Prep, Workplace English & Fluent Storytelling'
+            ? 'Day 31â€“60: Interview Prep, Workplace English & Fluent Storytelling'
             : (milestoneDay == 60
-                ? 'Day 61–75: Advanced Debates, Presentations & Native Phrases'
-                : 'Day 76–90: Executive Mastery & Final Graduation Challenge'));
+                ? 'Day 61â€“75: Advanced Debates, Presentations & Native Phrases'
+                : 'Day 76â€“90: Executive Mastery & Final Graduation Challenge'));
 
     final int spanDays = nextMilestone - milestoneDay;
 
@@ -6200,7 +6217,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 🏁 Black & White Checkered Race Finish Line
+            // ðŸ Black & White Checkered Race Finish Line
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: SizedBox(
@@ -6222,7 +6239,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    isAchieved ? '🏁' : '⚔️',
+                    isAchieved ? 'ðŸ' : 'âš”ï¸',
                     style: const TextStyle(fontSize: 18),
                   ),
                 ),
@@ -6233,7 +6250,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     children: [
                       Text(
                         isAchieved
-                            ? 'Day $milestoneDay Complete • $badgeTitle'
+                            ? 'Day $milestoneDay Complete â€¢ $badgeTitle'
                             : 'Day $milestoneDay Gate Exam (80% Pass)',
                         style: GoogleFonts.outfit(
                           color: isAchieved
@@ -6258,7 +6275,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ],
             ),
 
-            // 🏆 Locked / Unlocked Milestone Achievement Card right on Target Page
+            // ðŸ† Locked / Unlocked Milestone Achievement Card right on Target Page
             Center(
               child: PocketMilestoneAchievementCard(
                 tier: achievementTier,
@@ -6277,7 +6294,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
             ),
             const SizedBox(height: 8),
 
-            // 📊 Compact Horizontal Progress Graph (AI Analysis) after achieving
+            // ðŸ“Š Compact Horizontal Progress Graph (AI Analysis) after achieving
             if (isAchieved) ...[
               const SizedBox(height: 8),
               Container(
@@ -6295,7 +6312,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '📊 AI Analysis • Progress Card',
+                          'ðŸ“Š AI Analysis â€¢ Progress Card',
                           style: GoogleFonts.outfit(
                             color: const Color(0xFF6EE7B7),
                             fontSize: 10.5,
@@ -6303,7 +6320,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           ),
                         ),
                         Text(
-                          milestoneDay >= 90 ? '100% FULL' : 'GROWING ↑',
+                          milestoneDay >= 90 ? '100% FULL' : 'GROWING â†‘',
                           style: GoogleFonts.outfit(
                             color: const Color(0xFFFFD700),
                             fontSize: 9.5,
@@ -6326,7 +6343,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
             ],
 
-            // 🚀 Next Race Start + Syllabus + Secret Code Teaser (for < 90)
+            // ðŸš€ Next Race Start + Syllabus + Secret Code Teaser (for < 90)
             if (milestoneDay < 90) ...[
               const SizedBox(height: 8),
               Container(
@@ -6341,7 +6358,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '🚀 Next Track: Day ${milestoneDay + 1}–$nextMilestone',
+                      'ðŸš€ Next Track: Day ${milestoneDay + 1}â€“$nextMilestone',
                       style: GoogleFonts.outfit(
                         color: const Color(0xFF7DD3FC),
                         fontSize: 11,
@@ -6359,7 +6376,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '🔐 $spanDays Days English • Day ${milestoneDay + 1}–$nextMilestone Secret Code Inside!',
+                      'ðŸ” $spanDays Days English â€¢ Day ${milestoneDay + 1}â€“$nextMilestone Secret Code Inside!',
                       style: GoogleFonts.outfit(
                         color: const Color(0xFFFFD700),
                         fontSize: 10,
@@ -6392,7 +6409,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        '⚔️ $milestoneDay-Day Exam',
+                        'âš”ï¸ $milestoneDay-Day Exam',
                         style: GoogleFonts.outfit(
                           color: Colors.black,
                           fontSize: 11,
@@ -6425,7 +6442,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          '📄 Day ${milestoneDay + 1}–$nextMilestone Syllabus',
+                          'ðŸ“„ Day ${milestoneDay + 1}â€“$nextMilestone Syllabus',
                           style: GoogleFonts.outfit(
                             color: const Color(0xFFFFD700),
                             fontSize: 10.5,
@@ -6620,7 +6637,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         ],
                       ),
                       child: Text(
-                        '🏁 21-DAY CHALLENGE FINISH',
+                        'ðŸ 21-DAY CHALLENGE FINISH',
                         style: GoogleFonts.outfit(
                           color: Colors.white,
                           fontSize: 9.5,
@@ -6698,7 +6715,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('🔥', style: TextStyle(fontSize: 8)),
+                        const Text('ðŸ”¥', style: TextStyle(fontSize: 8)),
                         const SizedBox(width: 2),
                         Text(
                           'MASTERED',
@@ -6757,7 +6774,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 ),
 
               // 7. Green Bouncing Down-Arrow Badge on House $day when immediate previous Day is completed
-              // User Audio Directive: "വണ്ടി അങ്ങനെ പോയിട്ട് നമ്മുടെ രണ്ടാമത്തെ വീട്ടിൽ പോയി നിൽക്കുക... നിൽക്കുന്ന സമയത്ത് അവിടെ ആ വീടിന്റെ മേലെ ടാപ്പ് ചെയ്യാൻ പച്ച കളറിൽ ടാപ്പ് ചെയ്യാനുള്ള സാധനം കാണിക്കുക, ഡൗൺ ആരോ. വീട്ടിൽ ടാപ്പ് ചെയ്തു കഴിഞ്ഞാൽ എൻ്റർ ഡേ 2 ലേക്ക് പോകും."
+              // User Audio Directive: "à´µà´£àµà´Ÿà´¿ à´…à´™àµà´™à´¨àµ† à´ªàµ‹à´¯à´¿à´Ÿàµà´Ÿàµ à´¨à´®àµà´®àµà´Ÿàµ† à´°à´£àµà´Ÿà´¾à´®à´¤àµà´¤àµ† à´µàµ€à´Ÿàµà´Ÿà´¿àµ½ à´ªàµ‹à´¯à´¿ à´¨à´¿àµ½à´•àµà´•àµà´•... à´¨à´¿àµ½à´•àµà´•àµà´¨àµà´¨ à´¸à´®à´¯à´¤àµà´¤àµ à´…à´µà´¿à´Ÿàµ† à´† à´µàµ€à´Ÿà´¿à´¨àµà´±àµ† à´®àµ‡à´²àµ† à´Ÿà´¾à´ªàµà´ªàµ à´šàµ†à´¯àµà´¯à´¾àµ» à´ªà´šàµà´š à´•à´³à´±à´¿àµ½ à´Ÿà´¾à´ªàµà´ªàµ à´šàµ†à´¯àµà´¯à´¾à´¨àµà´³àµà´³ à´¸à´¾à´§à´¨à´‚ à´•à´¾à´£à´¿à´•àµà´•àµà´•, à´¡àµ—àµº à´†à´°àµ‹. à´µàµ€à´Ÿàµà´Ÿà´¿àµ½ à´Ÿà´¾à´ªàµà´ªàµ à´šàµ†à´¯àµà´¤àµ à´•à´´à´¿à´žàµà´žà´¾àµ½ à´Žàµ»àµà´±àµ¼ à´¡àµ‡ 2 à´²àµ‡à´•àµà´•àµ à´ªàµ‹à´•àµà´‚."
               if (day > 1 && _isDayCompleted(day - 1) && !isCompleted)
                 Positioned(
                   top: -24,
@@ -6794,11 +6811,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text('👇',
+                                const Text('ðŸ‘‡',
                                     style: TextStyle(fontSize: 13)),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'TAP TO ENTER DAY $day ➔',
+                                  'TAP TO ENTER DAY $day âž”',
                                   style: GoogleFonts.outfit(
                                     color: Colors.white,
                                     fontSize: 10.5,
@@ -6821,7 +6838,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏰 Standalone Home Visit Button between the Level Stone and the House (User Audio Directive!)
+  /// ðŸ° Standalone Home Visit Button between the Level Stone and the House (User Audio Directive!)
   /// "veedinu mele stack cheyyanda. Sthalam edutho. Veedu und, veedinte veedil ethunnathinu munne home visit-nte oru button koduthaalo venamenkil?
   /// Athinte munnilaanu nammude Day 1 ezhuthiya round kaandath. Athu kazhinju home visit-nte oru saadhanam kaanum, athu kazhinju veedu kaanum, athu kazhinju gate kandittu aduthethilekku pokum."
   Widget _buildRoadmapHomeVisit(int day, double screenWidth, int currentDay) {
@@ -6873,7 +6890,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('🏡', style: TextStyle(fontSize: 11)),
+              const Text('ðŸ¡', style: TextStyle(fontSize: 11)),
               const SizedBox(width: 4),
               Text(
                 'HOME VISIT',
@@ -6891,7 +6908,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🌟 Prominent Resident Guardian Avatar along the mountain path (User Audio Directive!)
+  /// ðŸŒŸ Prominent Resident Guardian Avatar along the mountain path (User Audio Directive!)
   /// Placed with larger size (52px) after Home Visit with generous breathing room.
   /// Tapping it opens the Holographic NFT Collectible Trading Card Dialog.
   Widget _buildRoadmapResidentAvatar(
@@ -6999,14 +7016,14 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// ⚔️ Fortress Citadel Attack Gate between House $day and House ${day + 1}
+  /// âš”ï¸ Fortress Citadel Attack Gate between House $day and House ${day + 1}
   /// User Audio Directive:
-  /// "ഈ ടാർഗറ്റ് പേജിൽ നമ്മൾ ഗേറ്റ്... ഗേറ്റ് അൺലോക്ക് ആവണം എന്നുണ്ടെങ്കിൽ അതിൽ ടാപ്പ് ചെയ്തു കഴിഞ്ഞാൽ
-  /// അറ്റാക്ക് എന്നൊരു സാധനം കാണിക്കും. എന്താ സംഭവം എന്ന് വെച്ചാൽ ഒരാളെ അറ്റാക്ക് ചെയ്യണം. ഒരാൾ മതി ഒരാളെ അറ്റാക്ക് ചെയ്യണം.
-  /// അപ്പൊ 90 റോബോട്ടിൽ ഒന്നാമത്തെ ലെവലിൽ നിൽക്കുന്ന റോബോട്ട് ഉണ്ടാവില്ലേ? ആ റോബോട്ടിനെയാണ് നമ്മൾ അറ്റാക്ക് ചെയ്യേണ്ടത്.
-  /// അറ്റാക്ക് ചെയ്തിട്ട് തിരിച്ചുവരിക. ചിലപ്പോൾ തോറ്റു എന്ന് വരും പക്ഷെ കുഴപ്പമില്ല. തോറ്റാലും കംപ്ലീറ്റ് ചെയ്താൽ മതി.
-  /// കംപ്ലീറ്റ് ചെയ്തിട്ട് തിരിച്ചുവന്നാൽ മതി. അങ്ങനെ മതി... റോബോട്ടുകളെ അറ്റാക്ക് ചെയ്യുക എന്നുള്ളതാണ്.
-  /// അറ്റാക്ക് ചെയ്യുമ്പോൾ പോക്കറ്റ് സ്കോർ കിട്ടും."
+  /// "à´ˆ à´Ÿà´¾àµ¼à´—à´±àµà´±àµ à´ªàµ‡à´œà´¿àµ½ à´¨à´®àµà´®àµ¾ à´—àµ‡à´±àµà´±àµ... à´—àµ‡à´±àµà´±àµ à´…àµºà´²àµ‹à´•àµà´•àµ à´†à´µà´£à´‚ à´Žà´¨àµà´¨àµà´£àµà´Ÿàµ†à´™àµà´•à´¿àµ½ à´…à´¤à´¿àµ½ à´Ÿà´¾à´ªàµà´ªàµ à´šàµ†à´¯àµà´¤àµ à´•à´´à´¿à´žàµà´žà´¾àµ½
+  /// à´…à´±àµà´±à´¾à´•àµà´•àµ à´Žà´¨àµà´¨àµŠà´°àµ à´¸à´¾à´§à´¨à´‚ à´•à´¾à´£à´¿à´•àµà´•àµà´‚. à´Žà´¨àµà´¤à´¾ à´¸à´‚à´­à´µà´‚ à´Žà´¨àµà´¨àµ à´µàµ†à´šàµà´šà´¾àµ½ à´’à´°à´¾à´³àµ† à´…à´±àµà´±à´¾à´•àµà´•àµ à´šàµ†à´¯àµà´¯à´£à´‚. à´’à´°à´¾àµ¾ à´®à´¤à´¿ à´’à´°à´¾à´³àµ† à´…à´±àµà´±à´¾à´•àµà´•àµ à´šàµ†à´¯àµà´¯à´£à´‚.
+  /// à´…à´ªàµà´ªàµŠ 90 à´±àµ‹à´¬àµ‹à´Ÿàµà´Ÿà´¿àµ½ à´’à´¨àµà´¨à´¾à´®à´¤àµà´¤àµ† à´²àµ†à´µà´²à´¿àµ½ à´¨à´¿àµ½à´•àµà´•àµà´¨àµà´¨ à´±àµ‹à´¬àµ‹à´Ÿàµà´Ÿàµ à´‰à´£àµà´Ÿà´¾à´µà´¿à´²àµà´²àµ‡? à´† à´±àµ‹à´¬àµ‹à´Ÿàµà´Ÿà´¿à´¨àµ†à´¯à´¾à´£àµ à´¨à´®àµà´®àµ¾ à´…à´±àµà´±à´¾à´•àµà´•àµ à´šàµ†à´¯àµà´¯àµ‡à´£àµà´Ÿà´¤àµ.
+  /// à´…à´±àµà´±à´¾à´•àµà´•àµ à´šàµ†à´¯àµà´¤à´¿à´Ÿàµà´Ÿàµ à´¤à´¿à´°à´¿à´šàµà´šàµà´µà´°à´¿à´•. à´šà´¿à´²à´ªàµà´ªàµ‹àµ¾ à´¤àµ‹à´±àµà´±àµ à´Žà´¨àµà´¨àµ à´µà´°àµà´‚ à´ªà´•àµà´·àµ† à´•àµà´´à´ªàµà´ªà´®à´¿à´²àµà´². à´¤àµ‹à´±àµà´±à´¾à´²àµà´‚ à´•à´‚à´ªàµà´²àµ€à´±àµà´±àµ à´šàµ†à´¯àµà´¤à´¾àµ½ à´®à´¤à´¿.
+  /// à´•à´‚à´ªàµà´²àµ€à´±àµà´±àµ à´šàµ†à´¯àµà´¤à´¿à´Ÿàµà´Ÿàµ à´¤à´¿à´°à´¿à´šàµà´šàµà´µà´¨àµà´¨à´¾àµ½ à´®à´¤à´¿. à´…à´™àµà´™à´¨àµ† à´®à´¤à´¿... à´±àµ‹à´¬àµ‹à´Ÿàµà´Ÿàµà´•à´³àµ† à´…à´±àµà´±à´¾à´•àµà´•àµ à´šàµ†à´¯àµà´¯àµà´• à´Žà´¨àµà´¨àµà´³àµà´³à´¤à´¾à´£àµ.
+  /// à´…à´±àµà´±à´¾à´•àµà´•àµ à´šàµ†à´¯àµà´¯àµà´®àµà´ªàµ‹àµ¾ à´ªàµ‹à´•àµà´•à´±àµà´±àµ à´¸àµà´•àµ‹àµ¼ à´•à´¿à´Ÿàµà´Ÿàµà´‚."
   Future<void> _recordGateBreached(int day) async {
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
     if (uid != null && uid.isNotEmpty) {
@@ -7023,7 +7040,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         await prefs.setString(
             'learning_day_${uid}_${day}_steps_date', todayStr);
       }
-      // 🎯 Preserve the date when learning tasks were actually completed
+      // ðŸŽ¯ Preserve the date when learning tasks were actually completed
       // If user finished tasks yesterday, breaching gate today must NOT trigger an extra 24-hour midnight wait!
       final dateToRecord =
           (existingStepsDate != null && existingStepsDate.isNotEmpty)
@@ -7057,11 +7074,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         SnackBar(
           content: Row(
             children: [
-              const Text('💥', style: TextStyle(fontSize: 20)),
+              const Text('ðŸ’¥', style: TextStyle(fontSize: 20)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '⚔️ Gate $day Breached! House ${day + 1} is now Unlocked! +50 Pocket Score Awarded.',
+                  'âš”ï¸ Gate $day Breached! House ${day + 1} is now Unlocked! +50 Pocket Score Awarded.',
                   style: GoogleFonts.outfit(
                       color: Colors.white, fontWeight: FontWeight.bold),
                 ),
@@ -7110,7 +7127,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'GATE $day CITADEL ASSAULT ⚔️',
+                    'GATE $day CITADEL ASSAULT âš”ï¸',
                     style: GoogleFonts.outfit(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -7120,7 +7137,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                   Text(
                     isBreached
-                        ? 'Gate Cleared • Re-attack for Bonus PS'
+                        ? 'Gate Cleared â€¢ Re-attack for Bonus PS'
                         : 'Defeat Citadel to Unlock House ${day + 1}',
                     style: GoogleFonts.inter(
                       color: isBreached
@@ -7167,7 +7184,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     child: robot.avatarUrl.isEmpty
                         ? const Center(
-                            child: Text('🤖', style: TextStyle(fontSize: 26)))
+                            child: Text('ðŸ¤–', style: TextStyle(fontSize: 26)))
                         : null,
                   ),
                   const SizedBox(width: 12),
@@ -7211,7 +7228,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${robot.cefrRank} • Gate $day Fortress Guardian',
+                          '${robot.cefrRank} â€¢ Gate $day Fortress Guardian',
                           style: GoogleFonts.inter(
                               color: Colors.white60, fontSize: 11),
                         ),
@@ -7232,7 +7249,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('⚔️', style: TextStyle(fontSize: 16)),
+                  const Text('âš”ï¸', style: TextStyle(fontSize: 16)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -7270,7 +7287,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 },
                 icon: const Icon(Icons.flash_on_rounded, size: 20),
                 label: Text(
-                  'LAUNCH ATTACK NOW ⚔️',
+                  'LAUNCH ATTACK NOW âš”ï¸',
                   style: GoogleFonts.outfit(
                       fontWeight: FontWeight.w900, fontSize: 14),
                 ),
@@ -7353,7 +7370,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     borderRadius: BorderRadius.circular(12)),
                 content: Row(
                   children: [
-                    const Text('🔒', style: TextStyle(fontSize: 18)),
+                    const Text('ðŸ”’', style: TextStyle(fontSize: 18)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -7379,7 +7396,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     borderRadius: BorderRadius.circular(12)),
                 content: Row(
                   children: [
-                    const Text('🔒', style: TextStyle(fontSize: 18)),
+                    const Text('ðŸ”’', style: TextStyle(fontSize: 18)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -7600,17 +7617,17 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        isCompleted ? '✨' : (isAttackReady ? '⚔️' : '🔒'),
+                        isCompleted ? 'âœ¨' : (isAttackReady ? 'âš”ï¸' : 'ðŸ”’'),
                         style: const TextStyle(fontSize: 9),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         isCompleted
-                            ? 'GATE OPEN • DAY $day ✓'
+                            ? 'GATE OPEN â€¢ DAY $day âœ“'
                             : (isAttackReady
-                                ? 'GATE $day • ATTACK TO BREACH ⚔️'
+                                ? 'GATE $day â€¢ ATTACK TO BREACH âš”ï¸'
                                 : (day == currentDay
-                                    ? 'GATE $day LOCKED • $completedTasks/14 MISSIONS'
+                                    ? 'GATE $day LOCKED â€¢ $completedTasks/14 MISSIONS'
                                     : 'GATE $day LOCKED')),
                         style: GoogleFonts.outfit(
                           color: isCompleted
@@ -7634,11 +7651,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 📱 Minimalist Native Ad Card placed on the roadmap trail between Gate and Next House
-  /// User Audio Directive: "ഡേ വൺ കഴിഞ്ഞ് ഒരു ഗേറ്റ് ഉണ്ട്. ഗേറ്റ് കഴിഞ്ഞു കഴിഞ്ഞാൽ ഒരു സ്പേസ് ഉണ്ട്.
-  /// ആ സ്പേസ് കുറച്ചുകൂടി വലുതാക്കുക. എന്നിട്ട് എന്ത് ചെയ്യുക അവിടെ നേറ്റീവ് ആഡ് പ്ലേസ് ചെയ്യുക.
-  /// മറ്റേ കാർഡ് നമ്മൾ കാർഡ് ഉണ്ടല്ലോ കാർഡ് ആയിട്ട് പ്ലേസ് ചെയ്യുക. എന്നിട്ട് അത് തന്നെ പോക്കറ്റ് മേറ്റ്സ് ആഡ്സ്
-  /// എന്ന് പറയുന്ന കാർഡ് നേറ്റീവ് ആഡിന്റെ കാർഡ് പ്ലേസ് ചെയ്യുക... വിഐപി എടുത്ത ആൾക്കാരാണെങ്കിൽ ആഡ് ഒരിക്കലും കാണിക്കരുത്."
+  /// ðŸ“± Minimalist Native Ad Card placed on the roadmap trail between Gate and Next House
+  /// User Audio Directive: "à´¡àµ‡ à´µàµº à´•à´´à´¿à´žàµà´žàµ à´’à´°àµ à´—àµ‡à´±àµà´±àµ à´‰à´£àµà´Ÿàµ. à´—àµ‡à´±àµà´±àµ à´•à´´à´¿à´žàµà´žàµ à´•à´´à´¿à´žàµà´žà´¾àµ½ à´’à´°àµ à´¸àµà´ªàµ‡à´¸àµ à´‰à´£àµà´Ÿàµ.
+  /// à´† à´¸àµà´ªàµ‡à´¸àµ à´•àµà´±à´šàµà´šàµà´•àµ‚à´Ÿà´¿ à´µà´²àµà´¤à´¾à´•àµà´•àµà´•. à´Žà´¨àµà´¨à´¿à´Ÿàµà´Ÿàµ à´Žà´¨àµà´¤àµ à´šàµ†à´¯àµà´¯àµà´• à´…à´µà´¿à´Ÿàµ† à´¨àµ‡à´±àµà´±àµ€à´µàµ à´†à´¡àµ à´ªàµà´²àµ‡à´¸àµ à´šàµ†à´¯àµà´¯àµà´•.
+  /// à´®à´±àµà´±àµ‡ à´•à´¾àµ¼à´¡àµ à´¨à´®àµà´®àµ¾ à´•à´¾àµ¼à´¡àµ à´‰à´£àµà´Ÿà´²àµà´²àµ‹ à´•à´¾àµ¼à´¡àµ à´†à´¯à´¿à´Ÿàµà´Ÿàµ à´ªàµà´²àµ‡à´¸àµ à´šàµ†à´¯àµà´¯àµà´•. à´Žà´¨àµà´¨à´¿à´Ÿàµà´Ÿàµ à´…à´¤àµ à´¤à´¨àµà´¨àµ† à´ªàµ‹à´•àµà´•à´±àµà´±àµ à´®àµ‡à´±àµà´±àµà´¸àµ à´†à´¡àµà´¸àµ
+  /// à´Žà´¨àµà´¨àµ à´ªà´±à´¯àµà´¨àµà´¨ à´•à´¾àµ¼à´¡àµ à´¨àµ‡à´±àµà´±àµ€à´µàµ à´†à´¡à´¿à´¨àµà´±àµ† à´•à´¾àµ¼à´¡àµ à´ªàµà´²àµ‡à´¸àµ à´šàµ†à´¯àµà´¯àµà´•... à´µà´¿à´à´ªà´¿ à´Žà´Ÿàµà´¤àµà´¤ à´†àµ¾à´•àµà´•à´¾à´°à´¾à´£àµ†à´™àµà´•à´¿àµ½ à´†à´¡àµ à´’à´°à´¿à´•àµà´•à´²àµà´‚ à´•à´¾à´£à´¿à´•àµà´•à´°àµà´¤àµ."
   Widget _buildRoadmapNativeAd(int day, double screenWidth) {
     if (_isSubscribed) return const SizedBox.shrink();
     if (day >= _totalDays) return const SizedBox.shrink();
@@ -7666,7 +7683,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏡 Shows rich details sheet for the English Architectural House along the mountain path
+  /// ðŸ¡ Shows rich details sheet for the English Architectural House along the mountain path
   // ignore: unused_element
   void _showHouseDetailsSheet(int day) {
     HapticFeedback.mediumImpact();
@@ -7779,12 +7796,12 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                               const SizedBox(height: 2),
                               Text(
                                 isCompleted
-                                    ? '🔥 Mastered Estate • Hearth & Windows Glowing'
+                                    ? 'ðŸ”¥ Mastered Estate â€¢ Hearth & Windows Glowing'
                                     : (isCurrent
-                                        ? '📍 Current Level • Doorstep Entrance'
+                                        ? 'ðŸ“ Current Level â€¢ Doorstep Entrance'
                                         : (isUnlocked
-                                            ? '⚡ Unlocked Estate'
-                                            : '🔒 Locked Estate')),
+                                            ? 'âš¡ Unlocked Estate'
+                                            : 'ðŸ”’ Locked Estate')),
                                 style: GoogleFonts.inter(
                                   color: isCompleted
                                       ? const Color(0xFFFF9800)
@@ -7840,7 +7857,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                               color: Color(0xFFFFD700), size: 16),
                           const SizedBox(width: 6),
                           Text(
-                            'Required Pocket Score: $reqScore${reqTrophies > 0 ? ' • 🏆 $reqTrophies Trophies' : ''}',
+                            'Required Pocket Score: $reqScore${reqTrophies > 0 ? ' â€¢ ðŸ† $reqTrophies Trophies' : ''}',
                             style: GoogleFonts.inter(
                               color: Colors.white70,
                               fontSize: 12,
@@ -7963,11 +7980,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         ),
         content: Row(
           children: [
-            const Text('⏳', style: TextStyle(fontSize: 18)),
+            const Text('â³', style: TextStyle(fontSize: 18)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Day $day unlocks at 12:00 AM midnight ($countdownStr)\n⚡ Subscribe to VIP to skip wait and unlock instantly!',
+                'Day $day unlocks at 12:00 AM midnight ($countdownStr)\nâš¡ Subscribe to VIP to skip wait and unlock instantly!',
                 style: GoogleFonts.outfit(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
@@ -7978,7 +7995,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           ],
         ),
         action: SnackBarAction(
-          label: 'GO VIP ⚡',
+          label: 'GO VIP âš¡',
           textColor: const Color(0xFFFFFC00),
           onPressed: () {
             Navigator.push(
@@ -7999,12 +8016,12 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
     if (day > 1 && !_isDayCompleted(day - 1)) {
       message =
-          '🔒 House $day is locked! Attack Level ${day - 1} Citadel to breach Gate ${day - 1}!';
+          'ðŸ”’ House $day is locked! Attack Level ${day - 1} Citadel to breach Gate ${day - 1}!';
       canAttackGate = true;
     } else if (_unifiedPocketScore < reqScore) {
       final missing = reqScore - _unifiedPocketScore;
       message =
-          '🪙 Requires $reqScore Pocket Score (Need $missing more PS). Complete previous missions to earn PS!';
+          'ðŸª™ Requires $reqScore Pocket Score (Need $missing more PS). Complete previous missions to earn PS!';
     }
 
     ScaffoldMessenger.of(context).clearSnackBars();
@@ -8018,7 +8035,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         ),
         action: canAttackGate
             ? SnackBarAction(
-                label: 'BREACH GATE ${day - 1} ⚔️',
+                label: 'BREACH GATE ${day - 1} âš”ï¸',
                 textColor: const Color(0xFFFF5252),
                 onPressed: () => _showGateCitadelAttackDialog(day - 1),
               )
@@ -8044,7 +8061,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🎯 Day Topic Billboard right after the house before step 1 (User Audio Directive!)
+  /// ðŸŽ¯ Day Topic Billboard right after the house before step 1 (User Audio Directive!)
   /// "veedu kazhinja udane oru title undavoolle athinte? Title-il oru board kodukkanam.
   /// Ithaanu innathe divasam padikkan ponennu paranjittu oru title board kodukkanam, valiya reethiyil ketto."
   Widget _buildDayTopicBillboardNode({
@@ -8204,7 +8221,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                 ),
                 child: const Center(
                   child: Text(
-                    '🎯',
+                    'ðŸŽ¯',
                     style: TextStyle(fontSize: 22),
                   ),
                 ),
@@ -8273,7 +8290,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       color: const Color(0xFFFFD700).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text('🎯', style: TextStyle(fontSize: 24)),
+                    child: const Text('ðŸŽ¯', style: TextStyle(fontSize: 24)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -8353,7 +8370,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                   child: Row(
                     children: [
-                      const Text('💡', style: TextStyle(fontSize: 20)),
+                      const Text('ðŸ’¡', style: TextStyle(fontSize: 20)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -8384,7 +8401,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     _startActiveSubStep(day);
                   },
                   icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                  label: Text('ENTER DAY $day LESSON ➔',
+                  label: Text('ENTER DAY $day LESSON âž”',
                       style: GoogleFonts.outfit(
                           fontWeight: FontWeight.bold, fontSize: 14)),
                 ),
@@ -8396,7 +8413,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 👑 Stage Character Evolution Node right before Step 1 along the mountain trail (User Audio Directive!)
+  /// ðŸ‘‘ Stage Character Evolution Node right before Step 1 along the mountain trail (User Audio Directive!)
   /// "Aa 1-mthe steppinu munne cheriya oru card ittittu, aa cardil tap cheythu kazhinju kazhinja aa avatar-ukal kaanum. 'Achieve - aa avatar achieve cheythu' ennullathu."
   Widget _buildAvatarEvolutionNode({
     required int day,
@@ -8458,7 +8475,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     children: [
                       Row(
                         children: [
-                          const Text('👑', style: TextStyle(fontSize: 12)),
+                          const Text('ðŸ‘‘', style: TextStyle(fontSize: 12)),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -8476,7 +8493,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Achieved! Tap to View 🔥',
+                        'Achieved! Tap to View ðŸ”¥',
                         style: GoogleFonts.inter(
                           color: const Color(0xFF38BDF8),
                           fontSize: 9,
@@ -8563,7 +8580,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       Border.all(color: const Color(0xFFFFD700), width: 1.0),
                 ),
                 child: Text(
-                  'EVO ⚡',
+                  'EVO âš¡',
                   style: GoogleFonts.outfit(
                     color: const Color(0xFFFFD700),
                     fontSize: 8.5,
@@ -8578,7 +8595,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🎯 Celebratory Hero Avatar Achievement & Stage Showcase Modal (User Audio Directive!)
+  /// ðŸŽ¯ Celebratory Hero Avatar Achievement & Stage Showcase Modal (User Audio Directive!)
   void _showAvatarAchievementDialog(int day) {
     HapticFeedback.heavyImpact();
     final avatarConfig = _getAvatarForDay(day);
@@ -8636,7 +8653,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('🔥', style: TextStyle(fontSize: 14)),
+                        const Text('ðŸ”¥', style: TextStyle(fontSize: 14)),
                         const SizedBox(width: 6),
                         Text(
                           'DAY $day HERO AVATAR ACHIEVED',
@@ -8691,7 +8708,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${stage.fluencyTier.toUpperCase()} • STAGE ${((day - 1) ~/ 10) + 1} ARCHITECTURE',
+                    '${stage.fluencyTier.toUpperCase()} â€¢ STAGE ${((day - 1) ~/ 10) + 1} ARCHITECTURE',
                     style: GoogleFonts.inter(
                       color: const Color(0xFF38BDF8),
                       fontSize: 11.5,
@@ -8713,7 +8730,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       children: [
                         Row(
                           children: [
-                            const Text('🏡', style: TextStyle(fontSize: 16)),
+                            const Text('ðŸ¡', style: TextStyle(fontSize: 16)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -8727,7 +8744,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            const Text('🪙', style: TextStyle(fontSize: 16)),
+                            const Text('ðŸª™', style: TextStyle(fontSize: 16)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -8743,7 +8760,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            const Text('⚡', style: TextStyle(fontSize: 16)),
+                            const Text('âš¡', style: TextStyle(fontSize: 16)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -8785,7 +8802,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                               color: Colors.black, size: 20),
                           const SizedBox(width: 6),
                           Text(
-                            'START STEP 1 • CLIMB THE TRAIL',
+                            'START STEP 1 â€¢ CLIMB THE TRAIL',
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.w900,
                               fontSize: 13,
@@ -8805,7 +8822,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🎯 In-Path Sub-Step Node rendered directly on the climbing road (User Audio Directive!)
+  /// ðŸŽ¯ In-Path Sub-Step Node rendered directly on the climbing road (User Audio Directive!)
   Widget _buildSubStepNode({
     required InPathSubStep step,
     required double x,
@@ -8839,7 +8856,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                            '🔒 Complete step ${step.stepIndex - 1} first!'),
+                            'ðŸ”’ Complete step ${step.stepIndex - 1} first!'),
                         duration: const Duration(seconds: 1),
                         behavior: SnackBarBehavior.floating,
                       ),
@@ -8946,7 +8963,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content:
-                          Text('🔒 Complete step ${step.stepIndex - 1} first!'),
+                          Text('ðŸ”’ Complete step ${step.stepIndex - 1} first!'),
                       duration: const Duration(seconds: 1),
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -9051,7 +9068,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     final subSteps = _getSubStepsForDay(activeDay, _currentLearnerLevel);
     final List<Widget> widgets = [];
 
-    // 🎯 Day Lesson & Topic Title Board (User Audio Directive: "veedu kazhinja udane oru title undavoolle athinte? Title-il oru board kodukkanam. Ithaanu innathe divasam padikkan ponennu paranjittu oru title board kodukkanam, valiya reethiyil ketto.")
+    // ðŸŽ¯ Day Lesson & Topic Title Board (User Audio Directive: "veedu kazhinja udane oru title undavoolle athinte? Title-il oru board kodukkanam. Ithaanu innathe divasam padikkan ponennu paranjittu oru title board kodukkanam, valiya reethiyil ketto.")
     final boardY = _getNodeY(activeDay) -
         ((0.22 / 18.0) * (_nodeSpacingY + _expandedActiveGap));
     final boardX = _getSubStepX(activeDay, 0, screenWidth);
@@ -9064,7 +9081,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
       ),
     );
 
-    // 👑 Stage Character Evolution Node right before Step 1 (User Audio Directive!)
+    // ðŸ‘‘ Stage Character Evolution Node right before Step 1 (User Audio Directive!)
     // "Aa 1-mthe steppinu munne cheriya oru card ittittu, aa cardil tap cheythu kazhinju kazhinja aa avatar-ukal kaanum. 'Achieve - aa avatar achieve cheythu' ennullathu."
     final avatarNodeY = _getNodeY(activeDay) -
         ((0.45 / 18.0) * (_nodeSpacingY + _expandedActiveGap));
@@ -9106,7 +9123,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
       );
     }
 
-    // 🚗 Animated Vehicle Moving along the trail (User Audio Directive!)
+    // ðŸš— Animated Vehicle Moving along the trail (User Audio Directive!)
     // "Vandi neengi step 2-lekku povanam... Defence add cheythu kazhinjaal vandi animated aayi aa puthiya veetinte munnil poi nilkkum (House 2-nte munnil)."
     widgets.add(
       _buildAnimatedVehicle(
@@ -9121,7 +9138,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     return widgets;
   }
 
-  /// 🚗 Animated Vehicle moving along the sub-step trail and parking at House 2 when complete
+  /// ðŸš— Animated Vehicle moving along the sub-step trail and parking at House 2 when complete
   Widget _buildAnimatedVehicle({
     required double screenWidth,
     required int activeDay,
@@ -9136,11 +9153,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     if (allDone) {
       final bool isGateBreached = _isDayCompleted(activeDay);
       if (!isGateBreached) {
-        // 🚗 Stopped directly at Gate $activeDay awaiting fortress breach!
+        // ðŸš— Stopped directly at Gate $activeDay awaiting fortress breach!
         targetX = _getNodeXFractional(activeDay + 0.36, screenWidth);
         targetY = _getNodeY(activeDay) - (_nodeSpacingY * 0.36) + 40.0;
       } else {
-        // 🎉 Gate breached! Vehicle moves past the Gate and Native Ad Card to the front of House ${activeDay + 1}!
+        // ðŸŽ‰ Gate breached! Vehicle moves past the Gate and Native Ad Card to the front of House ${activeDay + 1}!
         final nextDay = (activeDay + 1).clamp(1, _totalDays);
         targetX = _getNodeX(nextDay, screenWidth);
         targetY = _getNodeY(nextDay) + 48.0;
@@ -9171,7 +9188,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                   content: Text(
-                    '⚔️ Vehicle is at Gate $activeDay! Challenge the Level Defender to breach the gate and proceed.',
+                    'âš”ï¸ Vehicle is at Gate $activeDay! Challenge the Level Defender to breach the gate and proceed.',
                     style: GoogleFonts.outfit(
                         color: Colors.white, fontWeight: FontWeight.bold),
                   ),
@@ -9182,7 +9199,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    '🚗 Gate $activeDay breached! Welcome to House $nextDay! Tap House $nextDay to continue!',
+                    'ðŸš— Gate $activeDay breached! Welcome to House $nextDay! Tap House $nextDay to continue!',
                     style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
                   ),
                   backgroundColor: const Color(0xFF10B981),
@@ -9225,7 +9242,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     child: Text(
                       allDone
-                          ? 'House 2 Reached! 🏡'
+                          ? 'House 2 Reached! ðŸ¡'
                           : 'Car at Step $currentActiveStepIndex',
                       style: GoogleFonts.outfit(
                         color: Colors.black,
@@ -9268,7 +9285,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       alignment: Alignment.center,
                       children: [
                         const Text(
-                          '🚗',
+                          'ðŸš—',
                           style: TextStyle(fontSize: 22),
                         ),
                         // Headlight glow
@@ -9415,15 +9432,15 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(atRuleNode ? '📜' : (sittingAtGate ? '⚔️' : '🏡'),
+                      Text(atRuleNode ? 'ðŸ“œ' : (sittingAtGate ? 'âš”ï¸' : 'ðŸ¡'),
                           style: const TextStyle(fontSize: 11)),
                       const SizedBox(width: 4),
                       Text(
                         atRuleNode
-                            ? 'Rules & Pledge • Tap to Start 📜'
+                            ? 'Rules & Pledge â€¢ Tap to Start ðŸ“œ'
                             : (sittingAtGate
-                                ? 'Gate • Tap to Attack! ⚔️'
-                                : 'Day $currentDay • Enter Estate 🚀'),
+                                ? 'Gate â€¢ Tap to Attack! âš”ï¸'
+                                : 'Day $currentDay â€¢ Enter Estate ðŸš€'),
                         style: GoogleFonts.outfit(
                           color: sittingAtGate ? Colors.white : Colors.black,
                           fontWeight: FontWeight.w900,
@@ -9514,7 +9531,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
   List<Widget> _buildBiomeProps(double screenWidth) {
     return [
-      // ☁️ Atmospheric Drifting Clouds across Mountain Passes (User Audio Directive: "meghangal ponathu... weather effects")
+      // â˜ï¸ Atmospheric Drifting Clouds across Mountain Passes (User Audio Directive: "meghangal ponathu... weather effects")
       Positioned.fill(
         child: IgnorePointer(
           child: AnimatedBuilder(
@@ -9531,7 +9548,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     top: _getNodeY(12) - 40,
                     child: Opacity(
                       opacity: 0.20,
-                      child: const Text('☁️', style: TextStyle(fontSize: 48)),
+                      child: const Text('â˜ï¸', style: TextStyle(fontSize: 48)),
                     ),
                   ),
                   // Cloud 2: Zone 3
@@ -9540,7 +9557,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     top: _getNodeY(35) - 30,
                     child: Opacity(
                       opacity: 0.22,
-                      child: const Text('☁️', style: TextStyle(fontSize: 54)),
+                      child: const Text('â˜ï¸', style: TextStyle(fontSize: 54)),
                     ),
                   ),
                   // Cloud 3: Zone 4 (Cloud Realm)
@@ -9549,7 +9566,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     top: _getNodeY(64) - 50,
                     child: Opacity(
                       opacity: 0.28,
-                      child: const Text('☁️', style: TextStyle(fontSize: 66)),
+                      child: const Text('â˜ï¸', style: TextStyle(fontSize: 66)),
                     ),
                   ),
                   // Cloud 4: Dragon Castle
@@ -9558,7 +9575,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     top: _getNodeY(84) - 40,
                     child: Opacity(
                       opacity: 0.24,
-                      child: const Text('☁️', style: TextStyle(fontSize: 50)),
+                      child: const Text('â˜ï¸', style: TextStyle(fontSize: 50)),
                     ),
                   ),
                 ],
@@ -9590,7 +9607,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           ),
           child: Column(
             children: [
-              const Text('🏰 👑 🐉', style: TextStyle(fontSize: 28)),
+              const Text('ðŸ° ðŸ‘‘ ðŸ‰', style: TextStyle(fontSize: 28)),
               const SizedBox(height: 4),
               Text(
                 'GRAND MASTER',
@@ -9656,11 +9673,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏛️ LEVEL 91: Grand Presidential Sovereign Citadel Apex Node
+  /// ðŸ›ï¸ LEVEL 91: Grand Presidential Sovereign Citadel Apex Node
   /// Audio Requirement:
-  /// "പ്രസിഡന്റിന്റെ കൊട്ടാരത്തെ അറ്റാക്ക് ചെയ്യാൻ 90 ലെവൽ കംപ്ലീറ്റ് ആയിട്ട് 91-ാമത്തെ ലെവലിലാണ് വരുക.
-  /// അപ്പൊ ടാർഗറ്റ് പേജിൽ 91-ാമത്തെ ലെവൽ എഴുതണം. അത് അറ്റാക്ക് പ്രത്യേകം ഗോൾഡൻ കളറിലോ കൊടുക്കണം.
-  /// ആ അറ്റാക്കും കൂടി കഴിഞ്ഞിട്ടായിരിക്കണം ഇതിന് സർട്ടിഫിക്കറ്റ് കൊടുക്കുകയുള്ളൂ."
+  /// "à´ªàµà´°à´¸à´¿à´¡à´¨àµà´±à´¿à´¨àµà´±àµ† à´•àµŠà´Ÿàµà´Ÿà´¾à´°à´¤àµà´¤àµ† à´…à´±àµà´±à´¾à´•àµà´•àµ à´šàµ†à´¯àµà´¯à´¾àµ» 90 à´²àµ†à´µàµ½ à´•à´‚à´ªàµà´²àµ€à´±àµà´±àµ à´†à´¯à´¿à´Ÿàµà´Ÿàµ 91-à´¾à´®à´¤àµà´¤àµ† à´²àµ†à´µà´²à´¿à´²à´¾à´£àµ à´µà´°àµà´•.
+  /// à´…à´ªàµà´ªàµŠ à´Ÿà´¾àµ¼à´—à´±àµà´±àµ à´ªàµ‡à´œà´¿àµ½ 91-à´¾à´®à´¤àµà´¤àµ† à´²àµ†à´µàµ½ à´Žà´´àµà´¤à´£à´‚. à´…à´¤àµ à´…à´±àµà´±à´¾à´•àµà´•àµ à´ªàµà´°à´¤àµà´¯àµ‡à´•à´‚ à´—àµ‹àµ¾à´¡àµ» à´•à´³à´±à´¿à´²àµ‹ à´•àµŠà´Ÿàµà´•àµà´•à´£à´‚.
+  /// à´† à´…à´±àµà´±à´¾à´•àµà´•àµà´‚ à´•àµ‚à´Ÿà´¿ à´•à´´à´¿à´žàµà´žà´¿à´Ÿàµà´Ÿà´¾à´¯à´¿à´°à´¿à´•àµà´•à´£à´‚ à´‡à´¤à´¿à´¨àµ à´¸àµ¼à´Ÿàµà´Ÿà´¿à´«à´¿à´•àµà´•à´±àµà´±àµ à´•àµŠà´Ÿàµà´•àµà´•àµà´•à´¯àµà´³àµà´³àµ‚."
   Widget _buildLevel91ApexNode(double screenWidth, int currentDay) {
     final x = _getNodeX(91, screenWidth);
     final y = _getNodeY(91);
@@ -9772,7 +9789,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          isConquered ? '👑' : (isUnlocked ? '⚔️' : '🔒'),
+                          isConquered ? 'ðŸ‘‘' : (isUnlocked ? 'âš”ï¸' : 'ðŸ”’'),
                           style: const TextStyle(fontSize: 22),
                         ),
                         const SizedBox(height: 2),
@@ -9818,8 +9835,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     child: Text(
                       isConquered
-                          ? '✓ CONQUERED'
-                          : (isUnlocked ? 'RAID PALACE ⚔️' : 'LEVEL 91 🔒'),
+                          ? 'âœ“ CONQUERED'
+                          : (isUnlocked ? 'RAID PALACE âš”ï¸' : 'LEVEL 91 ðŸ”’'),
                       style: GoogleFonts.outfit(
                         color: Colors.white,
                         fontSize: 8.5,
@@ -9852,7 +9869,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               child: Column(
                 children: [
                   Text(
-                    '🏛️ LEVEL 91: PRESIDENTIAL RAID',
+                    'ðŸ›ï¸ LEVEL 91: PRESIDENTIAL RAID',
                     style: GoogleFonts.outfit(
                       color: const Color(0xFFFFD700),
                       fontWeight: FontWeight.w900,
@@ -9861,7 +9878,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                   ),
                   Text(
-                    'Conquer to Claim Fluency Certificate 📜',
+                    'Conquer to Claim Fluency Certificate ðŸ“œ',
                     style: GoogleFonts.outfit(
                       color: Colors.white70,
                       fontSize: 8.5,
@@ -9877,7 +9894,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏛️ Mini card beside Level 91 Apex Node
+  /// ðŸ›ï¸ Mini card beside Level 91 Apex Node
   Widget _buildLevel91MiniCard(double screenWidth, int currentDay) {
     final nodeX = _getNodeX(91, screenWidth);
     final nodeY = _getNodeY(91);
@@ -9924,7 +9941,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           ),
           child: Row(
             children: [
-              const Text('🏛️', style: TextStyle(fontSize: 18)),
+              const Text('ðŸ›ï¸', style: TextStyle(fontSize: 18)),
               const SizedBox(width: 5),
               Expanded(
                 child: Column(
@@ -9944,7 +9961,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      _hasConqueredCitadel ? '✓ C2 Master' : 'Level 91 Boss',
+                      _hasConqueredCitadel ? 'âœ“ C2 Master' : 'Level 91 Boss',
                       style: GoogleFonts.inter(
                         color: Colors.white70,
                         fontSize: 8,
@@ -9972,7 +9989,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         ),
         title: Row(
           children: [
-            const Text('🏛️', style: TextStyle(fontSize: 26)),
+            const Text('ðŸ›ï¸', style: TextStyle(fontSize: 26)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -10000,7 +10017,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
               child: Row(
                 children: [
-                  const Text('🔒', style: TextStyle(fontSize: 22)),
+                  const Text('ðŸ”’', style: TextStyle(fontSize: 22)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -10036,7 +10053,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
               onPressed: () => Navigator.pop(ctx),
               child: Text(
-                'UNDERSTOOD 🫡',
+                'UNDERSTOOD ðŸ«¡',
                 style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w900, fontSize: 13),
               ),
@@ -10058,7 +10075,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         ),
         title: Row(
           children: [
-            const Text('👑', style: TextStyle(fontSize: 28)),
+            const Text('ðŸ‘‘', style: TextStyle(fontSize: 28)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -10087,7 +10104,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
               child: Row(
                 children: [
-                  const Text('⚔️', style: TextStyle(fontSize: 22)),
+                  const Text('âš”ï¸', style: TextStyle(fontSize: 22)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -10131,7 +10148,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               );
             },
             child: Text(
-              'START ATTACK ⚔️',
+              'START ATTACK âš”ï¸',
               style:
                   GoogleFonts.outfit(fontWeight: FontWeight.w900, fontSize: 13),
             ),
@@ -10164,7 +10181,7 @@ class _AdventureMapRoadPainter extends CustomPainter {
   double _getNodeXFractional(double dayFraction) {
     final center = screenWidth / 2;
     if (dayFraction >= 33) {
-      // 🎯 Audio Directive: From Day 33 onwards, track goes straight through center with subtle micro-bends!
+      // ðŸŽ¯ Audio Directive: From Day 33 onwards, track goes straight through center with subtle micro-bends!
       // This prevents big estates and castles (Day 33, 51, 52, 55, 56, 64 etc.) from clipping on screen edges.
       final subtleWave = math.sin((dayFraction - 33) * 0.55) * 14.0;
       return center + subtleWave;
@@ -10191,7 +10208,7 @@ class _AdventureMapRoadPainter extends CustomPainter {
     // 1. Draw Biome Background Gradients (Inverted: Forest at bottom, Volcano/Citadel at top)
     _paintBiomeGradients(canvas, size);
 
-    // 2. Draw Decorative Trees / Rocks / Clouds / Crystals / Wildlife (മാൻ, കരടി, പുലി, Flames)
+    // 2. Draw Decorative Trees / Rocks / Clouds / Crystals / Wildlife (à´®à´¾àµ», à´•à´°à´Ÿà´¿, à´ªàµà´²à´¿, Flames)
     _paintWorldDecorations(canvas, size);
 
     // 3. Draw Soft Drifting Ambient Clouds across Mountain Passes
@@ -10266,44 +10283,44 @@ class _AdventureMapRoadPainter extends CustomPainter {
       final xOpposite = isEven ? xRight : xLeft;
 
       // 1. Specific Wildlife as requested in Audio:
-      // മാൻ (Deer: 🦌)
+      // à´®à´¾àµ» (Deer: ðŸ¦Œ)
       if (day == 3 || day == 9 || day == 17 || day == 29) {
-        drawEmoji('🦌', x, y - 20, 26);
+        drawEmoji('ðŸ¦Œ', x, y - 20, 26);
       }
-      // കരടി (Bear: 🐻)
+      // à´•à´°à´Ÿà´¿ (Bear: ðŸ»)
       else if (day == 7 || day == 21 || day == 35 || day == 49) {
-        drawEmoji('🐻', x, y - 20, 26);
+        drawEmoji('ðŸ»', x, y - 20, 26);
       }
-      // പുലി / കടുവ (Leopard / Tiger: 🐆 / 🐅)
+      // à´ªàµà´²à´¿ / à´•à´Ÿàµà´µ (Leopard / Tiger: ðŸ† / ðŸ…)
       else if (day == 13 || day == 27 || day == 45 || day == 63) {
-        drawEmoji(day % 2 == 0 ? '🐆' : '🐅', x, y - 20, 26);
+        drawEmoji(day % 2 == 0 ? 'ðŸ†' : 'ðŸ…', x, y - 20, 26);
       }
       // Fox / Wolf / Lion / Eagle
       else if (day == 5 || day == 15 || day == 55) {
-        drawEmoji('🦊', x, y - 18, 22);
+        drawEmoji('ðŸ¦Š', x, y - 18, 22);
       } else if (day == 75 || day == 87) {
-        drawEmoji('🦁', x, y - 22, 28);
+        drawEmoji('ðŸ¦', x, y - 22, 28);
       } else if (day == 67 || day == 81) {
-        drawEmoji('🦅', x, y - 28, 26);
+        drawEmoji('ðŸ¦…', x, y - 28, 26);
       }
 
       // 2. Plants, Trees & Natural Flora (User Audio: "flames/plants add cheythu ground super aakkuka")
       if (day % 2 == 1) {
         if (day <= 25) {
           // Lush Forest Zone
-          drawEmoji(day % 3 == 0 ? '🌲' : (day % 3 == 1 ? '🌿' : '🌸'),
+          drawEmoji(day % 3 == 0 ? 'ðŸŒ²' : (day % 3 == 1 ? 'ðŸŒ¿' : 'ðŸŒ¸'),
               xOpposite, y - 10, 22);
         } else if (day <= 45) {
           // Desert & Mountain Savannah
-          drawEmoji(day % 3 == 0 ? '🌴' : (day % 3 == 1 ? '🌵' : '🪨'),
+          drawEmoji(day % 3 == 0 ? 'ðŸŒ´' : (day % 3 == 1 ? 'ðŸŒµ' : 'ðŸª¨'),
               xOpposite, y - 10, 22);
         } else if (day <= 70) {
           // Mystic Highland & Crystals
-          drawEmoji(day % 3 == 0 ? '💎' : (day % 3 == 1 ? '🔮' : '⚡'),
+          drawEmoji(day % 3 == 0 ? 'ðŸ’Ž' : (day % 3 == 1 ? 'ðŸ”®' : 'âš¡'),
               xOpposite, y - 10, 22);
         } else {
           // Volcanic Summit
-          drawEmoji(day % 3 == 0 ? '🌋' : (day % 3 == 1 ? '🔥' : '🪙'),
+          drawEmoji(day % 3 == 0 ? 'ðŸŒ‹' : (day % 3 == 1 ? 'ðŸ”¥' : 'ðŸª™'),
               xOpposite, y - 10, 24);
         }
       }
@@ -10315,13 +10332,13 @@ class _AdventureMapRoadPainter extends CustomPainter {
           day == 38 ||
           day == 52 ||
           day == 72) {
-        drawEmoji('🔥', xOpposite, y + 25, 20);
-        drawEmoji('🪵', xOpposite + 16, y + 28, 16);
+        drawEmoji('ðŸ”¥', xOpposite, y + 25, 20);
+        drawEmoji('ðŸªµ', xOpposite + 16, y + 28, 16);
       } else if (day % 6 == 0) {
-        drawEmoji('🏮', xLeft, y + 15, 18);
-        drawEmoji('🏮', xRight, y + 15, 18);
+        drawEmoji('ðŸ®', xLeft, y + 15, 18);
+        drawEmoji('ðŸ®', xRight, y + 15, 18);
       } else if (day == 8 || day == 32 || day == 58) {
-        drawEmoji('⛺', xOpposite, y - 15, 24);
+        drawEmoji('â›º', xOpposite, y - 15, 24);
       }
     }
   }
@@ -10431,7 +10448,7 @@ class _AdventureMapRoadPainter extends CustomPainter {
   }
 }
 
-/// 📝 Interactive CEFR Syllabus Examination Dialog
+/// ðŸ“ Interactive CEFR Syllabus Examination Dialog
 class _SyllabusExamDialog extends StatefulWidget {
   final SyllabusTrack track;
   final int currentDay;
@@ -10789,7 +10806,7 @@ class _SyllabusExamDialogState extends State<_SyllabusExamDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${widget.track.code} • ${widget.track.nameEn}',
+                    '${widget.track.code} â€¢ ${widget.track.nameEn}',
                     style: GoogleFonts.outfit(
                       color: themeColor,
                       fontSize: 14,
@@ -10950,7 +10967,7 @@ class _SyllabusExamDialogState extends State<_SyllabusExamDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('💡', style: TextStyle(fontSize: 13)),
+                const Text('ðŸ’¡', style: TextStyle(fontSize: 13)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -10976,8 +10993,8 @@ class _SyllabusExamDialogState extends State<_SyllabusExamDialog> {
               onPressed: _next,
               child: Text(
                 _currentIndex < _questions.length - 1
-                    ? 'NEXT QUESTION →'
-                    : 'VIEW CERTIFICATE 🏆',
+                    ? 'NEXT QUESTION â†’'
+                    : 'VIEW CERTIFICATE ðŸ†',
                 style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w900, fontSize: 12.5),
               ),
@@ -11006,7 +11023,7 @@ class _SyllabusExamDialogState extends State<_SyllabusExamDialog> {
             ),
             shape: BoxShape.circle,
           ),
-          child: const Text('🎓', style: TextStyle(fontSize: 48)),
+          child: const Text('ðŸŽ“', style: TextStyle(fontSize: 48)),
         ),
         const SizedBox(height: 6),
         Text(
@@ -11093,7 +11110,7 @@ class _SyllabusExamDialogState extends State<_SyllabusExamDialog> {
           ),
           child: Row(
             children: [
-              const Text('📜', style: TextStyle(fontSize: 16)),
+              const Text('ðŸ“œ', style: TextStyle(fontSize: 16)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -11279,13 +11296,14 @@ class _TargetPostboxFeedbackPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// 🚆 Where-is-my-Train style Vertical Days List Page for Target Page (Days 1..90)
+/// ðŸš† Where-is-my-Train style Vertical Days List Page for Target Page (Days 1..90)
 class _PocketTargetDaysListPage extends StatelessWidget {
   final int totalDays;
   final int currentDay;
   final bool Function(int day) isDayCompleted;
   final bool Function(int day) isDayUnlocked;
   final void Function(int day) onDayTap;
+  final void Function(int milestoneDay)? onMilestoneExamTap;
 
   const _PocketTargetDaysListPage({
     required this.totalDays,
@@ -11293,6 +11311,7 @@ class _PocketTargetDaysListPage extends StatelessWidget {
     required this.isDayCompleted,
     required this.isDayUnlocked,
     required this.onDayTap,
+    this.onMilestoneExamTap,
   });
 
   @override
@@ -11312,7 +11331,7 @@ class _PocketTargetDaysListPage extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Challenge Days (1–$totalDays)',
+          'Challenge Days (1â€“$totalDays)',
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.w800,
@@ -11410,7 +11429,7 @@ class _PocketTargetDaysListPage extends StatelessWidget {
                                 SnackBar(
                                   backgroundColor: const Color(0xFF151E2E),
                                   content: Text(
-                                    '🔒 Complete Day ${day - 1} to unlock Day $day',
+                                    'ðŸ”’ Complete Day ${day - 1} to unlock Day $day',
                                     style: GoogleFonts.inter(
                                         color: Colors.white, fontSize: 12),
                                   ),
@@ -11442,7 +11461,7 @@ class _PocketTargetDaysListPage extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Day $day • ${lesson.title}',
+                                        'Day $day â€¢ ${lesson.title}',
                                         style: GoogleFonts.outfit(
                                           color: unlocked
                                               ? Colors.white
@@ -11453,9 +11472,9 @@ class _PocketTargetDaysListPage extends StatelessWidget {
                                       ),
                                       Text(
                                         done
-                                            ? 'Completed ✓'
+                                            ? 'Completed âœ“'
                                             : (unlocked
-                                                ? 'Tap to open →'
+                                                ? 'Tap to open â†’'
                                                 : 'Locked'),
                                         style: GoogleFonts.inter(
                                           color: done
@@ -11492,6 +11511,8 @@ class _PocketTargetDaysListPage extends StatelessWidget {
                   ],
                 ),
               ),
+              if (day == 21 || day == 30 || day == 60 || day == 75 || day == 90)
+                _buildListMilestoneBreak(context, day, done),
               if (day % 4 == 0)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -11507,9 +11528,93 @@ class _PocketTargetDaysListPage extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildListMilestoneBreak(
+      BuildContext context, int milestoneDay, bool isAchieved) {
+    final tier = MilestoneAchievementTier.forDay(milestoneDay);
+    final nextMilestone = milestoneDay == 21
+        ? 30
+        : (milestoneDay == 30
+            ? 60
+            : (milestoneDay == 60 ? 75 : (milestoneDay == 75 ? 90 : 90)));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isAchieved
+              ? [const Color(0xFF064E3B), const Color(0xFF0F172A)]
+              : [const Color(0xFF1A1F33), const Color(0xFF111524)],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isAchieved
+              ? const Color(0xFF34D399)
+              : const Color(0xFFFFD700).withValues(alpha: 0.5),
+          width: 1.3,
+        ),
+      ),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 10,
+              width: double.infinity,
+              child: CustomPaint(painter: _CheckeredFinishLinePainter()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          PocketMilestoneAchievementCard(
+            tier: tier,
+            isUnlocked: isAchieved,
+            onTap: () {
+              if (!isAchieved && onMilestoneExamTap != null) {
+                onMilestoneExamTap!(milestoneDay);
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFFD700),
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: onMilestoneExamTap == null
+                  ? null
+                  : () => onMilestoneExamTap!(milestoneDay),
+              icon: const Icon(Icons.shield_rounded, size: 16),
+              label: Text(
+                isAchieved
+                    ? '🏆 Day $milestoneDay Gate Passed (Retake Exam)'
+                    : '⚔️ Attack Gate $milestoneDay Exam (80% Pass)',
+                style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w900, fontSize: 12),
+              ),
+            ),
+          ),
+          if (milestoneDay < 90) ...[
+            const SizedBox(height: 6),
+            Text(
+              '🚀 Next Track: Day ${milestoneDay + 1}–$nextMilestone • Secret Codes Inside!',
+              style: GoogleFonts.outfit(
+                color: const Color(0xFF7DD3FC),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
-/// 🏁 Alternating Black & White Checkered Race Finish Line Strip
+/// ðŸ Alternating Black & White Checkered Race Finish Line Strip
 class _CheckeredFinishLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -11531,234 +11636,4 @@ class _CheckeredFinishLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// 🚆 Where-is-my-Train style Vertical Days List Page for Target Page (Days 1..90)
-class _PocketTargetDaysListPage extends StatelessWidget {
-  final int totalDays;
-  final int currentDay;
-  final bool Function(int day) isDayCompleted;
-  final bool Function(int day) isDayUnlocked;
-  final void Function(int day) onDayTap;
-
-  const _PocketTargetDaysListPage({
-    required this.totalDays,
-    required this.currentDay,
-    required this.isDayCompleted,
-    required this.isDayUnlocked,
-    required this.onDayTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0F14),
-      bottomNavigationBar: const SafeArea(
-        top: false,
-        child: PocketBannerAdWidget(margin: EdgeInsets.symmetric(vertical: 4)),
-      ),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0F14),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white, size: 18),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Challenge Days (1–$totalDays)',
-          style: GoogleFonts.outfit(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 16.5,
-          ),
-        ),
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        itemCount: totalDays,
-        itemBuilder: (context, idx) {
-          final day = idx + 1;
-          final done = isDayCompleted(day);
-          final unlocked = isDayUnlocked(day);
-          final lesson = EnglishCurriculumLesson.getLessonForDay(day);
-
-          return Column(
-            children: [
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      width: 32,
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 3,
-                            height: 14,
-                            color: day == 1
-                                ? Colors.transparent
-                                : (unlocked
-                                    ? const Color(0xFF10B981)
-                                    : const Color(0xFF243047)),
-                          ),
-                          Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: done
-                                  ? const Color(0xFF10B981)
-                                  : (unlocked
-                                      ? const Color(0xFFFFFC00)
-                                      : const Color(0xFF151E2E)),
-                              border: Border.all(
-                                color: done
-                                    ? const Color(0xFF10B981)
-                                    : (unlocked
-                                        ? const Color(0xFFFFFC00)
-                                        : const Color(0xFF243047)),
-                                width: 2,
-                              ),
-                            ),
-                            child: Center(
-                              child: done
-                                  ? const Icon(Icons.check_rounded,
-                                      color: Colors.black, size: 13)
-                                  : Text(
-                                      '$day',
-                                      style: GoogleFonts.outfit(
-                                        color: unlocked
-                                            ? Colors.black
-                                            : Colors.white54,
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Container(
-                              width: 3,
-                              color: day == totalDays
-                                  ? Colors.transparent
-                                  : (done
-                                      ? const Color(0xFF10B981)
-                                      : const Color(0xFF243047)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: GestureDetector(
-                          onTap: () {
-                            if (unlocked) {
-                              Navigator.pop(context);
-                              onDayTap(day);
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: const Color(0xFF151E2E),
-                                  content: Text(
-                                    '🔒 Complete Day ${day - 1} to unlock Day $day',
-                                    style: GoogleFonts.inter(
-                                        color: Colors.white, fontSize: 12),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF151E2E),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: done
-                                    ? const Color(0xFF10B981)
-                                        .withValues(alpha: 0.6)
-                                    : (unlocked
-                                        ? const Color(0xFFFFFC00)
-                                            .withValues(alpha: 0.65)
-                                        : const Color(0xFF243047)),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Day $day • ${lesson.title}',
-                                        style: GoogleFonts.outfit(
-                                          color: unlocked
-                                              ? Colors.white
-                                              : Colors.white54,
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      Text(
-                                        done
-                                            ? 'Completed ✓'
-                                            : (unlocked
-                                                ? 'Tap to open →'
-                                                : 'Locked'),
-                                        style: GoogleFonts.inter(
-                                          color: done
-                                              ? const Color(0xFF10B981)
-                                              : (unlocked
-                                                  ? const Color(0xFFFFFC00)
-                                                  : Colors.white38),
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(
-                                  done
-                                      ? Icons.check_circle_rounded
-                                      : (unlocked
-                                          ? Icons.play_circle_fill_rounded
-                                          : Icons.lock_rounded),
-                                  color: done
-                                      ? const Color(0xFF10B981)
-                                      : (unlocked
-                                          ? const Color(0xFFFFFC00)
-                                          : Colors.white30),
-                                  size: 20,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (day % 4 == 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: PocketNativeAdCard(
-                    key: ValueKey('target_list_native_ad_$day'),
-                    placement: PocketAdPlacement.target,
-                    margin: EdgeInsets.zero,
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
 }

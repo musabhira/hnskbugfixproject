@@ -295,17 +295,67 @@ class PocketMilestoneAchievementCarousel extends StatelessWidget {
   final int currentDay;
   final bool previewAllForTesting;
   final double horizontalPadding;
+  final List<({int rank, String monthLabel})> lifetimeRankBadges;
 
   const PocketMilestoneAchievementCarousel({
     super.key,
     this.currentDay = 1,
-    this.previewAllForTesting = true,
+    this.previewAllForTesting = false,
     this.horizontalPadding = 16.0,
+    this.lifetimeRankBadges = const [],
   });
 
   @override
   Widget build(BuildContext context) {
-    final tiers = MilestoneAchievementTier.allTiers;
+    final List<MilestoneAchievementTier> tiers;
+    if (previewAllForTesting) {
+      tiers = MilestoneAchievementTier.allTiers;
+    } else {
+      final earned = <MilestoneAchievementTier>[
+        for (final t in MilestoneAchievementTier.allTiers)
+          if (t.day > 0 && currentDay >= t.day) t,
+      ];
+      for (final b in lifetimeRankBadges) {
+        if (b.rank >= 1 && b.rank <= 10) {
+          final isTop3 = b.rank <= 3;
+          final rankTheme = PocketTopRankTheme.getThemeForRank(b.rank);
+          final medalLabel = b.rank == 1
+              ? 'Gold Medal'
+              : (b.rank == 2
+                  ? 'Silver Medal'
+                  : (b.rank == 3 ? 'Bronze Medal' : 'Rank #${b.rank} Medal'));
+          earned.add(
+            MilestoneAchievementTier(
+              day: 0,
+              globalRank: b.rank,
+              title: 'GLOBAL #${b.rank}',
+              subtitle: medalLabel,
+              dateLabel: b.monthLabel,
+              badge: b.rank == 1
+                  ? '🥇'
+                  : (b.rank == 2 ? '🥈' : (b.rank == 3 ? '🥉' : '🏅')),
+              primary: rankTheme?.primaryColor ??
+                  (isTop3
+                      ? const Color(0xFFF59E0B)
+                      : const Color(0xFF0284C7)),
+              secondary: rankTheme?.accentColor ??
+                  (isTop3
+                      ? const Color(0xFFFFFC00)
+                      : const Color(0xFF38BDF8)),
+              gradientColors: rankTheme?.gradientColors,
+              style: AchievementCardStyle.rankCrown,
+              summaryMl:
+                  '${b.monthLabel} മാസത്തിൽ Global Rank #${b.rank} മെഡൽ നേടി!',
+            ),
+          );
+        }
+      }
+      tiers = earned;
+    }
+
+    if (tiers.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

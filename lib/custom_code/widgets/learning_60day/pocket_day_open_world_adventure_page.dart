@@ -846,6 +846,58 @@ class _PocketDayOpenWorldAdventurePageState
           // 3. Bottom Fast Scroller / Slider Bar (Quick Scrubbing through 11 Steps)
           _buildBottomFastScroller(completedCount),
 
+          // 3b. Secret Code Unlocked Quick Banner (shows right at bottom once Secret Step is done)
+          if (completedCount < _totalSteps &&
+              (_subStepFlags['step_${secretCodeStepForDay(widget.day)}'] ==
+                  true))
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 78,
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  PocketSecretCodeFullScreenPage.open(context, day: widget.day);
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border:
+                        Border.all(color: const Color(0xFFFFD700), width: 1.4),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Text('🎁', style: TextStyle(fontSize: 18)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Secret Code ${widget.day} Unlocked! Tap to Open',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_ios_rounded,
+                          color: Color(0xFFFFD700), size: 14),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
           // 4. Stage Complete Bottom Floating Bar
           if (completedCount >= _totalSteps)
             Positioned(
@@ -1250,33 +1302,6 @@ class _PocketDayOpenWorldAdventurePageState
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (completedCount < 3) ...[
-                        Container(
-                          height: 34,
-                          padding: const EdgeInsets.symmetric(horizontal: 9),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0F172A)
-                                .withValues(alpha: 0.90),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: const Color(0xFFF59E0B)
-                                  .withValues(alpha: 0.75),
-                              width: 1.1,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '🔥 Quick Win $completedCount/3',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFFFCD34D),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
                       GestureDetector(
                         onTap: () {
                           HapticFeedback.selectionClick();

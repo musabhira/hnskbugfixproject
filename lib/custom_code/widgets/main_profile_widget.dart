@@ -2384,6 +2384,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
           _FirstVisitHouseUpgradeAnimator(
             currentDay: _getEffectiveDay(),
             isMe: isMe,
+            showAdminTestControls: isMe && _isAdminUser(),
             userId: isMe ? 'me' : (widget.userId ?? ''),
             streak: (_profileData?['daily_streak'] as num?)?.toInt() ?? 1,
             isDamaged: _fortressStatus?.isDamaged ?? false,
@@ -6475,9 +6476,10 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
               ),
             ),
           ),
-          // 🏆 Minimal Achievement Cards (21/30/60/75/90 + Global Rank #1..#10)
-          const PocketMilestoneAchievementCarousel(
-            previewAllForTesting: true,
+          // 🏆 Real Earned Achievement Cards (21/30/60/75/90 + Lifetime Monthly Global Rank)
+          PocketMilestoneAchievementCarousel(
+            currentDay: _getEffectiveDay(),
+            previewAllForTesting: false,
             horizontalPadding: 0,
           ),
           // Hand Skill 3D Web link hidden per user request
@@ -9600,6 +9602,7 @@ class _ThreadsTab extends StatelessWidget {
 class _FirstVisitHouseUpgradeAnimator extends StatefulWidget {
   final int currentDay;
   final bool isMe;
+  final bool showAdminTestControls;
   final String userId;
   final int streak;
   final bool isDamaged;
@@ -9608,6 +9611,7 @@ class _FirstVisitHouseUpgradeAnimator extends StatefulWidget {
   const _FirstVisitHouseUpgradeAnimator({
     required this.currentDay,
     required this.isMe,
+    this.showAdminTestControls = false,
     required this.userId,
     required this.streak,
     required this.isDamaged,
@@ -9669,6 +9673,22 @@ class _FirstVisitHouseUpgradeAnimatorState
     }
   }
 
+  Future<void> _playAdminTestStep(int delta) async {
+    final prev = _displayDay;
+    final next = (_displayDay + delta).clamp(1, 90);
+    if (next == prev) return;
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _fromDay = prev;
+      _displayDay = next;
+      _showUpgradeBadge = true;
+    });
+    await Future.delayed(const Duration(seconds: 2));
+    if (mounted && _displayDay == next) {
+      setState(() => _showUpgradeBadge = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -9691,6 +9711,49 @@ class _FirstVisitHouseUpgradeAnimatorState
             onDayChanged: widget.onDayChanged,
           ),
         ),
+        if (widget.showAdminTestControls)
+          Positioned(
+            top: 8,
+            right: 14,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFFFFC00).withValues(alpha: 0.65),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: () => _playAdminTestStep(-1),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      child: Icon(Icons.remove_rounded,
+                          color: Colors.white70, size: 15),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => _playAdminTestStep(1),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      child: Text(
+                        '🧪 Day $_displayDay (+1)',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFFFC00),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (_showUpgradeBadge && _fromDay != null)
           Positioned(
             top: 12,
@@ -9710,7 +9773,7 @@ class _FirstVisitHouseUpgradeAnimatorState
                 ],
               ),
               child: Text(
-                '✨ House Upgraded! Day $_fromDay → Day ${widget.currentDay}',
+                '✨ House Upgraded! Day $_fromDay → Day $_displayDay',
                 style: GoogleFonts.outfit(
                   color: Colors.white,
                   fontSize: 11.5,

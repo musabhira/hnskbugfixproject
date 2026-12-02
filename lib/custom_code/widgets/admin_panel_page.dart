@@ -33,6 +33,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:pocket_mates_app/custom_code/services/app_store_review_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_release_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master_certificate_dialog.dart';
@@ -19742,6 +19743,18 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      HapticFeedback.mediumImpact();
+                      Pocket21DaySecretKeysVault.show(
+                        context,
+                        currentDay: 21,
+                      );
+                    },
+                    icon: const Icon(Icons.vpn_key_rounded,
+                        color: Color(0xFFFFFC00)),
+                    tooltip: 'View All 21 Secret Codes',
                   ),
                   IconButton(
                     onPressed: _loadAdminFeedbacks,

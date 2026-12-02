@@ -7928,7 +7928,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
     }
   }
 
-  void _onTapBottomAttack() {
+  Future<void> _onTapBottomAttack() async {
     HapticFeedback.heavyImpact();
 
     // 🎯 User Directive: Mock Attack on own profile has ZERO penalties, ZERO score lost, and does not break protections
@@ -7982,6 +7982,93 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         ? _escortQuestions.length
         : (isEscort ? 10 : widget.neighbor.day);
 
+    // Choose English Attack vs PSC Attack before launching 2D Runner Citadel Attack
+    final selectedIsPsc = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A0F14),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: const Color(0xFFFFFC00).withValues(alpha: 0.75),
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Choose Attack Mode',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Select which questions to battle with:',
+                style: GoogleFonts.inter(
+                  color: const Color(0xFF94A3B8),
+                  fontSize: 12.5,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFFC00),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(
+                    '🇬🇧 English Attack',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF151E2E),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    side: const BorderSide(color: Color(0xFF38BDF8), width: 1.4),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(
+                    '📚 PSC Attack',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selectedIsPsc == null || !mounted) return;
+
     // 🏃 Launch Subway-Surfers Style 2D Runner Citadel Attack Game!
     PocketCitadelRunnerAttackPage.open(
       context,
@@ -7992,6 +8079,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
       defenderId: widget.neighbor.id,
       isKidMode: widget.isKidMode,
       isEscort: isEscort,
+      isPscMode: selectedIsPsc,
     ).then((result) async {
       if (!mounted) return;
       if (result != null && result['passed'] == true) {

@@ -24,6 +24,7 @@ import 'package:pocket_mates_app/custom_code/services/app_store_review_service.d
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:path_provider/path_provider.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -2029,6 +2030,62 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               // 👑 Poket VIP Status / Promo Banner
               _buildVipBanner(),
+              const SizedBox(height: 12),
+
+              // 🔐 21 Secret Codes Vault (Instant unlock for VIP / Premium users)
+              InkWell(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  Pocket21DaySecretKeysVault.show(
+                    context,
+                    currentDay: _isVip ? 21 : 1,
+                  );
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF151E2E),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFFFFD700).withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Text('🔐', style: TextStyle(fontSize: 20)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '21 Secret Codes Vault',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              _isVip
+                                  ? 'VIP Unlocked • Tap to view all 21 Secret Codes'
+                                  : 'Tap to view unlocked Secret Codes',
+                              style: GoogleFonts.inter(
+                                color: const Color(0xFF94A3B8),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_ios_rounded,
+                          color: Color(0xFFFFD700), size: 15),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 20),
 
               // 👤 Account & Communication
