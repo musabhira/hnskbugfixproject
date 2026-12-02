@@ -29,6 +29,7 @@ import 'package:pocket_mates_app/custom_code/widgets/admin/admin_sentence_market
 import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin_games_hub_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin_psc_bank_tab.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:pocket_mates_app/custom_code/services/app_store_review_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_release_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
@@ -532,9 +533,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                   borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () {
-              if (passwordController.text == adminPin) {
-                Navigator.of(context).pop();
+              if (passwordController.text.trim() == adminPin) {
                 setState(() => isAuthenticated = true);
+                Navigator.of(context).pop();
                 _loadInitialData();
               } else {
                 if (mounted) {
@@ -553,7 +554,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
         ],
       ),
     ).then((_) {
-      if (!isAuthenticated && mounted) {
+      if (!isAuthenticated && mounted && Navigator.of(context).canPop()) {
         Navigator.pop(context); // Pop page if cancelled
       }
     });
@@ -5134,6 +5135,24 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                   await PocketReleaseService.saveReleaseRecord(updated);
                   if (isAlertActive) {
                     await PocketReleaseService.setActiveProductionRelease(updated);
+                    // 🔔 Auto-dispatch FCM push notification when Update Alert is turned ON
+                    try {
+                      await SupaFlow.client.functions.invoke(
+                        'send-push-notification',
+                        body: {
+                          'title': '🚀 New Update Live (v${rel.version})',
+                          'body': rel.releaseTitle.isNotEmpty
+                              ? rel.releaseTitle
+                              : 'PoketMates v${rel.version} is now live! Please update the app.',
+                          'data': {
+                            'type': 'app_update',
+                            'platform': rel.platform,
+                            'version': rel.version,
+                            'timestamp': DateTime.now().toIso8601String(),
+                          },
+                        },
+                      );
+                    } catch (_) {}
                   } else if (rel.isActiveProduction) {
                     await PocketReleaseService.deactivateProductionRelease(rel.platform);
                   }
@@ -13437,6 +13456,8 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
     final plot = (inquiry['plot'] ?? '').toString().trim();
     final replyController = TextEditingController();
     final scrollController = ScrollController();
+    final voicePlayer = AudioPlayer();
+    String? playingAudioUrl;
 
     // Initialize messages list
     List<Map<String, dynamic>> messages = [];
@@ -13828,22 +13849,141 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                                         ),
                                       ),
                                     const SizedBox(height: 4),
-                                    if (msg['message_type'] == 'image' ||
-                                        (msg['file_url'] != null &&
-                                            msg['file_url'].toString().isNotEmpty)) ...[
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: CachedNetworkImage(
-                                          imageUrl: msg['file_url'].toString(),
-                                          height: 140,
-                                          width: double.infinity,
-                                          fit: BoxFit.cover,
-                                          errorWidget: (_, __, ___) =>
-                                              const Icon(Icons.broken_image, color: Colors.white38),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                    ],
+                                    Builder(builder: (context) {
+                                      final msgType = (msg['message_type'] ?? '')
+                                          .toString()
+                                          .toLowerCase();
+                                      final rawFileUrl = (msg['file_url'] ??
+                                              msg['audio_url'] ??
+                                              '')
+                                          .toString()
+                                          .trim();
+                                      final lowerUrl = rawFileUrl.toLowerCase();
+                                      final isAudio = msgType == 'audio' ||
+                                          msgType == 'voice' ||
+                                          lowerUrl.endsWith('.m4a') ||
+                                          lowerUrl.endsWith('.mp3') ||
+                                          lowerUrl.endsWith('.aac') ||
+                                          lowerUrl.endsWith('.wav') ||
+                                          lowerUrl.endsWith('.ogg') ||
+                                          lowerUrl.endsWith('.opus') ||
+                                          lowerUrl.endsWith('.webm');
+
+                                      if (isAudio && rawFileUrl.isNotEmpty) {
+                                        final isPlayingThis =
+                                            playingAudioUrl == rawFileUrl;
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 6),
+                                          child: InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            onTap: () async {
+                                              try {
+                                                if (isPlayingThis) {
+                                                  await voicePlayer.stop();
+                                                  setModalState(() =>
+                                                      playingAudioUrl = null);
+                                                } else {
+                                                  await voicePlayer.stop();
+                                                  setModalState(() =>
+                                                      playingAudioUrl =
+                                                          rawFileUrl);
+                                                  await voicePlayer.play(
+                                                      UrlSource(rawFileUrl));
+                                                  voicePlayer.onPlayerComplete
+                                                      .first
+                                                      .then((_) {
+                                                    if (context.mounted) {
+                                                      setModalState(() =>
+                                                          playingAudioUrl =
+                                                              null);
+                                                    }
+                                                  });
+                                                }
+                                              } catch (e) {
+                                                if (context.mounted) {
+                                                  setModalState(() =>
+                                                      playingAudioUrl = null);
+                                                  ScaffoldMessenger.of(context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                          'Audio play error: $e'),
+                                                    ),
+                                                  );
+                                                }
+                                              }
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 12,
+                                                      vertical: 9),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.35),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: const Color(0xFFFFD700)
+                                                      .withValues(alpha: 0.45),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    isPlayingThis
+                                                        ? Icons.stop_circle_rounded
+                                                        : Icons
+                                                            .play_circle_fill_rounded,
+                                                    color:
+                                                        const Color(0xFFFFD700),
+                                                    size: 28,
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Text(
+                                                    isPlayingThis
+                                                        ? 'Playing Voice...'
+                                                        : '🎤 Play Voice Message',
+                                                    style: GoogleFonts.outfit(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 12.5,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }
+
+                                      if ((msgType == 'image' ||
+                                              rawFileUrl.isNotEmpty) &&
+                                          rawFileUrl.isNotEmpty) {
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 6),
+                                          child: ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            child: CachedNetworkImage(
+                                              imageUrl: rawFileUrl,
+                                              height: 140,
+                                              width: double.infinity,
+                                              fit: BoxFit.cover,
+                                              errorWidget: (_, __, ___) =>
+                                                  const Icon(Icons.broken_image,
+                                                      color: Colors.white38),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      return const SizedBox.shrink();
+                                    }),
                                     Text(
                                       text,
                                       style: GoogleFonts.inter(

@@ -535,7 +535,66 @@ class PocketPresidentService {
           LocalSyncServer().saveMessages(userId, presidentId, withAck));
     } catch (_) {}
 
+    // 5. Background AI Support + Voice-to-Text Auto-Reply
+    unawaited(_processPresidentAiReply(
+      userId: userId,
+      userName: userName,
+      messageText: messageText,
+      messageType: messageType,
+      fileUrl: fileUrl,
+      learningDay: learningDay,
+    ));
+
     return message;
+  }
+
+  /// 🤖 Background Voice-to-Text + AI Support Reply for President Chat
+  static Future<void> _processPresidentAiReply({
+    required String userId,
+    required String userName,
+    required String messageText,
+    required String messageType,
+    String? fileUrl,
+    int learningDay = 1,
+  }) async {
+    try {
+      String effectiveQuery = messageText.trim();
+      final isVoice = messageType == 'audio' || messageType == 'voice';
+
+      if (isVoice && fileUrl != null && fileUrl.trim().isNotEmpty) {
+        final transcript =
+            await PocketRobotService.transcribeAudio(audioUrl: fileUrl.trim());
+        if (transcript != null && transcript.trim().isNotEmpty) {
+          effectiveQuery = transcript.trim();
+        }
+      }
+
+      if (effectiveQuery.isEmpty) return;
+
+      String? aiReply = await PocketRobotService.askPresidentAi(
+        userMessage: effectiveQuery,
+        userName: userName,
+        learningDay: learningDay,
+      );
+
+      aiReply ??= await generatePresidentRobotReply(
+        userMessage: effectiveQuery,
+        userName: userName,
+        currentUserId: userId,
+      );
+
+      final prefix = (isVoice && effectiveQuery != messageText.trim())
+          ? '🎤 Heard: "$effectiveQuery"\n\n'
+          : '';
+
+      await sendPresidentReplyToUser(
+        targetUserId: userId,
+        replyText: '$prefix$aiReply',
+        adminName: 'The President AI',
+      );
+    } catch (e) {
+      debugPrint('President AI auto-reply error: $e');
+    }
   }
 
   /// Sends a one-time "Feedback Please" chat & notification from The President when Day 1 (20 steps) completes

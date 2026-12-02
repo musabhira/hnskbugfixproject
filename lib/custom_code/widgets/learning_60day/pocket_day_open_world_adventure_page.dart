@@ -28,6 +28,8 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_sylla
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_day_curriculum_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_house_defense_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day_avatar_chat_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
+import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/spoken/pocket_spoken_avatar_simulator_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_vocab_open_world_drive_page.dart';
 
@@ -285,15 +287,48 @@ class _PocketDayOpenWorldAdventurePageState
   bool _initialGlobalMuteState = false;
   int get _totalSteps => 21;
 
+  /// 🗺️ Dynamic Treasure-Hunt step placement per day (Days 1..21)
+  /// Places Secret Code 1..21 at varied spots so every day feels like a fresh hunt!
+  static int secretCodeStepForDay(int day) {
+    const spots = <int>[
+      10, // Day 1: Middle hook
+      7,  // Day 2: Early surprise
+      14, // Day 3: Mountain climb
+      5,  // Day 4: Quick early reward
+      13, // Day 5: Mid-high pass
+      17, // Day 6: Near summit
+      9,  // Day 7: Valley turn
+      15, // Day 8: High ridge
+      6,  // Day 9: Early bend
+      11, // Day 10: Center pass
+      18, // Day 11: Final stretch
+      8,  // Day 12: Mid-low
+      13, // Day 13: Upper trail
+      4,  // Day 14: Super early surprise!
+      16, // Day 15: Summit approach
+      9,  // Day 16: Mid curve
+      12, // Day 17: Center climb
+      17, // Day 18: High cliff
+      7,  // Day 19: Early ridge
+      14, // Day 20: Upper pass
+      10, // Day 21: Classic center finale
+    ];
+    if (day <= 0) return 10;
+    return spots[(day - 1) % spots.length];
+  }
+
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 21)
-  static Offset getStepPosition(int stepIndex, {int totalSteps = 21}) {
+  static Offset getStepPosition(int stepIndex,
+      {int totalSteps = 21, int day = 1}) {
     final stepsForSlope = totalSteps; // Steps 1 to 19 along the scenic slope
     final denominator =
         (stepsForSlope > 1) ? (stepsForSlope - 1).toDouble() : 1.0;
     final progress = ((stepIndex - 1) / denominator).clamp(0.0, 1.0);
     const startX = 1040.0;
-    const endX = 3960.0;
-    final x = startX + (endX - startX) * progress;
+    const endX = 3820.0;
+    final secretStep = secretCodeStepForDay(day);
+    final double secretCodeGap = stepIndex > secretStep ? 140.0 : 0.0;
+    final x = startX + (endX - startX) * progress + secretCodeGap;
     final y = getGroundY(x);
     return Offset(x, y);
   }
@@ -385,7 +420,7 @@ class _PocketDayOpenWorldAdventurePageState
       // On page entry, position car directly at current active incomplete step!
       if (!preserveCarPosition && !_hasInitialPositioned) {
         _hasInitialPositioned = true;
-        final targetPos = getStepPosition(activeStep, totalSteps: _totalSteps);
+        final targetPos = getStepPosition(activeStep, totalSteps: _totalSteps, day: widget.day);
         final targetX = targetPos.dx - 48.0;
         _playerX = targetX;
         _prevPlayerX = targetX;
@@ -413,7 +448,7 @@ class _PocketDayOpenWorldAdventurePageState
 
   void _driveToStep(int stepIndex, {bool openActivityOnArrival = false}) {
     if (!mounted) return;
-    final targetPos = getStepPosition(stepIndex, totalSteps: _totalSteps);
+    final targetPos = getStepPosition(stepIndex, totalSteps: _totalSteps, day: widget.day);
     // Park slightly in front of the milestone stone
     final targetX = targetPos.dx - 48.0;
 
@@ -548,7 +583,7 @@ class _PocketDayOpenWorldAdventurePageState
     int closestStep = 1;
     double minDistance = double.infinity;
     for (int s = 1; s <= _totalSteps; s++) {
-      final pos = getStepPosition(s, totalSteps: _totalSteps);
+      final pos = getStepPosition(s, totalSteps: _totalSteps, day: widget.day);
       final dist = (pos.dx - worldX).abs();
       if (dist < minDistance) {
         minDistance = dist;
@@ -763,9 +798,13 @@ class _PocketDayOpenWorldAdventurePageState
                   // 🎯 TODAY'S TOPIC / LESSON BILLBOARD (User Audio Directive: Right after house, big title board before Step 1!)
                   _buildDayTopicBillboard(widget.day),
 
-                  // 🪧 Roadside Highway Advertising Billboards (5 Native Ads on 2 steel poles grounded to roadside)
-                  for (final afterStep in const [2, 6, 10, 14, 18])
-                    _buildRoadsideBillboardAd(afterStep),
+                  // 🪧 Roadside Highway Advertising Billboards (skip whichever step has the Secret Code Treasure Box!)
+                  for (final afterStep in const [2, 6, 12, 16, 19])
+                    if (afterStep != secretCodeStepForDay(widget.day))
+                      _buildRoadsideBillboardAd(afterStep),
+
+                  // 🔐 English Grammar Secret Code Box (Dynamic Treasure Hunt spot per Day!)
+                  _buildSecretCodeMilestoneBox(widget.day),
 
                   // 📮 Large Flame Red Feedback Letter Box before Summit House
                   _buildFlameFeedbackLetterBox(widget.day),
@@ -1349,7 +1388,7 @@ class _PocketDayOpenWorldAdventurePageState
   }
 
   Widget _buildScrollerStepDot(int step, double trackWidth) {
-    final pos = getStepPosition(step, totalSteps: _totalSteps);
+    final pos = getStepPosition(step, totalSteps: _totalSteps, day: widget.day);
     final fraction = (pos.dx / _worldWidth).clamp(0.0, 1.0);
     final dotX = (fraction * (trackWidth - 36)) + 18;
 
@@ -1396,13 +1435,130 @@ class _PocketDayOpenWorldAdventurePageState
     );
   }
 
+  /// 🔐 Dynamic Treasure-Hunt Secret Code Box placed at a different step each day
+  Widget _buildSecretCodeMilestoneBox(int day) {
+    final secretStep = secretCodeStepForDay(day);
+    final posA = getStepPosition(secretStep, totalSteps: _totalSteps, day: day);
+    final posB =
+        getStepPosition(secretStep + 1, totalSteps: _totalSteps, day: day);
+    final midX = (posA.dx + posB.dx) / 2;
+    final groundY = getGroundY(midX);
+
+    final isTargetStepDone = _subStepFlags['step_$secretStep'] ?? false;
+    final isVip = PocketAdMobService.instance.isUserVipSync();
+    final isUnlocked = isTargetStepDone || _isMasterAdmin || isVip;
+    const boxW = 152.0;
+
+    return Positioned(
+      left: midX - (boxW / 2),
+      bottom: _worldHeight - groundY + 12.0,
+      width: boxW,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.mediumImpact();
+          if (isUnlocked) {
+            PocketSecretCodeFullScreenPage.open(context, day: day);
+          } else {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: const Color(0xFF161B2A),
+                duration: const Duration(seconds: 3),
+                content: Text(
+                  '🔒 Step $secretStep പൂർത്തിയാക്കുമ്പോൾ Secret Code $day തുറക്കും! (അല്ലെങ്കിൽ VIP എടുക്കൂ)',
+                  style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+                ),
+                action: SnackBarAction(
+                  label: 'VIP',
+                  textColor: const Color(0xFFFFD700),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SubscriptionPage(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isUnlocked
+                  ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
+                  : [const Color(0xFF1E293B), const Color(0xFF0F172A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isUnlocked
+                  ? const Color(0xFFFFD700)
+                  : Colors.white.withValues(alpha: 0.28),
+              width: isUnlocked ? 1.8 : 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (isUnlocked ? const Color(0xFFFFD700) : Colors.black)
+                    .withValues(alpha: isUnlocked ? 0.45 : 0.4),
+                blurRadius: isUnlocked ? 14 : 6,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(isUnlocked ? '🔓' : '🔒',
+                      style: const TextStyle(fontSize: 14)),
+                  const SizedBox(width: 5),
+                  Text(
+                    'SECRET CODE $day',
+                    style: GoogleFonts.outfit(
+                      color: isUnlocked
+                          ? const Color(0xFFFFD700)
+                          : Colors.white70,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 10.5,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                isUnlocked
+                    ? 'English Grammar Secret\nTap to Unlock & Train!'
+                    : 'English Grammar Secret\nReach Step $secretStep to Open',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  color: isUnlocked ? Colors.white : Colors.white54,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 🪧 Roadside Highway Advertising Billboard (Native Ad matching Target Page width on 2 steel poles)
   Widget _buildRoadsideBillboardAd(int afterStep) {
     if (PocketAdMobService.instance.isUserVipSync()) {
       return const SizedBox.shrink();
     }
-    final posA = getStepPosition(afterStep, totalSteps: _totalSteps);
-    final posB = getStepPosition(afterStep + 1, totalSteps: _totalSteps);
+    final posA = getStepPosition(afterStep, totalSteps: _totalSteps, day: widget.day);
+    final posB = getStepPosition(afterStep + 1, totalSteps: _totalSteps, day: widget.day);
     final midX = (posA.dx + posB.dx) / 2;
     final groundY = getGroundY(midX);
     const boardW = 340.0;
@@ -3190,7 +3346,7 @@ class _PocketDayOpenWorldAdventurePageState
     int? prevStepIndex,
   }) {
     final pos =
-        getStepPosition(slotPosition ?? stepIndex, totalSteps: _totalSteps);
+        getStepPosition(slotPosition ?? stepIndex, totalSteps: _totalSteps, day: widget.day);
     final isDone = _subStepFlags['step_$stepIndex'] ?? false;
     final prevKeyStep = prevStepIndex ?? (stepIndex - 1);
     final isPrevDone = (slotPosition == 1 ||

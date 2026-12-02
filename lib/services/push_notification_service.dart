@@ -151,6 +151,13 @@ class PushNotificationService {
           sound: true,
           provisional: false,
         );
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          await fcm.setForegroundNotificationPresentationOptions(
+            alert: true,
+            badge: true,
+            sound: true,
+          );
+        }
         debugPrint(
             'PushNotificationService: Permission status: ${settings.authorizationStatus}');
       } catch (permError) {
@@ -171,9 +178,9 @@ class PushNotificationService {
       try {
         if (defaultTargetPlatform == TargetPlatform.iOS) {
           String? apnsToken = await fcm.getAPNSToken();
-          if (apnsToken == null) {
+          for (int attempt = 0; attempt < 3 && apnsToken == null; attempt++) {
             await Future.delayed(const Duration(seconds: 2));
-            await fcm.getAPNSToken();
+            apnsToken = await fcm.getAPNSToken();
           }
         }
         String? token = await fcm.getToken();
@@ -181,8 +188,11 @@ class PushNotificationService {
           debugPrint('PushNotificationService: FCM Token: $token');
           await _saveTokenToSupabase(token);
         }
-        fcm.onTokenRefresh.listen((newToken) {
-          _saveTokenToSupabase(newToken);
+        fcm.onTokenRefresh.listen((newToken) async {
+          await _saveTokenToSupabase(newToken);
+          try {
+            await fcm.subscribeToTopic('all_users');
+          } catch (_) {}
         });
       } catch (tokenError) {
         debugPrint(
@@ -455,6 +465,7 @@ class PushNotificationService {
       if (token != null) {
         await _saveTokenToSupabase(token);
       }
+      await FirebaseMessaging.instance.subscribeToTopic('all_users');
     } catch (e) {
       debugPrint('PushNotificationService: Error syncing user token: $e');
     }
@@ -619,13 +630,25 @@ class PushNotificationService {
   }
 
   /// ⏰ Schedule morning mission reminder (default: 8:30 AM every day)
+  /// Cancels any previous day's daily reminder (e.g. Day 1) and uses fixed ID 9000
+  /// so advancing to Day 10 replaces Day 1 cleanly.
   static Future<void> scheduleMorningMissionNotification({
     required int day,
     int targetHour = 8,
     int targetMinute = 30,
   }) async {
+    if (!kIsWeb) {
+      try {
+        // Clear legacy per-day IDs (9001..9095) so Day 1 never repeats when on Day 10
+        for (int oldDay = 1; oldDay <= 95; oldDay++) {
+          if (oldDay != day) {
+            await _localNotificationsPlugin.cancel(id: 9000 + oldDay);
+          }
+        }
+      } catch (_) {}
+    }
     await scheduleDailyNotification(
-      id: 9000 + day,
+      id: 9000,
       title: '🌅 Day $day Mission Ready!',
       body:
           "Good morning! Day $day English challenge is unlocked. Complete it to build fluency and protect your streak!",
@@ -635,51 +658,153 @@ class PushNotificationService {
     );
   }
 
-  /// ⏰ Multi-Slot Dynamic Daily Reminders (Morning, Afternoon & Evening)
-  /// Keeps learners motivated and engaged at optimal daily habits!
+  /// 🚀 Schedules 21-Day English Challenge local marketing reminders every 3-4 hours
+  /// (10:00 AM, 2:00 PM, 6:00 PM, 9:30 PM) on both Android & iOS.
+  static Future<void> schedule21DayMarketingLoop() async {
+    if (kIsWeb) return;
+    final slots = <({int id, int hour, int minute, String title, String body})>[
+      (
+        id: 9101,
+        hour: 10,
+        minute: 0,
+        title: '🚀 21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് സംസാരിക്കാം!',
+        body:
+            '21-Day Challenge: ഇന്നത്തെ 10 മിനിറ്റ് പ്രാക്ടീസും Secret Code-ഉം മിസ്സ് ആക്കരുത്!',
+      ),
+      (
+        id: 9102,
+        hour: 14,
+        minute: 0,
+        title: '🔐 ഇന്നത്തെ Secret Code Box തുറന്നോ?',
+        body:
+            'Unlock today\'s English Secret Key! 21 ദിവസം കൊണ്ട് പ്രോ ആകാൻ ഇപ്പോൾ തന്നെ കളിക്കൂ.',
+      ),
+      (
+        id: 9103,
+        hour: 18,
+        minute: 0,
+        title: '⚡ Evening English Boost (21-Day Pack)',
+        body:
+            'വേഗത്തിൽ ഇംഗ്ലീഷ് പഠിക്കാൻ 15 മിനിറ്റ് മാറ്റി വെക്കൂ — നിങ്ങളുടെ സ്കോർ ഉയർത്തൂ!',
+      ),
+      (
+        id: 9104,
+        hour: 21,
+        minute: 30,
+        title: '🏁 Day 21 Finish Line കാത്തിരിക്കുന്നു!',
+        body:
+            'ഉറങ്ങുന്നതിന് മുമ്പ് ഇന്നത്തെ ടാസ്ക് പൂർത്തിയാക്കി നിങ്ങളുടെ സ്ട്രീക്ക് സേഫ് ആക്കൂ! 🔥',
+      ),
+    ];
+
+    for (final s in slots) {
+      await scheduleDailyNotification(
+        id: s.id,
+        title: s.title,
+        body: s.body,
+        hour: s.hour,
+        minute: s.minute,
+        payload: 'marketing_21day_${s.id}',
+        isAlarm: false,
+      );
+    }
+  }
+
+  /// ⏰ Multi-Slot Dynamic Daily Reminders across 24 hours (every ~3.5-4h)
+  /// Adapts to the user's real [currentDay] & stage:
+  /// 1-21: 21-Day Challenge | 22-30: 30-Day Expert | 31-60: 60-Day Pro | 61-75: 75-Day High Expert | 76-90: 90-Day Master
   static Future<void> scheduleMultiSlotDailyReminders({
     required int currentDay,
   }) async {
     if (kIsWeb) return;
 
-    // 1. Morning Kickoff (8:30 AM)
-    await scheduleDailyNotification(
-      id: 9101,
-      title: '🌅 Day $currentDay English Mission is Live!',
-      body:
-          'Good morning! Spend 5 minutes today on Day $currentDay to keep your daily streak alive! 🔥',
-      hour: 8,
-      minute: 30,
-      payload: 'mission_$currentDay',
-      isAlarm: true,
-    );
+    final String phaseTag;
+    final String phaseGoalMl;
+    if (currentDay <= 21) {
+      phaseTag = '21-Day English Challenge';
+      phaseGoalMl = '21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് സംസാരിക്കാം!';
+    } else if (currentDay <= 30) {
+      phaseTag = '30-Day Expert Level';
+      phaseGoalMl = '30 ദിവസത്തിൽ ഇംഗ്ലീഷ് Expert ആകൂ!';
+    } else if (currentDay <= 60) {
+      phaseTag = '60-Day Pro Fluency';
+      phaseGoalMl = '60 ദിവസത്തിൽ Career & Pro Fluency നേടൂ!';
+    } else if (currentDay <= 75) {
+      phaseTag = '75-Day High Expert';
+      phaseGoalMl = '75-Day High Expert ലെവലിലേക്ക് മുന്നേറൂ!';
+    } else {
+      phaseTag = '90-Day Master & Certificate';
+      phaseGoalMl = '90-Day Peak Master സർട്ടിഫിക്കറ്റ് സ്വന്തമാക്കൂ!';
+    }
 
-    // 2. Afternoon Quick Speaking Break (2:15 PM)
-    await scheduleDailyNotification(
-      id: 9102,
-      title: '☕ Quick 5-Min Spoken Break • Day $currentDay',
-      body:
-          'Take a quick break! Speak 3 English sentences with your mate or in the English Hub today 🎙️',
-      hour: 14,
-      minute: 15,
-      payload: 'mission_$currentDay',
-      isAlarm: false,
-    );
+    final slots = <({
+      int id,
+      int hour,
+      int minute,
+      String title,
+      String body,
+      bool isAlarm,
+    })>[
+      (
+        id: 9101,
+        hour: 7,
+        minute: 30,
+        title: '🌅 Day $currentDay Ready • $phaseTag',
+        body: 'Good morning! $phaseGoalMl Day $currentDay ഇപ്പോൾ തുടങ്ങൂ 🔥',
+        isAlarm: true,
+      ),
+      (
+        id: 9102,
+        hour: 11,
+        minute: 30,
+        title: '⚡ Day $currentDay • $phaseTag',
+        body:
+            '$phaseGoalMl ഇന്നത്തെ 5 മിനിറ്റ് പ്രാക്ടീസ് മിസ്സ് ആക്കരുത്!',
+        isAlarm: false,
+      ),
+      (
+        id: 9103,
+        hour: 15,
+        minute: 30,
+        title: '☕ Day $currentDay • Afternoon Spoken Boost',
+        body:
+            'വെറും 10 മിനിറ്റ് കൊണ്ട് Day $currentDay പൂർത്തിയാക്കി Day ${currentDay + 1}-ലേക്ക് അടുക്കൂ! 🎙️',
+        isAlarm: false,
+      ),
+      (
+        id: 9104,
+        hour: 19,
+        minute: 30,
+        title: '🚀 $phaseTag (Day $currentDay)',
+        body:
+            'നിങ്ങളുടെ ഇന്നത്തെ ലെവൽ (Day $currentDay) പൂർത്തിയാക്കി സ്ട്രീക്ക് നിലനിർത്തൂ!',
+        isAlarm: false,
+      ),
+      (
+        id: 9105,
+        hour: 22,
+        minute: 0,
+        title: '🏁 Day $currentDay Night Check-In!',
+        body:
+            'ഉറങ്ങുന്നതിന് മുമ്പ് Day $currentDay കംപ്ലീറ്റ് ചെയ്ത് നാളെ Day ${currentDay + 1} അൺലോക്ക് ആക്കൂ! 🔥',
+        isAlarm: false,
+      ),
+    ];
 
-    // 3. Evening Victory Reminder (8:00 PM)
-    await scheduleDailyNotification(
-      id: 9103,
-      title: '🌙 Day $currentDay Completion Challenge!',
-      body:
-          'The day is almost over! Complete Day $currentDay now to unlock Day ${currentDay + 1} for tomorrow! 🚀',
-      hour: 20,
-      minute: 0,
-      payload: 'mission_$currentDay',
-      isAlarm: false,
-    );
+    for (final s in slots) {
+      await scheduleDailyNotification(
+        id: s.id,
+        title: s.title,
+        body: s.body,
+        hour: s.hour,
+        minute: s.minute,
+        payload: 'mission_$currentDay',
+        isAlarm: s.isAlarm,
+      );
+    }
 
     debugPrint(
-        'PushNotificationService: Scheduled multi-slot study reminders for Day $currentDay (8:30 AM, 2:15 PM, 8:00 PM).');
+        'PushNotificationService: Scheduled 5 multi-slot study reminders for Day $currentDay across 24h.');
   }
 
   /// Cancel a specific notification

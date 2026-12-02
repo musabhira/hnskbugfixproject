@@ -271,10 +271,13 @@ class MyAppState extends State<MyApp> {
             final uid = user.uid;
             if (uid != null && uid.isNotEmpty) {
               SharedPreferences.getInstance().then((prefs) {
-                final currentDay = prefs.getInt('learning_last_completed_day_$uid') ??
-                    prefs.getInt('user_learning_day_$uid') ??
-                    1;
-                PushNotificationService.scheduleMultiSlotDailyReminders(currentDay: currentDay);
+                final completedDay =
+                    prefs.getInt('learning_last_completed_day_$uid') ?? 0;
+                final currentDay = prefs.getInt('learning_day_$uid') ??
+                    prefs.getInt('pocket_learning_user_stage_$uid') ??
+                    (completedDay > 0 ? (completedDay + 1).clamp(1, 90) : 1);
+                PushNotificationService.scheduleMultiSlotDailyReminders(
+                    currentDay: currentDay);
               }).catchError((_) {});
             }
           } catch (e) {

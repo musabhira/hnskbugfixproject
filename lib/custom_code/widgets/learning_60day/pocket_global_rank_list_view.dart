@@ -67,7 +67,7 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging && mounted) {
         setState(() {
@@ -77,9 +77,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
     });
 
     _checkAdminStatus();
-    PocketRankingService.applyDailyInactivityDecayIfNeeded().then((_) {
-      if (mounted) _loadAllRankings();
-    });
+    // Run inactivity decay in background so leaderboard loads immediately without long shimmer!
+    PocketRankingService.applyDailyInactivityDecayIfNeeded().catchError((_) {});
+    _loadAllRankings();
   }
 
   @override
@@ -143,39 +143,27 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
         return;
       }
 
-      // 1. Fetch ALL Real Human Users from Supabase profile table
-      final humans = await PocketRankingService.fetchHumansOnlyLeaderboard(
-        limit: 500,
-        forceRefresh: forceRefresh,
-        isUnder17: isKid,
-      );
+      // Parallel fetch of Humans, Robots, Animals & Hidden IDs for 3x faster load!
+      final results = await Future.wait([
+        PocketRankingService.fetchHumansOnlyLeaderboard(
+          limit: 500,
+          forceRefresh: forceRefresh,
+          isUnder17: isKid,
+        ),
+        PocketRankingService.fetchRobotsOnlyLeaderboard(
+          forceRefresh: forceRefresh,
+          isUnder17: isKid,
+        ),
+        PocketRankingService.fetchAnimalsOnlyLeaderboard(
+          forceRefresh: forceRefresh,
+        ),
+        PocketRankingService.getHiddenRankingUserIds(),
+      ]);
 
-      // 2. Fetch AI Learner Robots
-      final robots = await PocketRankingService.fetchRobotsOnlyLeaderboard(
-        forceRefresh: forceRefresh,
-        isUnder17: isKid,
-      );
-
-      // 3. Fetch Animal Companions (User Audio Directive: "ഹ്യൂമൻസ്, റോബോട്ട്, അനിമൽസ്")
-      final animals = await PocketRankingService.fetchAnimalsOnlyLeaderboard(
-        forceRefresh: forceRefresh,
-      );
-
-      // 4. Fetch Connected Mates Rank
-      List<PocketRankedUser> matesRank = [];
-      try {
-        if (_effectiveUserId.isNotEmpty) {
-          matesRank = await PocketRankingService.fetchMatesLeaderboard(
-            _effectiveUserId,
-          );
-          for (int i = 0; i < matesRank.length; i++) {
-            matesRank[i] = matesRank[i].copyWith(matesRank: i + 1);
-          }
-        }
-      } catch (_) {}
-
-      // 5. Load hidden IDs
-      final hidden = await PocketRankingService.getHiddenRankingUserIds();
+      final humans = results[0] as List<PocketRankedUser>;
+      final robots = results[1] as List<PocketRankedUser>;
+      final animals = results[2] as List<PocketRankedUser>;
+      final hidden = results[3] as Set<String>;
 
       int? myRank;
       final myId = _effectiveUserId;
@@ -191,7 +179,6 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
           _humansList = humans;
           _robotsList = robots;
           _animalsList = animals;
-          _matesList = matesRank;
           _hiddenUserIds = hidden;
           _myHumanRank = myRank;
           _isLoading = false;
@@ -601,57 +588,6 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
             ),
           ),
           const SizedBox(width: 3),
-
-          // 🤝 Mates Rank Tab
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                _tabController.animateTo(3);
-                setState(() => _currentTabIndex = 3);
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  gradient: _currentTabIndex == 3
-                      ? const LinearGradient(
-                          colors: [Color(0xFF0284C7), Color(0xFF0369A1)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : null,
-                  borderRadius: BorderRadius.circular(10),
-                  border: _currentTabIndex == 3
-                      ? Border.all(color: const Color(0xFF38BDF8), width: 1.2)
-                      : null,
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text('🤝', style: TextStyle(fontSize: 13)),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Mates Rank',
-                          style: GoogleFonts.outfit(
-                            color: _currentTabIndex == 3
-                                ? Colors.white
-                                : Colors.white60,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );

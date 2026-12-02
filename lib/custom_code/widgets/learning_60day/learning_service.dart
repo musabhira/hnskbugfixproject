@@ -239,6 +239,10 @@ class Learning60DayService {
         }
       }
 
+      // Keep morning & multi-slot reminders synced to the user's current Day (replaces old Day 1)
+      await PushNotificationService.scheduleMorningMissionNotification(day: day);
+      await PushNotificationService.scheduleMultiSlotDailyReminders(currentDay: day);
+
       // ----------------------------------------------------
       // Pocket Score & Inactivity Decay Engine
       // ----------------------------------------------------

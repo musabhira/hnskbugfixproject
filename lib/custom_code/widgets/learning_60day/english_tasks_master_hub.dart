@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/widgets/german_90day/master_track_s
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/goal_interest_selector_pill.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'pocket_citadel_attack_page.dart';
+import 'pocket_21day_secret_keys_vault.dart';
 import 'day90_master_certificate_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
@@ -733,7 +734,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// Rules node is placed below Day 1 (_ruleNodeY).
   double _getNodeY(int day) {
     final int daysFromTop = _totalDays - day;
-    return _topPadding + (daysFromTop * _nodeSpacingY);
+    final double day21Gap = day <= 21 ? 95.0 : 0.0;
+    return _topPadding + (daysFromTop * _nodeSpacingY) + day21Gap;
   }
 
   double _getSubStepY(int activeDay, int stepNumber, {int totalSteps = 17}) {
@@ -3314,9 +3316,16 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
                                     // 🏰 Fortress Exam Gates & Stone Walls between Houses (User Audio Directive!)
                                     for (int day = 1; day < _totalDays; day++)
-                                      if (_isDayInViewport(day, minY, maxY))
+                                      if (day != 21 &&
+                                          _isDayInViewport(day, minY, maxY))
                                         _buildRoadmapGate(
                                             day, screenWidth, targetActiveDay),
+
+                                    // 🏁 Day 21 -> Day 22 Road-Free Achievement Zone Gate
+                                    if (_isDayInViewport(21, minY, maxY) ||
+                                        _isDayInViewport(22, minY, maxY))
+                                      _buildDay21AchievementZone(
+                                          screenWidth, targetActiveDay),
 
                                     // 📱 Roadmap Native Ad Slots (Repeats persistently across gates without wipeout)
                                     for (int day = 1; day < _totalDays; day++)
@@ -4161,10 +4170,106 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
               ],
+              const SizedBox(height: 6),
+              _build21DayQuickJumpStrip(prog),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  /// 🎯 Minimal 1st Challenge Header + Quick-Jump Number Bar (21 • 30 • 60 • 75 • 90)
+  Widget _build21DayQuickJumpStrip(UserLearningProgress prog) {
+    const milestones = <int>[21, 30, 60, 75, 90];
+
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+          decoration: BoxDecoration(
+            color: const Color(0xFF10B981).withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: const Color(0xFF34D399).withValues(alpha: 0.45),
+              width: 0.8,
+            ),
+          ),
+          child: Text(
+            '1st Challenge • 21 Days',
+            style: GoogleFonts.outfit(
+              color: const Color(0xFF6EE7B7),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: SizedBox(
+            height: 26,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: milestones.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 5),
+              itemBuilder: (context, idx) {
+                final dayNum = milestones[idx];
+                final isPriority21 = dayNum == 21;
+                final isReached = prog.currentDay >= dayNum;
+                return GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _scrollToDay(dayNum, animate: true);
+                  },
+                  onLongPress: () {
+                    HapticFeedback.mediumImpact();
+                    PocketMilestoneBriefSheet.show(
+                      context,
+                      milestoneDay: dayNum,
+                      currentDay: prog.currentDay,
+                      onJumpToHouse: () => _scrollToDay(dayNum, animate: true),
+                    );
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isPriority21
+                          ? const Color(0xFF10B981).withValues(alpha: 0.25)
+                          : isReached
+                              ? const Color(0xFFFFD700).withValues(alpha: 0.18)
+                              : Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isPriority21
+                            ? const Color(0xFF34D399)
+                            : isReached
+                                ? const Color(0xFFFFD700).withValues(alpha: 0.65)
+                                : Colors.white24,
+                        width: isPriority21 ? 1.1 : 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      '$dayNum',
+                      style: GoogleFonts.outfit(
+                        color: isPriority21
+                            ? const Color(0xFF6EE7B7)
+                            : isReached
+                                ? const Color(0xFFFFD700)
+                                : Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -5796,6 +5901,187 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// Renders the progressive English architectural house at each level.
   /// The road climbs directly to the front entrance / doorstep of each house.
   /// When completed, the house glows with warm windows and flame effects.
+  /// 🔐 Secret Code Treasure Chest Box per Day (Days 1..21)
+  /// Stays locked until the user's car/progress reaches that day!
+  Widget _buildSecretCodeChest(int day, double screenWidth, int currentDay) {
+    final nodeX = _getNodeX(day, screenWidth);
+    final nodeY = _getNodeY(day);
+    final isUnlocked = day <= currentDay || _isMasterAdmin;
+    // Place neatly to the side/below the house without overlapping the stepping stone
+    final double leftPos = (nodeX > screenWidth * 0.5)
+        ? (nodeX - 146.0).clamp(10.0, screenWidth - 130.0)
+        : (nodeX + 38.0).clamp(10.0, screenWidth - 130.0);
+    final double topPos = nodeY - 36.0;
+
+    return Positioned(
+      left: leftPos,
+      top: topPos,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.mediumImpact();
+          if (isUnlocked) {
+            Pocket21DaySecretKeysVault.showSingleKey(context, day);
+          } else {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: const Color(0xFF161B2A),
+                duration: const Duration(seconds: 2),
+                content: Text(
+                  '🔒 Day $day എത്തുമ്പോൾ ഈ Secret Code Box തുറക്കും!',
+                  style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+                ),
+              ),
+            );
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            gradient: isUnlocked
+                ? const LinearGradient(
+                    colors: [Color(0xFFFFD700), Color(0xFFFF9F1C)],
+                  )
+                : null,
+            color: isUnlocked ? null : const Color(0xFF141824),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isUnlocked
+                  ? const Color(0xFFFFF59D)
+                  : Colors.white.withValues(alpha: 0.22),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isUnlocked
+                    ? const Color(0xFFFFD700).withValues(alpha: 0.35)
+                    : Colors.black.withValues(alpha: 0.45),
+                blurRadius: isUnlocked ? 10 : 4,
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(isUnlocked ? '🎁' : '🔒',
+                  style: const TextStyle(fontSize: 11)),
+              const SizedBox(width: 4),
+              Text(
+                'Secret Code',
+                style: GoogleFonts.outfit(
+                  color: isUnlocked ? Colors.black : Colors.white60,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 🏆 Road-Free Achievement Zone between Day 21 Finish & Day 22 Expert Track
+  Widget _buildDay21AchievementZone(double screenWidth, int currentDay) {
+    final y21 = _getNodeY(21);
+    final y22 = _getNodeY(22);
+    final midY = ((y21 + y22) / 2.0) - 52.0;
+    final isAchieved = currentDay >= 22 || _isMasterAdmin;
+
+    return Positioned(
+      left: 22,
+      right: 22,
+      top: midY,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.mediumImpact();
+          if (isAchieved) {
+            _scrollToDay(22, animate: true);
+          } else {
+            PocketMilestoneBriefSheet.show(
+              context,
+              milestoneDay: 21,
+              currentDay: currentDay,
+              onJumpToHouse: () => _scrollToDay(21, animate: true),
+            );
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isAchieved
+                  ? [const Color(0xFF065F46), const Color(0xFF047857)]
+                  : [const Color(0xFF1A1F33), const Color(0xFF111524)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isAchieved
+                  ? const Color(0xFF34D399)
+                  : const Color(0xFFFFD700).withValues(alpha: 0.5),
+              width: 1.4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (isAchieved
+                        ? const Color(0xFF10B981)
+                        : const Color(0xFFFFD700))
+                    .withValues(alpha: 0.25),
+                blurRadius: 16,
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  isAchieved ? '🏆' : '🔒',
+                  style: const TextStyle(fontSize: 22),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isAchieved
+                          ? '1st Challenge Achieved! (21 Days)'
+                          : '21-Day Challenge Achievement Gate',
+                      style: GoogleFonts.outfit(
+                        color: isAchieved
+                            ? const Color(0xFFA7F3D0)
+                            : const Color(0xFFFFD700),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isAchieved
+                          ? 'Unlocked Day 22–30 Expert Track • Keep climbing!'
+                          : 'Complete Day 21 to unlock Day 22 Expert Track →',
+                      style: GoogleFonts.inter(
+                        color: Colors.white70,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildRoadmapHouse(int day, double screenWidth, int currentDay) {
     if (day == 91) {
       return _buildLevel91MiniCard(screenWidth, currentDay);
@@ -5901,6 +6187,43 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   ),
                 ),
               ),
+
+              if (day == 21)
+                Positioned(
+                  top: -16,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF10B981), Color(0xFF059669)],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: const Color(0xFFA7F3D0), width: 1.2),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                const Color(0xFF10B981).withValues(alpha: 0.45),
+                            blurRadius: 10,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        '🏁 21-DAY CHALLENGE FINISH',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
 
               // 4. Resident Avatar Guardian Chip (Click to open collectible card)
               Positioned(
@@ -9449,7 +9772,8 @@ class _AdventureMapRoadPainter extends CustomPainter {
 
   double _getNodeY(int day) {
     final int daysFromTop = totalDays - day;
-    return topPadding + (daysFromTop * nodeSpacingY);
+    final double day21Gap = day <= 21 ? 95.0 : 0.0;
+    return topPadding + (daysFromTop * nodeSpacingY) + day21Gap;
   }
 
   @override
@@ -9655,6 +9979,15 @@ class _AdventureMapRoadPainter extends CustomPainter {
         fullPath.moveTo(p1.dx, p1.dy);
         if (day < currentDay && hasAcceptedRules)
           completedPath.moveTo(p1.dx, p1.dy);
+      }
+
+      if (day == 21) {
+        // End road at Day 21! Open Achievement Zone before Day 22 begins.
+        fullPath.moveTo(p2.dx, p2.dy);
+        if (day + 1 < currentDay && hasAcceptedRules) {
+          completedPath.moveTo(p2.dx, p2.dy);
+        }
+        continue;
       }
 
       // Natural mountain switchback curve

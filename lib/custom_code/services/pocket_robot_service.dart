@@ -2680,6 +2680,58 @@ class PocketRobotService {
     return null;
   }
 
+  /// 🏛️ AI Support Reply for The President Chat (answers English doubts, Malayalam/Manglish & app questions)
+  static Future<String?> askPresidentAi({
+    required String userMessage,
+    String userName = 'Learner',
+    int learningDay = 1,
+  }) async {
+    final clean = userMessage.trim();
+    if (clean.isEmpty) return null;
+    try {
+      final body = jsonEncode({
+        'model': 'google/gemini-2.0-flash-exp:free',
+        'messages': [
+          {
+            'role': 'system',
+            'content':
+                'You are The President of PoketMates (an English & PSC learning app). '
+                    'Reply warmly, clearly, and concisely (2-4 sentences) to $userName (currently on Day $learningDay). '
+                    'If they ask an English meaning, grammar doubt, or translation (e.g. "what is enjoy"), explain it clearly with an example. '
+                    'If they write in Malayalam or Manglish, reply naturally in friendly Malayalam + simple English.',
+          },
+          {
+            'role': 'user',
+            'content': clean,
+          },
+        ],
+      });
+
+      final res = await http.post(
+        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_openRouterApiKey',
+          'HTTP-Referer': 'https://pocketmates.app',
+          'X-Title': 'Pocket Mates President AI',
+        },
+        body: body,
+      );
+
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        final content =
+            decoded['choices']?[0]?['message']?['content']?.toString().trim();
+        if (content != null && content.isNotEmpty) {
+          return content;
+        }
+      }
+    } catch (e) {
+      debugPrint('askPresidentAi error: $e');
+    }
+    return null;
+  }
+
   /// 🌐 Check if text contains Malayalam Unicode or common Manglish words
   static bool isMalayalamOrManglish(String text) {
     if (text.isEmpty) return false;
