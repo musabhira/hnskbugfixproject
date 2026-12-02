@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_defen
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_world_street_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_score_level_engine.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_milestone_achievement_cards.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_resident_island_view.dart';
 import 'package:pocket_mates_app/custom_code/widgets/profile/pocket_army_desk_widget.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
@@ -6416,6 +6417,8 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
               ),
             ),
           ),
+          // 🏆 5 Grand Flame-Painted English Mastery Achievement Cards (21, 30, 60, 75, 90)
+          const PocketMilestoneAchievementCarousel(previewAllForTesting: true),
           // Hand Skill 3D Web link hidden per user request
         ],
       ),

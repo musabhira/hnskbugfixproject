@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart'
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master_certificate_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_syllabus_repository.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_practice_speaking_card.dart';
@@ -251,6 +252,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
   // 🏆 Target Segmented Tabs (0 = Roadmap, 1 = Library, 2 = Global Rank)
   int _activeTargetTab = 0;
+  int _selectedMilestoneJump = 21;
   late final PageController _targetTabPageController;
   String? _pendingUpdateStoreUrl;
 
@@ -3438,19 +3440,24 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     );
   }
 
-  /// 🚀 Vertical Fast Scroll Scrubber Bar on right side
-  /// User Audio Directive: "Scroll cheyyan vendittu side-il oru scrolling bar vekkuka. Mobile-il ullavarkkum speed-il mele scroll cheythu ariyaan vendittu."
+  /// 🚀 Vertical Fast Scroll Scrubber Bar on right side + Minimal Milestone Jump Bar below it
   Widget _buildFastScrollScrubber(double screenWidth, double screenHeight) {
-    // Audio Directive: Keep scrubber compact (~half size, centered) so it never stacks over Mission header
-    const double scrubberHeight = 220.0;
-    final double scrubberTop = (screenHeight - scrubberHeight) / 2.0;
+    const double scrubberHeight = 160.0;
+    final double stackTop =
+        ((screenHeight - 320.0) / 2.0 - 24.0).clamp(110.0, screenHeight * 0.38);
+    const milestoneDays = <int>[90, 75, 60, 30, 21];
 
     return Positioned(
       right: 5,
-      top: scrubberTop,
+      top: stackTop,
       width: 34,
-      height: scrubberHeight,
-      child: GestureDetector(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 34,
+            height: scrubberHeight,
+            child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragUpdate: (details) {
           if (!_scrollController.hasClients ||
@@ -3598,6 +3605,63 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
             ],
           ),
         ),
+      ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: 34,
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F1524).withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(
+                color: const Color(0xFFFFD700).withValues(alpha: 0.4),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: milestoneDays.map((dayNum) {
+                final isSelected = _selectedMilestoneJump == dayNum;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedMilestoneJump = dayNum);
+                    _scrollToDay(dayNum, animate: true);
+                  },
+                  child: Container(
+                    width: 26,
+                    margin: const EdgeInsets.symmetric(vertical: 2.5),
+                    padding: const EdgeInsets.symmetric(vertical: 3.5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFFFFD700)
+                          : Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$dayNum',
+                      style: GoogleFonts.outfit(
+                        color: isSelected ? Colors.black : Colors.white70,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -4086,6 +4150,18 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                   ),
                 ),
               ],
+              const SizedBox(height: 6),
+              Center(
+                child: Text(
+                  '21 Days PSC • 21 Memory Codes',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
             ],
           ],
         ),
@@ -4796,11 +4872,52 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
       left: x - (pillWidth / 2),
       top: y,
       width: pillWidth,
-      child: Center(
-        child: MasterTrackSelectorPill(
-          isGermanActive: true,
-          userId: widget.userId ?? _supabase.auth.currentUser?.id,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(
+            child: MasterTrackSelectorPill(
+              isGermanActive: true,
+              userId: widget.userId ?? _supabase.auth.currentUser?.id,
+            ),
+          ),
+          const SizedBox(height: 6),
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              PocketPsc21DaySyllabusPage.open(context);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.55),
+                  width: 1.0,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('📄', style: TextStyle(fontSize: 12)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '21-Day PSC Syllabus & Secret Map',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFFFFD700),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right_rounded,
+                      color: Color(0xFFFFD700), size: 15),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

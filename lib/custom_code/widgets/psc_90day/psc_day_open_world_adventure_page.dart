@@ -28,6 +28,8 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_sylla
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_house_defense_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/spoken/pocket_spoken_avatar_simulator_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_vocab_open_world_drive_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_house_attack_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_open_world_game_page.dart'
@@ -296,14 +298,17 @@ class _PscDayOpenWorldAdventurePageState
   int get _totalSteps => 21;
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 21)
-  static Offset getStepPosition(int stepIndex, {int totalSteps = 21}) {
+  static Offset getStepPosition(int stepIndex,
+      {int totalSteps = 21, int day = 1}) {
     final stepsForSlope = totalSteps; // Steps 1 to 19 along the scenic slope
     final denominator =
         (stepsForSlope > 1) ? (stepsForSlope - 1).toDouble() : 1.0;
     final progress = ((stepIndex - 1) / denominator).clamp(0.0, 1.0);
     const startX = 1040.0;
-    const endX = 3960.0;
-    final x = startX + (endX - startX) * progress;
+    const endX = 3820.0;
+    final secretStep = Psc21DayMemoryCodes.secretCodeStepForDay(day);
+    final double secretCodeGap = stepIndex > secretStep ? 140.0 : 0.0;
+    final x = startX + (endX - startX) * progress + secretCodeGap;
     final y = getGroundY(x);
     return Offset(x, y);
   }
@@ -396,7 +401,7 @@ class _PscDayOpenWorldAdventurePageState
       // On page entry, position car directly at current active incomplete step!
       if (!preserveCarPosition && !_hasInitialPositioned) {
         _hasInitialPositioned = true;
-        final targetPos = getStepPosition(activeStep, totalSteps: _totalSteps);
+        final targetPos = getStepPosition(activeStep, totalSteps: _totalSteps, day: widget.day);
         final targetX = targetPos.dx - 48.0;
         _playerX = targetX;
         _prevPlayerX = targetX;
@@ -424,7 +429,7 @@ class _PscDayOpenWorldAdventurePageState
 
   void _driveToStep(int stepIndex, {bool openActivityOnArrival = false}) {
     if (!mounted) return;
-    final targetPos = getStepPosition(stepIndex, totalSteps: _totalSteps);
+    final targetPos = getStepPosition(stepIndex, totalSteps: _totalSteps, day: widget.day);
     // Park slightly in front of the milestone stone
     final targetX = targetPos.dx - 48.0;
 
@@ -559,7 +564,7 @@ class _PscDayOpenWorldAdventurePageState
     int closestStep = 1;
     double minDistance = double.infinity;
     for (int s = 1; s <= _totalSteps; s++) {
-      final pos = getStepPosition(s, totalSteps: _totalSteps);
+      final pos = getStepPosition(s, totalSteps: _totalSteps, day: widget.day);
       final dist = (pos.dx - worldX).abs();
       if (dist < minDistance) {
         minDistance = dist;
@@ -772,9 +777,14 @@ class _PscDayOpenWorldAdventurePageState
                   // 🎯 TODAY'S TOPIC / LESSON BILLBOARD (User Audio Directive: Right after house, big title board before Step 1!)
                   _buildDayTopicBillboard(widget.day),
 
-                  // 🪧 Roadside Highway Advertising Billboards (5 Native Ads on 2 steel poles grounded to roadside)
+                  // 🪧 Roadside Highway Advertising Billboards (skip whichever step holds the PSC Secret Code Box)
                   for (final afterStep in const [2, 6, 10, 14, 18])
-                    _buildRoadsideBillboardAd(afterStep),
+                    if (afterStep !=
+                        Psc21DayMemoryCodes.secretCodeStepForDay(widget.day))
+                      _buildRoadsideBillboardAd(afterStep),
+
+                  // 🔐 PSC Memory Secret Code Box (Dynamic Treasure Hunt spot per Day!)
+                  _buildPscSecretCodeBox(widget.day),
 
                   // 📮 Large Flame Red Feedback Letter Box before Summit House
                   _buildFlameFeedbackLetterBox(widget.day),
@@ -1270,7 +1280,7 @@ class _PscDayOpenWorldAdventurePageState
   }
 
   Widget _buildScrollerStepDot(int step, double trackWidth) {
-    final pos = getStepPosition(step, totalSteps: _totalSteps);
+    final pos = getStepPosition(step, totalSteps: _totalSteps, day: widget.day);
     final fraction = (pos.dx / _worldWidth).clamp(0.0, 1.0);
     final dotX = (fraction * (trackWidth - 36)) + 18;
 
@@ -1317,13 +1327,163 @@ class _PscDayOpenWorldAdventurePageState
     );
   }
 
+  /// 🔐 Large 3D Mailbox-style PSC Memory Code Box (Blue+White locked, Gold+Indigo unlocked)
+  Widget _buildPscSecretCodeBox(int day) {
+    final secretStep = Psc21DayMemoryCodes.secretCodeStepForDay(day);
+    final posA = getStepPosition(secretStep, totalSteps: _totalSteps, day: day);
+    final posB =
+        getStepPosition(secretStep + 1, totalSteps: _totalSteps, day: day);
+    final midX = (posA.dx + posB.dx) / 2;
+    final groundY = getGroundY(midX);
+
+    final isTargetStepDone = _subStepFlags['step_$secretStep'] ?? false;
+    final isVip = PocketAdMobService.instance.isUserVipSync();
+    final isUnlocked = isTargetStepDone || _isMasterAdmin || isVip;
+    const boxW = 192.0;
+
+    return Positioned(
+      left: midX - (boxW / 2),
+      bottom: _worldHeight - groundY - 6.0,
+      width: boxW,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.mediumImpact();
+          if (isUnlocked) {
+            PocketPscSecretCodeFullScreenPage.open(context, day: day);
+          } else {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: const Color(0xFF161B2A),
+                duration: const Duration(seconds: 3),
+                content: Text(
+                  '🔒 Step $secretStep പൂർത്തിയാക്കുമ്പോൾ PSC Secret Code $day തുറക്കും! (അല്ലെങ്കിൽ VIP എടുക്കൂ)',
+                  style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+                ),
+                action: SnackBarAction(
+                  label: 'VIP',
+                  textColor: const Color(0xFFFFD700),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SubscriptionPage(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          }
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: boxW,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isUnlocked
+                      ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
+                      : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(36),
+                  bottom: Radius.circular(12),
+                ),
+                border: Border.all(
+                  color: isUnlocked ? const Color(0xFFFFD700) : Colors.white,
+                  width: 2.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 6,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: isUnlocked
+                          ? const Color(0xFFFFD700)
+                          : Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isUnlocked
+                            ? Icons.lock_open_rounded
+                            : Icons.lock_rounded,
+                        color: isUnlocked
+                            ? const Color(0xFFFFD700)
+                            : Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'SECRET CODE $day',
+                        style: GoogleFonts.outfit(
+                          color: isUnlocked
+                              ? const Color(0xFFFFD700)
+                              : Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    isUnlocked
+                        ? 'PSC Memory Code • Tap to Train!'
+                        : 'Reach Step $secretStep to Unlock',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 11,
+              height: 68,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFCBD5E1), Color(0xFF475569)],
+                ),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 🪧 Roadside Highway Advertising Billboard (Native Ad matching Target Page width on 2 steel poles)
   Widget _buildRoadsideBillboardAd(int afterStep) {
     if (PocketAdMobService.instance.isUserVipSync()) {
       return const SizedBox.shrink();
     }
-    final posA = getStepPosition(afterStep, totalSteps: _totalSteps);
-    final posB = getStepPosition(afterStep + 1, totalSteps: _totalSteps);
+    final posA = getStepPosition(afterStep, totalSteps: _totalSteps, day: widget.day);
+    final posB = getStepPosition(afterStep + 1, totalSteps: _totalSteps, day: widget.day);
     final midX = (posA.dx + posB.dx) / 2;
     final groundY = getGroundY(midX);
     const boardW = 340.0;
@@ -3106,7 +3266,7 @@ class _PscDayOpenWorldAdventurePageState
   }
 
   Widget _buildMountainStepNode(int stepIndex) {
-    final pos = getStepPosition(stepIndex, totalSteps: _totalSteps);
+    final pos = getStepPosition(stepIndex, totalSteps: _totalSteps, day: widget.day);
     final isDone = _subStepFlags['step_$stepIndex'] ?? false;
     final isPrevDone =
         (stepIndex == 1 || (_subStepFlags['step_${stepIndex - 1}'] ?? false));

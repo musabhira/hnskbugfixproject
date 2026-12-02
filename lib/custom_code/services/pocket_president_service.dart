@@ -1058,6 +1058,50 @@ class PocketPresidentService {
     return "Thank you so much for your message, dear $citizen! 🌸 Every single word you speak in English today brings you closer to your dreams. Remember, our whole team is right here with you, cheering you on every step of the way! Feel free to share your thoughts anytime.";
   }
 
+  /// 🏆 On the 1st of each month, auto-celebrate Top 10 Global Rank Winners
+  /// with a public President Vibe story!
+  static Future<void> publishMonthlyTop10GlobalWinnersVibeIfDue() async {
+    try {
+      final now = DateTime.now();
+      if (now.day != 1) return;
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'pres_monthly_top10_vibe_${now.year}_${now.month}';
+      if (prefs.getBool(key) == true) return;
+
+      final rows = await SupaFlow.client
+          .from('profile')
+          .select('user_id, name, pocket_score')
+          .order('pocket_score', ascending: false)
+          .limit(10);
+
+      final list = (rows as List).whereType<Map>().toList();
+      if (list.isEmpty) return;
+
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ];
+      final monthTag = '${months[now.month - 1]} ${now.year}';
+      final winnersText = list.asMap().entries.map((e) {
+        final rank = e.key + 1;
+        final name = (e.value['name'] ?? 'Citizen').toString();
+        final score = e.value['pocket_score'] ?? 0;
+        return '#$rank $name ($score PS)';
+      }).join(' • ');
+
+      await SupaFlow.client.from('vibes').insert({
+        'user_id': presidentId,
+        'caption':
+            '🏆 $monthTag Global Rank Top 10 Winners! 🎉\n$winnersText\n\nCongratulations Champions! Keep climbing! 👑',
+        'created_at': now.toIso8601String(),
+      });
+
+      await prefs.setBool(key, true);
+    } catch (e) {
+      debugPrint('Monthly Top 10 Vibe note: $e');
+    }
+  }
+
   /// Log a reported defense question directly to the President Desk registry
   static Future<void> recordQuestionReportToPresident({
     required String reporterId,

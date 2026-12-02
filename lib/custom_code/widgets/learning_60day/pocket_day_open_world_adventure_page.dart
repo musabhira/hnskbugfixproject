@@ -101,6 +101,9 @@ class PocketDayOpenWorldAdventurePage extends StatefulWidget {
       _PocketDayOpenWorldAdventurePageState.getStepPosition(stepIndex,
           totalSteps: totalSteps);
 
+  static int secretCodeStepForDay(int day) =>
+      _PocketDayOpenWorldAdventurePageState.secretCodeStepForDay(day);
+
   @override
   State<PocketDayOpenWorldAdventurePage> createState() =>
       _PocketDayOpenWorldAdventurePageState();
@@ -1447,11 +1450,11 @@ class _PocketDayOpenWorldAdventurePageState
     final isTargetStepDone = _subStepFlags['step_$secretStep'] ?? false;
     final isVip = PocketAdMobService.instance.isUserVipSync();
     final isUnlocked = isTargetStepDone || _isMasterAdmin || isVip;
-    const boxW = 152.0;
+    const boxW = 192.0;
 
     return Positioned(
       left: midX - (boxW / 2),
-      bottom: _worldHeight - groundY + 12.0,
+      bottom: _worldHeight - groundY - 6.0,
       width: boxW,
       child: GestureDetector(
         onTap: () {
@@ -1484,69 +1487,104 @@ class _PocketDayOpenWorldAdventurePageState
             );
           }
         },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isUnlocked
-                  ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
-                  : [const Color(0xFF1E293B), const Color(0xFF0F172A)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isUnlocked
-                  ? const Color(0xFFFFD700)
-                  : Colors.white.withValues(alpha: 0.28),
-              width: isUnlocked ? 1.8 : 1.1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (isUnlocked ? const Color(0xFFFFD700) : Colors.black)
-                    .withValues(alpha: isUnlocked ? 0.45 : 0.4),
-                blurRadius: isUnlocked ? 14 : 6,
-                offset: const Offset(0, 3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Grand 3D Mailbox-style Secret Code Box (matching Feedback Letter Box size & prominence!)
+            Container(
+              width: boxW,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isUnlocked
+                      ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
+                      : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(36),
+                  bottom: Radius.circular(12),
+                ),
+                border: Border.all(
+                  color: isUnlocked ? const Color(0xFFFFD700) : Colors.white,
+                  width: 2.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(isUnlocked ? '🔓' : '🔒',
-                      style: const TextStyle(fontSize: 14)),
-                  const SizedBox(width: 5),
-                  Text(
-                    'SECRET CODE $day',
-                    style: GoogleFonts.outfit(
+                  Container(
+                    width: 48,
+                    height: 6,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
                       color: isUnlocked
                           ? const Color(0xFFFFD700)
-                          : Colors.white70,
-                      fontWeight: FontWeight.w900,
+                          : Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isUnlocked
+                            ? Icons.lock_open_rounded
+                            : Icons.lock_rounded,
+                        color: isUnlocked
+                            ? const Color(0xFFFFD700)
+                            : Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'SECRET CODE $day',
+                        style: GoogleFonts.outfit(
+                          color: isUnlocked
+                              ? const Color(0xFFFFD700)
+                              : Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    isUnlocked
+                        ? 'English Secret • Tap to Train!'
+                        : 'Reach Step $secretStep to Unlock',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      color: Colors.white.withValues(alpha: 0.94),
                       fontSize: 10.5,
-                      letterSpacing: 0.4,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 3),
-              Text(
-                isUnlocked
-                    ? 'English Grammar Secret\nTap to Unlock & Train!'
-                    : 'English Grammar Secret\nReach Step $secretStep to Open',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  color: isUnlocked ? Colors.white : Colors.white54,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.25,
+            ),
+            // Tall steel post anchored to roadside ground
+            Container(
+              width: 11,
+              height: 68,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFCBD5E1), Color(0xFF475569)],
                 ),
+                borderRadius: BorderRadius.circular(3),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

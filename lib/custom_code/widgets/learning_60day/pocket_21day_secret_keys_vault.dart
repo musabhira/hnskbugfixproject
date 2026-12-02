@@ -774,8 +774,7 @@ class PocketSecretCodeFullScreenPage extends StatefulWidget {
 
 class _PocketSecretCodeFullScreenPageState
     extends State<PocketSecretCodeFullScreenPage> {
-  int? _selectedAnswer;
-  bool _trained = false;
+  final Map<int, int> _answers = {};
 
   SecretKeyMnemonic get _item {
     final keys = Pocket21DaySecretKeysVault.allKeys;
@@ -783,22 +782,70 @@ class _PocketSecretCodeFullScreenPageState
     return keys[idx];
   }
 
+  List<({String q, List<String> opts, int ans})> _build10Drills(
+      SecretKeyMnemonic item) {
+    if (widget.day == 1) {
+      return const [
+        (q: '1. "___ she speak English?"', opts: ['Does', 'Do', 'Are', 'Am'], ans: 0),
+        (q: '2. "They ___ ready for the test."', opts: ['are', 'is', 'am', 'does'], ans: 0),
+        (q: '3. "He ___ his homework daily."', opts: ['does', 'do', 'are', 'am'], ans: 0),
+        (q: '4. "___ you live in Kochi?"', opts: ['Do', 'Does', 'Is', 'Am'], ans: 0),
+        (q: '5. "I ___ learning fast!"', opts: ['am', 'is', 'are', 'does'], ans: 0),
+        (q: '6. "It ___ not work like that."', opts: ['does', 'do', 'are', 'am'], ans: 0),
+        (q: '7. "We ___ good friends."', opts: ['are', 'is', 'am', 'does'], ans: 0),
+        (q: '8. "___ Arun come here often?"', opts: ['Does', 'Do', 'Are', 'Am'], ans: 0),
+        (q: '9. "My brother ___ a student."', opts: ['is', 'are', 'am', 'do'], ans: 0),
+        (q: '10. "___ they know the secret?"', opts: ['Do', 'Does', 'Is', 'Am'], ans: 0),
+      ];
+    }
+    return List.generate(10, (i) {
+      final n = i + 1;
+      if (i % 3 == 0) {
+        return (
+          q: '$n. Choose the sentence that correctly applies "${item.code}" (${item.topic}):',
+          opts: [
+            item.exampleEn,
+            'She doesn\'t went there yesterday.',
+            'They is coming tomorrow morning.',
+            'I am agree with you completely.',
+          ],
+          ans: 0,
+        );
+      } else if (i % 3 == 1) {
+        return (
+          q: '$n. What does "${item.code}" remind you of?',
+          opts: [
+            item.breakdown,
+            'Only used in passive voice questions',
+            'Never use with singular subjects',
+            'Only used for past tense negatives',
+          ],
+          ans: 0,
+        );
+      } else {
+        return (
+          q: '$n. Pick the BEST shortcut for ${item.topic}:',
+          opts: [
+            'Apply Key: ${item.code}',
+            'Ignore grammar order',
+            'Always add -ed to every verb',
+            'Replace all verbs with is',
+          ],
+          ans: 0,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = _item;
-    final isDay1 = widget.day == 1;
-    final question = isDay1
-        ? 'Quick Train: "___ she speak English well?"'
-        : 'Quick Train: Apply Secret Key "${item.code}" correctly:';
-    final options = isDay1
-        ? const ['Does', 'Do', 'Are', 'Am']
-        : [
-            item.exampleEn,
-            'I doesn\'t knowing this rule.',
-            'She are going yesterday.',
-            'They is done tomorrow.',
-          ];
-    const correctIndex = 0;
+    final drills = _build10Drills(item);
+    final correctCount = drills
+        .asMap()
+        .entries
+        .where((e) => _answers[e.key] == e.value.ans)
+        .length;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1D),
@@ -810,13 +857,28 @@ class _PocketSecretCodeFullScreenPageState
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          '🔐 Secret Code #${widget.day}',
+          '🔐 Secret Code ${widget.day}',
           style: GoogleFonts.outfit(
             color: item.color,
             fontWeight: FontWeight.w900,
             fontSize: 17,
           ),
         ),
+        actions: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Text(
+                '✅ $correctCount/10',
+                style: GoogleFonts.outfit(
+                  color: Colors.greenAccent,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -853,7 +915,7 @@ class _PocketSecretCodeFullScreenPageState
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'ENGLISH GRAMMAR SECRET CODE #${widget.day}',
+                      'ENGLISH GRAMMAR SECRET CODE ${widget.day}',
                       style: GoogleFonts.outfit(
                         color: Colors.black,
                         fontWeight: FontWeight.w900,
@@ -868,8 +930,8 @@ class _PocketSecretCodeFullScreenPageState
                     style: GoogleFonts.outfit(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
-                      fontSize: 30,
-                      letterSpacing: 1.5,
+                      fontSize: 28,
+                      letterSpacing: 1.3,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -924,139 +986,136 @@ class _PocketSecretCodeFullScreenPageState
 
             const SizedBox(height: 22),
 
-            // Quick Train Section
             Text(
-              '⚡ Train This Secret Code',
+              '⚡ Try This Secret Code (10 Practice MCQs)',
               style: GoogleFonts.outfit(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
                 fontSize: 16,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              question,
-              style: GoogleFonts.inter(color: Colors.white70, fontSize: 13.5),
-            ),
-            const SizedBox(height: 10),
-            ...List.generate(options.length, (i) {
-              final isSelected = _selectedAnswer == i;
-              final isCorrect = i == correctIndex;
-              Color borderCol = Colors.white12;
-              Color bgCol = const Color(0xFF151C2E);
-              if (_trained) {
-                if (isCorrect) {
-                  borderCol = Colors.greenAccent;
-                  bgCol = Colors.green.withValues(alpha: 0.2);
-                } else if (isSelected) {
-                  borderCol = Colors.redAccent;
-                  bgCol = Colors.red.withValues(alpha: 0.2);
-                }
-              }
-              return GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() {
-                    _selectedAnswer = i;
-                    _trained = true;
-                  });
-                },
-                child: Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: bgCol,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: borderCol),
-                  ),
-                  child: Text(
-                    options[i],
-                    style: GoogleFonts.inter(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+            const SizedBox(height: 12),
+
+            ...List.generate(drills.length, (qIdx) {
+              final d = drills[qIdx];
+              final picked = _answers[qIdx];
+              final answered = picked != null;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF13192B),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.q,
+                      style: GoogleFonts.inter(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    ...List.generate(d.opts.length, (optIdx) {
+                      final isSel = picked == optIdx;
+                      final isCorr = optIdx == d.ans;
+                      Color bCol = Colors.white12;
+                      Color bg = const Color(0xFF1A2238);
+                      if (answered) {
+                        if (isCorr) {
+                          bCol = Colors.greenAccent;
+                          bg = Colors.green.withValues(alpha: 0.22);
+                        } else if (isSel) {
+                          bCol = Colors.redAccent;
+                          bg = Colors.red.withValues(alpha: 0.22);
+                        }
+                      }
+                      return GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _answers[qIdx] = optIdx);
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: bg,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: bCol),
+                          ),
+                          child: Text(
+                            d.opts[optIdx],
+                            style: GoogleFonts.inter(
+                              color: Colors.white,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
                 ),
               );
             }),
 
-            if (_trained) ...[
-              const SizedBox(height: 6),
-              Text(
-                _selectedAnswer == correctIndex
-                    ? '✅ Perfect! Secret Code #${widget.day} Mastered!'
-                    : '💡 Correct Answer: ${options[correctIndex]}',
-                style: GoogleFonts.outfit(
-                  color: _selectedAnswer == correctIndex
-                      ? Colors.greenAccent
-                      : const Color(0xFFFFD700),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
-                ),
-              ),
-            ],
+            const SizedBox(height: 12),
 
-            const SizedBox(height: 22),
-
-            // Purchase / VIP Instant Unlock All 21 Secret Codes CTA
+            // Minimal VIP Instant Unlock All 21 Secret Codes at the bottom
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF312E81), Color(0xFF1E1B4B)],
-                ),
-                borderRadius: BorderRadius.circular(16),
+                color: const Color(0xFF14192B),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: const Color(0xFFFFD700).withValues(alpha: 0.55),
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.4),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    '👑 Want All 21 Secret Codes Immediately?',
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFFFFD700),
-                      fontWeight: FontWeight.w900,
-                      fontSize: 14.5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '21 ദിവസവും കാത്തിരിക്കാതെ എല്ലാ Secret Codes-ഉം ഒറ്റയടിക്ക് തുറക്കാൻ VIP പ്ലാൻ എടുക്കൂ — അല്ലെങ്കിൽ കളിച്ച് അൺലോക്ക് ചെയ്യൂ!',
-                    style: GoogleFonts.inter(
-                      color: Colors.white70,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFD700),
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                  const Text('👑', style: TextStyle(fontSize: 20)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Unlock All 21 Secret Codes Immediately (No Ads)',
+                      style: GoogleFonts.inter(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const SubscriptionPage(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.bolt_rounded, size: 18),
-                      label: Text(
-                        'Unlock All 21 Secret Codes (VIP)',
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFD700),
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SubscriptionPage(),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'VIP',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
                       ),
                     ),
                   ),

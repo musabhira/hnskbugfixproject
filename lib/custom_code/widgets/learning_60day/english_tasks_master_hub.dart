@@ -29,6 +29,8 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/goal_interes
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'pocket_citadel_attack_page.dart';
 import 'pocket_21day_secret_keys_vault.dart';
+import 'pocket_milestone_achievement_cards.dart';
+import 'pocket_21day_syllabus_page.dart';
 import 'day90_master_certificate_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
@@ -337,6 +339,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
   // 🏆 Target Segmented Tabs (0 = Roadmap, 1 = Library, 2 = Global Rank)
   int _activeTargetTab = 0;
+  int _selectedMilestoneJump = 21;
   late final PageController _targetTabPageController;
   String? _pendingUpdateStoreUrl;
 
@@ -3522,19 +3525,24 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🚀 Vertical Fast Scroll Scrubber Bar on right side
-  /// User Audio Directive: "Scroll cheyyan vendittu side-il oru scrolling bar vekkuka. Mobile-il ullavarkkum speed-il mele scroll cheythu ariyaan vendittu."
+  /// 🚀 Vertical Fast Scroll Scrubber Bar on right side + Minimal Milestone Jump Bar below it (above VIP Bonus)
   Widget _buildFastScrollScrubber(double screenWidth, double screenHeight) {
-    // Audio Directive: Keep scrubber compact (~half size, centered) so it never stacks over Mission header
-    const double scrubberHeight = 220.0;
-    final double scrubberTop = (screenHeight - scrubberHeight) / 2.0;
+    const double scrubberHeight = 160.0;
+    final double stackTop =
+        ((screenHeight - 320.0) / 2.0 - 24.0).clamp(110.0, screenHeight * 0.38);
+    const milestoneDays = <int>[90, 75, 60, 30, 21];
 
     return Positioned(
       right: 5,
-      top: scrubberTop,
+      top: stackTop,
       width: 34,
-      height: scrubberHeight,
-      child: GestureDetector(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 34,
+            height: scrubberHeight,
+            child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragUpdate: (details) {
           if (!_scrollController.hasClients ||
@@ -3682,6 +3690,66 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
             ],
           ),
         ),
+      ),
+          ),
+          const SizedBox(height: 8),
+          // Minimal duplicate-style Vertical Milestone Jump Bar (90, 75, 60, 30, 21)
+          Container(
+            width: 34,
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F1524).withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(
+                color: const Color(0xFFFFD700).withValues(alpha: 0.4),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: milestoneDays.map((dayNum) {
+                final isSelected = _selectedMilestoneJump == dayNum;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedMilestoneJump = dayNum);
+                    _scrollToDay(dayNum, animate: true);
+                  },
+                  child: Container(
+                    width: 26,
+                    margin: const EdgeInsets.symmetric(vertical: 2.5),
+                    padding: const EdgeInsets.symmetric(vertical: 3.5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFFFFD700)
+                          : Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$dayNum',
+                      style: GoogleFonts.outfit(
+                        color: isSelected
+                            ? Colors.black
+                            : Colors.white70,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -4179,97 +4247,18 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🎯 Minimal 1st Challenge Header + Quick-Jump Number Bar (21 • 30 • 60 • 75 • 90)
+  /// 🎯 Centered Clean White Header (No Box)
   Widget _build21DayQuickJumpStrip(UserLearningProgress prog) {
-    const milestones = <int>[21, 30, 60, 75, 90];
-
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-          decoration: BoxDecoration(
-            color: const Color(0xFF10B981).withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: const Color(0xFF34D399).withValues(alpha: 0.45),
-              width: 0.8,
-            ),
-          ),
-          child: Text(
-            '1st Challenge • 21 Days',
-            style: GoogleFonts.outfit(
-              color: const Color(0xFF6EE7B7),
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+    return Center(
+      child: Text(
+        '21 Days English • 21 Secret Codes',
+        style: GoogleFonts.outfit(
+          color: Colors.white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.3,
         ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: SizedBox(
-            height: 26,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: milestones.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 5),
-              itemBuilder: (context, idx) {
-                final dayNum = milestones[idx];
-                final isPriority21 = dayNum == 21;
-                final isReached = prog.currentDay >= dayNum;
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _scrollToDay(dayNum, animate: true);
-                  },
-                  onLongPress: () {
-                    HapticFeedback.mediumImpact();
-                    PocketMilestoneBriefSheet.show(
-                      context,
-                      milestoneDay: dayNum,
-                      currentDay: prog.currentDay,
-                      onJumpToHouse: () => _scrollToDay(dayNum, animate: true),
-                    );
-                  },
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: isPriority21
-                          ? const Color(0xFF10B981).withValues(alpha: 0.25)
-                          : isReached
-                              ? const Color(0xFFFFD700).withValues(alpha: 0.18)
-                              : Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isPriority21
-                            ? const Color(0xFF34D399)
-                            : isReached
-                                ? const Color(0xFFFFD700).withValues(alpha: 0.65)
-                                : Colors.white24,
-                        width: isPriority21 ? 1.1 : 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      '$dayNum',
-                      style: GoogleFonts.outfit(
-                        color: isPriority21
-                            ? const Color(0xFF6EE7B7)
-                            : isReached
-                                ? const Color(0xFFFFD700)
-                                : Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -4984,6 +4973,42 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           ),
           const SizedBox(height: 6),
           const GoalInterestSelectorPill(),
+          const SizedBox(height: 6),
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              Pocket21DaySyllabusPage.open(context);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.55),
+                  width: 1.0,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('📄', style: TextStyle(fontSize: 12)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '21-Day Syllabus & Secret Map',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFFFFD700),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right_rounded,
+                      color: Color(0xFFFFD700), size: 15),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -6031,8 +6056,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
               ),
             ],
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
+              Row(
+                children: [
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
@@ -6051,8 +6079,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   children: [
                     Text(
                       isAchieved
-                          ? '1st Challenge Achieved! (21 Days)'
-                          : '21-Day Challenge Achievement Gate',
+                          ? '21 Days Completed! (~60% English Mastered)'
+                          : '21-Day Achievement Card (60% English)',
                       style: GoogleFonts.outfit(
                         color: isAchieved
                             ? const Color(0xFFA7F3D0)
@@ -6063,20 +6091,58 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      isAchieved
-                          ? 'Unlocked Day 22–30 Expert Track • Keep climbing!'
-                          : 'Complete Day 21 to unlock Day 22 Expert Track →',
-                      style: GoogleFonts.inter(
-                        color: Colors.white70,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+                  isAchieved
+                      ? 'You learned English! Play Day 22+ for Expert →'
+                      : 'Complete Day 21 to claim card & unlock Day 22–30 Syllabus',
+                  style: GoogleFonts.inter(
+                    color: Colors.white70,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+        ],
+      ),
+      const SizedBox(height: 8),
+      GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          PocketMilestoneBriefSheet.show(
+            context,
+            milestoneDay: 30,
+            currentDay: currentDay,
+            onJumpToHouse: () => _scrollToDay(22, animate: true),
+          );
+        },
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.28),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('📄', style: TextStyle(fontSize: 12)),
+              const SizedBox(width: 6),
+              Text(
+                'Day 22–30 Expert Syllabus Preview',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFFFFD700),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white70),
             ],
           ),
+        ),
+      ),
+    ],
+  ),
         ),
       ),
     );
@@ -9818,15 +9884,13 @@ class _AdventureMapRoadPainter extends CustomPainter {
     final paint = Paint()
       ..shader = const LinearGradient(
         colors: [
-          Color(
-              0xFF4A0E18), // Top 0.0 - 0.12: Zone 5: Volcanic Magma Crimson & Citadel Apex
-          Color(0xFF1B386E), // 0.35: Zone 4: Sky Blue Cloud Realm
-          Color(0xFF26144A), // 0.58: Zone 3: Cyberpunk Electric Violet
-          Color(0xFF4A2B0F), // 0.80: Zone 2: Warm Desert Golden Amber
-          Color(
-              0xFF0F3822), // Bottom 1.0: Zone 1: Lush Forest Green (Day 1 starts here)
+          Color(0xFF4A0E18), // Days 76-90: Volcanic Summit Apex
+          Color(0xFF1B386E), // Days 61-75: Alpine Sky / Snow Peaks
+          Color(0xFF26144A), // Days 31-60: Deep Mountain Peaks
+          Color(0xFF4A2B0F), // Days 22-30: Warm Desert Dunes
+          Color(0xFF0F3822), // Days 1-21: Lush Forest Grassroots
         ],
-        stops: [0.12, 0.35, 0.58, 0.80, 1.0],
+        stops: [0.06, 0.22, 0.48, 0.72, 0.88],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
       ).createShader(rect);
