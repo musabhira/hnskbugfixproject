@@ -11868,6 +11868,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
           Wrap(
             spacing: 8,
             runSpacing: 6,
+            children: [
               ChoiceChip(
                 label: const Text('All Platforms'),
                 selected: _promoTargetPlatform == 'all',
@@ -20067,7 +20068,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
           side: const BorderSide(color: Color(0xFFFFD700), width: 1.2),
         ),
         title: Text(
-          'Reply to ${fb.userName ?? 'User'}',
+          'Reply to ${fb.userName}',
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.w800,
