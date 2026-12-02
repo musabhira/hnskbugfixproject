@@ -127,9 +127,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   // 💡 Startup Feedback & Roadmap Ideas State
   List<AppFeedbackItem> _adminFeedbacks = [];
   bool _isLoadingFeedbacks = false;
+  bool _isClearingFeedbacks = false;
   String _feedbackStatusFilter = 'all';
   String _feedbackTypeFilter = 'all';
   String _feedbackSearchQuery = '';
+  final AudioPlayer _feedbackAudioPlayer = AudioPlayer();
+  String? _playingFeedbackId;
 
   // E-Learning State
   List<Map<String, dynamic>> allCourses = [];
@@ -454,6 +457,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
 
   @override
   void dispose() {
+    _feedbackAudioPlayer.dispose();
     _tabController.dispose();
     _promoTitleController.dispose();
     _promoSubtitleController.dispose();
@@ -11862,10 +11866,6 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
 
           const SizedBox(height: 12),
 
-          // Target Platform Chips
-          const Text('Target Platform',
-              style: TextStyle(color: Colors.white70, fontSize: 12)),
-          const SizedBox(height: 8),
           Row(
             children: [
               ChoiceChip(
@@ -15549,7 +15549,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                             style: TextStyle(fontWeight: FontWeight.bold)),
                         onPressed: () async {
                           const url =
-                              'https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr';
+                              'https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr';
                           final uri = Uri.parse(url);
                           if (await canLaunchUrl(uri)) {
                             await launchUrl(uri,
@@ -15571,7 +15571,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                       onPressed: () {
                         Clipboard.setData(const ClipboardData(
                             text:
-                                'https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr'));
+                                'https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr'));
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                               content:
@@ -19758,6 +19758,43 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                             color: Color(0xFFFFD700)),
                     tooltip: 'Refresh Feedbacks',
                   ),
+                  if (_adminFeedbacks.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: _isClearingFeedbacks
+                          ? null
+                          : _handleClearAllFeedbacks,
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFFCA5A5),
+                        backgroundColor:
+                            const Color(0xFFEF4444).withValues(alpha: 0.18),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(
+                            color:
+                                const Color(0xFFEF4444).withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ),
+                      icon: _isClearingFeedbacks
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFFFCA5A5),
+                              ),
+                            )
+                          : const Icon(Icons.delete_sweep_rounded, size: 16),
+                      label: Text(
+                        'All Clear',
+                        style: GoogleFonts.outfit(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -19897,6 +19934,11 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                         _buildFilterPill(
                             '✍️ Writing Practice',
                             'english_writing',
+                            _feedbackTypeFilter,
+                            (v) => setState(() => _feedbackTypeFilter = v)),
+                        _buildFilterPill(
+                            '🎙️ Voice Speak',
+                            'voice_speak',
                             _feedbackTypeFilter,
                             (v) => setState(() => _feedbackTypeFilter = v)),
                         _buildFilterPill(
@@ -20086,6 +20128,94 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
     }
   }
 
+  Future<void> _handleClearAllFeedbacks() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF141824),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFEF4444), width: 1.2),
+        ),
+        title: Text(
+          'Clear All Feedbacks?',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+          ),
+        ),
+        content: Text(
+          'This will permanently delete all ${_adminFeedbacks.length} feedback entries from the list.',
+          style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('All Clear',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    setState(() => _isClearingFeedbacks = true);
+    await _feedbackAudioPlayer.stop();
+    final ok = await PocketFeedbackService.instance.clearAllFeedbacks();
+    if (!mounted) return;
+    setState(() {
+      _isClearingFeedbacks = false;
+      _playingFeedbackId = null;
+      if (ok) _adminFeedbacks = [];
+    });
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('All feedbacks cleared! 🗑️'),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleFeedbackAudio(AppFeedbackItem fb) async {
+    final url = fb.voiceUrl;
+    if (url == null || url.isEmpty) return;
+
+    if (_playingFeedbackId == fb.id) {
+      await _feedbackAudioPlayer.stop();
+      if (mounted) setState(() => _playingFeedbackId = null);
+      return;
+    }
+
+    try {
+      await _feedbackAudioPlayer.stop();
+      setState(() => _playingFeedbackId = fb.id);
+      await _feedbackAudioPlayer.play(UrlSource(url));
+      _feedbackAudioPlayer.onPlayerComplete.first.then((_) {
+        if (mounted && _playingFeedbackId == fb.id) {
+          setState(() => _playingFeedbackId = null);
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() => _playingFeedbackId = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not play voice note: $e')),
+        );
+      }
+    }
+  }
+
   Widget _buildFeedbackCard(AppFeedbackItem fb) {
     final Color badgeColor;
     final String badgeLabel;
@@ -20109,6 +20239,10 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
       case 'english_writing':
         badgeColor = const Color(0xFFFFFC00);
         badgeLabel = '✍️ Writing Practice';
+        break;
+      case 'voice_speak':
+        badgeColor = const Color(0xFF38BDF8);
+        badgeLabel = '🎙️ Voice Speak';
         break;
       default:
         badgeColor = const Color(0xFFF59E0B);
@@ -20280,14 +20414,63 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
             const SizedBox(height: 8),
           ],
 
+          // Voice Feedback Player (if audio URL attached)
+          if (fb.voiceUrl != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: (_playingFeedbackId == fb.id
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF38BDF8))
+                      .withValues(alpha: 0.6),
+                ),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => _toggleFeedbackAudio(fb),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: Icon(
+                      _playingFeedbackId == fb.id
+                          ? Icons.stop_circle_rounded
+                          : Icons.play_circle_fill_rounded,
+                      color: _playingFeedbackId == fb.id
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF38BDF8),
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _playingFeedbackId == fb.id
+                          ? 'Playing voice feedback...'
+                          : '🎙️ Voice Feedback — Tap to listen',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+
           // Feedback Message Text (with Writing Practice + Divider + Feedback layout when applicable)
-          if (fb.feedbackText.contains('Writing Practice:') ||
-              fb.feedbackText.contains('App Feedback:') ||
-              fb.feedbackText.contains('Prompt:'))
-            _buildStructuredWritingFeedbackBody(fb.feedbackText)
-          else
+          if (fb.displayText.contains('Writing Practice:') ||
+              fb.displayText.contains('App Feedback:') ||
+              fb.displayText.contains('Prompt:'))
+            _buildStructuredWritingFeedbackBody(fb.displayText)
+          else if (fb.displayText.isNotEmpty)
             Text(
-              fb.feedbackText,
+              fb.displayText,
               style: GoogleFonts.outfit(
                 color: Colors.white.withValues(alpha: 0.9),
                 fontSize: 12.5,
@@ -20378,6 +20561,20 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                   side: const BorderSide(color: Colors.white24),
                 ),
                 onSelected: (status) async {
+                  if (status == 'delete') {
+                    if (_playingFeedbackId == fb.id) {
+                      await _feedbackAudioPlayer.stop();
+                      if (mounted) setState(() => _playingFeedbackId = null);
+                    }
+                    final ok = await PocketFeedbackService.instance
+                        .deleteFeedback(fb.id);
+                    if (ok && mounted) {
+                      setState(() {
+                        _adminFeedbacks.removeWhere((item) => item.id == fb.id);
+                      });
+                    }
+                    return;
+                  }
                   await PocketFeedbackService.instance
                       .updateFeedbackStatus(fb.id, status);
                   _loadAdminFeedbacks();
@@ -20397,6 +20594,13 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                     value: 'implemented',
                     child: Text('Set as Implemented',
                         style: TextStyle(color: Colors.white, fontSize: 12)),
+                  ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('🗑️ Delete Feedback',
+                        style:
+                            TextStyle(color: Color(0xFFFCA5A5), fontSize: 12)),
                   ),
                 ],
               ),

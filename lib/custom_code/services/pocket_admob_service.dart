@@ -570,8 +570,11 @@ class PocketAdMobService {
     return (kMaxRewardedAdsPerDay - count).clamp(0, kMaxRewardedAdsPerDay);
   }
 
-  /// 🎁 Atomically grants +50 Pocket Score to the user across SharedPreferences and Supabase
-  Future<int> grantRewardedPocketScore() async {
+  /// 🎁 Atomically grants +500 Pocket Score to the user across SharedPreferences and Supabase
+  Future<int> grantRewardedPocketScore() => grantPocketScore(500);
+
+  /// 🪙 Atomically grants [amount] Pocket Score to the user across SharedPreferences and Supabase
+  Future<int> grantPocketScore(int amount) async {
     final prefs = await SharedPreferences.getInstance();
     final uid = SupaFlow.client.auth.currentUser?.id;
 
@@ -587,7 +590,7 @@ class PocketAdMobService {
           150;
     }
 
-    final newScore = currentScore + 50;
+    final newScore = currentScore + amount;
 
     // 1. Persist to universal and user-scoped keys so UI updates instantly everywhere
     await prefs.setInt('user_pocket_score', newScore);
@@ -1519,7 +1522,7 @@ class PocketAdMobService {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('CLAIM REWARD (+50 PS)',
+                child: const Text('CLAIM REWARD (+500 PS)',
                     style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
@@ -1527,7 +1530,7 @@ class PocketAdMobService {
         );
         if (watched == true) {
           await _recordRewardedAdCompletion();
-          onUserEarnedReward(RewardItem(30, 'bonus_pocket_score'));
+          onUserEarnedReward(RewardItem(500, 'bonus_pocket_score'));
         }
       }
       onAdClosed?.call();

@@ -30,6 +30,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart'
 import 'pocket_citadel_attack_page.dart';
 import 'pocket_21day_secret_keys_vault.dart';
 import 'pocket_milestone_achievement_cards.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_share_earn_service.dart';
 import 'pocket_21day_syllabus_page.dart';
 import 'day90_master_certificate_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
@@ -737,8 +738,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// Rules node is placed below Day 1 (_ruleNodeY).
   double _getNodeY(int day) {
     final int daysFromTop = _totalDays - day;
-    final double day21Gap = day <= 21 ? 95.0 : 0.0;
-    return _topPadding + (daysFromTop * _nodeSpacingY) + day21Gap;
+    final double milestoneGaps = (day <= 21 ? 95.0 : 0.0) +
+        (day <= 30 ? 95.0 : 0.0) +
+        (day <= 60 ? 95.0 : 0.0) +
+        (day <= 75 ? 95.0 : 0.0);
+    return _topPadding + (daysFromTop * _nodeSpacingY) + milestoneGaps;
   }
 
   double _getSubStepY(int activeDay, int stepNumber, {int totalSteps = 17}) {
@@ -864,7 +868,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// Handler when an in-path sub-step is completed
   Future<void> _onSubStepFinished(int day, int stepIndex) async {
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
-    int pointsAwarded = (stepIndex == 17) ? 120 : 30;
+    int pointsAwarded = (stepIndex == 17) ? 300 : 80;
     final prefs = await SharedPreferences.getInstance();
     if (uid != null && uid.isNotEmpty) {
       final alreadyDone =
@@ -3319,16 +3323,18 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
                                     // 🏰 Fortress Exam Gates & Stone Walls between Houses (User Audio Directive!)
                                     for (int day = 1; day < _totalDays; day++)
-                                      if (day != 21 &&
-                                          _isDayInViewport(day, minY, maxY))
+                                      if (_isDayInViewport(day, minY, maxY))
                                         _buildRoadmapGate(
                                             day, screenWidth, targetActiveDay),
 
-                                    // 🏁 Day 21 -> Day 22 Road-Free Achievement Zone Gate
-                                    if (_isDayInViewport(21, minY, maxY) ||
-                                        _isDayInViewport(22, minY, maxY))
-                                      _buildDay21AchievementZone(
-                                          screenWidth, targetActiveDay),
+                                    // 🏆 Milestone 80% Attack Exam, Finish Line, Progress Graph & Next-Stage Syllabus
+                                    for (final mDay in const [21, 30, 60, 75, 90])
+                                      if (_isDayInViewport(mDay, minY, maxY) ||
+                                          (mDay < _totalDays &&
+                                              _isDayInViewport(
+                                                  mDay + 1, minY, maxY)))
+                                        _buildMilestoneExamAndAchievementZone(
+                                            mDay, screenWidth, targetActiveDay),
 
                                     // 📱 Roadmap Native Ad Slots (Repeats persistently across gates without wipeout)
                                     for (int day = 1; day < _totalDays; day++)
@@ -3714,7 +3720,45 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: milestoneDays.map((dayNum) {
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.mediumImpact();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => _PocketTargetDaysListPage(
+                          totalDays: _totalDays,
+                          currentDay: targetActiveDay,
+                          isDayCompleted: _isDayCompleted,
+                          isDayUnlocked: (d) =>
+                              _isDayUnlocked(d, targetActiveDay),
+                          onDayTap: (d) {
+                            _navigateToMissionPage(d);
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    margin: const EdgeInsets.only(bottom: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFC00).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFFFFC00).withValues(alpha: 0.65),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.format_list_bulleted_rounded,
+                      color: Color(0xFFFFFC00),
+                      size: 15,
+                    ),
+                  ),
+                ),
+                ...milestoneDays.map((dayNum) {
                 final isSelected = _selectedMilestoneJump == dayNum;
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -3746,7 +3790,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                   ),
                 );
-              }).toList(),
+              }),
+              ],
             ),
           ),
         ],
@@ -5401,7 +5446,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       onTap: () async {
                         HapticFeedback.mediumImpact();
                         const instaUrl =
-                            'https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr';
+                            'https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr';
                         final uri = Uri.parse(instaUrl);
                         try {
                           await launchUrl(uri,
@@ -5462,6 +5507,54 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              // 3. Share & Earn +400 PS Button
+              InkWell(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  PocketShareEarnService.showShareAndEarnDialog(
+                    context,
+                    onRewarded: () {
+                      if (mounted) _loadData();
+                    },
+                  );
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        const Color(0xFFFFD700).withValues(alpha: 0.22),
+                        const Color(0xFFFFFC00).withValues(alpha: 0.14),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFFFD700).withValues(alpha: 0.7),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.share_rounded,
+                          color: Color(0xFFFFFC00), size: 15),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Share & Earn +400 PS',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFFFC00),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -6006,145 +6099,393 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     );
   }
 
-  /// 🏆 Road-Free Achievement Zone between Day 21 Finish & Day 22 Expert Track
-  Widget _buildDay21AchievementZone(double screenWidth, int currentDay) {
-    final y21 = _getNodeY(21);
-    final y22 = _getNodeY(22);
-    final midY = ((y21 + y22) / 2.0) - 52.0;
-    final isAchieved = currentDay >= 22 || _isMasterAdmin;
+  /// 🏆 Milestone Exam, Race Finish Line, Progress Graph & Next-Phase Start Zone
+  Widget _buildMilestoneExamAndAchievementZone(
+      int milestoneDay, double screenWidth, int currentDay) {
+    final yA = _getNodeY(milestoneDay);
+    final double midY;
+    if (milestoneDay >= _totalDays) {
+      midY = yA - 210.0;
+    } else {
+      final yB = _getNodeY(milestoneDay + 1);
+      midY = ((yA + yB) / 2.0) - 110.0;
+    }
+    final isAchieved = currentDay > milestoneDay || _isMasterAdmin;
+    final nextMilestone = milestoneDay == 21
+        ? 30
+        : (milestoneDay == 30
+            ? 60
+            : (milestoneDay == 60 ? 75 : (milestoneDay == 75 ? 90 : 90)));
+    final badgeTitle = milestoneDay == 21
+        ? 'You Learned English!'
+        : (milestoneDay == 30
+            ? 'Expert Level 1'
+            : (milestoneDay == 60
+                ? 'High Expert'
+                : (milestoneDay == 75 ? 'Diamond Master' : 'Champion')));
+
+    // Local step-aware progress metrics (adjusts dynamically based on completed steps & days)
+    final uidHash = (widget.userId ??
+            SupaFlow.client.auth.currentUser?.id ??
+            'pm_learner')
+        .hashCode
+        .abs();
+    final int doneStepsCount =
+        _subStepFlags.values.where((v) => v == true).length;
+    final double stepBoost = (doneStepsCount / 17.0).clamp(0.0, 1.0) * 0.08;
+    final int v1 = (uidHash + milestoneDay * 7) % 11; // 0..10
+    final int v2 = (uidHash ~/ 3 + milestoneDay * 5) % 11;
+    final int v3 = (uidHash ~/ 7 + milestoneDay * 3) % 11;
+
+    final double baseMin = milestoneDay == 21
+        ? 0.44
+        : (milestoneDay == 30
+            ? 0.62
+            : (milestoneDay == 60
+                ? 0.78
+                : (milestoneDay == 75 ? 0.88 : 0.98)));
+    final double speakingPct = milestoneDay >= 90
+        ? 1.0
+        : (baseMin + stepBoost + v1 * 0.01).clamp(0.40, 0.96);
+    final double vocabPct = milestoneDay >= 90
+        ? 1.0
+        : (baseMin + 0.03 + stepBoost + v2 * 0.01).clamp(0.42, 0.97);
+    final double grammarPct = milestoneDay >= 90
+        ? 0.99
+        : (baseMin - 0.02 + stepBoost + v3 * 0.01).clamp(0.38, 0.95);
+    final achievementTier = MilestoneAchievementTier.forDay(milestoneDay);
+
+    final String nextSyllabusBrief = milestoneDay == 21
+        ? 'Day 22–30: Real-Life Fluency, Daily Conversations & Confidence Boost'
+        : (milestoneDay == 30
+            ? 'Day 31–60: Interview Prep, Workplace English & Fluent Storytelling'
+            : (milestoneDay == 60
+                ? 'Day 61–75: Advanced Debates, Presentations & Native Phrases'
+                : 'Day 76–90: Executive Mastery & Final Graduation Challenge'));
+
+    final int spanDays = nextMilestone - milestoneDay;
 
     return Positioned(
-      left: 22,
-      right: 22,
+      left: 20,
+      right: 20,
       top: midY,
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.mediumImpact();
-          if (isAchieved) {
-            _scrollToDay(22, animate: true);
-          } else {
-            PocketMilestoneBriefSheet.show(
-              context,
-              milestoneDay: 21,
-              currentDay: currentDay,
-              onJumpToHouse: () => _scrollToDay(21, animate: true),
-            );
-          }
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isAchieved
-                  ? [const Color(0xFF065F46), const Color(0xFF047857)]
-                  : [const Color(0xFF1A1F33), const Color(0xFF111524)],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isAchieved
-                  ? const Color(0xFF34D399)
-                  : const Color(0xFFFFD700).withValues(alpha: 0.5),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (isAchieved
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFFFFD700))
-                    .withValues(alpha: 0.25),
-                blurRadius: 16,
-              ),
-            ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isAchieved
+                ? [const Color(0xFF064E3B), const Color(0xFF0F172A)]
+                : [const Color(0xFF1A1F33), const Color(0xFF111524)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  isAchieved ? '🏆' : '🔒',
-                  style: const TextStyle(fontSize: 22),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isAchieved
+                ? const Color(0xFF34D399)
+                : const Color(0xFFFFD700).withValues(alpha: 0.5),
+            width: 1.3,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (isAchieved
+                      ? const Color(0xFF10B981)
+                      : const Color(0xFFFFD700))
+                  .withValues(alpha: 0.22),
+              blurRadius: 14,
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 🏁 Black & White Checkered Race Finish Line
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 10,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _CheckeredFinishLinePainter(),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isAchieved
-                          ? '21 Days Completed! (~60% English Mastered)'
-                          : '21-Day Achievement Card (60% English)',
-                      style: GoogleFonts.outfit(
-                        color: isAchieved
-                            ? const Color(0xFFA7F3D0)
-                            : const Color(0xFFFFD700),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
+            ),
+            const SizedBox(height: 8),
+
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    isAchieved ? '🏁' : '⚔️',
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isAchieved
+                            ? 'Day $milestoneDay Complete • $badgeTitle'
+                            : 'Day $milestoneDay Gate Exam (80% Pass)',
+                        style: GoogleFonts.outfit(
+                          color: isAchieved
+                              ? const Color(0xFFA7F3D0)
+                              : const Color(0xFFFFD700),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                  isAchieved
-                      ? 'You learned English! Play Day 22+ for Expert →'
-                      : 'Complete Day 21 to claim card & unlock Day 22–30 Syllabus',
-                  style: GoogleFonts.inter(
-                    color: Colors.white70,
-                    fontSize: 11,
+                      Text(
+                        isAchieved
+                            ? 'Finish Line Crossed! See your AI Analysis below'
+                            : 'Tap Gate $milestoneDay or Exam below to unlock Day ${milestoneDay + 1}+',
+                        style: GoogleFonts.inter(
+                          color: Colors.white70,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-        ],
-      ),
-      const SizedBox(height: 8),
-      GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          PocketMilestoneBriefSheet.show(
-            context,
-            milestoneDay: 30,
-            currentDay: currentDay,
-            onJumpToHouse: () => _scrollToDay(22, animate: true),
-          );
-        },
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.28),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.white12),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('📄', style: TextStyle(fontSize: 12)),
-              const SizedBox(width: 6),
-              Text(
-                'Day 22–30 Expert Syllabus Preview',
-                style: GoogleFonts.outfit(
-                  color: const Color(0xFFFFD700),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
+
+            // 🏆 Locked / Unlocked Milestone Achievement Card right on Target Page
+            Center(
+              child: PocketMilestoneAchievementCard(
+                tier: achievementTier,
+                isUnlocked: isAchieved,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  if (!isAchieved) {
+                    PocketMilestoneAttackExamPage.open(
+                      context,
+                      milestoneDay: milestoneDay,
+                      onPassed: () => _loadData(),
+                    );
+                  }
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // 📊 Compact Horizontal Progress Graph (AI Analysis) after achieving
+            if (isAchieved) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                      color: const Color(0xFF34D399).withValues(alpha: 0.35)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '📊 AI Analysis • Progress Card',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF6EE7B7),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          milestoneDay >= 90 ? '100% FULL' : 'GROWING ↑',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFFFD700),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    _buildMiniProgressBar(
+                        'Speaking Fluency', speakingPct, const Color(0xFF38BDF8)),
+                    const SizedBox(height: 4),
+                    _buildMiniProgressBar(
+                        'Vocabulary Growth', vocabPct, const Color(0xFFFFFC00)),
+                    const SizedBox(height: 4),
+                    _buildMiniProgressBar(
+                        'Confidence & Grammar', grammarPct, const Color(0xFF10B981)),
+                  ],
                 ),
               ),
             ],
+
+            // 🚀 Next Race Start + Syllabus + Secret Code Teaser (for < 90)
+            if (milestoneDay < 90) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B).withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '🚀 Next Track: Day ${milestoneDay + 1}–$nextMilestone',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFF7DD3FC),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      nextSyllabusBrief,
+                      style: GoogleFonts.inter(
+                        color: Colors.white70,
+                        fontSize: 10.5,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '🔐 $spanDays Days English • Day ${milestoneDay + 1}–$nextMilestone Secret Code Inside!',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFD700),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      PocketMilestoneAttackExamPage.open(
+                        context,
+                        milestoneDay: milestoneDay,
+                        onPassed: () => _loadData(),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFD700),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '⚔️ $milestoneDay-Day Exam',
+                        style: GoogleFonts.outfit(
+                          color: Colors.black,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (milestoneDay < 90) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        PocketMilestoneBriefSheet.show(
+                          context,
+                          milestoneDay: nextMilestone,
+                          currentDay: currentDay,
+                          onJumpToHouse: () =>
+                              _scrollToDay(milestoneDay + 1, animate: true),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '📄 Day ${milestoneDay + 1}–$nextMilestone Syllabus',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFFFD700),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMiniProgressBar(String label, double value, Color color) {
+    final pct = (value * 100).round();
+    return Row(
+      children: [
+        SizedBox(
+          width: 118,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              color: Colors.white70,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-      ),
-    ],
-  ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: value.clamp(0.0, 1.0),
+              minHeight: 6,
+              backgroundColor: Colors.white12,
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
         ),
-      ),
+        const SizedBox(width: 6),
+        SizedBox(
+          width: 32,
+          child: Text(
+            '$pct%',
+            textAlign: TextAlign.right,
+            style: GoogleFonts.outfit(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -9838,8 +10179,11 @@ class _AdventureMapRoadPainter extends CustomPainter {
 
   double _getNodeY(int day) {
     final int daysFromTop = totalDays - day;
-    final double day21Gap = day <= 21 ? 95.0 : 0.0;
-    return topPadding + (daysFromTop * nodeSpacingY) + day21Gap;
+    final double milestoneGaps = (day <= 21 ? 95.0 : 0.0) +
+        (day <= 30 ? 95.0 : 0.0) +
+        (day <= 60 ? 95.0 : 0.0) +
+        (day <= 75 ? 95.0 : 0.0);
+    return topPadding + (daysFromTop * nodeSpacingY) + milestoneGaps;
   }
 
   @override
@@ -10045,8 +10389,8 @@ class _AdventureMapRoadPainter extends CustomPainter {
           completedPath.moveTo(p1.dx, p1.dy);
       }
 
-      if (day == 21) {
-        // End road at Day 21! Open Achievement Zone before Day 22 begins.
+      if (day == 21 || day == 30 || day == 60 || day == 75) {
+        // End road at Milestone! Open Exam & Achievement Zone before next track begins.
         fullPath.moveTo(p2.dx, p2.dy);
         if (day + 1 < currentDay && hasAcceptedRules) {
           completedPath.moveTo(p2.dx, p2.dy);
@@ -10933,4 +11277,488 @@ class _TargetPostboxFeedbackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// 🚆 Where-is-my-Train style Vertical Days List Page for Target Page (Days 1..90)
+class _PocketTargetDaysListPage extends StatelessWidget {
+  final int totalDays;
+  final int currentDay;
+  final bool Function(int day) isDayCompleted;
+  final bool Function(int day) isDayUnlocked;
+  final void Function(int day) onDayTap;
+
+  const _PocketTargetDaysListPage({
+    required this.totalDays,
+    required this.currentDay,
+    required this.isDayCompleted,
+    required this.isDayUnlocked,
+    required this.onDayTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A0F14),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.symmetric(vertical: 4)),
+      ),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0A0F14),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 18),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Challenge Days (1–$totalDays)',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16.5,
+          ),
+        ),
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        itemCount: totalDays,
+        itemBuilder: (context, idx) {
+          final day = idx + 1;
+          final done = isDayCompleted(day);
+          final unlocked = isDayUnlocked(day);
+          final lesson = EnglishCurriculumLesson.getLessonForDay(day);
+
+          return Column(
+            children: [
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 3,
+                            height: 14,
+                            color: day == 1
+                                ? Colors.transparent
+                                : (unlocked
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFF243047)),
+                          ),
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: done
+                                  ? const Color(0xFF10B981)
+                                  : (unlocked
+                                      ? const Color(0xFFFFFC00)
+                                      : const Color(0xFF151E2E)),
+                              border: Border.all(
+                                color: done
+                                    ? const Color(0xFF10B981)
+                                    : (unlocked
+                                        ? const Color(0xFFFFFC00)
+                                        : const Color(0xFF243047)),
+                                width: 2,
+                              ),
+                            ),
+                            child: Center(
+                              child: done
+                                  ? const Icon(Icons.check_rounded,
+                                      color: Colors.black, size: 13)
+                                  : Text(
+                                      '$day',
+                                      style: GoogleFonts.outfit(
+                                        color: unlocked
+                                            ? Colors.black
+                                            : Colors.white54,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              width: 3,
+                              color: day == totalDays
+                                  ? Colors.transparent
+                                  : (done
+                                      ? const Color(0xFF10B981)
+                                      : const Color(0xFF243047)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: GestureDetector(
+                          onTap: () {
+                            if (unlocked) {
+                              Navigator.pop(context);
+                              onDayTap(day);
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: const Color(0xFF151E2E),
+                                  content: Text(
+                                    '🔒 Complete Day ${day - 1} to unlock Day $day',
+                                    style: GoogleFonts.inter(
+                                        color: Colors.white, fontSize: 12),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF151E2E),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: done
+                                    ? const Color(0xFF10B981)
+                                        .withValues(alpha: 0.6)
+                                    : (unlocked
+                                        ? const Color(0xFFFFFC00)
+                                            .withValues(alpha: 0.65)
+                                        : const Color(0xFF243047)),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Day $day • ${lesson.title}',
+                                        style: GoogleFonts.outfit(
+                                          color: unlocked
+                                              ? Colors.white
+                                              : Colors.white54,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        done
+                                            ? 'Completed ✓'
+                                            : (unlocked
+                                                ? 'Tap to open →'
+                                                : 'Locked'),
+                                        style: GoogleFonts.inter(
+                                          color: done
+                                              ? const Color(0xFF10B981)
+                                              : (unlocked
+                                                  ? const Color(0xFFFFFC00)
+                                                  : Colors.white38),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  done
+                                      ? Icons.check_circle_rounded
+                                      : (unlocked
+                                          ? Icons.play_circle_fill_rounded
+                                          : Icons.lock_rounded),
+                                  color: done
+                                      ? const Color(0xFF10B981)
+                                      : (unlocked
+                                          ? const Color(0xFFFFFC00)
+                                          : Colors.white30),
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (day % 4 == 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: PocketNativeAdCard(
+                    key: ValueKey('target_list_native_ad_$day'),
+                    placement: PocketAdPlacement.target,
+                    margin: EdgeInsets.zero,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 🏁 Alternating Black & White Checkered Race Finish Line Strip
+class _CheckeredFinishLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final blackPaint = Paint()..color = const Color(0xFF0A0F14);
+    final whitePaint = Paint()..color = const Color(0xFFF8FAFC);
+    const rows = 2;
+    final cellSize = size.height / rows;
+    final cols = (size.width / cellSize).ceil();
+    for (int r = 0; r < rows; r++) {
+      for (int c = 0; c < cols; c++) {
+        final isWhite = (r + c) % 2 == 0;
+        canvas.drawRect(
+          Rect.fromLTWH(c * cellSize, r * cellSize, cellSize, cellSize),
+          isWhite ? whitePaint : blackPaint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// 🚆 Where-is-my-Train style Vertical Days List Page for Target Page (Days 1..90)
+class _PocketTargetDaysListPage extends StatelessWidget {
+  final int totalDays;
+  final int currentDay;
+  final bool Function(int day) isDayCompleted;
+  final bool Function(int day) isDayUnlocked;
+  final void Function(int day) onDayTap;
+
+  const _PocketTargetDaysListPage({
+    required this.totalDays,
+    required this.currentDay,
+    required this.isDayCompleted,
+    required this.isDayUnlocked,
+    required this.onDayTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A0F14),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.symmetric(vertical: 4)),
+      ),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0A0F14),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 18),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Challenge Days (1–$totalDays)',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16.5,
+          ),
+        ),
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        itemCount: totalDays,
+        itemBuilder: (context, idx) {
+          final day = idx + 1;
+          final done = isDayCompleted(day);
+          final unlocked = isDayUnlocked(day);
+          final lesson = EnglishCurriculumLesson.getLessonForDay(day);
+
+          return Column(
+            children: [
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 3,
+                            height: 14,
+                            color: day == 1
+                                ? Colors.transparent
+                                : (unlocked
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFF243047)),
+                          ),
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: done
+                                  ? const Color(0xFF10B981)
+                                  : (unlocked
+                                      ? const Color(0xFFFFFC00)
+                                      : const Color(0xFF151E2E)),
+                              border: Border.all(
+                                color: done
+                                    ? const Color(0xFF10B981)
+                                    : (unlocked
+                                        ? const Color(0xFFFFFC00)
+                                        : const Color(0xFF243047)),
+                                width: 2,
+                              ),
+                            ),
+                            child: Center(
+                              child: done
+                                  ? const Icon(Icons.check_rounded,
+                                      color: Colors.black, size: 13)
+                                  : Text(
+                                      '$day',
+                                      style: GoogleFonts.outfit(
+                                        color: unlocked
+                                            ? Colors.black
+                                            : Colors.white54,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              width: 3,
+                              color: day == totalDays
+                                  ? Colors.transparent
+                                  : (done
+                                      ? const Color(0xFF10B981)
+                                      : const Color(0xFF243047)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: GestureDetector(
+                          onTap: () {
+                            if (unlocked) {
+                              Navigator.pop(context);
+                              onDayTap(day);
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: const Color(0xFF151E2E),
+                                  content: Text(
+                                    '🔒 Complete Day ${day - 1} to unlock Day $day',
+                                    style: GoogleFonts.inter(
+                                        color: Colors.white, fontSize: 12),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF151E2E),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: done
+                                    ? const Color(0xFF10B981)
+                                        .withValues(alpha: 0.6)
+                                    : (unlocked
+                                        ? const Color(0xFFFFFC00)
+                                            .withValues(alpha: 0.65)
+                                        : const Color(0xFF243047)),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Day $day • ${lesson.title}',
+                                        style: GoogleFonts.outfit(
+                                          color: unlocked
+                                              ? Colors.white
+                                              : Colors.white54,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        done
+                                            ? 'Completed ✓'
+                                            : (unlocked
+                                                ? 'Tap to open →'
+                                                : 'Locked'),
+                                        style: GoogleFonts.inter(
+                                          color: done
+                                              ? const Color(0xFF10B981)
+                                              : (unlocked
+                                                  ? const Color(0xFFFFFC00)
+                                                  : Colors.white38),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  done
+                                      ? Icons.check_circle_rounded
+                                      : (unlocked
+                                          ? Icons.play_circle_fill_rounded
+                                          : Icons.lock_rounded),
+                                  color: done
+                                      ? const Color(0xFF10B981)
+                                      : (unlocked
+                                          ? const Color(0xFFFFFC00)
+                                          : Colors.white30),
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (day % 4 == 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: PocketNativeAdCard(
+                    key: ValueKey('target_list_native_ad_$day'),
+                    placement: PocketAdPlacement.target,
+                    margin: EdgeInsets.zero,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }

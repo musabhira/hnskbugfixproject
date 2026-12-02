@@ -314,7 +314,7 @@ class _PocketDayOpenWorldAdventurePageState
       17, // Day 18: High cliff
       7,  // Day 19: Early ridge
       14, // Day 20: Upper pass
-      10, // Day 21: Classic center finale
+      21, // Day 21: Final step finale
     ];
     if (day <= 0) return 10;
     return spots[(day - 1) % spots.length];
@@ -1029,6 +1029,182 @@ class _PocketDayOpenWorldAdventurePageState
     );
   }
 
+  void _showGoalTrackSelectorSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF0A0F14),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Select Learning Focus',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildGoalOptionTile(
+                ctx,
+                emoji: '💼',
+                title: '20+ Job & Career',
+                subtitle: 'Interview, workplace & confident speaking',
+                isSelected: _adultModePreview,
+                onTap: () {
+                  setState(() => _adultModePreview = true);
+                  Navigator.pop(ctx);
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildGoalOptionTile(
+                ctx,
+                emoji: '🎓',
+                title: 'Student & Exam',
+                subtitle: 'School, college, grammar & vocabulary',
+                isSelected: !_adultModePreview,
+                onTap: () {
+                  setState(() => _adultModePreview = false);
+                  Navigator.pop(ctx);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGoalOptionTile(
+    BuildContext ctx, {
+    required String emoji,
+    required String title,
+    required String subtitle,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFFFFFC00).withValues(alpha: 0.12)
+              : const Color(0xFF151E2E),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFFFFFC00)
+                : const Color(0xFF243047),
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 22)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      color: const Color(0xFF94A3B8),
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isSelected)
+              const Icon(Icons.check_circle_rounded,
+                  color: Color(0xFFFFFC00), size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openTimelineListView() async {
+    final order = PocketGoalInterestService.getStepOrderForGoal(
+      widget.day,
+      PocketGoalInterestService.activeGoalNotifier.value,
+    );
+    final secretStep = secretCodeStepForDay(widget.day);
+    final isSecretUnlocked =
+        (_subStepFlags['step_$secretStep'] ?? false) ||
+            _isMasterAdmin ||
+            PocketAdMobService.instance.isUserVipSync();
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (ctx) => _PocketDayTimelineListPage(
+          day: widget.day,
+          totalSteps: _totalSteps,
+          stepOrder: order,
+          subStepFlags: _subStepFlags,
+          secretStep: secretStep,
+          isSecretUnlocked: isSecretUnlocked,
+          getStepDetails: _getStepDetails,
+          getFlags: () => _subStepFlags,
+          onStepTap: (stepIndex) async {
+            await _launchStepActivity(stepIndex);
+          },
+          onMenuTap: _showGoalTrackSelectorSheet,
+          onSecretTap: () {
+            if (isSecretUnlocked) {
+              PocketSecretCodeFullScreenPage.open(ctx, day: widget.day);
+            } else {
+              ScaffoldMessenger.of(ctx).showSnackBar(
+                SnackBar(
+                  backgroundColor: const Color(0xFF161B2A),
+                  content: Text(
+                    '🔒 Step $secretStep പൂർത്തിയാക്കുമ്പോൾ Secret Code ${widget.day} തുറക്കും!',
+                    style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+              );
+            }
+          },
+          onFeedbackTap: () {
+            PocketFeedbackService.showFeedbackBottomSheet(
+              ctx,
+              dayNumber: widget.day,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildHUD(int completedCount) {
     return Positioned(
       top: 0,
@@ -1104,8 +1280,7 @@ class _PocketDayOpenWorldAdventurePageState
                       GestureDetector(
                         onTap: () {
                           HapticFeedback.selectionClick();
-                          setState(
-                              () => _adultModePreview = !_adultModePreview);
+                          _showGoalTrackSelectorSheet();
                         },
                         child: Container(
                           height: 34,
@@ -1121,17 +1296,28 @@ class _PocketDayOpenWorldAdventurePageState
                               width: 1.2,
                             ),
                           ),
-                          child: Center(
-                            child: Text(
-                              _adultModePreview ? '💼 20+ Job' : '🎓 Student',
-                              style: GoogleFonts.outfit(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _adultModePreview ? '💼 20+ Job' : '🎓 Student',
+                                style: GoogleFonts.outfit(
+                                  color: _adultModePreview
+                                      ? const Color(0xFF6EE7B7)
+                                      : const Color(0xFF7DD3FC),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 15,
                                 color: _adultModePreview
                                     ? const Color(0xFF6EE7B7)
                                     : const Color(0xFF7DD3FC),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
                               ),
-                            ),
+                            ],
                           ),
                         ),
                       ),
@@ -1177,7 +1363,7 @@ class _PocketDayOpenWorldAdventurePageState
               ),
               const SizedBox(width: 8),
 
-              // 📍 Minimal Focus Button (Re-centers on vehicle / active step)
+              // 📍 Minimal Focus Icon Button (Re-centers on vehicle / active step)
               GestureDetector(
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -1185,7 +1371,7 @@ class _PocketDayOpenWorldAdventurePageState
                 },
                 child: Container(
                   height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  width: 34,
                   decoration: BoxDecoration(
                     color: const Color(0xFF0F172A).withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(10),
@@ -1194,24 +1380,36 @@ class _PocketDayOpenWorldAdventurePageState
                       width: 1,
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.my_location_rounded,
-                        color: Color(0xFFFFD700),
-                        size: 14,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Focus',
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFFFFD700),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                  child: const Icon(
+                    Icons.my_location_rounded,
+                    color: Color(0xFFFFD700),
+                    size: 17,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // 🚆 Where-is-my-Train style Vertical Timeline List View Button
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  _openTimelineListView();
+                },
+                child: Container(
+                  height: 34,
+                  width: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFFFFFC00).withValues(alpha: 0.7),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.format_list_bulleted_rounded,
+                    color: Color(0xFFFFFC00),
+                    size: 18,
                   ),
                 ),
               ),
@@ -1441,16 +1639,22 @@ class _PocketDayOpenWorldAdventurePageState
   /// 🔐 Dynamic Treasure-Hunt Secret Code Box placed at a different step each day
   Widget _buildSecretCodeMilestoneBox(int day) {
     final secretStep = secretCodeStepForDay(day);
-    final posA = getStepPosition(secretStep, totalSteps: _totalSteps, day: day);
-    final posB =
-        getStepPosition(secretStep + 1, totalSteps: _totalSteps, day: day);
-    final midX = (posA.dx + posB.dx) / 2;
+    final posA = getStepPosition(
+        secretStep.clamp(1, _totalSteps), totalSteps: _totalSteps, day: day);
+    final double midX;
+    if (secretStep >= _totalSteps) {
+      midX = posA.dx + 145.0;
+    } else {
+      final posB =
+          getStepPosition(secretStep + 1, totalSteps: _totalSteps, day: day);
+      midX = (posA.dx + posB.dx) / 2;
+    }
     final groundY = getGroundY(midX);
 
     final isTargetStepDone = _subStepFlags['step_$secretStep'] ?? false;
     final isVip = PocketAdMobService.instance.isUserVipSync();
     final isUnlocked = isTargetStepDone || _isMasterAdmin || isVip;
-    const boxW = 192.0;
+    const boxW = 190.0;
 
     return Positioned(
       left: midX - (boxW / 2),
@@ -1490,31 +1694,28 @@ class _PocketDayOpenWorldAdventurePageState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Grand 3D Mailbox-style Secret Code Box (matching Feedback Letter Box size & prominence!)
+            // Exact Red Postbox UI matching Feedback Letter Box (with Lock Icon instead of Envelope)
             Container(
-              width: boxW,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              width: 158,
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isUnlocked
-                      ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
-                      : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(36),
-                  bottom: Radius.circular(12),
+                  bottom: Radius.circular(14),
                 ),
                 border: Border.all(
-                  color: isUnlocked ? const Color(0xFFFFD700) : Colors.white,
-                  width: 2.2,
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.9),
+                  width: 2.4,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: const Color(0xFFFFD700).withValues(alpha: 0.28),
+                    blurRadius: 14,
                   ),
                 ],
               ),
@@ -1522,66 +1723,77 @@ class _PocketDayOpenWorldAdventurePageState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 48,
-                    height: 6,
-                    margin: const EdgeInsets.only(bottom: 8),
+                    width: 78,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF450A0A),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: isUnlocked
                           ? const Color(0xFFFFD700)
-                          : Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(4),
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      isUnlocked
+                          ? Icons.lock_open_rounded
+                          : Icons.lock_rounded,
+                      color: const Color(0xFFDC2626),
+                      size: 20,
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        isUnlocked
-                            ? Icons.lock_open_rounded
-                            : Icons.lock_rounded,
-                        color: isUnlocked
-                            ? const Color(0xFFFFD700)
-                            : Colors.white,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'SECRET CODE $day',
-                        style: GoogleFonts.outfit(
-                          color: isUnlocked
-                              ? const Color(0xFFFFD700)
-                              : Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 8),
+                  Text(
+                    'SECRET',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4,
+                      height: 1.0,
+                    ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 2),
+                  Text(
+                    'CODE $day',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFFFEF08A),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
                   Text(
                     isUnlocked
-                        ? 'English Secret • Tap to Train!'
-                        : 'Reach Step $secretStep to Unlock',
-                    textAlign: TextAlign.center,
+                        ? 'Tap to Unlock 🎁'
+                        : 'Step $secretStep • Locked',
                     style: GoogleFonts.inter(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      fontSize: 10.5,
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
               ),
             ),
-            // Tall steel post anchored to roadside ground
+            // Sturdy Post Stand planted on ground (matching Feedback Box)
             Container(
-              width: 11,
-              height: 68,
+              width: 22,
+              height: 26,
+              color: const Color(0xFF7F1D1D),
+            ),
+            Container(
+              width: 36,
+              height: 8,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFCBD5E1), Color(0xFF475569)],
-                ),
-                borderRadius: BorderRadius.circular(3),
+                color: const Color(0xFF991B1B),
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
           ],
@@ -4864,5 +5076,419 @@ class _FeedbackLetterBoxComponent extends PositionComponent {
     tapPainter.paint(canvas, Offset(-tapPainter.width / 2, -52));
 
     canvas.restore();
+  }
+}
+
+/// 🚆 Where-is-my-Train style Vertical Timeline List Page for Day 1..90 Steps
+/// - Uses Poket Mates Dark + Cyber Yellow (#0A0F14 + #FFFC00) theme
+/// - Left vertical progress line connecting locked/unlocked step cards
+/// - Native Ad cards every 3 steps, Red Secret Code box at `secretStep`,
+///   Red Feedback Box & Banner Ad at the bottom.
+class _PocketDayTimelineListPage extends StatefulWidget {
+  final int day;
+  final int totalSteps;
+  final List<int> stepOrder;
+  final Map<String, bool> subStepFlags;
+  final Map<String, bool> Function() getFlags;
+  final int secretStep;
+  final bool isSecretUnlocked;
+  final _StepInfo Function(int stepIndex) getStepDetails;
+  final Future<void> Function(int stepIndex) onStepTap;
+  final VoidCallback onMenuTap;
+  final VoidCallback onSecretTap;
+  final VoidCallback onFeedbackTap;
+
+  const _PocketDayTimelineListPage({
+    required this.day,
+    required this.totalSteps,
+    required this.stepOrder,
+    required this.subStepFlags,
+    required this.getFlags,
+    required this.secretStep,
+    required this.isSecretUnlocked,
+    required this.getStepDetails,
+    required this.onStepTap,
+    required this.onMenuTap,
+    required this.onSecretTap,
+    required this.onFeedbackTap,
+  });
+
+  @override
+  State<_PocketDayTimelineListPage> createState() =>
+      _PocketDayTimelineListPageState();
+}
+
+class _PocketDayTimelineListPageState extends State<_PocketDayTimelineListPage> {
+  static const Color _bg = Color(0xFF0A0F14);
+  static const Color _cardBg = Color(0xFF151E2E);
+  static const Color _border = Color(0xFF243047);
+  static const Color _yellow = Color(0xFFFFFC00);
+  static const Color _green = Color(0xFF10B981);
+
+  late Map<String, bool> _flags;
+
+  @override
+  void initState() {
+    super.initState();
+    _flags = Map<String, bool>.from(widget.subStepFlags);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final orderedSteps = List<int>.generate(
+      widget.totalSteps,
+      (i) => i < widget.stepOrder.length ? widget.stepOrder[i] : (i + 1),
+    );
+
+    return Scaffold(
+      backgroundColor: _bg,
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.symmetric(vertical: 4)),
+      ),
+      appBar: AppBar(
+        backgroundColor: _bg,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 18),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Day ${widget.day}',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.more_vert_rounded,
+                color: Colors.white70, size: 22),
+            onPressed: widget.onMenuTap,
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: [
+          for (int i = 0; i < orderedSteps.length; i++) ...[
+            _buildTimelineStepRow(
+              context,
+              slot: i + 1,
+              stepIndex: orderedSteps[i],
+              prevStep: i > 0 ? orderedSteps[i - 1] : null,
+              isLast: i == orderedSteps.length - 1,
+            ),
+            // Insert Red Secret Code Box right after `secretStep` (or at the very end for Day 21)
+            if (orderedSteps[i] == widget.secretStep ||
+                (widget.secretStep >= widget.totalSteps &&
+                    i == orderedSteps.length - 1)) ...[
+              _buildTimelineSecretBox(),
+            ],
+            // Native Ad after every 3 cards
+            if ((i + 1) % 3 == 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: PocketNativeAdCard(
+                  key: ValueKey('timeline_native_ad_${widget.day}_$i'),
+                  placement: PocketAdPlacement.learningStep,
+                  margin: EdgeInsets.zero,
+                ),
+              ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // Red Feedback Box at the bottom
+          GestureDetector(
+            onTap: widget.onFeedbackTap,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.8),
+                  width: 1.5,
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.mark_email_unread_rounded,
+                      color: Colors.white, size: 24),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'FEEDBACK BOX',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          'Help us improve app • Tap to send',
+                          style: GoogleFonts.inter(
+                            color: const Color(0xFFFEF08A),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded,
+                      color: Colors.white, size: 15),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimelineStepRow(
+    BuildContext context, {
+    required int slot,
+    required int stepIndex,
+    required int? prevStep,
+    required bool isLast,
+  }) {
+    final isDone = _flags['step_$stepIndex'] ?? false;
+    final isPrevDone =
+        slot == 1 || (prevStep != null && (_flags['step_$prevStep'] ?? false));
+    final isUnlocked = isDone || isPrevDone;
+    final info = widget.getStepDetails(stepIndex);
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Left "Where is my Train" style track line + node
+          SizedBox(
+            width: 34,
+            child: Column(
+              children: [
+                Container(
+                  width: 3,
+                  height: 14,
+                  color: slot == 1
+                      ? Colors.transparent
+                      : (isUnlocked ? _green : _border),
+                ),
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDone
+                        ? _green
+                        : (isUnlocked ? _yellow : _cardBg),
+                    border: Border.all(
+                      color: isDone
+                          ? _green
+                          : (isUnlocked ? _yellow : _border),
+                      width: 2,
+                    ),
+                  ),
+                  child: Center(
+                    child: isDone
+                        ? const Icon(Icons.check_rounded,
+                            color: Colors.black, size: 14)
+                        : Text(
+                            '$slot',
+                            style: GoogleFonts.outfit(
+                              color: isUnlocked ? Colors.black : Colors.white54,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: 3,
+                    color: isLast ? Colors.transparent : (isDone ? _green : _border),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GestureDetector(
+                onTap: () async {
+                  if (isUnlocked) {
+                    await widget.onStepTap(stepIndex);
+                    if (mounted) {
+                      setState(() {
+                        _flags = Map<String, bool>.from(widget.getFlags());
+                      });
+                    }
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: _cardBg,
+                        content: Text(
+                          '🔒 Complete previous steps to unlock Step $slot',
+                          style: GoogleFonts.inter(
+                              color: Colors.white, fontSize: 12),
+                        ),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: _cardBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isDone
+                          ? _green.withValues(alpha: 0.6)
+                          : (isUnlocked
+                              ? _yellow.withValues(alpha: 0.65)
+                              : _border),
+                      width: isUnlocked ? 1.3 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(info.icon, style: const TextStyle(fontSize: 20)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Step $slot • ${info.title}',
+                              style: GoogleFonts.outfit(
+                                color: isUnlocked
+                                    ? Colors.white
+                                    : Colors.white54,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              isDone
+                                  ? 'Completed ✓'
+                                  : (isUnlocked ? 'Tap to start →' : 'Locked'),
+                              style: GoogleFonts.inter(
+                                color: isDone
+                                    ? _green
+                                    : (isUnlocked ? _yellow : Colors.white38),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        isDone
+                            ? Icons.check_circle_rounded
+                            : (isUnlocked
+                                ? Icons.play_circle_fill_rounded
+                                : Icons.lock_rounded),
+                        color: isDone
+                            ? _green
+                            : (isUnlocked ? _yellow : Colors.white30),
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimelineSecretBox() {
+    return Row(
+      children: [
+        SizedBox(
+          width: 34,
+          child: Center(
+            child: Container(width: 3, height: 64, color: _border),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GestureDetector(
+              onTap: widget.onSecretTap,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFFFFD700).withValues(alpha: 0.85),
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      widget.isSecretUnlocked
+                          ? Icons.lock_open_rounded
+                          : Icons.lock_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SECRET CODE ${widget.day}',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            widget.isSecretUnlocked
+                                ? 'Tap to Unlock 🎁'
+                                : 'Step ${widget.secretStep} • Locked',
+                            style: GoogleFonts.inter(
+                              color: const Color(0xFFFEF08A),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

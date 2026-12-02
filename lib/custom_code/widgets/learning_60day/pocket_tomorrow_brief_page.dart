@@ -253,6 +253,38 @@ class _PocketTomorrowBriefPageState extends State<PocketTomorrowBriefPage> {
                         ],
                       ),
                     ),
+                  if (!isGraduated) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFD700).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color:
+                              const Color(0xFFFFD700).withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('🔐', style: TextStyle(fontSize: 18)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'നാളത്തെ Secret Code നിങ്ങൾ Day $nextDay-ൽ എത്തുമ്പോൾ അൺലോക്ക് ആകും!',
+                              style: GoogleFonts.notoSansMalayalam(
+                                color: const Color(0xFFFDE68A),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

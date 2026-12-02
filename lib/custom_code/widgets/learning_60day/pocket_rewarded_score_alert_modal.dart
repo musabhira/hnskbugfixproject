@@ -190,7 +190,7 @@ class _PocketRewardedScoreAlertModalState
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '+50 Pocket Score added! Total: $updatedPS PS 🛡️',
+                        '+500 Pocket Score added! Total: $updatedPS PS 🛡️',
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, color: Colors.white),
                       ),
@@ -370,7 +370,7 @@ class _PocketRewardedScoreAlertModalState
 
                 // Description
                 Text(
-                  'Watch a short sponsor video to earn +50 Pocket Score instantly! Daily energy provides up to 5 videos (+250 PS total) for Citadels, games & tools.',
+                  'Watch a short sponsor video to earn +500 Pocket Score instantly! Daily energy provides up to 5 videos (+2500 PS total) for Citadels, games & tools.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
                     color: Colors.white70,
@@ -510,7 +510,7 @@ class _PocketRewardedScoreAlertModalState
                               ? 'Loading Video...'
                               : (_cooldownSeconds > 0
                                   ? 'Next Video in ${_cooldownSeconds}s ⏳'
-                                  : 'WATCH VIDEO (+50 PS) 🎬'),
+                                  : 'WATCH VIDEO (+500 PS) 🎬'),
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -530,7 +530,7 @@ class _PocketRewardedScoreAlertModalState
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            'Sponsor Energy Video • Slot ${_dailyCount + 1}/5 (+50 PS)',
+                            'Sponsor Energy Video • Slot ${_dailyCount + 1}/5 (+500 PS)',
                             style: GoogleFonts.outfit(
                               fontSize: 11,
                               color: const Color(0xFFFFD700),
@@ -556,7 +556,7 @@ class _PocketRewardedScoreAlertModalState
                             color: Color(0xFF10B981), size: 18),
                         const SizedBox(width: 8),
                         Text(
-                          'Daily Max Claimed (+250 PS) 🌟',
+                          'Daily Max Claimed (+2500 PS) 🌟',
                           style: GoogleFonts.outfit(
                             color: const Color(0xFF10B981),
                             fontSize: 13,
@@ -625,7 +625,7 @@ class _PocketRewardedScoreAlertModalState
                                 ),
                               ),
                               Text(
-                                'Upgrade to Poket VIP (₹99/mo) for Zero Ads & +50 PS Bonus',
+                                'Upgrade to Poket VIP (₹99/mo) for Zero Ads & +500 PS Bonus',
                                 style: GoogleFonts.inter(
                                   color: const Color(0xFFFFD700),
                                   fontSize: 10.5,

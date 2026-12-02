@@ -1,8 +1,14 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:record/record.dart';
 
 /// 💡 App Feedback Model for Startup Roadmap & User Ideas
 class AppFeedbackItem {
@@ -50,6 +56,17 @@ class AppFeedbackItem {
           : DateTime.now(),
     );
   }
+
+  static final RegExp _voiceUrlRegex = RegExp(r'\[VOICE_URL:(https?://[^\]]+)\]');
+
+  String? get voiceUrl {
+    final match = _voiceUrlRegex.firstMatch(feedbackText);
+    return match?.group(1);
+  }
+
+  String get displayText {
+    return feedbackText.replaceAll(_voiceUrlRegex, '').trim();
+  }
 }
 
 /// 🚀 Startup Feedback Engine Service
@@ -69,6 +86,7 @@ class PocketFeedbackService {
     int rating = 5,
     String type = 'roadmap_idea',
     String? language,
+    String? audioUrl,
   }) async {
     try {
       final user = _supabase.auth.currentUser;
@@ -136,13 +154,18 @@ class PocketFeedbackService {
                                   ? 'ml'
                                   : 'en');
 
+      final String finalFeedbackText =
+          (audioUrl != null && audioUrl.trim().isNotEmpty)
+              ? '${text.trim()}\n[VOICE_URL:${audioUrl.trim()}]'
+              : text.trim();
+
       await _supabase.from('app_feedback').insert({
         'user_id': user?.id,
         'user_name': userName,
         'day_number': dayNumber,
         'feedback_type': type,
         'rating': rating.clamp(1, 5),
-        'feedback_text': text.trim(),
+        'feedback_text': finalFeedbackText,
         'suggested_step': resolvedSource,
         'language': resolvedLanguage,
         'status': 'new',
@@ -194,6 +217,31 @@ class PocketFeedbackService {
     }
   }
 
+  /// Admin: Delete a single feedback entry
+  Future<bool> deleteFeedback(String feedbackId) async {
+    try {
+      await _supabase.from('app_feedback').delete().eq('id', feedbackId);
+      return true;
+    } catch (e) {
+      debugPrint('Error deleting feedback: $e');
+      return false;
+    }
+  }
+
+  /// Admin: Clear all feedbacks from `app_feedback`
+  Future<bool> clearAllFeedbacks() async {
+    try {
+      await _supabase
+          .from('app_feedback')
+          .delete()
+          .gte('created_at', '1970-01-01T00:00:00Z');
+      return true;
+    } catch (e) {
+      debugPrint('Error clearing all feedbacks: $e');
+      return false;
+    }
+  }
+
   /// 📲 Opens the Bilingual Bottom Sheet Modal for Feedback & Step Submission
   static Future<void> showFeedbackBottomSheet(
     BuildContext context, {
@@ -232,23 +280,81 @@ class _FeedbackBottomSheetContentState
   final TextEditingController _textController = TextEditingController();
   bool _isSubmitting = false;
 
+  final AudioRecorder _audioRecorder = AudioRecorder();
+  bool _isRecording = false;
+  int _recordSeconds = 0;
+  String? _recordedVoicePath;
+  Timer? _recordTimer;
+
   @override
   void dispose() {
+    _recordTimer?.cancel();
+    _audioRecorder.dispose();
     _textController.dispose();
     super.dispose();
   }
 
+  Future<void> _toggleVoiceRecord() async {
+    if (_isSubmitting) return;
+    if (_isRecording) {
+      _recordTimer?.cancel();
+      final path = await _audioRecorder.stop();
+      if (mounted) {
+        setState(() {
+          _isRecording = false;
+          _recordedVoicePath = path;
+        });
+      }
+      return;
+    }
+
+    final status = await Permission.microphone.request();
+    if (!status.isGranted) return;
+
+    final dir = await getTemporaryDirectory();
+    final filePath =
+        '${dir.path}/fb_voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    await _audioRecorder.start(
+      const RecordConfig(encoder: AudioEncoder.aacLc),
+      path: filePath,
+    );
+    HapticFeedback.mediumImpact();
+    _recordTimer?.cancel();
+    setState(() {
+      _isRecording = true;
+      _recordSeconds = 0;
+      _recordedVoicePath = null;
+    });
+    _recordTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || !_isRecording) {
+        t.cancel();
+        return;
+      }
+      final next = _recordSeconds + 1;
+      setState(() => _recordSeconds = next);
+      if (next >= 60) {
+        t.cancel();
+        _toggleVoiceRecord();
+      }
+    });
+  }
+
   Future<void> _submit() async {
+    if (_isRecording) {
+      await _toggleVoiceRecord();
+    }
     final text = _textController.text.trim();
-    if (text.isEmpty) {
+    final hasVoice =
+        _recordedVoicePath != null && File(_recordedVoicePath!).existsSync();
+    if (text.isEmpty && !hasVoice) {
       HapticFeedback.lightImpact();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             PocketLanguageService.localize(
-              en: 'Please enter your feedback.',
-              ml: 'ദയവായി നിങ്ങളുടെ അഭിപ്രായം രേഖപ്പെടുത്തൂ.',
-              hi: 'कृपया अपनी प्रतिक्रिया दर्ज करें।',
+              en: 'Please enter feedback or record a voice note.',
+              ml: 'ദയവായി അഭിപ്രായം എഴുതുകയോ വോയിസ് റെക്കോർഡ് ചെയ്യുകയോ ചെയ്യൂ.',
+              hi: 'कृपया अपनी प्रतिक्रिया दर्ज करें या वॉइस नोट रिकॉर्ड करें।',
               ta: 'தயவுசெய்து உங்கள் கருத்தை பதிவு செய்யவும்.',
               te: 'దయచేసి మీ అభిప్రాయాన్ని నమోదు చేయండి.',
             ),
@@ -264,8 +370,28 @@ class _FeedbackBottomSheetContentState
     setState(() => _isSubmitting = true);
     HapticFeedback.mediumImpact();
 
+    String? publicUrl;
+    if (hasVoice) {
+      try {
+        final uid = SupaFlow.client.auth.currentUser?.id ?? 'anon';
+        final storagePath =
+            'voice_feedbacks/fb_${uid}_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        await SupaFlow.client.storage
+            .from('ephemeral_media')
+            .upload(storagePath, File(_recordedVoicePath!));
+        publicUrl = SupaFlow.client.storage
+            .from('ephemeral_media')
+            .getPublicUrl(storagePath);
+      } catch (e) {
+        debugPrint('Feedback voice upload error: $e');
+      }
+    }
+
     final success = await PocketFeedbackService.instance.submitFeedback(
-      text: text,
+      text: text.isNotEmpty
+          ? text
+          : '🎙️ Voice Feedback (${_recordSeconds}s)',
+      audioUrl: publicUrl,
       dayNumber: widget.initialDayNumber,
       rating: _rating,
       type: widget.initialType,
@@ -494,7 +620,74 @@ class _FeedbackBottomSheetContentState
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+
+            // 🎙️ Voice Feedback Recorder Row
+            InkWell(
+              onTap: _toggleVoiceRecord,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: _isRecording
+                      ? const Color(0xFFEF4444).withValues(alpha: 0.18)
+                      : (_recordedVoicePath != null
+                          ? const Color(0xFF10B981).withValues(alpha: 0.16)
+                          : const Color(0xFF1E293B)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _isRecording
+                        ? const Color(0xFFEF4444)
+                        : (_recordedVoicePath != null
+                            ? const Color(0xFF10B981)
+                            : Colors.white12),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _isRecording
+                          ? Icons.stop_circle_rounded
+                          : (_recordedVoicePath != null
+                              ? Icons.graphic_eq_rounded
+                              : Icons.mic_rounded),
+                      color: _isRecording
+                          ? const Color(0xFFEF4444)
+                          : (_recordedVoicePath != null
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFFFD700)),
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _isRecording
+                            ? 'Recording... 00:${_recordSeconds.toString().padLeft(2, '0')} / 01:00 (Tap to stop)'
+                            : (_recordedVoicePath != null
+                                ? 'Voice note ready (${_recordSeconds}s) ✓'
+                                : '🎙️ Record Voice Feedback (Optional)'),
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (_recordedVoicePath != null && !_isRecording)
+                      IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: const Icon(Icons.close_rounded,
+                            color: Colors.white54, size: 18),
+                        onPressed: () =>
+                            setState(() => _recordedVoicePath = null),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
 
             // Minimal Send Button
             SizedBox(

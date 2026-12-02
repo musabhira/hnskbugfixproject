@@ -51,6 +51,7 @@ import 'package:pocket_mates_app/custom_code/widgets/cards/pocket_defense_card_d
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_fight_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_fight_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_top_rank_theme.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_share_earn_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_world_mode_selection_dialog.dart';
 
 class MainProfileWidget extends StatefulWidget {
@@ -2328,39 +2329,49 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                     children: [
                       const Text('🚧', style: TextStyle(fontSize: 14)),
                       const SizedBox(width: 6),
-                      Text(
-                        'CRIME SCENE • DO NOT CROSS • POLICE INVESTIGATION',
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFF78350F),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.5,
+                      Flexible(
+                        child: Text(
+                          'CRIME SCENE • DO NOT CROSS • POLICE INVESTIGATION',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF78350F),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.4,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       const Text('🚧', style: TextStyle(fontSize: 14)),
                     ],
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 6),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('👮‍♂️ 🚔 👮‍♀️',
-                            style: TextStyle(fontSize: 13)),
+                        SizedBox(
+                          width: 68,
+                          height: 28,
+                          child: CustomPaint(
+                            painter: _PoliceSentriesPainter(),
+                          ),
+                        ),
                         const SizedBox(width: 8),
-                        Text(
-                          '24H PRESIDENTIAL POLICE SHIELD (${(_protectionMinutesLeft / 60).toStringAsFixed(1)}h remaining)',
-                          style: GoogleFonts.outfit(
-                            color: const Color(0xFF38BDF8),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
+                        Flexible(
+                          child: Text(
+                            '24H PRESIDENTIAL POLICE SHIELD (${(_protectionMinutesLeft / 60).toStringAsFixed(1)}h)',
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFF38BDF8),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
@@ -2370,13 +2381,12 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
               ),
             ),
           ],
-          FlameEnglishHouseWidget(
-            key: ValueKey('house_${_getEffectiveDay()}'),
+          _FirstVisitHouseUpgradeAnimator(
             currentDay: _getEffectiveDay(),
+            isMe: isMe,
+            userId: isMe ? 'me' : (widget.userId ?? ''),
             streak: (_profileData?['daily_streak'] as num?)?.toInt() ?? 1,
             isDamaged: _fortressStatus?.isDamaged ?? false,
-            houseId: isMe ? 'me' : (widget.userId ?? ''),
-            showTestingControls: false,
             onDayChanged: (d) => _jumpToDay(d),
           ),
           if (!isMe) ...[
@@ -2690,7 +2700,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
               height: 24,
               color: Colors.black.withValues(alpha: 0.18),
             ),
-            // Right Half: Kids (Same Master Yellow)
+            // Middle: Kids (Same Master Yellow)
             Material(
               color: Colors.transparent,
               child: InkWell(
@@ -2700,7 +2710,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                 },
                 child: Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       colors: [Color(0xFFFFB300), Color(0xFFFFFC00)],
@@ -2712,13 +2722,61 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.child_care_rounded,
-                          color: Colors.black, size: 19),
-                      SizedBox(width: 5),
+                          color: Colors.black, size: 18),
+                      SizedBox(width: 4),
                       Text(
                         'Kids',
                         style: TextStyle(
                           color: Colors.black,
-                          fontSize: 13.5,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Vertical Divider
+            Container(
+              width: 1.2,
+              height: 24,
+              color: Colors.black.withValues(alpha: 0.18),
+            ),
+            // Right: Share & Earn (+400 PS)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  PocketShareEarnService.showShareAndEarnDialog(
+                    context,
+                    onRewarded: () {
+                      if (mounted) _handleProfileRefresh();
+                    },
+                  );
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFFFB300), Color(0xFFFFFC00)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.share_rounded, color: Colors.black, size: 17),
+                      SizedBox(width: 4),
+                      Text(
+                        'Share',
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.2,
                         ),
@@ -6417,8 +6475,11 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
               ),
             ),
           ),
-          // 🏆 5 Grand Flame-Painted English Mastery Achievement Cards (21, 30, 60, 75, 90)
-          const PocketMilestoneAchievementCarousel(previewAllForTesting: true),
+          // 🏆 Minimal Achievement Cards (21/30/60/75/90 + Global Rank #1..#10)
+          const PocketMilestoneAchievementCarousel(
+            previewAllForTesting: true,
+            horizontalPadding: 0,
+          ),
           // Hand Skill 3D Web link hidden per user request
         ],
       ),
@@ -9532,4 +9593,224 @@ class _ThreadsTab extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 🏠 Plays a one-time House Level-Up morph animation the VERY FIRST time
+/// the user visits their Main Profile after completing a Day (e.g. Day 1 -> 2, 5 -> 6, 30 -> 31).
+class _FirstVisitHouseUpgradeAnimator extends StatefulWidget {
+  final int currentDay;
+  final bool isMe;
+  final String userId;
+  final int streak;
+  final bool isDamaged;
+  final ValueChanged<int> onDayChanged;
+
+  const _FirstVisitHouseUpgradeAnimator({
+    required this.currentDay,
+    required this.isMe,
+    required this.userId,
+    required this.streak,
+    required this.isDamaged,
+    required this.onDayChanged,
+  });
+
+  @override
+  State<_FirstVisitHouseUpgradeAnimator> createState() =>
+      _FirstVisitHouseUpgradeAnimatorState();
+}
+
+class _FirstVisitHouseUpgradeAnimatorState
+    extends State<_FirstVisitHouseUpgradeAnimator> {
+  late int _displayDay;
+  bool _showUpgradeBadge = false;
+  int? _fromDay;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayDay = widget.currentDay;
+    if (widget.isMe) {
+      _checkAndPlayFirstVisitUpgrade();
+    }
+  }
+
+  Future<void> _checkAndPlayFirstVisitUpgrade() async {
+    final prefs = await SharedPreferences.getInstance();
+    final uid = SupaFlow.client.auth.currentUser?.id ?? 'me';
+    final key = 'pm_last_seen_profile_house_day_$uid';
+    final lastSeen = prefs.getInt(key);
+
+    if (lastSeen == null) {
+      await prefs.setInt(key, widget.currentDay);
+      return;
+    }
+
+    if (widget.currentDay > lastSeen) {
+      // Save immediately so this animation plays ONLY on the first visit
+      await prefs.setInt(key, widget.currentDay);
+      if (!mounted) return;
+      setState(() {
+        _displayDay = lastSeen;
+        _fromDay = lastSeen;
+      });
+
+      await Future.delayed(const Duration(milliseconds: 650));
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _displayDay = widget.currentDay;
+        _showUpgradeBadge = true;
+      });
+
+      await Future.delayed(const Duration(seconds: 3));
+      if (mounted) {
+        setState(() => _showUpgradeBadge = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 700),
+          switchInCurve: Curves.easeOutBack,
+          transitionBuilder: (child, anim) => ScaleTransition(
+            scale: Tween<double>(begin: 0.88, end: 1.0).animate(anim),
+            child: FadeTransition(opacity: anim, child: child),
+          ),
+          child: FlameEnglishHouseWidget(
+            key: ValueKey('house_$_displayDay'),
+            currentDay: _displayDay,
+            streak: widget.streak,
+            isDamaged: widget.isDamaged,
+            houseId: widget.userId,
+            showTestingControls: false,
+            onDayChanged: widget.onDayChanged,
+          ),
+        ),
+        if (_showUpgradeBadge && _fromDay != null)
+          Positioned(
+            top: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF10B981), Color(0xFF059669)],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFFD700), width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.45),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
+              child: Text(
+                '✨ House Upgraded! Day $_fromDay → Day ${widget.currentDay}',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 👮‍♂️ Custom Humanoid Police Sentries + Patrol Car Painter (eyes, nose, caps, badges)
+class _PoliceSentriesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    _drawOfficer(canvas, const Offset(13, 15));
+    _drawOfficer(canvas, const Offset(55, 15));
+
+    // Mini Patrol Car in center
+    final carPaint = Paint()..color = const Color(0xFF1E293B);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(24, 15, 20, 9),
+        const Radius.circular(3),
+      ),
+      carPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(27, 10, 14, 6),
+        const Radius.circular(2),
+      ),
+      Paint()..color = Colors.white,
+    );
+    // Red & Blue siren
+    canvas.drawRect(
+        const Rect.fromLTWH(31, 8, 3, 2.5), Paint()..color = Colors.red);
+    canvas.drawRect(
+        const Rect.fromLTWH(34, 8, 3, 2.5), Paint()..color = Colors.blue);
+    // Wheels
+    canvas.drawCircle(
+        const Offset(28, 24), 2.3, Paint()..color = Colors.white70);
+    canvas.drawCircle(
+        const Offset(40, 24), 2.3, Paint()..color = Colors.white70);
+  }
+
+  void _drawOfficer(Canvas canvas, Offset center) {
+    // Uniform body
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+            center: Offset(center.dx, center.dy + 7), width: 12, height: 10),
+        const Radius.circular(3),
+      ),
+      Paint()..color = const Color(0xFF1D4ED8),
+    );
+    // Face
+    canvas.drawCircle(
+      Offset(center.dx, center.dy - 2),
+      5.2,
+      Paint()..color = const Color(0xFFFDBA74),
+    );
+    // Police Cap + Gold Badge
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+            center: Offset(center.dx, center.dy - 7.5), width: 11, height: 4),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xFF1E3A8A),
+    );
+    canvas.drawCircle(
+      Offset(center.dx, center.dy - 7.5),
+      1.1,
+      Paint()..color = const Color(0xFFFFD700),
+    );
+    // Eyes
+    final eyePaint = Paint()..color = const Color(0xFF0F172A);
+    canvas.drawCircle(Offset(center.dx - 1.8, center.dy - 2.6), 0.85, eyePaint);
+    canvas.drawCircle(Offset(center.dx + 1.8, center.dy - 2.6), 0.85, eyePaint);
+    // Nose
+    canvas.drawLine(
+      Offset(center.dx, center.dy - 2.2),
+      Offset(center.dx, center.dy - 0.8),
+      Paint()
+        ..color = const Color(0xFF9A3412)
+        ..strokeWidth = 0.9,
+    );
+    // Smile
+    canvas.drawLine(
+      Offset(center.dx - 1.5, center.dy + 0.7),
+      Offset(center.dx + 1.5, center.dy + 0.7),
+      Paint()
+        ..color = const Color(0xFF7C2D12)
+        ..strokeWidth = 0.9,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

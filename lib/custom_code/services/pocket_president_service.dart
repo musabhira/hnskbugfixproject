@@ -36,7 +36,7 @@ class PocketPresidentService {
       '💬 Official WhatsApp Community (Join for daily syllabus updates, tips & club announcements):\n'
       '👉 https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r\n\n'
       '📸 Official Instagram (Follow for daily reels, learning tips & direct DM support/doubts):\n'
-      '👉 https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr\n\n'
+      '👉 https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr\n\n'
       'If you have any doubts, feedback, questions, or need assistance, message me here anytime. You are under 24/7 presidential care!';
 
   // SharedPreferences Keys
@@ -927,7 +927,7 @@ class PocketPresidentService {
       buffer.writeln(
           '📸 Official Instagram (Follow for reels, daily tips & DM support):');
       buffer.writeln(
-          '👉 https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr');
+          '👉 https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr');
       buffer.writeln();
       buffer.writeln(
           'If you have any doubts, questions, or suggestions, message me here anytime. Speak with confidence!');

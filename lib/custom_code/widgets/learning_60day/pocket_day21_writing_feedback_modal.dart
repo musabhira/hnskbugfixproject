@@ -1,15 +1,23 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
+import 'package:record/record.dart';
 
-/// ✍️ Step 21: Poket Mates Writing Practice & App Feedback Page
+/// ✍️🎙️ Step 21: Poket Mates Writing Practice -> Speak Practice (2-Phase)
 /// - Uses Poket Mates signature Dark + Cyber Yellow (#FFFC00) theme.
-/// - Header shows only "Day N" + Skip button.
-/// - 1) Short Writing Practice prompt (e.g., "Are you happy today? Write 4 lines about yourself")
-/// - 2) 2-line App Feedback prompt
-/// - Single "Send & Next" button -> saves & opens Next Episode Brief.
+/// - Phase 0 (Writing Practice ✍️): Daily prompt + "Next" button silently saves & advances to Speak Practice.
+///   Skip on Phase 0 moves directly to Speak Practice (no ad).
+/// - Phase 1 (Speak Practice 🎙️): Daily non-repeating bilingual speaking prompt + 1-min auto-stop voice recorder.
+///   Uploads voice note to Supabase Storage + `app_feedback` (visible in Admin Panel -> Feedbacks).
+///   Skip on Phase 1 shows an Interstitial Ad before completing Step 21.
 class PocketDay21WritingFeedbackModal extends StatefulWidget {
   final int day;
   final Future<void> Function() onStepCompleted;
@@ -46,12 +54,72 @@ class _PocketDay21WritingFeedbackModalState
   static const Color _cardBg = Color(0xFF151E2E);
   static const Color _border = Color(0xFF243047);
   static const Color _yellow = Color(0xFFFFFC00);
+  static const Color _green = Color(0xFF10B981);
   static const Color _textPrimary = Color(0xFFF8FAFC);
   static const Color _textSecondary = Color(0xFF94A3B8);
+  static const int _maxRecordSeconds = 60;
+
+  // 0 = Writing Practice, 1 = Speak Practice
+  int _phase = 0;
 
   final TextEditingController _writingCtrl = TextEditingController();
   final TextEditingController _feedbackCtrl = TextEditingController();
   bool _isSubmitting = false;
+
+  // Voice recording state (Phase 1)
+  final AudioRecorder _audioRecorder = AudioRecorder();
+  bool _isRecording = false;
+  bool _isUploadingVoice = false;
+  bool _voiceSent = false;
+  int _attemptCount = 0;
+  int _recordSeconds = 0;
+  int _lastSentDuration = 0;
+  String? _motivatingReply;
+  String _userName = '______';
+  Timer? _recordTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserName();
+  }
+
+  Future<void> _loadUserName() async {
+    final user = SupaFlow.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final res = await SupaFlow.client
+          .from('profile')
+          .select('display_name, name, first_name')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      final candidate = (res?['display_name'] ??
+              res?['name'] ??
+              res?['first_name'] ??
+              '')
+          .toString()
+          .trim();
+      if (candidate.isNotEmpty && mounted) {
+        setState(() => _userName = candidate);
+        return;
+      }
+      final userRes = await SupaFlow.client
+          .from('users')
+          .select('display_name, name, username')
+          .eq('id', user.id)
+          .maybeSingle();
+      final fallback = (userRes?['display_name'] ??
+              userRes?['name'] ??
+              userRes?['username'] ??
+              user.email?.split('@').first ??
+              '')
+          .toString()
+          .trim();
+      if (fallback.isNotEmpty && mounted) {
+        setState(() => _userName = fallback);
+      }
+    } catch (_) {}
+  }
 
   String get _writingPrompt {
     const prompts = [
@@ -63,61 +131,59 @@ class _PocketDay21WritingFeedbackModalState
       'What is your favorite food at home? Write 4 lines about why you like it.',
       'Write 4 lines about a good friend who always supports you.',
       'What is one small thing you are grateful for today? Write 4 lines.',
-      'How do you relax after a busy day? Write 4 simple lines.',
-      'What is one dream you want to achieve this year? Write 4 lines about it.',
-      'Write 4 lines about your morning routine today.',
-      'What kind of music or song makes you feel happy? Write 4 lines.',
-      'Tell us about a happy childhood memory in 4 simple lines.',
-      'Who taught you something important in life? Write 4 lines about them.',
-      'What is your favorite place in your hometown? Write 4 lines about it.',
-      'Write 4 lines about a recent weekend you enjoyed.',
-      'What makes your mother or father special to you? Write 4 lines.',
-      'If you had one free day with no worries, what would you do? Write 4 lines.',
-      'Write 4 lines about a skill you are proud of learning.',
-      'What is one nice thing someone did for you recently? Write 4 lines.',
-      'Do you like mornings or nights more? Write 4 lines explaining why.',
-      'Write 4 lines about your favorite festival or celebration with family.',
-      'What is one habit that keeps you positive? Write 4 lines.',
-      'Write 4 lines about a movie or story you really enjoyed.',
-      'Who makes you laugh the most? Write 4 lines about them.',
-      'What is your favorite drink — tea, coffee, or juice? Write 4 lines.',
-      'Write 4 lines about how you feel after 25+ days of learning.',
-      'What is one place you would love to visit with your family? Write 4 lines.',
-      'Write 4 lines about a goal you are working on step by step.',
-      'You finished 30 days! Write 4 proud lines about your progress so far.',
-      'What is your favorite weather (rainy, sunny, cool)? Write 4 lines.',
-      'Write 4 lines about a meal you shared with friends or family.',
-      'What helps you stay calm when you feel tired? Write 4 lines.',
-      'Write 4 lines about your favorite hobby or free-time activity.',
-      'Who is someone you want to say "Thank you" to today? Write 4 lines.',
-      'Write 4 lines about a funny moment you remember.',
-      'What is your favorite subject or topic to learn? Write 4 lines.',
-      'Write 4 lines about your evening walk or favorite outdoor spot.',
-      'What is one kind thing you did for someone else? Write 4 lines.',
-      'Write 4 lines about a book, video, or lesson that inspired you.',
-      'What does a perfect Sunday look like for you? Write 4 lines.',
-      'Write 4 lines about your favorite color and why you like it.',
-      'How do you celebrate small wins in your life? Write 4 lines.',
-      'Write 4 lines about a neighbor, teacher, or colleague you respect.',
-      'Halfway to 90 days! Write 4 encouraging lines to yourself.',
-      'What is something new you noticed today? Write 4 lines.',
-      'Write 4 lines about your favorite snack or dessert.',
-      'Who encourages you whenever you feel low? Write 4 lines about them.',
-      'Write 4 lines about a trip or journey you remember fondly.',
-      'What is one English word or phrase you enjoyed learning? Write 4 lines.',
-      'Write 4 lines about how your family celebrates birthdays.',
-      'What makes your home feel warm and comfortable? Write 4 lines.',
-      'Write 4 lines about a game or sport you like to play or watch.',
-      'What is one thing you want to tell your future self? Write 4 lines.',
-      'Write 4 lines about a peaceful morning or sunset you saw.',
-      'What is a simple joy that never fails to cheer you up? Write 4 lines.',
-      'Write 4 lines about someone in your family who works very hard.',
-      'What is your favorite season of the year? Write 4 lines.',
-      'Write 4 lines about a time you helped a friend or family member.',
-      '60 days strong! Write 4 lines about how your confidence has grown.',
-      'What is one thing you love about your culture or traditions? Write 4 lines.',
-      'Write 4 lines about your favorite animal or pet.',
-      'How do you spend time with your loved ones on holidays? Write 4 lines.',
+      'How was your morning today? Write 4 short lines in your own words.',
+      'Write 4 lines about a place you would love to visit one day.',
+      'What hobby or activity makes you feel relaxed? Write 4 lines.',
+      'Write 4 lines about your dream for the next 6 months.',
+      'Who inspires you the most in your life? Write 4 lines about them.',
+      'What is a funny memory you still laugh about? Write 4 lines.',
+      'Write 4 lines about a movie, song, or story you really enjoyed.',
+      'How do you spend a peaceful Sunday? Write 4 lines.',
+      'What is one new English word or phrase you liked today? Write 4 lines.',
+      'Write 4 lines about someone who helped you when you needed it.',
+      'What makes your hometown special to you? Write 4 lines.',
+      'Write 4 lines encouraging yourself — you are almost at Day 21!',
+      '21 days strong! Write 4 proud lines about how your confidence feels now.',
+      'What kind of weather do you enjoy most? Write 4 lines about it.',
+      'Write 4 lines about a childhood game you used to love.',
+      'If you had a free afternoon today, what would you do? Write 4 lines.',
+      'Write 4 lines about a skill you want to master this year.',
+      'What is one nice thing someone told you recently? Write 4 lines.',
+      'Write 4 lines describing your favorite evening snack and tea/coffee time.',
+      'Who is a neighbor or colleague you appreciate? Write 4 lines.',
+      'Write 4 lines about a festival or celebration you look forward to.',
+      '30 days! Write 4 lines about what changed in your English since Day 1.',
+      'What makes a good friend? Write 4 simple lines.',
+      'Write 4 lines about a book, video, or podcast that taught you something.',
+      'How do you stay calm on a busy day? Write 4 lines.',
+      'Write 4 lines about your favorite season of the year.',
+      'What is one promise you want to keep to yourself this week? Write 4 lines.',
+      'Write 4 lines about a journey by bus, train, or car you enjoyed.',
+      'Who in your family makes the best jokes? Write 4 lines.',
+      'Write 4 lines about something new you learned this week.',
+      'What is your favorite time of the week and why? Write 4 lines.',
+      'Write 4 lines thanking someone in your life silently.',
+      'What does success mean to you in simple words? Write 4 lines.',
+      'Write 4 lines about a small win you had recently.',
+      'How do you feel when you speak English now? Write 4 lines.',
+      'Write 4 lines about your favorite music or singer.',
+      'Halfway! Write 4 lines celebrating your 45-day consistency.',
+      'What is one healthy habit you want to try? Write 4 lines.',
+      'Write 4 lines about a pet or animal you like.',
+      'If you could invite a friend for tea today, what would you talk about? Write 4 lines.',
+      'Write 4 lines about a photo on your phone that makes you happy.',
+      'What is one thing you are looking forward to next month? Write 4 lines.',
+      'Write 4 lines about your favorite color and where you see it.',
+      'How do you greet people warmly in English? Write 4 lines.',
+      'Write 4 lines about a rainy day memory.',
+      'What is one advice you would give to a Day 1 learner? Write 4 lines.',
+      'Write 4 lines about a shop, café, or street you like.',
+      'What helps you remember new English words? Write 4 lines.',
+      'Write 4 lines about a proud moment for your family.',
+      'If you could learn from anyone for one day, who would it be? Write 4 lines.',
+      'Write 4 lines about what keeps you motivated every morning.',
+      '60 days! Write 4 lines about your journey so far.',
+      'What is a simple English sentence you now use without thinking? Write 4 lines.',
       'Write 4 lines about a teacher who made a difference in your life.',
       'What is one worry you can let go of today? Write 4 calming lines.',
       'Write 4 lines about a dish you know how to cook or want to learn.',
@@ -150,22 +216,202 @@ class _PocketDay21WritingFeedbackModalState
     return prompts[idx];
   }
 
+  /// Non-repeating daily speaking prompts (Malayalam + English) for Days 1–90.
+  ({String ml, String en}) get _speakPrompt {
+    const prompts = [
+      (
+        ml: 'നിങ്ങൾ ഒരാളെ പുതുതായി പരിചയപ്പെടുകയാണ് — നിങ്ങളുടെ പേര്, സ്ഥലം, എന്താണ് ചെയ്യുന്നത് എന്നൊക്കെ പറഞ്ഞ് നിങ്ങൾക്ക് അറിയാവുന്ന രീതിയിൽ ഒരു ചെറിയ Self-Introduction ഇംഗ്ലീഷിൽ പറയൂ! മിസ്റ്റേക്ക് വന്നാൽ ഒരു കുഴപ്പവുമില്ല.',
+        en: 'Imagine you are meeting someone new. Tell them your name, where you are from, and what you do — speak freely in your own words!'
+      ),
+      (
+        ml: 'കുറെ കാലങ്ങൾക്ക് ശേഷം നിങ്ങൾ ഒരു പഴയ സുഹൃത്തിനെ കാണുകയാണ് — ആ സുഹൃത്തിനോട് എന്തായിരിക്കും പറയുക? ഇംഗ്ലീഷിൽ സംസാരിച്ച് ഒരു വോയിസ് ഇടുക!',
+        en: 'You are meeting an old friend after a long time — what would you say to them? Speak in English and send a voice note!'
+      ),
+      (
+        ml: 'ഒരു ഹോട്ടലിലോ കഫേയിലോ ചെന്നാൽ നിങ്ങളുടെ ഇഷ്ടമുള്ള ഭക്ഷണം എങ്ങനെ ഓർഡർ ചെയ്യും? ഇംഗ്ലീഷിൽ പറയൂ!',
+        en: 'Imagine you are at a café or restaurant. How would you order your favorite food politely in English?'
+      ),
+      (
+        ml: 'ഇന്ന് രാവിലെ എഴുന്നേറ്റത് മുതൽ ഇതുവരെ ചെയ്ത കാര്യങ്ങൾ ചെറിയ വാചകങ്ങളിൽ ഇംഗ്ലീഷിൽ പറയൂ.',
+        en: 'Talk about your day from the moment you woke up until now using simple English sentences.'
+      ),
+      (
+        ml: 'നിങ്ങളുടെ കുടുംബത്തിലെ ഏറ്റവും ഇഷ്ടപ്പെട്ട ഒരാളെ കുറിച്ച് 30 സെക്കൻഡ് ഇംഗ്ലീഷിൽ സംസാരിക്കൂ.',
+        en: 'Speak for 30 seconds in English about one person in your family whom you love the most.'
+      ),
+      (
+        ml: 'ഒരു കടയിൽ ചെന്ന് ഒരു ഷർട്ട് അല്ലെങ്കിൽ ചെരുപ്പ് വാങ്ങുമ്പോൾ കടക്കാരനോട് എന്ത് ചോദിക്കും?',
+        en: 'You are in a shop buying a shirt or shoes — how would you ask the shopkeeper about size and price?'
+      ),
+      (
+        ml: 'നിങ്ങളുടെ ഏറ്റവും നല്ല സുഹൃത്തിനെ കുറിച്ച് ഇംഗ്ലീഷിൽ പറയൂ — നിങ്ങൾ ഒരുമിച്ച് എന്ത് ചെയ്യാറുണ്ട്?',
+        en: 'Describe your best friend in English — what do you both usually do together?'
+      ),
+      (
+        ml: 'വഴിയിൽ വെച്ച് ഒരു പുതിയ ആൾ വഴി ചോദിച്ചാൽ നിങ്ങൾ എങ്ങനെ സഹായിക്കും? ഇംഗ്ലീഷിൽ പറയൂ.',
+        en: 'Someone asks you for directions to the nearest bus stand or hospital. Guide them in English!'
+      ),
+      (
+        ml: 'നിങ്ങൾക്ക് ഏറ്റവും ഇഷ്ടപ്പെട്ട ഒരു സിനിമ അല്ലെങ്കിൽ പാട്ട് ഏതാണ്? അതിനെ കുറിച്ച് ഇംഗ്ലീഷിൽ പറയൂ.',
+        en: 'Talk about your favorite movie or song in English and why you like it.'
+      ),
+      (
+        ml: 'ഫോണിലൂടെ ഒരു സുഹൃത്തിനെ ചായ കുടിക്കാനോ സിനിമയ്ക്കോ ക്ഷണിക്കുന്നത് എങ്ങനെയായിരിക്കും?',
+        en: 'Call your friend on the phone and invite them for tea or a movie in friendly English!'
+      ),
+      (
+        ml: 'നിങ്ങളുടെ നാടിനെ കുറിച്ചോ നഗരത്തെ കുറിച്ചോ മറ്റൊരാൾക്ക് ഇംഗ്ലീഷിൽ പരിചയപ്പെടുത്തി കൊടുക്കൂ.',
+        en: 'Describe your hometown or city to a visitor in simple English.'
+      ),
+      (
+        ml: 'നിങ്ങളുടെ സ്വപ്ന ജോലി അല്ലെങ്കിൽ ഭാവിയിലെ ലക്ഷ്യം എന്താണ്? ഇംഗ്ലീഷിൽ സംസാരിക്കൂ.',
+        en: 'What is your dream job or goal for the future? Share it in English!'
+      ),
+      (
+        ml: 'ചെറിയ തലവേദനയോ പനിയോ വന്നാൽ ഡോക്ടറോട് നിങ്ങളുടെ ബുദ്ധിമുട്ട് ഇംഗ്ലീഷിൽ എങ്ങനെ പറയും?',
+        en: 'You have a mild fever or headache — explain how you feel to a doctor in English.'
+      ),
+      (
+        ml: 'ഒരു ദിവസം നിങ്ങൾക്ക് ഫ്രീ ടൈം കിട്ടിയാൽ എങ്ങനെ ചെലവഴിക്കാൻ ആഗ്രഹിക്കുന്നു?',
+        en: 'If you get a completely free Sunday, how would you spend it? Speak in English.'
+      ),
+      (
+        ml: 'നിങ്ങളുടെ കുട്ടിക്കാലത്തെ ഏറ്റവും സന്തോഷമുള്ള ഒരു ഓർമ്മ ഇംഗ്ലീഷിൽ പങ്കുവെക്കൂ.',
+        en: 'Share one happy childhood memory in English — speak naturally without worrying about grammar!'
+      ),
+      (
+        ml: 'ഓഫീസിലോ ക്ലാസ്സിലോ 10 മിനിറ്റ് വൈകി എത്തിയാൽ സോറി പറഞ്ഞ് എങ്ങനെ സംസാരിക്കും?',
+        en: 'You arrived 10 minutes late to office or class — apologize politely and explain in English.'
+      ),
+      (
+        ml: 'നിങ്ങൾക്ക് ഏറ്റവും ഇഷ്ടപ്പെട്ട ഭക്ഷണം വീട്ടിൽ എങ്ങനെയാണ് ഉണ്ടാക്കുന്നത്? ലളിതമായി ഇംഗ്ലീഷിൽ പറയൂ.',
+        en: 'Talk about your favorite homemade dish and how it tastes in simple English.'
+      ),
+      (
+        ml: 'ഒരു സുഹൃത്ത് സങ്കടപ്പെട്ടിരിക്കുമ്പോൾ അവരെ സമാധാനിപ്പിക്കാൻ ഇംഗ്ലീഷിൽ എന്ത് പറയും?',
+        en: 'Your friend is feeling sad today — cheer them up with kind words in English.'
+      ),
+      (
+        ml: 'നിങ്ങൾ യാത്ര ചെയ്യാൻ ആഗ്രഹിക്കുന്ന ഒരു സ്ഥലവും അവിടെ പോയി ചെയ്യാൻ ആഗ്രഹിക്കുന്ന കാര്യങ്ങളും പറയൂ.',
+        en: 'Talk about a dream place you want to travel to and what you want to see there.'
+      ),
+      (
+        ml: 'ഇതുവരെയുള്ള 20 ദിവസത്തെ പഠനത്തിൽ നിങ്ങൾക്ക് ഏറ്റവും ഉപകാരപ്പെട്ട കാര്യം എന്താണ്?',
+        en: 'Share what helped you the most in your learning journey so far in English!'
+      ),
+      (
+        ml: '21 ദിവസം പൂർത്തിയാക്കിയതിന്റെ സന്തോഷം! നിങ്ങളുടെ ആത്മവിശ്വാസത്തെ കുറിച്ച് ഇംഗ്ലീഷിൽ സംസാരിക്കൂ!',
+        en: '21 Days Milestone! Speak proudly in English about how your confidence has grown!'
+      ),
+      (
+        ml: 'മഴ പെയ്യുന്ന ഒരു വൈകുന്നേരം നിങ്ങൾക്ക് എങ്ങനെ തോന്നുന്നു? ഇംഗ്ലീഷിൽ വിവരിക്കൂ.',
+        en: 'Describe a rainy evening and how it makes you feel in English.'
+      ),
+      (
+        ml: 'ഒരു ഇന്റർവ്യൂവിൽ "Tell me about yourself" എന്ന് ചോദിച്ചാൽ നിങ്ങൾ എന്ത് ഉത്തരം പറയും?',
+        en: 'Practice answering "Tell me about yourself" in a confident interview tone!'
+      ),
+      (
+        ml: 'നിങ്ങളുടെ ഫോണിലെ ഏറ്റവും ഇഷ്ടപ്പെട്ട ഒരു ഫോട്ടോയെ കുറിച്ച് ഇംഗ്ലീഷിൽ പറയൂ.',
+        en: 'Pick a favorite photo in your gallery in your mind and describe it in English.'
+      ),
+      (
+        ml: 'രാവിലെ ഉണർന്ന് പുറത്തേക്ക് ഇറങ്ങുമ്പോൾ കാണുന്ന കാഴ്ചകൾ ഇംഗ്ലീഷിൽ വിവരിക്കൂ.',
+        en: 'Describe what you see outside your home in the morning in simple English.'
+      ),
+      (
+        ml: 'നിങ്ങളുടെ അധ്യാപകനെയോ മെന്ററെയോ കുറിച്ച് നന്ദിയോടെ 30 സെക്കൻഡ് സംസാരിക്കൂ.',
+        en: 'Speak thankfully for 30 seconds about a teacher or mentor who inspired you.'
+      ),
+      (
+        ml: 'ഒരു ഓൺലൈൻ ഡെലിവറി അല്ലെങ്കിൽ ടാക്സി ഡ്രൈവറോട് ഫോണിൽ ലൊക്കേഷൻ എങ്ങനെ പറഞ്ഞു കൊടുക്കും?',
+        en: 'Guide a delivery partner or cab driver to your location over a phone call in English.'
+      ),
+      (
+        ml: 'നിങ്ങൾ ഈ ആഴ്ച പഠിച്ച ഒരു പുതിയ ഇംഗ്ലീഷ് വാക്ക് ഉപയോഗിച്ച് 3 വാചകങ്ങൾ പറയൂ.',
+        en: 'Pick any new English word you learned this week and speak 3 sentences using it!'
+      ),
+      (
+        ml: 'ഒരു പുതിയ ഹോബി അല്ലെങ്കിൽ സ്കിൽ പഠിക്കാൻ ആഗ്രഹമുണ്ടോ? അതിനെ കുറിച്ച് സംസാരിക്കൂ.',
+        en: 'Talk about one new hobby or skill you would love to learn this year.'
+      ),
+      (
+        ml: '30 ദിവസം പൂർത്തിയായി! ഒരു തുടക്കക്കാരനോട് നിങ്ങൾ എന്ത് ഉപദേശമായിരിക്കും നൽകുക?',
+        en: '30 Days complete! What advice would you give to someone starting Day 1 today?'
+      ),
+    ];
+    final idx = (widget.day - 1) % prompts.length;
+    return prompts[idx];
+  }
+
+  String _buildMotivatingReply(int seconds) {
+    const replies = [
+      'You are improving! 🌟 നിങ്ങളുടെ ധൈര്യം സൂപ്പർ ആണ് — ഇതേപോലെ തുടരൂ!',
+      'Excellent effort! 🔥 Voice വ്യക്തമായിരുന്നു. നാളെ ഇതിലും നന്നായി സംസാരിക്കാം!',
+      'സൂപ്പർ ആയിട്ടുണ്ട്! 👏 Speaking without fear is the fastest way to fluency!',
+      'Amazing confidence! 🎙️ Every second you speak rewires your brain for English!',
+      'Great job! ✨ Mistakes matter zero — your confidence is growing every single day!',
+      'Bravo! 🚀 Keep talking like this daily and English will feel natural very soon!',
+      'നന്നായിട്ടുണ്ട്! 💪 Your tone sounded natural and clear. Keep going!',
+      'Fantastic! 🌟 Speaking out loud is 10x stronger than silent reading!',
+      'Proud of you! 🏆 One more step closer to fearless English speaking!',
+      'Superb flow! 🎧 Short, clear, and confident — exactly what you need!',
+      'Keep shining! ✨ Tomorrow’s AI syllabus will adapt right to your pace!',
+      'Well done! 🙌 You finished today’s voice challenge like a champion!',
+      'ക്ലാസ്സ് ആയിട്ടുണ്ട്! 💥 Consistency beats perfection every single time!',
+      'Awesome energy! ⚡ Your pronunciation and rhythm are getting sharper!',
+      'Way to go! 🌈 Speaking daily for even 20 seconds builds real-life fluency!',
+      'Unstoppable! 🔥 You showed up and spoke today — that is real progress!',
+    ];
+    final seed = (widget.day + seconds) % replies.length;
+    if (seconds >= 25) {
+      return 'Wow, ${seconds}s of pure English practice! ${replies[seed]}';
+    }
+    return replies[seed];
+  }
+
   @override
   void dispose() {
+    _recordTimer?.cancel();
+    _audioRecorder.dispose();
     _writingCtrl.dispose();
     _feedbackCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _handleSkip() async {
-    if (_isSubmitting) return;
+    if (_isSubmitting || _isUploadingVoice) return;
     HapticFeedback.lightImpact();
+
+    if (_phase == 0) {
+      // Phase 0 Skip -> go straight to Phase 1 (Speak Practice), no ad.
+      FocusScope.of(context).unfocus();
+      setState(() => _phase = 1);
+      return;
+    }
+
+    // Phase 1 Skip -> stop any active recording cleanly, show Interstitial Ad, then complete Step 21.
+    if (_isRecording) {
+      _recordTimer?.cancel();
+      try {
+        await _audioRecorder.stop();
+      } catch (_) {}
+      if (mounted) setState(() => _isRecording = false);
+    }
+
+    if (!mounted) return;
     setState(() => _isSubmitting = true);
-    await widget.onStepCompleted();
-    if (mounted) Navigator.of(context).pop();
+    await PocketAdMobService.instance.showInterstitialAd(
+      context: context,
+      placement: PocketAdPlacement.learningStep,
+      onDismissed: () async {
+        await widget.onStepCompleted();
+        if (mounted) Navigator.of(context).pop();
+      },
+    );
   }
 
-  Future<void> _handleSendAndNext() async {
+  Future<void> _handleWritingNext() async {
     final writing = _writingCtrl.text.trim();
     final appFeedback = _feedbackCtrl.text.trim();
 
@@ -193,22 +439,177 @@ class _PocketDay21WritingFeedbackModalState
     final combinedText = [
       'Prompt: $_writingPrompt',
       if (writing.isNotEmpty) 'Writing Practice: $writing',
-      if (appFeedback.isNotEmpty) 'App Feedback: $appFeedback',
+      if (appFeedback.isNotEmpty) 'Notes: $appFeedback',
     ].join('\n');
 
-    await PocketFeedbackService.instance.submitFeedback(
-      text: combinedText,
-      suggestedStep: 'Day ${widget.day} Writing Practice',
-      dayNumber: widget.day,
-      type: 'english_writing',
-      language: 'en',
+    // Silently submit writing in background and advance to Speak Practice.
+    unawaited(
+      PocketFeedbackService.instance.submitFeedback(
+        text: combinedText,
+        suggestedStep: 'Day ${widget.day} Writing Practice',
+        dayNumber: widget.day,
+        type: 'english_writing',
+        language: 'en',
+      ),
     );
 
-    await widget.onStepCompleted();
+    if (!mounted) return;
+    setState(() {
+      _isSubmitting = false;
+      _phase = 1;
+    });
+  }
 
-    if (mounted) {
-      Navigator.of(context).pop();
+  Future<void> _toggleRecording() async {
+    if (_isUploadingVoice || _isSubmitting) return;
+
+    if (_isRecording) {
+      await _stopAndSendVoice();
+      return;
     }
+
+    final status = await Permission.microphone.request();
+    if (!status.isGranted) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Microphone permission is needed for Speak Practice.',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+          ),
+          backgroundColor: const Color(0xFFEF4444),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final dir = await getTemporaryDirectory();
+      final filePath =
+          '${dir.path}/speak_day_${widget.day}_${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+      await _audioRecorder.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc),
+        path: filePath,
+      );
+
+      HapticFeedback.mediumImpact();
+      _recordTimer?.cancel();
+      setState(() {
+        _isRecording = true;
+        _recordSeconds = 0;
+      });
+
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted || !_isRecording) {
+          timer.cancel();
+          return;
+        }
+        final nextSec = _recordSeconds + 1;
+        setState(() => _recordSeconds = nextSec);
+        if (nextSec >= _maxRecordSeconds) {
+          timer.cancel();
+          _stopAndSendVoice();
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not start microphone: $e'),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
+  Future<void> _stopAndSendVoice() async {
+    _recordTimer?.cancel();
+    final durationSec = _recordSeconds.clamp(1, _maxRecordSeconds);
+    String? recordedPath;
+    try {
+      recordedPath = await _audioRecorder.stop();
+    } catch (_) {}
+
+    if (!mounted) return;
+    setState(() {
+      _isRecording = false;
+      _isUploadingVoice = true;
+    });
+
+    String? publicUrl;
+    if (recordedPath != null && File(recordedPath).existsSync()) {
+      try {
+        final uid = SupaFlow.client.auth.currentUser?.id ?? 'anon';
+        final storagePath =
+            'voice_feedbacks/day_${widget.day}_${uid}_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        await SupaFlow.client.storage
+            .from('ephemeral_media')
+            .upload(storagePath, File(recordedPath));
+        publicUrl = SupaFlow.client.storage
+            .from('ephemeral_media')
+            .getPublicUrl(storagePath);
+      } catch (e) {
+        debugPrint('Voice feedback upload error: $e');
+      }
+    }
+
+    final nextAttempt = _attemptCount + 1;
+    await PocketFeedbackService.instance.submitFeedback(
+      text:
+          'Speak Prompt: ${_speakPrompt.en}\nAttempt: $nextAttempt\nDuration: ${durationSec}s',
+      suggestedStep:
+          'Day ${widget.day} Speak Practice • Attempt $nextAttempt (${durationSec}s)',
+      dayNumber: widget.day,
+      type: 'voice_speak',
+      language: 'en',
+      audioUrl: publicUrl,
+    );
+
+    if (!mounted) return;
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _isUploadingVoice = false;
+      _voiceSent = true;
+      _attemptCount = nextAttempt;
+      _lastSentDuration = durationSec;
+      _motivatingReply = _buildMotivatingReply(durationSec);
+    });
+  }
+
+  Future<void> _handleSpeakNext() async {
+    if (_isSubmitting || _isUploadingVoice) return;
+    if (_isRecording) {
+      await _stopAndSendVoice();
+      return;
+    }
+    if (!_voiceSent) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Tap the Mic button to speak a short voice note (or tap Skip above).',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+          ),
+          backgroundColor: _cardBg,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    HapticFeedback.mediumImpact();
+    await widget.onStepCompleted();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  String _formatSeconds(int sec) {
+    final m = (sec ~/ 60).toString().padLeft(2, '0');
+    final s = (sec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 
   @override
@@ -225,7 +626,13 @@ class _PocketDay21WritingFeedbackModalState
             color: _textPrimary,
             size: 18,
           ),
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () {
+            if (_phase == 1 && !_isRecording && !_isUploadingVoice) {
+              setState(() => _phase = 0);
+            } else {
+              Navigator.of(context).maybePop();
+            }
+          },
         ),
         title: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -247,7 +654,8 @@ class _PocketDay21WritingFeedbackModalState
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: TextButton(
-              onPressed: _isSubmitting ? null : _handleSkip,
+              onPressed:
+                  (_isSubmitting || _isUploadingVoice) ? null : _handleSkip,
               style: TextButton.styleFrom(
                 foregroundColor: _textSecondary,
                 padding:
@@ -272,175 +680,502 @@ class _PocketDay21WritingFeedbackModalState
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+          child: _phase == 0 ? _buildWritingPhase() : _buildSpeakPhase(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWritingPhase() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Writing Practice ✍️',
+          style: GoogleFonts.outfit(
+            color: _textPrimary,
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: _cardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _border),
+          ),
+          child: Text(
+            'Writing is one of the best ways to learn English. Don\'t worry about mistakes — write freely in your own words. Every line helps you improve!',
+            style: GoogleFonts.inter(
+              color: _textSecondary,
+              fontSize: 13,
+              height: 1.48,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          _writingPrompt,
+          style: GoogleFonts.outfit(
+            color: _textPrimary,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _writingCtrl,
+          maxLines: 5,
+          minLines: 4,
+          style: GoogleFonts.inter(
+            color: _textPrimary,
+            fontSize: 14,
+            height: 1.5,
+          ),
+          decoration: InputDecoration(
+            hintText: 'Write 4 lines about yourself in English...',
+            hintStyle: GoogleFonts.inter(
+              color: _textSecondary.withValues(alpha: 0.65),
+              fontSize: 13,
+            ),
+            filled: true,
+            fillColor: _cardBg,
+            contentPadding: const EdgeInsets.all(14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _yellow, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Any extra thoughts or questions? (Optional)',
+          style: GoogleFonts.outfit(
+            color: _textPrimary,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _feedbackCtrl,
+          maxLines: 3,
+          minLines: 2,
+          style: GoogleFonts.inter(
+            color: _textPrimary,
+            fontSize: 14,
+            height: 1.5,
+          ),
+          decoration: InputDecoration(
+            hintText: 'Share a quick note or anything you want to learn...',
+            hintStyle: GoogleFonts.inter(
+              color: _textSecondary.withValues(alpha: 0.65),
+              fontSize: 13,
+            ),
+            filled: true,
+            fillColor: _cardBg,
+            contentPadding: const EdgeInsets.all(14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: _yellow, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton.icon(
+            onPressed: _isSubmitting ? null : _handleWritingNext,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _yellow,
+              foregroundColor: Colors.black,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: _isSubmitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.black,
+                    ),
+                  )
+                : const Icon(Icons.arrow_forward_rounded, size: 19),
+            label: Text(
+              'Next',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.w900,
+                fontSize: 15.5,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        const PocketNativeAdCard(
+          placement: PocketAdPlacement.learningStep,
+          margin: EdgeInsets.zero,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSpeakPhase() {
+    final prompt = _speakPrompt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Speak Practice 🎙️',
+          style: GoogleFonts.outfit(
+            color: _textPrimary,
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: _cardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _border),
+          ),
+          child: Text(
+            'No problem for mistakes! Speak freely — AI will adapt your future syllabus to your level.',
+            style: GoogleFonts.inter(
+              color: _textSecondary,
+              fontSize: 13,
+              height: 1.48,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Daily Real-Life Prompt (Malayalam + English)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF172554), Color(0xFF151E2E)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _yellow.withValues(alpha: 0.45)),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Short Motivational Brief
               Text(
-                'Writing Practice ✍️',
-                style: GoogleFonts.outfit(
-                  color: _textPrimary,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: _cardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _border),
-                ),
-                child: Text(
-                  'Writing is one of the best ways to learn English. Don\'t worry about mistakes — write freely in your own words. Every line helps you improve!',
-                  style: GoogleFonts.inter(
-                    color: _textSecondary,
-                    fontSize: 13,
-                    height: 1.48,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Question 1: Writing Practice (4 lines)
-              Text(
-                _writingPrompt,
-                style: GoogleFonts.outfit(
+                prompt.ml,
+                style: GoogleFonts.notoSansMalayalam(
                   color: _textPrimary,
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  height: 1.35,
+                  height: 1.5,
                 ),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: _writingCtrl,
-                maxLines: 5,
-                minLines: 4,
-                style: GoogleFonts.inter(
-                  color: _textPrimary,
-                  fontSize: 14,
-                  height: 1.5,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Write 4 lines about yourself in English...',
-                  hintStyle: GoogleFonts.inter(
-                    color: _textSecondary.withValues(alpha: 0.65),
-                    fontSize: 13,
-                  ),
-                  filled: true,
-                  fillColor: _cardBg,
-                  contentPadding: const EdgeInsets.all(14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: _border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: _border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: _yellow, width: 1.5),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Question 2: 2-line App Feedback
               Text(
-                'Write 2 lines of feedback about the app:',
-                style: GoogleFonts.outfit(
-                  color: _textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _feedbackCtrl,
-                maxLines: 3,
-                minLines: 2,
+                prompt.en,
                 style: GoogleFonts.inter(
-                  color: _textPrimary,
-                  fontSize: 14,
-                  height: 1.5,
+                  color: const Color(0xFFBAE6FD),
+                  fontSize: 13,
+                  height: 1.45,
+                  fontWeight: FontWeight.w500,
                 ),
-                decoration: InputDecoration(
-                  hintText: 'Any improvements, bugs, or what you liked...',
-                  hintStyle: GoogleFonts.inter(
-                    color: _textSecondary.withValues(alpha: 0.65),
-                    fontSize: 13,
-                  ),
-                  filled: true,
-                  fillColor: _cardBg,
-                  contentPadding: const EdgeInsets.all(14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: _border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: _border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: _yellow, width: 1.5),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Single Send & Next Button (Poket Mates Yellow)
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _isSubmitting ? null : _handleSendAndNext,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _yellow,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: _isSubmitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.black,
-                          ),
-                        )
-                      : const Icon(Icons.send_rounded, size: 18),
-                  label: Text(
-                    'Send & Next',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15.5,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Native Ad at the bottom
-              const PocketNativeAdCard(
-                placement: PocketAdPlacement.learningStep,
-                margin: EdgeInsets.zero,
               ),
             ],
           ),
         ),
-      ),
+
+        const SizedBox(height: 24),
+
+        // Big Center Mic Recorder
+        Center(
+          child: Column(
+            children: [
+              GestureDetector(
+                onTap: _toggleRecording,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: _isRecording ? 104 : 92,
+                  height: _isRecording ? 104 : 92,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _isRecording
+                        ? const Color(0xFFEF4444)
+                        : _voiceSent
+                            ? _green
+                            : _yellow,
+                    boxShadow: [
+                      BoxShadow(
+                        color: (_isRecording
+                                ? const Color(0xFFEF4444)
+                                : _voiceSent
+                                    ? _green
+                                    : _yellow)
+                            .withValues(alpha: 0.38),
+                        blurRadius: _isRecording ? 28 : 18,
+                        spreadRadius: _isRecording ? 4 : 1,
+                      ),
+                    ],
+                  ),
+                  child: _isUploadingVoice
+                      ? const Center(
+                          child: SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: Colors.black,
+                            ),
+                          ),
+                        )
+                      : Icon(
+                          _isRecording
+                              ? Icons.stop_rounded
+                              : _voiceSent
+                                  ? Icons.mic_rounded
+                                  : Icons.mic_none_rounded,
+                          size: 42,
+                          color: _isRecording ? Colors.white : Colors.black,
+                        ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (_isRecording) ...[
+                Text(
+                  'Recording... ${_formatSeconds(_recordSeconds)} / 01:00',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFFFCA5A5),
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: 210,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: _recordSeconds / _maxRecordSeconds,
+                      minHeight: 6,
+                      backgroundColor: _border,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Color(0xFFEF4444),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Tap again to send now (auto-stops at 1 min)',
+                  style: GoogleFonts.inter(
+                    color: _textSecondary,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ] else if (_isUploadingVoice) ...[
+                Text(
+                  'Sending your voice note...',
+                  style: GoogleFonts.outfit(
+                    color: _yellow,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  _voiceSent
+                      ? (widget.day == 1 && _attemptCount == 1
+                          ? 'Tap mic to try again with the sample (Attempt 2)'
+                          : 'Tap mic to record another try (up to 1 min)')
+                      : 'Tap the Mic to speak in English (max 1 min)',
+                  style: GoogleFonts.outfit(
+                    color: _textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        if (_voiceSent && _motivatingReply != null) ...[
+          const SizedBox(height: 22),
+          // Sent Voice Bubble
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: _green.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _green.withValues(alpha: 0.6)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.graphic_eq_rounded,
+                      color: _green, size: 18),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Attempt $_attemptCount sent • ${_formatSeconds(_lastSentDuration)}',
+                    style: GoogleFonts.outfit(
+                      color: _textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (widget.day == 1) ...[
+            const SizedBox(height: 12),
+            // Minimal Personalized Self-Intro Demo Card (Day 1)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFF38BDF8).withValues(alpha: 0.5),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '✨ Interview Self-Introduction Pattern',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF7DD3FC),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Hello, I am $_userName. I am from ______.\n'
+                    'I completed my ______ / Currently I am ______.\n'
+                    'My strengths are ______ and ______, and I enjoy learning new skills.\n'
+                    'In my free time, I like ______. My goal is to grow in ______. Thank you!',
+                    style: GoogleFonts.inter(
+                      color: _textPrimary,
+                      fontSize: 13,
+                      height: 1.55,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _attemptCount == 1
+                        ? 'ഈ "I am ..." പാറ്റേണിൽ നിങ്ങളുടെ സ്ഥലവും പഠനവും ജോലിയും ലക്ഷ്യവും ചേർത്ത് മുകളിലെ Mic-ൽ ഒന്നുകൂടി പറഞ്ഞു നോക്കൂ — അതും ഫീഡ്ബാക്കിൽ സേവ് ആകും!'
+                        : 'സൂപ്പർ! നിങ്ങളുടെ രണ്ട് ശ്രമങ്ങളും ഫീഡ്ബാക്കിൽ സേവ് ചെയ്തിട്ടുണ്ട്.',
+                    style: GoogleFonts.notoSansMalayalam(
+                      color: _textSecondary,
+                      fontSize: 11.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          // Motivating AI Reply Bubble
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _cardBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _yellow.withValues(alpha: 0.5)),
+            ),
+            child: Text(
+              _motivatingReply!,
+              style: GoogleFonts.inter(
+                color: _textPrimary,
+                fontSize: 13.5,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 22),
+
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton.icon(
+            onPressed:
+                (_isSubmitting || _isUploadingVoice) ? null : _handleSpeakNext,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _voiceSent ? _yellow : _cardBg,
+              foregroundColor: _voiceSent ? Colors.black : _textPrimary,
+              elevation: 0,
+              side: _voiceSent ? null : const BorderSide(color: _border),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: _isSubmitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.black,
+                    ),
+                  )
+                : const Icon(Icons.check_circle_outline_rounded, size: 19),
+            label: Text(
+              'Next',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.w900,
+                fontSize: 15.5,
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 20),
+        const PocketNativeAdCard(
+          placement: PocketAdPlacement.learningStep,
+          margin: EdgeInsets.zero,
+        ),
+      ],
     );
   }
 }
