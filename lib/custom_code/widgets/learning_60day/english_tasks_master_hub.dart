@@ -738,10 +738,10 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// Rules node is placed below Day 1 (_ruleNodeY).
   double _getNodeY(int day) {
     final int daysFromTop = _totalDays - day;
-    final double milestoneGaps = (day <= 21 ? 95.0 : 0.0) +
-        (day <= 30 ? 95.0 : 0.0) +
-        (day <= 60 ? 95.0 : 0.0) +
-        (day <= 75 ? 95.0 : 0.0);
+    final double milestoneGaps = (day <= 21 ? 45.0 : 0.0) +
+        (day <= 30 ? 45.0 : 0.0) +
+        (day <= 60 ? 45.0 : 0.0) +
+        (day <= 75 ? 45.0 : 0.0);
     return _topPadding + (daysFromTop * _nodeSpacingY) + milestoneGaps;
   }
 
@@ -7413,6 +7413,16 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
             return;
           }
 
+          // Milestone Gates (21, 30, 60, 75) open the Milestone Exam directly
+          if (day == 21 || day == 30 || day == 60 || day == 75) {
+            PocketMilestoneAttackExamPage.open(
+              context,
+              milestoneDay: day,
+              onPassed: () => _loadData(),
+            );
+            return;
+          }
+
           // Open the Citadel Attack Dialog against the Level Robot!
           _showGateCitadelAttackDialog(day);
         },
@@ -10196,10 +10206,10 @@ class _AdventureMapRoadPainter extends CustomPainter {
 
   double _getNodeY(int day) {
     final int daysFromTop = totalDays - day;
-    final double milestoneGaps = (day <= 21 ? 95.0 : 0.0) +
-        (day <= 30 ? 95.0 : 0.0) +
-        (day <= 60 ? 95.0 : 0.0) +
-        (day <= 75 ? 95.0 : 0.0);
+    final double milestoneGaps = (day <= 21 ? 45.0 : 0.0) +
+        (day <= 30 ? 45.0 : 0.0) +
+        (day <= 60 ? 45.0 : 0.0) +
+        (day <= 75 ? 45.0 : 0.0);
     return topPadding + (daysFromTop * nodeSpacingY) + milestoneGaps;
   }
 

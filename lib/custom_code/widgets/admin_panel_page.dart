@@ -11864,11 +11864,10 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
             activeThumbColor: const Color(0xFFFFFC00),
             onChanged: (v) => setState(() => _promoIsActive = v),
           ),
-
-          const SizedBox(height: 12),
-
-          Row(
-            children: [
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
               ChoiceChip(
                 label: const Text('All Platforms'),
                 selected: _promoTargetPlatform == 'all',

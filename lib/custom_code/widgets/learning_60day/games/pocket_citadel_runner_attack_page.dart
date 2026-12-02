@@ -22,6 +22,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_english_question_bank_service.dart';
 import 'package:pocket_mates_app/custom_code/services/psc_question_bank_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_kerala_history_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_card_flame_game.dart';
@@ -469,8 +470,23 @@ class _PocketCitadelRunnerAttackPageState
     _newRaid();
     if (widget.isPscMode) {
       _loadPscPool();
+    } else {
+      _loadEnglishBank();
     }
     _ticker = createTicker(_onTick)..start();
+  }
+
+  Future<void> _loadEnglishBank() async {
+    try {
+      final extra = await PocketEnglishQuestionBankService.getUnseenSentences(
+        count: max(25, _total * 2),
+      );
+      if (mounted && extra.isNotEmpty) {
+        setState(() {
+          _sentBank = [...extra, ..._sentBank];
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadPscPool() async {

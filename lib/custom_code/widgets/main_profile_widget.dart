@@ -336,8 +336,70 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
   int _attacksWon = 0;
   // 🌐 Live user Global Rank (Computed directly via PocketRankingService)
   int? _fetchedGlobalRank;
+  List<({int rank, String monthLabel})> _lifetimeRankBadges = [];
+
+  Future<void> _loadLifetimeRankBadges() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final uid = widget.userId ?? SupaFlow.client.auth.currentUser?.id ?? 'me';
+      final raw = prefs.getString('pm_lifetime_rank_achievements_$uid');
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        final list = <({int rank, String monthLabel})>[];
+        for (final item in decoded) {
+          if (item is Map) {
+            final r = (item['rank'] as num?)?.toInt() ?? 0;
+            final m = item['month']?.toString() ?? '';
+            if (r >= 1 && r <= 10 && m.isNotEmpty) {
+              list.add((rank: r, monthLabel: m));
+            }
+          }
+        }
+        if (mounted) setState(() => _lifetimeRankBadges = list);
+      }
+    } catch (_) {}
+  }
+
+  /// Validates and locks Top-10 Global Rank achievement on the 1st of each new month
+  Future<void> _validateMonthlyGlobalRankAchievement(int rank) async {
+    if (rank < 1 || rank > 10) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final uid = widget.userId ?? SupaFlow.client.auth.currentUser?.id ?? 'me';
+      final now = DateTime.now();
+      final currentMonthKey = '${now.year}-${now.month}';
+      final lastValidatedKey = 'pm_last_validated_rank_month_$uid';
+      final lastValidated = prefs.getString(lastValidatedKey);
+
+      if (lastValidated == currentMonthKey) return;
+      await prefs.setString(lastValidatedKey, currentMonthKey);
+
+      // Only record once a previous month has elapsed (on/after 1st of new month)
+      if (lastValidated == null) return;
+
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ];
+      final prevIdx = now.month == 1 ? 11 : now.month - 2;
+      final prevYear = now.month == 1 ? now.year - 1 : now.year;
+      final monthLabel = '${months[prevIdx]} $prevYear';
+
+      final updated = List<({int rank, String monthLabel})>.from(_lifetimeRankBadges);
+      final alreadyExists = updated.any((b) => b.monthLabel == monthLabel);
+      if (!alreadyExists) {
+        updated.add((rank: rank, monthLabel: monthLabel));
+        final encoded = jsonEncode(
+          updated.map((b) => {'rank': b.rank, 'month': b.monthLabel}).toList(),
+        );
+        await prefs.setString('pm_lifetime_rank_achievements_$uid', encoded);
+        if (mounted) setState(() => _lifetimeRankBadges = updated);
+      }
+    } catch (_) {}
+  }
 
   Future<void> _loadGlobalRank() async {
+    _loadLifetimeRankBadges();
     try {
       final rank = await PocketRankingService.fetchUserGlobalRank(
         userId,
@@ -347,6 +409,9 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
         setState(() {
           _fetchedGlobalRank = rank;
         });
+        if (userId == SupaFlow.client.auth.currentUser?.id) {
+          _validateMonthlyGlobalRankAchievement(rank);
+        }
       }
     } catch (e) {
       debugPrint('Error loading user global rank: $e');
@@ -6481,6 +6546,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
             currentDay: _getEffectiveDay(),
             previewAllForTesting: false,
             horizontalPadding: 0,
+            lifetimeRankBadges: _lifetimeRankBadges,
           ),
           // Hand Skill 3D Web link hidden per user request
         ],
