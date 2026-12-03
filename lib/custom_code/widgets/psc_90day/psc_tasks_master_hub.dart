@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart'
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master_certificate_dialog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_days_list_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_syllabus_repository.dart';
@@ -3454,6 +3455,43 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.mediumImpact();
+              final activeDay =
+                  (_progress?.currentDay ?? 1).clamp(1, _totalDays);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PocketTargetDaysListPage(
+                    trackMode: 'psc',
+                    totalDays: _totalDays,
+                    currentDay: activeDay,
+                    isDayCompleted: _isDayCompleted,
+                    isDayUnlocked: (d) => _isDayUnlocked(d, activeDay),
+                    onDayTap: (d) => _navigateToMissionPage(d),
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              width: 28,
+              height: 28,
+              margin: const EdgeInsets.only(bottom: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.7),
+                ),
+              ),
+              child: const Icon(
+                Icons.format_list_bulleted_rounded,
+                color: Color(0xFFF59E0B),
+                size: 16,
+              ),
+            ),
+          ),
           SizedBox(
             width: 34,
             height: scrubberHeight,

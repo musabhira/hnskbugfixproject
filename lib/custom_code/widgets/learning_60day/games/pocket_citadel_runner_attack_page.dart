@@ -24,6 +24,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_english_question_bank_service.dart';
 import 'package:pocket_mates_app/custom_code/services/psc_question_bank_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_kerala_history_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_card_flame_game.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_cards_viewer_page.dart';
@@ -130,6 +131,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
     this.onRaidFinished,
     this.isEscort = false,
     this.isPscMode = false,
+    this.attackMode = 'english',
   });
 
   final String defenderName;
@@ -146,6 +148,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
   final void Function(Map<String, dynamic> result)? onRaidFinished;
   final bool isEscort;
   final bool isPscMode;
+  final String attackMode; // 'english' | 'german' | 'psc'
 
   /// 🚀 Static convenient launcher from anywhere in the app
   static Future<Map<String, dynamic>?> open(
@@ -158,6 +161,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
     List<Map<String, String>>? customSentences,
     bool isEscort = false,
     bool isPscMode = false,
+    String attackMode = 'english',
   }) {
     return Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
@@ -171,6 +175,7 @@ class PocketCitadelRunnerAttackPage extends StatefulWidget {
           customSentences: customSentences,
           isEscort: isEscort,
           isPscMode: isPscMode,
+          attackMode: attackMode,
         ),
       ),
     );
@@ -468,8 +473,14 @@ class _PocketCitadelRunnerAttackPageState
     super.initState();
     _initTts();
     _newRaid();
-    if (widget.isPscMode) {
+    if (widget.isPscMode || widget.attackMode == 'psc') {
       _loadPscPool();
+    } else if (widget.attackMode == 'german') {
+      final germanPairs = PocketGerman90DayMasterData.getAllAttackSentences();
+      if (germanPairs.isNotEmpty) {
+        germanPairs.shuffle(_rnd);
+        _sentBank = germanPairs;
+      }
     } else {
       _loadEnglishBank();
     }
@@ -506,7 +517,8 @@ class _PocketCitadelRunnerAttackPageState
 
   Future<void> _initTts() async {
     try {
-      await _defaultTts.setLanguage('en-US');
+      await _defaultTts
+          .setLanguage(widget.attackMode == 'german' ? 'de-DE' : 'en-US');
       await _defaultTts.setPitch(1.1);
       await _defaultTts.setSpeechRate(0.44);
     } catch (_) {}

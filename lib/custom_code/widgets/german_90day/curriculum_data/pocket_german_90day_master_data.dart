@@ -22,6 +22,28 @@ class PocketGerman90DayMasterData {
     return 'Phase 5 · B2 Grandmaster Oratory (Days 71–90)';
   }
 
+  /// Returns the German day title for Challenge Days list & headers
+  static String getDayTitle(int day) {
+    final rec = _dayBlueprints[day.clamp(1, 90)];
+    if (rec != null && rec.isNotEmpty) return rec[0];
+    return 'German Day $day';
+  }
+
+  /// Returns [ml, de] sentence pairs from all 90 German days for Citadel Attack mode
+  static List<List<String>> getAllAttackSentences() {
+    final list = <List<String>>[];
+    for (final entry in _dayBlueprints.entries) {
+      final r = entry.value;
+      if (r.length >= 5 && r[4].isNotEmpty && r[3].isNotEmpty) {
+        list.add([r[4], r[3]]);
+      }
+      if (r.length >= 9 && r[8].isNotEmpty && r[7].isNotEmpty) {
+        list.add([r[8], r[7]]);
+      }
+    }
+    return list;
+  }
+
   /// 90 Unique Daily Metadata Records:
   /// [title, focus, grammar, drill, drillMl, negPos, negPosMl, negOut, negOutMl,
   ///  chatPrompt, chatPromptMl, chatReply, chatReplyMl, verbBase, verbMl, verbPast, verbPresent, verbFuture, pastSent, presSent, futSent]

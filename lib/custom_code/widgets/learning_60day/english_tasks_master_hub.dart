@@ -40,6 +40,7 @@ import 'pocket_practice_speaking_card.dart';
 import 'pocket_fluency_gym_detail_page.dart';
 import 'pocket_level_exam_dialog.dart';
 import 'pocket_alphabet_phonics_game_page.dart';
+import 'pocket_target_days_list_page.dart';
 import 'games/pocket_opposite_words_game_page.dart';
 import 'zero_foundation_curriculum_db.dart';
 import 'pocket_mission_curriculum_registry.dart';
@@ -3729,7 +3730,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         (_progress?.currentDay ?? 1).clamp(1, _totalDays);
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => _PocketTargetDaysListPage(
+                        builder: (_) => PocketTargetDaysListPage(
+                          trackMode: 'english',
                           totalDays: _totalDays,
                           currentDay: activeDay,
                           isDayCompleted: _isDayCompleted,

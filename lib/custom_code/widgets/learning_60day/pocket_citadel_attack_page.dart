@@ -7982,8 +7982,8 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         ? _escortQuestions.length
         : (isEscort ? 10 : widget.neighbor.day);
 
-    // Choose English Attack vs PSC Attack before launching 2D Runner Citadel Attack
-    final selectedIsPsc = await showDialog<bool>(
+    // Choose English Attack vs German Attack vs PSC Attack before launching 2D Runner Citadel Attack
+    final selectedAttackMode = await showDialog<String>(
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
@@ -8029,9 +8029,32 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  onPressed: () => Navigator.pop(ctx, false),
+                  onPressed: () => Navigator.pop(ctx, 'english'),
                   child: Text(
                     '🇬🇧 English Attack',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF151E2E),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    side: const BorderSide(color: Color(0xFF10B981), width: 1.4),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(ctx, 'german'),
+                  child: Text(
+                    '🇩🇪 German Attack',
                     style: GoogleFonts.outfit(
                       fontWeight: FontWeight.w900,
                       fontSize: 15,
@@ -8052,7 +8075,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  onPressed: () => Navigator.pop(ctx, true),
+                  onPressed: () => Navigator.pop(ctx, 'psc'),
                   child: Text(
                     '📚 PSC Attack',
                     style: GoogleFonts.outfit(
@@ -8067,7 +8090,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         ),
       ),
     );
-    if (selectedIsPsc == null || !mounted) return;
+    if (selectedAttackMode == null || !mounted) return;
 
     // 🏃 Launch Subway-Surfers Style 2D Runner Citadel Attack Game!
     PocketCitadelRunnerAttackPage.open(
@@ -8079,7 +8102,8 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
       defenderId: widget.neighbor.id,
       isKidMode: widget.isKidMode,
       isEscort: isEscort,
-      isPscMode: selectedIsPsc,
+      isPscMode: selectedAttackMode == 'psc',
+      attackMode: selectedAttackMode,
     ).then((result) async {
       if (!mounted) return;
       if (result != null && result['passed'] == true) {
