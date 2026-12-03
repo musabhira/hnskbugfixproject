@@ -587,8 +587,7 @@ final List<_CosmicReelAtmosphere> _kCosmicAtmospheres = [
   ),
 ];
 
-_CosmicReelAtmosphere _getCosmicAtmosphere(
-    PocketNeighbor neighbor, int index) {
+_CosmicReelAtmosphere _getCosmicAtmosphere(PocketNeighbor neighbor, int index) {
   if (neighbor.planetCode != null) {
     switch (neighbor.planetCode!.toUpperCase()) {
       case 'JUP':
@@ -1122,7 +1121,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
       final bool isPscTrack = PocketLearningTrackService.isPsc;
       final adultRobots = _generateFullSpectrumHomes(count: 24);
       final spokenGames = isPscTrack
-          ? const <ReelSpokenGameSlide>[]
+          ? const <ReelGameCard>[]
           : PocketReelsGameEngine.getSpokenCommunicationGames(
               userLevel: widget.userLevel,
               count: 16,
@@ -1130,8 +1129,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
       final stories = isPscTrack
           ? const <ReelStoryCard>[]
           : PocketReelsContentEngine.getStories(count: 4);
-      final vocabs = PocketReelsContentEngine.getVocabCards(
-          count: isPscTrack ? 12 : 4);
+      final vocabs =
+          PocketReelsContentEngine.getVocabCards(count: isPscTrack ? 12 : 4);
       final speakChalls = isPscTrack
           ? const <ReelSpeakChallengeCard>[]
           : PocketReelsContentEngine.getSpeakChallenges(count: 4);
@@ -1312,13 +1311,12 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                     ? 'Grandmaster'
                     : (day >= 30 ? 'Scholar' : 'Explorer'),
                 paletteId: _randomPalette(day),
-                statusMessage:
-                    (PocketLearningTrackService.isPsc
+                statusMessage: (PocketLearningTrackService.isPsc
                         ? _pscStatusQuotes
-                        : _statusQuotes)[math.Random().nextInt(
-                        PocketLearningTrackService.isPsc
-                            ? _pscStatusQuotes.length
-                            : _statusQuotes.length)],
+                        : _statusQuotes)[
+                    math.Random().nextInt(PocketLearningTrackService.isPsc
+                        ? _pscStatusQuotes.length
+                        : _statusQuotes.length)],
                 hasActiveShield: true,
                 hp: 100,
                 maxHp: 100,
@@ -1962,11 +1960,12 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
           isMe: false,
           hasActiveShield: (i % 2 == 0),
           statusMessage: (PocketLearningTrackService.isPsc
-              ? _pscStatusQuotes
-              : _statusQuotes)[(i + seedOffset) %
-              (PocketLearningTrackService.isPsc
-                  ? _pscStatusQuotes.length
-                  : _statusQuotes.length)],
+                  ? _pscStatusQuotes
+                  : _statusQuotes)[
+              (i + seedOffset) %
+                  (PocketLearningTrackService.isPsc
+                      ? _pscStatusQuotes.length
+                      : _statusQuotes.length)],
           isPocketRobo: true,
           hp: 100,
           maxHp: 100,
@@ -2031,7 +2030,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
     return palettes[day % palettes.length];
   }
 
-  void _onAttackTapped(PocketNeighbor neighbor, _CosmicReelAtmosphere atmosphere) async {
+  void _onAttackTapped(
+      PocketNeighbor neighbor, _CosmicReelAtmosphere atmosphere) async {
     if (_protectedHomeIds.contains(neighbor.id)) {
       HapticFeedback.heavyImpact();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2063,15 +2063,18 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
 
     HapticFeedback.heavyImpact();
     // 🪐 Guarantee Citadel page loads the exact planet shown on this reel slide (Venus, Neptune, Mars, etc.)
-    final effectivePlanetCode = (neighbor.planetCode != null && neighbor.planetCode!.isNotEmpty)
-        ? neighbor.planetCode!
-        : atmosphere.planetCode;
-    final effectivePlanetName = (neighbor.planetName != null && neighbor.planetName!.isNotEmpty)
-        ? neighbor.planetName!
-        : atmosphere.planetName;
-    final effectiveIslandName = (neighbor.islandName != null && neighbor.islandName!.isNotEmpty)
-        ? neighbor.islandName!
-        : atmosphere.islandName;
+    final effectivePlanetCode =
+        (neighbor.planetCode != null && neighbor.planetCode!.isNotEmpty)
+            ? neighbor.planetCode!
+            : atmosphere.planetCode;
+    final effectivePlanetName =
+        (neighbor.planetName != null && neighbor.planetName!.isNotEmpty)
+            ? neighbor.planetName!
+            : atmosphere.planetName;
+    final effectiveIslandName =
+        (neighbor.islandName != null && neighbor.islandName!.isNotEmpty)
+            ? neighbor.islandName!
+            : atmosphere.islandName;
 
     final updatedNeighbor = neighbor.copyWith(
       planetCode: effectivePlanetCode,
@@ -2660,10 +2663,12 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                          color:
+                              const Color(0xFFFFD700).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                              color: const Color(0xFFFFD700).withValues(alpha: 0.4)),
+                              color: const Color(0xFFFFD700)
+                                  .withValues(alpha: 0.4)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -2700,7 +2705,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                               placement: PocketAdPlacement.reels,
                               margin: EdgeInsets.zero,
                               onStatusChange: (status, details) {
-                                if (status == 'FAILED' || status == 'VIP_BLOCKED') {
+                                if (status == 'FAILED' ||
+                                    status == 'VIP_BLOCKED') {
                                   if (!_skippedAdIndices.contains(index)) {
                                     _skippedAdIndices.add(index);
                                     Future.delayed(
@@ -3600,8 +3606,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
           Positioned.fill(
             child: SafeArea(
               child: Padding(
-                padding:
-                    const EdgeInsets.fromLTRB(16, 16, 68, 44),
+                padding: const EdgeInsets.fromLTRB(16, 16, 68, 44),
                 child: Center(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -5938,8 +5943,10 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
   }
 
   /// 🏛️ Official Educational Poster Slide from Presidential Desk
-  Widget _buildPresidentPosterSlide(PresidentEducationalPoster poster, int index) {
-    PocketPresidentPosterService.markPosterSeenInHomes(_supabase.auth.currentUser?.id ?? '', poster.id);
+  Widget _buildPresidentPosterSlide(
+      PresidentEducationalPoster poster, int index) {
+    PocketPresidentPosterService.markPosterSeenInHomes(
+        _supabase.auth.currentUser?.id ?? '', poster.id);
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -5967,7 +5974,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
           Positioned.fill(
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.only(left: 16, right: 68, top: 20, bottom: 28),
+                padding: const EdgeInsets.only(
+                    left: 16, right: 68, top: 20, bottom: 28),
                 child: Center(
                   child: Container(
                     decoration: BoxDecoration(
@@ -5979,7 +5987,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFFD700).withValues(alpha: 0.12),
+                          color:
+                              const Color(0xFFFFD700).withValues(alpha: 0.12),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
@@ -5993,11 +6002,13 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                         children: [
                           // Top Presidential Badge Bar
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
                             color: const Color(0xFF181512),
                             child: Row(
                               children: [
-                                const Text('🏛️ ', style: TextStyle(fontSize: 14)),
+                                const Text('🏛️ ',
+                                    style: TextStyle(fontSize: 14)),
                                 Text(
                                   'President\'s Desk',
                                   style: GoogleFonts.outfit(
@@ -6008,9 +6019,11 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                                 ),
                                 const Spacer(),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                                    color: const Color(0xFFFFD700)
+                                        .withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -6036,7 +6049,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                                 height: 240,
                                 color: const Color(0xFF141210),
                                 alignment: Alignment.center,
-                                child: const CircularProgressIndicator(color: Color(0xFFFFD700)),
+                                child: const CircularProgressIndicator(
+                                    color: Color(0xFFFFD700)),
                               ),
                               errorWidget: (_, __, ___) => Container(
                                 height: 220,
@@ -6045,11 +6059,14 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.school_rounded, color: Color(0xFFFFD700), size: 40),
+                                    const Icon(Icons.school_rounded,
+                                        color: Color(0xFFFFD700), size: 40),
                                     const SizedBox(height: 8),
                                     Text(
                                       poster.title,
-                                      style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+                                      style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold),
                                     ),
                                   ],
                                 ),
@@ -6085,7 +6102,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                                 const SizedBox(height: 6),
                                 Row(
                                   children: [
-                                    const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 13),
+                                    const Icon(Icons.check_circle_rounded,
+                                        color: Color(0xFF10B981), size: 13),
                                     const SizedBox(width: 4),
                                     Text(
                                       'Official PoketMates Daily Syllabus',
@@ -6510,7 +6528,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
 
   /// 📓 Aesthetic Scrapbook Torn Notebook Card (Daily English Vocabulary)
   Widget _buildDailyVocabularyScrapbookSlide(ReelVocabCard vocab) {
-    final activeLang = _userNativeLanguage.isNotEmpty ? _userNativeLanguage : 'Malayalam';
+    final activeLang =
+        _userNativeLanguage.isNotEmpty ? _userNativeLanguage : 'Malayalam';
     final phraseList = vocab.phrases;
 
     return GestureDetector(
@@ -6591,7 +6610,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                                       color: const Color(0xFFE2D6C5)),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.05),
+                                      color:
+                                          Colors.black.withValues(alpha: 0.05),
                                       blurRadius: 4,
                                       offset: const Offset(0, 2),
                                     ),
@@ -6637,7 +6657,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                               const SizedBox(height: 8),
 
                               // Phrases List (Bullet, English, Divider, Native)
-                              ...phraseList.map((p) => _buildScrapbookPhraseRow(p, activeLang)),
+                              ...phraseList.map((p) =>
+                                  _buildScrapbookPhraseRow(p, activeLang)),
 
                               const SizedBox(height: 10),
 
