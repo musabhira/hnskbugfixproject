@@ -2224,10 +2224,13 @@ class PoketCosmosAllocationService {
       }
 
       // 1B. Second Pass: Ensure every global sequential slot covered by real registered users
-      // has a real resident house (prevents '+' empty slots on 25/25 FULL Waves 1-3 when old PKT-W01 bios collide).
+      // (and all 25 slots on completed prior waves < activeWave) has a resident house so '+' NEVER appears on 25/25 FULL islands!
       if (profiles.isNotEmpty) {
         _cachedTotalUserCount = math.max(_cachedTotalUserCount, profiles.length);
+        final activeWaveNow = math.max(1, ((_cachedTotalUserCount - 1) ~/ waveCapacity) + 1);
         final usedUids = plotMap.values.map((p) => p.userId).toSet();
+        int fallbackCursor = 0;
+
         for (int localPlot = 1; localPlot <= maxPlotsPerIsland; localPlot++) {
           if (plotMap.containsKey(localPlot)) continue;
           final globalPlot = calculateGlobalPlotNumber(
@@ -2236,50 +2239,77 @@ class PoketCosmosAllocationService {
             localPlotNumber: localPlot,
           );
           final idx = globalPlot - 1;
-          if (idx >= 0 && idx < profiles.length) {
-            final item = profiles[idx] as Map<String, dynamic>;
-            final String uid = (item['user_id'] ?? item['id'] ?? '').toString();
-            if (uid.isEmpty || usedUids.contains(uid)) continue;
-            usedUids.add(uid);
+          final bool slotCoveredByTotalUsers = idx >= 0 && idx < profiles.length;
+          final bool isCompletedPriorWave = wave < activeWaveNow;
 
-            final String rawName =
-                (item['display_name'] ?? item['name'] ?? 'Citizen $globalPlot')
-                    .toString();
-            final String name =
-                rawName.isNotEmpty ? rawName : 'Citizen $globalPlot';
-            final String? avatarUrl = item['profile_image_url'] as String?;
-            final int day = (item['learning_day'] ??
-                item['day'] ??
-                (25 + (idx * 7) % 65)) as int;
-            final int score = (item['pocket_score'] as num?)?.toInt() ??
-                (600 + (idx * 45) % 800);
-            final coord = (localPlot - 1 < coords.length)
-                ? coords[localPlot - 1]
-                : Offset.zero;
-            final waveStr = wave.toString().padLeft(2, '0');
-            final plotStr = globalPlot.toString().padLeft(3, '0');
-            final pin = 'PKT-W$waveStr-${colony.code}-I$waveStr-P$plotStr';
+          if (!slotCoveredByTotalUsers && !isCompletedPriorWave) continue;
 
-            plotMap[localPlot] = CitizenPlot(
-              plotNumber: globalPlot,
-              userId: uid,
-              userName: name,
-              userAvatar:
-                  (avatarUrl != null && avatarUrl.isNotEmpty) ? avatarUrl : '🦁',
-              day: math.max(1, day),
-              pocketScore: score,
-              streetName: colony.streetName,
-              postOffice: colony.islandName,
-              countryName: colony.islandName,
-              planetName: colony.planetName,
-              coordinates: coord,
-              postalPinCode: pin,
-              tier: (localPlot <= 6)
-                  ? PlotDeedTier.beachfront
-                  : PlotDeedTier.standard,
-              status: PlotStatus.occupied,
-            );
+          Map<String, dynamic>? chosen;
+          int chosenIdx = idx;
+          if (slotCoveredByTotalUsers) {
+            final cand = profiles[idx] as Map<String, dynamic>;
+            final candUid = (cand['user_id'] ?? cand['id'] ?? '').toString();
+            if (candUid.isNotEmpty && !usedUids.contains(candUid)) {
+              chosen = cand;
+            }
           }
+          // If that index was already placed elsewhere or relocated, pick next unused real user
+          if (chosen == null) {
+            for (int step = 0; step < profiles.length; step++) {
+              final probeIdx = (fallbackCursor + step) % profiles.length;
+              final cand = profiles[probeIdx] as Map<String, dynamic>;
+              final candUid = (cand['user_id'] ?? cand['id'] ?? '').toString();
+              if (candUid.isNotEmpty && !usedUids.contains(candUid)) {
+                chosen = cand;
+                chosenIdx = probeIdx;
+                fallbackCursor = (probeIdx + 1) % profiles.length;
+                break;
+              }
+            }
+          }
+          if (chosen == null) continue;
+
+          final String uid =
+              (chosen['user_id'] ?? chosen['id'] ?? '').toString();
+          usedUids.add(uid);
+
+          final String rawName =
+              (chosen['display_name'] ?? chosen['name'] ?? 'Citizen $globalPlot')
+                  .toString();
+          final String name =
+              rawName.isNotEmpty ? rawName : 'Citizen $globalPlot';
+          final String? avatarUrl = chosen['profile_image_url'] as String?;
+          final int day = (chosen['learning_day'] ??
+              chosen['day'] ??
+              (25 + (chosenIdx * 7) % 65)) as int;
+          final int score = (chosen['pocket_score'] as num?)?.toInt() ??
+              (600 + (chosenIdx * 45) % 800);
+          final coord = (localPlot - 1 < coords.length)
+              ? coords[localPlot - 1]
+              : Offset.zero;
+          final waveStr = wave.toString().padLeft(2, '0');
+          final plotStr = globalPlot.toString().padLeft(3, '0');
+          final pin = 'PKT-W$waveStr-${colony.code}-I$waveStr-P$plotStr';
+
+          plotMap[localPlot] = CitizenPlot(
+            plotNumber: globalPlot,
+            userId: uid,
+            userName: name,
+            userAvatar:
+                (avatarUrl != null && avatarUrl.isNotEmpty) ? avatarUrl : '🦁',
+            day: math.max(1, day),
+            pocketScore: score,
+            streetName: colony.streetName,
+            postOffice: colony.islandName,
+            countryName: colony.islandName,
+            planetName: colony.planetName,
+            coordinates: coord,
+            postalPinCode: pin,
+            tier: (localPlot <= 6)
+                ? PlotDeedTier.beachfront
+                : PlotDeedTier.standard,
+            status: PlotStatus.occupied,
+          );
         }
       }
     } catch (e) {
