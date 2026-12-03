@@ -4,10 +4,10 @@ import 'dart:math' as math;
 /// Core progression, score thresholds, star ratings, and 9-tier English defense gauntlets (Levels 1 to 90).
 class PocketScoreLevelEngine {
   /// Base points required for the first level jump (Level 1 -> 2)
-  /// Scaled to ~500-600 PS earned from completing the 17 daily sub-steps (User Audio Directive)
-  static const int kBasePointsPerLevel = 500;
-  /// Incremental point growth per subsequent level to ensure progressive difficulty (Audio Directive)
-  static const int kLevelPointsGrowth = 20;
+  /// Scaled 4x (2,000 PS) to match +400 PS rewarded boosts & rich Global Rank progression
+  static const int kBasePointsPerLevel = 2000;
+  /// Incremental point growth per subsequent level to ensure progressive difficulty
+  static const int kLevelPointsGrowth = 80;
   static const int kMaxLevel = 91;
 
   /// Precomputed cumulative thresholds for Levels 1 to 91.

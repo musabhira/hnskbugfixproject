@@ -3,6 +3,18 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 
+class SecretCodeExampleItem {
+  final String badge;
+  final String sentence;
+  final String whyMl;
+
+  const SecretCodeExampleItem({
+    required this.badge,
+    required this.sentence,
+    required this.whyMl,
+  });
+}
+
 class SecretKeyMnemonic {
   final int day;
   final String code;
@@ -11,6 +23,7 @@ class SecretKeyMnemonic {
   final String exampleEn;
   final String tipMl;
   final Color color;
+  final List<SecretCodeExampleItem> examples;
 
   const SecretKeyMnemonic({
     required this.day,
@@ -20,7 +33,33 @@ class SecretKeyMnemonic {
     required this.exampleEn,
     required this.tipMl,
     required this.color,
+    this.examples = const [],
   });
+
+  List<SecretCodeExampleItem> get resolvedExamples {
+    if (examples.isNotEmpty) return examples;
+    final parts = breakdown
+        .split('•')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final sentences = exampleEn
+        .split(RegExp(r'(?<=[.!?])\s+'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final count = parts.length > sentences.length ? parts.length : sentences.length;
+    if (count == 0) return const [];
+    return List.generate(count, (i) {
+      final part = i < parts.length ? parts[i] : code;
+      final sent = i < sentences.length ? sentences[i] : exampleEn;
+      return SecretCodeExampleItem(
+        badge: 'Rule ${i + 1}: $part',
+        sentence: sent,
+        whyMl: 'ഈ ഉദാഹരണത്തിൽ "$part" എന്ന റൂൾ ഉപയോഗിച്ചിരിക്കുന്നു.',
+      );
+    });
+  }
 }
 
 class Pocket21DaySecretKeysVault {
@@ -30,12 +69,39 @@ class Pocket21DaySecretKeysVault {
       code: 'H.S.I. + I.A.S.',
       topic: 'Singular / Plural & Do / Does (Most Used)',
       breakdown:
-          'He / She / It (Single) → is / DOES / V+s • I → am / DO • You / We / They (Plural) → are / DO',
+          'H.S.I. (He / She / It) → is / DOES • I.A.S. (I → am, All Singular → is, Several → are)',
       exampleEn:
-          'She is smart & does her work daily. They are ready & do practice.',
+          'He is ready & does his work. She is smart. They are ready & do practice.',
       tipMl:
-          'ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന റൂൾ: ഒരാൾ (He/She/It) വന്നാൽ is / DOES; ഒന്നിൽ കൂടുതൽ (You/We/They) വന്നാൽ are / DO!',
+          'H.S.I. (He, She, It) വന്നാൽ എപ്പോഴും is / DOES വരും; I വന്നാൽ am / DO; ഒന്നിൽ കൂടുതൽ (You, We, They) വന്നാൽ are / DO!',
       color: Color(0xFFFFD700),
+      examples: [
+        SecretCodeExampleItem(
+          badge: 'H = He (അവൻ - ഒരാൾ)',
+          sentence: 'He is ready. He does his work.',
+          whyMl: 'He (ഒരാൾ) ആയതുകൊണ്ട് "is"-ഉം "does"-ഉം വന്നു (H.S.I. റൂൾ).',
+        ),
+        SecretCodeExampleItem(
+          badge: 'S = She (അവൾ - ഒരാൾ)',
+          sentence: 'She is smart. Does she speak English?',
+          whyMl: 'She (ഒരാൾ) ആയതുകൊണ്ട് "is"-ഉം ചോദ്യത്തിൽ "Does"-ഉം വന്നു.',
+        ),
+        SecretCodeExampleItem(
+          badge: 'I = It (അത് - ഒരു കാര്യം)',
+          sentence: 'It is simple. It does help me.',
+          whyMl: 'It (ഒന്ന്) ആയതുകൊണ്ട് "is"-ഉം "does"-ഉം വന്നു.',
+        ),
+        SecretCodeExampleItem(
+          badge: 'I = I (ഞാൻ)',
+          sentence: 'I am learning. I do practice daily.',
+          whyMl: '"I" വരുമ്പോൾ എപ്പോഴും "am"-ഉം "do"-ഉം മാത്രമേ വരൂ (I.A.S. റൂൾ).',
+        ),
+        SecretCodeExampleItem(
+          badge: 'S = Several (You / We / They)',
+          sentence: 'They are fast. Do you speak English?',
+          whyMl: 'ഒന്നിൽ കൂടുതൽ (You/We/They) ആയതുകൊണ്ട് "are"-ഉം "do"-ഉം വന്നു.',
+        ),
+      ],
     ),
     SecretKeyMnemonic(
       day: 2,
@@ -45,15 +111,54 @@ class Pocket21DaySecretKeysVault {
       exampleEn: 'I am ready. He is smart. They are learning fast.',
       tipMl: 'I വന്നാൽ am, ഒരാൾ മാത്രം വന്നാൽ is, ഒന്നിൽ കൂടുതൽ വന്നാൽ are.',
       color: Color(0xFF38BDF8),
+      examples: [
+        SecretCodeExampleItem(
+          badge: 'I → am (ഞാൻ)',
+          sentence: 'I am ready for today.',
+          whyMl: '"I" യോടൊപ്പം എപ്പോഴും "am" ആണ് വരുന്നത്.',
+        ),
+        SecretCodeExampleItem(
+          badge: 'A = All Singular → is',
+          sentence: 'He is smart. She is kind. It is good.',
+          whyMl: 'ഒരാളെ മാത്രം പറയുമ്പോൾ (He/She/It/Name) "is" വരുന്നു.',
+        ),
+        SecretCodeExampleItem(
+          badge: 'S = Several → are',
+          sentence: 'You are great. We are a team. They are fast.',
+          whyMl: 'ഒന്നിൽ കൂടുതൽ പേരെ പറയുമ്പോൾ (You/We/They) "are" വരുന്നു.',
+        ),
+      ],
     ),
     SecretKeyMnemonic(
       day: 3,
       code: 'H.S.I.',
       topic: 'Do vs Does (Questions)',
       breakdown: 'H = He • S = She • I = It → always DOES (others → DO)',
-      exampleEn: 'Does she work here? Do you speak English?',
+      exampleEn: 'Does he work here? Does she know? Do you speak English?',
       tipMl: 'He, She, It (H.S.I.) വന്നാൽ മാത്രം DOES, ബാക്കി എല്ലാത്തിനും DO!',
       color: Color(0xFF4ADE80),
+      examples: [
+        SecretCodeExampleItem(
+          badge: 'H = He → Does',
+          sentence: 'Does he work here?',
+          whyMl: 'He ഉള്ളതുകൊണ്ട് ചോദ്യം തുടങ്ങുമ്പോൾ "Does" ഉപയോഗിച്ചു.',
+        ),
+        SecretCodeExampleItem(
+          badge: 'S = She → Does',
+          sentence: 'Does she speak English?',
+          whyMl: 'She (H.S.I. ഗ്രൂപ്പ്) ആയതുകൊണ്ട് "Does" വന്നു.',
+        ),
+        SecretCodeExampleItem(
+          badge: 'I = It → Does',
+          sentence: 'Does it work well?',
+          whyMl: 'It (H.S.I. ഗ്രൂപ്പ്) ആയതുകൊണ്ട് "Does" വന്നു.',
+        ),
+        SecretCodeExampleItem(
+          badge: 'Others (I/You/We/They) → Do',
+          sentence: 'Do you understand? Do they practice?',
+          whyMl: 'H.S.I. അല്ലെങ്കിൽ (I/You/We/They) എപ്പോഴും "Do" ഉപയോഗിക്കണം.',
+        ),
+      ],
     ),
     SecretKeyMnemonic(
       day: 4,
@@ -522,16 +627,50 @@ class _SecretKeysVaultSheetState extends State<_SecretKeysVaultSheet> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '💬 "${item.exampleEn}"',
-                        style: GoogleFonts.inter(
-                          color: Colors.lightBlueAccent,
-                          fontSize: 11.5,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
+                      ...item.resolvedExamples.map((ex) => Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.28),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: item.color.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ex.badge,
+                                  style: GoogleFonts.outfit(
+                                    color: item.color,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '"${ex.sentence}"',
+                                  style: GoogleFonts.inter(
+                                    color: Colors.lightBlueAccent,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '↳ ${ex.whyMl}',
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )),
+                      const SizedBox(height: 4),
                       Text(
                         '💡 ${item.tipMl}',
                         style: GoogleFonts.inter(
@@ -963,14 +1102,58 @@ class _PocketSecretCodeFullScreenPageState
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '💬 Example:\n"${item.exampleEn}"',
-                    style: GoogleFonts.inter(
-                      color: Colors.lightBlueAccent,
+                    '💬 Step-by-Step Examples (എന്തുകൊണ്ട് ഇങ്ങനെ വന്നു?):',
+                    style: GoogleFonts.outfit(
+                      color: item.color,
                       fontSize: 13,
-                      height: 1.4,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
+                  ...item.resolvedExamples.map((ex) => Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: item.color.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ex.badge,
+                              style: GoogleFonts.outfit(
+                                color: item.color,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '"${ex.sentence}"',
+                              style: GoogleFonts.inter(
+                                color: Colors.lightBlueAccent,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '↳ ${ex.whyMl}',
+                              style: GoogleFonts.inter(
+                                color: Colors.white70,
+                                fontSize: 12,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )),
+                  const SizedBox(height: 8),
                   Text(
                     '💡 ${item.tipMl}',
                     style: GoogleFonts.inter(

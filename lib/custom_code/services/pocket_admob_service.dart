@@ -571,7 +571,7 @@ class PocketAdMobService {
   }
 
   /// 🎁 Atomically grants +500 Pocket Score to the user across SharedPreferences and Supabase
-  Future<int> grantRewardedPocketScore() => grantPocketScore(500);
+  Future<int> grantRewardedPocketScore() => grantPocketScore(400);
 
   /// 🪙 Atomically grants [amount] Pocket Score to the user across SharedPreferences and Supabase
   Future<int> grantPocketScore(int amount) async {

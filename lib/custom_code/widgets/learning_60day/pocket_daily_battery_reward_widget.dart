@@ -135,7 +135,7 @@ class _PocketDailyBatteryRewardWidgetState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'VIP Instant Bonus! +50 Pocket Score added (Total: $newScore PS) ⚡✨',
+                    'VIP Instant Bonus! +400 Pocket Score added (Total: $newScore PS) ⚡✨',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -189,7 +189,7 @@ class _PocketDailyBatteryRewardWidgetState
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Battery recharged! +50 Pocket Score added (Total: $newScore PS) 🔋✨',
+                      'Battery recharged! +400 Pocket Score added (Total: $newScore PS) 🔋✨',
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -246,7 +246,7 @@ class _PocketDailyBatteryRewardWidgetState
                     ),
                   ),
                   Text(
-                    canClaim ? '+50 PS ($_dailyCount/5)' : '100% Full ✓',
+                    canClaim ? '+400 PS ($_dailyCount/5)' : '100% Full ✓',
                     style: GoogleFonts.outfit(
                       color: canClaim ? Colors.white : const Color(0xFF4ADE80),
                       fontSize: 9.5,
@@ -291,7 +291,7 @@ class _PocketDailyBatteryRewardWidgetState
         batteryColor = const Color(0xFF10B981);
       }
       topTitle = _isVip ? 'Claim Reward' : 'Watch Reward';
-      bottomSub = '+50 PS ($_dailyCount/5)';
+      bottomSub = '+400 PS ($_dailyCount/5)';
       subColor = const Color(0xFFFFD700); // Yellow/Golden score callout
     }
 

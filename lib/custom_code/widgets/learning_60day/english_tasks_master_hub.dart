@@ -4139,7 +4139,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('🗺️', style: TextStyle(fontSize: 10.5)),
+                            const Text('❓', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
                               'Roadmap',
@@ -4180,7 +4180,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('â“', style: TextStyle(fontSize: 10.5)),
+                            const Text('❓', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
                               'Doubts',
@@ -4221,7 +4221,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('🏅', style: TextStyle(fontSize: 10.5)),
+                            const Text('❓', style: TextStyle(fontSize: 10.5)),
                             const SizedBox(width: 3),
                             Text(
                               'Global Rank',
@@ -6322,7 +6322,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           ),
                         ),
                         Text(
-                          milestoneDay >= 90 ? '100% FULL' : 'GROWING â†‘',
+                          milestoneDay >= 90 ? '100% FULL' : 'GROWING ↑',
                           style: GoogleFonts.outfit(
                             color: const Color(0xFFFFD700),
                             fontSize: 9.5,
@@ -11005,7 +11005,7 @@ class _SyllabusExamDialogState extends State<_SyllabusExamDialog> {
               onPressed: _next,
               child: Text(
                 _currentIndex < _questions.length - 1
-                    ? 'NEXT QUESTION â†’'
+                    ? 'NEXT QUESTION →'
                     : 'VIEW CERTIFICATE 🏆',
                 style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w900, fontSize: 12.5),
@@ -11486,7 +11486,7 @@ class _PocketTargetDaysListPage extends StatelessWidget {
                                         done
                                             ? 'Completed ✓'
                                             : (unlocked
-                                                ? 'Tap to open â†’'
+                                                ? 'Tap to open →'
                                                 : 'Locked'),
                                         style: GoogleFonts.inter(
                                           color: done
