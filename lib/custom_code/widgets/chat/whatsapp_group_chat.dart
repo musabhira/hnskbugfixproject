@@ -242,6 +242,9 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     return name.contains('english hub') ||
         name.contains('english learning') ||
         name.contains('english practice') ||
+        name.contains('psc hub') ||
+        name.contains('german hub') ||
+        name.contains('hub') ||
         name.contains('english') ||
         id.contains('english') ||
         id.contains('hub');

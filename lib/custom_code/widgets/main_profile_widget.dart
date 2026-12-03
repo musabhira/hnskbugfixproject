@@ -123,8 +123,8 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
   String _hubAnalysis = '';
   bool _isAnalyzingHub = false;
 
-  // Avatar & State
-  bool _showAvatarMode = true;
+  // Avatar & State (Profile Photo first, then switch to Avatar after brief delay)
+  bool _showAvatarMode = false;
   bool _isPublicProfileView = false;
   bool _isTestingStage = false;
   String? _equippedTalismanId;
@@ -795,8 +795,13 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
       _btnTextColor = stage.buttonTextColor;
     }
 
-    // Default to showing Vector Avatar profile for all users (Audio directive: "അവതാർ പ്രൊഫൈൽ ആണ് കൊടുക്കേണ്ടത്")
-    _showAvatarMode = true;
+    // Show Profile Photo first when entering profile, then flip to Vector Avatar after 2.5s
+    _showAvatarMode = false;
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (mounted && !_showAvatarMode) {
+        setState(() => _showAvatarMode = true);
+      }
+    });
   }
 
   Future<void> _fetchFreshData() async {

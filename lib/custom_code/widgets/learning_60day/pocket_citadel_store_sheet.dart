@@ -13,6 +13,8 @@ import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_n
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_resident_island_view.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/flame_english_house_game.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/painters/citadel_scenic_landscape_painter.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_world_street_page.dart';
 
 /// ⚔️ Full-Page Pocket Store:
 /// - Minimal Header (`POCKET STORE` + PS Balance)
@@ -683,17 +685,30 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
                                     onTap: () {
                                       HapticFeedback.lightImpact();
                                       if (isOccupied) {
+                                        final uid = plot['userId']?.toString() ??
+                                            'resident_$gNum';
+                                        final myId = Supabase
+                                            .instance.client.auth.currentUser?.id;
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
                                             builder: (_) =>
-                                                PoketCosmosResidentIslandView(
-                                              targetPlanetCode: code,
-                                              targetPlotNumber: gNum,
-                                              targetWave: wave,
-                                              userId:
-                                                  plot['userId']?.toString(),
-                                              userName: ownerName,
+                                                PocketCitadelAttackPage(
+                                              neighbor: PocketNeighbor(
+                                                id: uid,
+                                                name: ownerName,
+                                                day: (plot['day'] as int?) ?? 10,
+                                                streak: 3,
+                                                rank: 'Resident',
+                                                paletteId: 'gold',
+                                                isMe: myId != null &&
+                                                    uid == myId,
+                                                statusMessage:
+                                                    '$planetName • Plot #$gNum',
+                                                planetCode: code,
+                                                planetName: planetName,
+                                                plotNumber: gNum,
+                                              ),
                                             ),
                                           ),
                                         );
@@ -2320,7 +2335,36 @@ class _PlanetFreePlotsPageState extends State<_PlanetFreePlotsPage> {
                           final wave = plot['wave'] as int? ?? 1;
                           final owner =
                               plot['ownerName']?.toString() ?? 'Citizen #$gNum';
-                          return Container(
+                          final uid = plot['userId']?.toString() ??
+                              'resident_$gNum';
+                          final myId =
+                              Supabase.instance.client.auth.currentUser?.id;
+                          return GestureDetector(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => PocketCitadelAttackPage(
+                                    neighbor: PocketNeighbor(
+                                      id: uid,
+                                      name: owner,
+                                      day: (plot['day'] as int?) ?? 10,
+                                      streak: 3,
+                                      rank: 'Resident',
+                                      paletteId: 'gold',
+                                      isMe: myId != null && uid == myId,
+                                      statusMessage:
+                                          '${widget.colony.planetName} • Plot #$gNum',
+                                      planetCode: widget.colony.code,
+                                      planetName: widget.colony.planetName,
+                                      plotNumber: gNum,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
@@ -2376,6 +2420,7 @@ class _PlanetFreePlotsPageState extends State<_PlanetFreePlotsPage> {
                                 ),
                               ],
                             ),
+                          ),
                           );
                         },
                       ),

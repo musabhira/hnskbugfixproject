@@ -1048,10 +1048,26 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                         color: const Color(0xFF1E293B),
                       ),
                       child: ClipOval(
-                        child: VectorAvatarWidget(
-                          config: user.avatarConfig,
-                          size: 38,
-                        ),
+                        child: (!user.isRobot &&
+                                user.profileImageUrl != null &&
+                                user.profileImageUrl!
+                                    .trim()
+                                    .startsWith('http'))
+                            ? Image.network(
+                                user.profileImageUrl!.trim(),
+                                width: 38,
+                                height: 38,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    VectorAvatarWidget(
+                                  config: user.avatarConfig,
+                                  size: 38,
+                                ),
+                              )
+                            : VectorAvatarWidget(
+                                config: user.avatarConfig,
+                                size: 38,
+                              ),
                       ),
                     );
                   },

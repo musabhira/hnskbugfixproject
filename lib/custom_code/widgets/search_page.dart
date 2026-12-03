@@ -1384,8 +1384,9 @@ class _SearchPageState extends State<SearchPage> {
   /// 🏝️ Dedicated Islands Tab: Container Tile List of Celestial Living Islands
   Widget _buildIslandsTab() {
     final query = _currentSearchQuery.trim().toLowerCase();
-    final allIslands =
-        PoketCosmosAllocationService.getAllIslandsCatalog(maxWaves: 2);
+    final allIslands = PoketCosmosAllocationService.getAllIslandsCatalog(
+      maxWaves: _activeWaveCount < 4 ? 4 : _activeWaveCount,
+    );
 
     // 🏝️ Plot Number to Island Resolution (User Directive)
     final searchedPlotNum =

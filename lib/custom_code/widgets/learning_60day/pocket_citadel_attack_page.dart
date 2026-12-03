@@ -7897,48 +7897,29 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
 
     // 🎯 User Directive: Mock Attack on own profile has ZERO penalties, ZERO score lost, and does not break protections
     final bool isMock = widget.neighbor.isMe || widget.isDefenseMode;
-    if (isMock) {
-      PocketCitadelRunnerAttackPage.open(
-        context,
-        defenderName: '${widget.neighbor.name} (Trial Mock)',
-        defenderLevel: widget.neighbor.day > 0 ? widget.neighbor.day : 1,
-        defenderId: widget.neighbor.id,
-        isKidMode: widget.isKidMode,
-        isEscort: false,
-      ).then((result) {
-        if (result != null && result['passed'] == true && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                  '🎯 Mock Attack Completed! 0 points lost, your Citadel is battle-ready! 🛡️'),
-              backgroundColor: Color(0xFF10B981),
-            ),
-          );
+    if (!isMock) {
+      if (widget.neighbor.isPresident) {
+        if (_attackerDay <= 19) {
+          _showPresidentialLevelLockDialog();
+          return;
         }
-      });
-      return;
-    }
-    if (widget.neighbor.isPresident) {
-      if (_attackerDay <= 19) {
-        _showPresidentialLevelLockDialog();
+      }
+      if (_isTargetProtected) {
+        _showPresidentialProtectionInfoDialog();
         return;
       }
-    }
-    if (_isTargetProtected) {
-      _showPresidentialProtectionInfoDialog();
-      return;
-    }
-    if (_inCooldown) {
-      _showNoticeDialog(
-        '⏳ Citadel Security Alert Active!',
-        'This citadel is on high alert after recent combat. Re-attack available in ${_cooldownHoursLeft.toStringAsFixed(1)} hours.',
-      );
-      return;
-    }
+      if (_inCooldown) {
+        _showNoticeDialog(
+          '⏳ Citadel Security Alert Active!',
+          'This citadel is on high alert after recent combat. Re-attack available in ${_cooldownHoursLeft.toStringAsFixed(1)} hours.',
+        );
+        return;
+      }
 
-    if (_raidStep == 2) {
-      _openHouseSiege2dBattle();
-      return;
+      if (_raidStep == 2) {
+        _openHouseSiege2dBattle();
+        return;
+      }
     }
 
     final bool isEscort = _isEscortMode && !_isEscortDefeated;
@@ -8150,17 +8131,33 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
     // 🏃 Launch Subway-Surfers Style 2D Runner Citadel Attack Game!
     PocketCitadelRunnerAttackPage.open(
       context,
-      defenderName: isEscort
-          ? '${widget.neighbor.name} (VIP Escort Defense)'
-          : widget.neighbor.name,
-      defenderLevel: count > 0 ? count : (isEscort ? 10 : widget.neighbor.day),
+      defenderName: isMock
+          ? '${widget.neighbor.name} (Trial Mock)'
+          : isEscort
+              ? '${widget.neighbor.name} (VIP Escort Defense)'
+              : widget.neighbor.name,
+      defenderLevel: isMock
+          ? (widget.neighbor.day > 0 ? widget.neighbor.day : 1)
+          : (count > 0 ? count : (isEscort ? 10 : widget.neighbor.day)),
       defenderId: widget.neighbor.id,
       isKidMode: widget.isKidMode,
-      isEscort: isEscort,
+      isEscort: isMock ? false : isEscort,
       isPscMode: selectedAttackMode == 'psc',
       attackMode: selectedAttackMode,
     ).then((result) async {
       if (!mounted) return;
+      if (isMock) {
+        if (result != null && result['passed'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                  '🎯 Mock Attack Completed! 0 points lost, your Citadel is battle-ready! 🛡️'),
+              backgroundColor: Color(0xFF10B981),
+            ),
+          );
+        }
+        return;
+      }
       if (result != null && result['passed'] == true) {
         if (isEscort) {
           setState(() {

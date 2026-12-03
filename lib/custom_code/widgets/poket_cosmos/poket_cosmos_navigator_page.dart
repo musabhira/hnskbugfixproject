@@ -207,10 +207,23 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
         _activeWaves = waves;
         _planets = _buildCosmosPlanets(activeWaves: waves);
         if (_selectedPlanet != null) {
-          _selectedPlanet = _planets.firstWhere(
-            (p) => p.id == _selectedPlanet!.id,
-            orElse: () => _selectedPlanet!,
-          );
+          PoketPlanet? updated;
+          for (final p in _planets) {
+            if (p.id == _selectedPlanet!.id) {
+              updated = p;
+              break;
+            }
+            for (final sat in p.satellites) {
+              if (sat.id == _selectedPlanet!.id) {
+                updated = sat.toPlanet();
+                break;
+              }
+            }
+            if (updated != null) break;
+          }
+          if (updated != null) {
+            _selectedPlanet = updated;
+          }
         }
       });
     }
