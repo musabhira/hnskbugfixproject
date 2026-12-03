@@ -39,6 +39,7 @@ import 'dart:math' as math;
 import 'package:pocket_mates_app/custom_code/widgets/conversation_tile.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_learning_group_chat.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/audio_space/pocket_floating_audio_bar.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_audio_learning_library.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/audio_space/pocket_coffee_table_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/doodle_background_painter.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_mission_timer_service.dart';
@@ -6289,6 +6290,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        const PocketAudioLearningMiniPlayer(),
         const PocketFloatingAudioBar(),
         _buildDailyPracticeTimerStrip(context),
         Container(

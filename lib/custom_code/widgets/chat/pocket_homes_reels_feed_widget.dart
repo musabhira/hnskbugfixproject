@@ -23,6 +23,7 @@ import '../avatar/vector_avatar_widget.dart';
 import '../learning_60day/flame_english_house_game.dart';
 import '../learning_60day/pocket_citadel_attack_page.dart';
 import '../learning_60day/pocket_score_level_engine.dart';
+import '../learning_60day/pocket_audio_learning_library.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../learning_60day/pocket_world_street_page.dart';
@@ -663,6 +664,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
   final Set<String> _protectedHomeIds = {};
   final Set<int> _skippedAdIndices = {};
   bool _isHomesAudioMuted = false;
+  int _activeTopMode = 0; // 0 = Homes, 1 = Spotify-style Audio Learning
 
   // Audio player for house ambient background music delegated to PocketGameAudioService
   String? _currentlyPlayingHouseId;
@@ -2390,62 +2392,154 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
       backgroundColor: const Color(0xFF070B0D),
       body: Stack(
         children: [
-          PageView.builder(
-            controller: _verticalPageController,
-            scrollDirection: Axis.vertical,
-            physics: const BouncingScrollPhysics(),
-            itemCount: visibleItems.length,
-            onPageChanged: (index) {
-              HapticFeedback.selectionClick();
-              _stopAllAudioAndSpeech();
+          if (_activeTopMode == 1)
+            PocketAudioLearningLibrary(
+              onOpenHomes: () => setState(() => _activeTopMode = 0),
+            )
+          else
+            PageView.builder(
+              controller: _verticalPageController,
+              scrollDirection: Axis.vertical,
+              physics: const BouncingScrollPhysics(),
+              itemCount: visibleItems.length,
+              onPageChanged: (index) {
+                HapticFeedback.selectionClick();
+                _stopAllAudioAndSpeech();
 
-              // Track viewed items and handle ambient music
-              final item = visibleItems[index];
-              _recordItemViewed(item);
+                // Track viewed items and handle ambient music
+                final item = visibleItems[index];
+                _recordItemViewed(item);
 
-              if (item.type == ReelItemType.home && item.neighbor != null) {
-                _playHomeMusic(item.neighbor!.id);
-              } else {
-                // Keep background music running smoothly across games, challenges & vibes!
-                if (!_isHomesAudioMuted &&
-                    !PocketGameAudioService.instance.isPlayingNotifier.value) {
-                  _resumeBgm();
+                if (item.type == ReelItemType.home && item.neighbor != null) {
+                  _playHomeMusic(item.neighbor!.id);
+                } else {
+                  // Keep background music running smoothly across games, challenges & vibes!
+                  if (!_isHomesAudioMuted &&
+                      !PocketGameAudioService.instance.isPlayingNotifier.value) {
+                    _resumeBgm();
+                  }
                 }
-              }
 
-              // Infinite lazy loading when near the end
-              if (index >= visibleItems.length - 4) {
-                _loadMoreFeedItems();
-              }
-            },
-            itemBuilder: (context, index) {
-              final item = visibleItems[index];
-              if (item.type == ReelItemType.game && item.gameCard != null) {
-                return _buildInteractiveGameSlide(item.gameCard!, index);
-              } else if (item.type == ReelItemType.vibe &&
-                  item.vibeCard != null) {
-                return _buildVibeReelSlide(item.vibeCard!, index);
-              } else if (item.type == ReelItemType.story &&
-                  item.storyCard != null) {
-                return _buildStorySlide(item.storyCard!, index);
-              } else if (item.type == ReelItemType.interview &&
-                  item.interviewCard != null) {
-                return _buildInterviewSlide(item.interviewCard!, index);
-              } else if (item.type == ReelItemType.speakChallenge &&
-                  item.speakChallengeCard != null) {
-                return _buildSpeakChallengeSlide(
-                    item.speakChallengeCard!, index);
-              } else if (item.type == ReelItemType.vocabCard &&
-                  item.vocabCard != null) {
-                return _buildVocabSlide(item.vocabCard!, index);
-              } else if (item.type == ReelItemType.presidentPoster &&
-                  item.presidentPoster != null) {
-                return _buildPresidentPosterSlide(item.presidentPoster!, index);
-              } else if (item.type == ReelItemType.ad) {
-                return _buildNativeAdReelSlide(index);
-              }
-              return _buildHouseReelSlide(item.neighbor!, index);
-            },
+                // Infinite lazy loading when near the end
+                if (index >= visibleItems.length - 4) {
+                  _loadMoreFeedItems();
+                }
+              },
+              itemBuilder: (context, index) {
+                final item = visibleItems[index];
+                if (item.type == ReelItemType.game && item.gameCard != null) {
+                  return _buildInteractiveGameSlide(item.gameCard!, index);
+                } else if (item.type == ReelItemType.vibe &&
+                    item.vibeCard != null) {
+                  return _buildVibeReelSlide(item.vibeCard!, index);
+                } else if (item.type == ReelItemType.story &&
+                    item.storyCard != null) {
+                  return _buildStorySlide(item.storyCard!, index);
+                } else if (item.type == ReelItemType.interview &&
+                    item.interviewCard != null) {
+                  return _buildInterviewSlide(item.interviewCard!, index);
+                } else if (item.type == ReelItemType.speakChallenge &&
+                    item.speakChallengeCard != null) {
+                  return _buildSpeakChallengeSlide(
+                      item.speakChallengeCard!, index);
+                } else if (item.type == ReelItemType.vocabCard &&
+                    item.vocabCard != null) {
+                  return _buildVocabSlide(item.vocabCard!, index);
+                } else if (item.type == ReelItemType.presidentPoster &&
+                    item.presidentPoster != null) {
+                  return _buildPresidentPosterSlide(item.presidentPoster!, index);
+                } else if (item.type == ReelItemType.ad) {
+                  return _buildNativeAdReelSlide(index);
+                }
+                return _buildHouseReelSlide(item.neighbor!, index);
+              },
+            ),
+
+          // 🏠 Homes | 🎧 Audio Segmented Switcher (Top Center)
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 8,
+            left: 64,
+            right: 64,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.70),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white24, width: 1.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.40),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        if (_activeTopMode == 0) return;
+                        HapticFeedback.selectionClick();
+                        setState(() => _activeTopMode = 0);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 13, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _activeTopMode == 0
+                              ? const Color(0xFFFFFC00)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '🏠 Homes',
+                          style: GoogleFonts.outfit(
+                            color: _activeTopMode == 0
+                                ? Colors.black
+                                : Colors.white70,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    GestureDetector(
+                      onTap: () {
+                        if (_activeTopMode == 1) return;
+                        HapticFeedback.selectionClick();
+                        _stopAllAudioAndSpeech();
+                        setState(() => _activeTopMode = 1);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 13, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _activeTopMode == 1
+                              ? const Color(0xFF1DB954)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '🎧 Audio',
+                          style: GoogleFonts.outfit(
+                            color: _activeTopMode == 1
+                                ? Colors.black
+                                : Colors.white70,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
 
           // 🔙 Back Button Header (Instagram Reels style floating back pill)

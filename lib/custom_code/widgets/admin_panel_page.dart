@@ -291,7 +291,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 27, vsync: this);
+    _tabController = TabController(length: 28, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1161,6 +1161,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       'PSC Question Bank 📚',
       'Secret Codes 🔐',
       'Pocket Score 🪙',
+      'Weekly PSC 📰',
     ];
 
     return GestureDetector(
@@ -1357,6 +1358,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.monetization_on_rounded, size: 16),
                         text: 'Pocket Score 🪙'),
+                    Tab(
+                        icon: Icon(Icons.newspaper_rounded, size: 16),
+                        text: 'Weekly PSC 📰'),
                   ],
                 ),
               ),
@@ -1394,6 +1398,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const AdminPscBankTab(),
           _buildSecretCodesAdminTab(),
           const _AdminPocketScoreTab(),
+          const _AdminWeeklyPscTab(),
         ],
       ),
     ),
@@ -21736,6 +21741,216 @@ class _AdminPocketScoreTabState extends State<_AdminPocketScoreTab> {
                       );
                     },
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminWeeklyPscTab extends StatefulWidget {
+  const _AdminWeeklyPscTab();
+
+  @override
+  State<_AdminWeeklyPscTab> createState() => _AdminWeeklyPscTabState();
+}
+
+class _AdminWeeklyPscTabState extends State<_AdminWeeklyPscTab> {
+  final _weekCtrl = TextEditingController(text: 'This Week');
+  final _titleCtrl = TextEditingController();
+  final _summaryCtrl = TextEditingController();
+  final _audioUrlCtrl = TextEditingController();
+  String _category = 'Malayalam';
+  bool _saving = false;
+  List<Map<String, dynamic>> _rows = [];
+
+  static const _categories = [
+    'Malayalam',
+    'English',
+    'Maths',
+    'GK & Current Affairs',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchRows();
+  }
+
+  @override
+  void dispose() {
+    _weekCtrl.dispose();
+    _titleCtrl.dispose();
+    _summaryCtrl.dispose();
+    _audioUrlCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchRows() async {
+    try {
+      final res = await Supabase.instance.client
+          .from('psc_weekly_updates')
+          .select()
+          .order('published_at', ascending: false)
+          .limit(25);
+      if (mounted) {
+        setState(() {
+          _rows = List<Map<String, dynamic>>.from(res as List);
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _publish() async {
+    final title = _titleCtrl.text.trim();
+    final summary = _summaryCtrl.text.trim();
+    if (title.isEmpty || summary.isEmpty) return;
+
+    setState(() => _saving = true);
+    try {
+      await Supabase.instance.client.from('psc_weekly_updates').insert({
+        'week_label': _weekCtrl.text.trim().isEmpty
+            ? 'Latest Week'
+            : _weekCtrl.text.trim(),
+        'category': _category,
+        'title': title,
+        'summary': summary,
+        'audio_url': _audioUrlCtrl.text.trim().isEmpty
+            ? null
+            : _audioUrlCtrl.text.trim(),
+        'published_at': DateTime.now().toIso8601String(),
+      });
+      _titleCtrl.clear();
+      _summaryCtrl.clear();
+      _audioUrlCtrl.clear();
+      await _fetchRows();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Published Weekly PSC Update!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '📰 Publish Weekly PSC Update (Malayalam / English / Maths / GK)',
+            style: TextStyle(
+              color: Colors.amber,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: _category,
+            dropdownColor: const Color(0xFF1A1A2E),
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              labelText: 'Subject',
+              labelStyle: TextStyle(color: Colors.white70),
+              border: OutlineInputBorder(),
+            ),
+            items: _categories
+                .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setState(() => _category = v);
+            },
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _weekCtrl,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              labelText: 'Week Label (e.g. Dec Week 1)',
+              labelStyle: TextStyle(color: Colors.white70),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _titleCtrl,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              labelText: 'Headline / Topic Title',
+              labelStyle: TextStyle(color: Colors.white70),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _summaryCtrl,
+            maxLines: 5,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              labelText: 'Weekly Questions, Shortcuts & Current Affairs',
+              labelStyle: TextStyle(color: Colors.white70),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _audioUrlCtrl,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              labelText: 'Optional MP3 Audio URL (for Audio Library)',
+              labelStyle: TextStyle(color: Colors.white70),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _saving ? null : _publish,
+              icon: const Icon(Icons.publish_rounded),
+              label: Text(_saving ? 'Publishing...' : 'Publish Weekly Update'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Recent Published Updates',
+            style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          ..._rows.map(
+            (r) => Card(
+              color: Colors.white10,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(
+                  '${r['category']} • ${r['title']}',
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
+                subtitle: Text(
+                  r['week_label']?.toString() ?? '',
+                  style: const TextStyle(color: Colors.amber, fontSize: 11),
+                ),
+              ),
+            ),
           ),
         ],
       ),
