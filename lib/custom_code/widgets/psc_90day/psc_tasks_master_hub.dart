@@ -279,7 +279,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
   static const double _nodeSpacingY = 1080.0;
   static const double _expandedActiveGap = 0.0;
   static const double _topPadding =
-      850.0; // Day 1 start after Feedback, Membership, Daily Update, Syllabus & Rules
+      940.0; // Day 1 start after Feedback, Membership, Daily Update, Syllabus, Tabs & Rules
   static const double _bottomPadding =
       480.0; // Summit apex spacing with Citadel Palace at bottom
   double get _ruleNodeY =>
@@ -3197,22 +3197,36 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                     ),
                     child: SizedBox(
                       width: screenWidth,
-                      height: _groundSectionTab == 0 ? totalMapHeight : 2300.0,
+                      height: _groundSectionTab == 0 ? totalMapHeight : 2850.0,
                       child: Stack(
                         children: [
-                          // Background Biomes & Curved Trail Road
+                          // Background Biomes & Curved Trail Road (or Spotify Dark Atmosphere for Hearing tab)
                           Positioned.fill(
-                            child: CustomPaint(
-                              painter: _AdventureMapRoadPainter(
-                                totalDays: _totalDays,
-                                currentDay: targetActiveDay,
-                                screenWidth: screenWidth,
-                                nodeSpacingY: _nodeSpacingY,
-                                topPadding: _topPadding,
-                                ruleNodeY: _ruleNodeY,
-                                hasAcceptedRules: _effectiveRulesAccepted,
-                              ),
-                            ),
+                            child: _groundSectionTab == 2
+                                ? Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Color(0xFF121212),
+                                          Color(0xFF0C1F13),
+                                          Color(0xFF070B0D),
+                                        ],
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                      ),
+                                    ),
+                                  )
+                                : CustomPaint(
+                                    painter: _AdventureMapRoadPainter(
+                                      totalDays: _totalDays,
+                                      currentDay: targetActiveDay,
+                                      screenWidth: screenWidth,
+                                      nodeSpacingY: _nodeSpacingY,
+                                      topPadding: _topPadding,
+                                      ruleNodeY: _ruleNodeY,
+                                      hasAcceptedRules: _effectiveRulesAccepted,
+                                    ),
+                                  ),
                           ),
 
                           if (_groundSectionTab == 0) ...[
@@ -3281,12 +3295,12 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                           // 🏛️ Single Unified Minimal Card: Membership + Daily Update + Track + PSC Syllabus
                           _buildGroundCommunityClubBox(screenWidth),
 
-                          // 🗺️ Roadmap | 📰 Current Affairs | 🎧 Pocket Hearing Tabs
+                          // 🗺️ Roadmap | 📰 Current Affairs | 🎧 Hearing Tabs
                           Positioned(
                             left: (screenWidth -
                                     (screenWidth * 0.90).clamp(280.0, 360.0)) /
                                 2,
-                            top: 632.0,
+                            top: 620.0,
                             width: (screenWidth * 0.90).clamp(280.0, 360.0),
                             child: PocketTargetGroundTabBar(
                               activeTab: _groundSectionTab,
@@ -3300,7 +3314,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                               left: (screenWidth -
                                       (screenWidth * 0.92).clamp(290.0, 380.0)) /
                                   2,
-                              top: 690.0,
+                              top: 678.0,
                               width: (screenWidth * 0.92).clamp(290.0, 380.0),
                               child: const PocketGroundCurrentAffairsCards(
                                 isPsc: true,
@@ -3312,7 +3326,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                               left: (screenWidth -
                                       (screenWidth * 0.92).clamp(290.0, 380.0)) /
                                   2,
-                              top: 690.0,
+                              top: 678.0,
                               width: (screenWidth * 0.92).clamp(290.0, 380.0),
                               child: const PocketGroundHearingSection(
                                 isPsc: true,

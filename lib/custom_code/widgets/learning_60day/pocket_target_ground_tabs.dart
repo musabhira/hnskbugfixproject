@@ -20,8 +20,8 @@ class PocketCurrentAffairNewsCard {
   });
 }
 
-/// 3-Tab Segmented Bar placed directly below Membership/Syllabus card on the Target ground:
-/// 0 = Roadmap (Houses), 1 = Weekly Current Affairs (10 News Cards), 2 = Pocket Hearing (Audio)
+/// 3-Tab Segmented Bar placed directly below Membership/Syllabus card:
+/// 0 = Roadmap (Houses), 1 = Current Affairs (10 News Cards), 2 = Hearing (Spotify UI)
 class PocketTargetGroundTabBar extends StatelessWidget {
   final int activeTab; // 0, 1, 2
   final ValueChanged<int> onTabChanged;
@@ -58,7 +58,7 @@ class PocketTargetGroundTabBar extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   color: selected ? activeFg : Colors.white70,
                   fontWeight: FontWeight.w900,
-                  fontSize: 11,
+                  fontSize: 11.5,
                 ),
               ),
             ),
@@ -70,16 +70,20 @@ class PocketTargetGroundTabBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A1410).withValues(alpha: 0.88),
+        color: activeTab == 2
+            ? const Color(0xFF181818).withValues(alpha: 0.96)
+            : const Color(0xFF0A1410).withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF34D399).withValues(alpha: 0.50),
+          color: activeTab == 2
+              ? const Color(0xFF1DB954).withValues(alpha: 0.65)
+              : const Color(0xFF34D399).withValues(alpha: 0.50),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.30),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ],
@@ -90,7 +94,7 @@ class PocketTargetGroundTabBar extends StatelessWidget {
           const SizedBox(width: 3),
           tabBtn(1, '📰 Current Affairs', const Color(0xFF10B981), Colors.black),
           const SizedBox(width: 3),
-          tabBtn(2, '🎧 Pocket Hearing', const Color(0xFF1DB954), Colors.black),
+          tabBtn(2, '🎧 Hearing', const Color(0xFF1DB954), Colors.black),
         ],
       ),
     );
@@ -297,23 +301,30 @@ class _PocketGroundCurrentAffairsCardsState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A141D).withValues(alpha: 0.90),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF34D399).withValues(alpha: 0.45),
+            ),
+          ),
           child: Row(
             children: [
               const Text('📰', style: TextStyle(fontSize: 16)),
-              const SizedBox(width: 6),
-              Text(
-                widget.isPsc
-                    ? 'Weekly Current Affairs (Kerala & Society)'
-                    : 'Weekly Current Affairs & World News',
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 14,
-                  shadows: const [
-                    Shadow(color: Colors.black54, blurRadius: 6),
-                  ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.isPsc
+                      ? 'Weekly Current Affairs • Kerala & Society (10 Stories)'
+                      : 'Weekly Current Affairs & World News (10 Stories)',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                  ),
                 ),
               ),
             ],
@@ -322,20 +333,20 @@ class _PocketGroundCurrentAffairsCardsState
         ...List.generate(cards.length, (i) {
           final card = cards[i];
           return Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: const Color(0xFF0A1612).withValues(alpha: 0.88),
+              color: const Color(0xFF0B141F).withValues(alpha: 0.95),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: const Color(0xFF34D399).withValues(alpha: 0.50),
+                color: const Color(0xFF34D399).withValues(alpha: 0.55),
                 width: 1.2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
                 ),
               ],
             ),
@@ -346,10 +357,14 @@ class _PocketGroundCurrentAffairsCardsState
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                          horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(
                         color: const Color(0xFF10B981).withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color:
+                              const Color(0xFF34D399).withValues(alpha: 0.40),
+                        ),
                       ),
                       child: Text(
                         '${i + 1}/10 • ${card.tag}',
@@ -365,41 +380,43 @@ class _PocketGroundCurrentAffairsCardsState
                       card.dateLabel,
                       style: GoogleFonts.inter(
                         color: const Color(0xFFFFD700),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 9),
                 Text(
                   card.headline,
                   style: GoogleFonts.outfit(
                     color: Colors.white,
-                    fontSize: 14.5,
+                    fontSize: 15,
                     fontWeight: FontWeight.w900,
-                    height: 1.3,
+                    height: 1.35,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Text(
                   card.body,
                   style: GoogleFonts.inter(
-                    color: const Color(0xFFD1FAE5),
-                    fontSize: 12,
-                    height: 1.45,
+                    color: const Color(0xFFE2E8F0),
+                    fontSize: 12.5,
+                    height: 1.5,
                   ),
                 ),
               ],
             ),
           );
         }),
+        const SizedBox(height: 90),
       ],
     );
   }
 }
 
-/// Spotify-style Pocket Hearing Audio section rendered directly on the Target green ground
+/// Spotify-style Hearing Audio section with dark Spotify atmosphere,
+/// Now Playing Hero Card, Speed Toggle, Category Pills & Track List.
 class PocketGroundHearingSection extends StatefulWidget {
   final bool isPsc;
 
@@ -416,11 +433,19 @@ class PocketGroundHearingSection extends StatefulWidget {
 class _PocketGroundHearingSectionState
     extends State<PocketGroundHearingSection> {
   final _audio = PocketAudioLearningService.instance;
+  String _selectedCategory = 'All';
 
   @override
   void initState() {
     super.initState();
     _audio.init();
+  }
+
+  void _cycleSpeed() {
+    const speeds = [0.8, 1.0, 1.2, 1.5];
+    final current = _audio.playbackSpeedNotifier.value;
+    final idx = speeds.indexWhere((s) => (s - current).abs() < 0.05);
+    _audio.setSpeed(speeds[(idx + 1) % speeds.length]);
   }
 
   Future<void> _onTapTrack(
@@ -450,35 +475,230 @@ class _PocketGroundHearingSectionState
 
   @override
   Widget build(BuildContext context) {
-    final tracks = _audio.getAllTracks(
+    final allTracks = _audio.getAllTracks(
       trackGroup: widget.isPsc ? 'psc' : 'english',
     );
+    final categories = <String>[
+      'All',
+      ...{for (final t in allTracks) t.category},
+    ];
+    if (!categories.contains(_selectedCategory)) {
+      _selectedCategory = 'All';
+    }
+    final tracks = _selectedCategory == 'All'
+        ? allTracks
+        : allTracks.where((t) => t.category == _selectedCategory).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            children: [
-              const Text('🎧', style: TextStyle(fontSize: 16)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Pocket Hearing • Background Audio Library',
-                  style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 14,
-                    shadows: const [
-                      Shadow(color: Colors.black54, blurRadius: 6),
+        // 🎧 Spotify-Style Now Playing Hero Card
+        ValueListenableBuilder<PocketAudioTrack?>(
+          valueListenable: _audio.currentTrackNotifier,
+          builder: (context, activeTrack, _) {
+            final hero = activeTrack ??
+                (tracks.isNotEmpty
+                    ? tracks.first
+                    : PocketAudioLearningService.builtInTracks.first);
+            return ValueListenableBuilder<bool>(
+              valueListenable: _audio.isPlayingNotifier,
+              builder: (context, isPlaying, _) {
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1E4D2B), Color(0xFF121212)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFF1DB954).withValues(alpha: 0.65),
+                      width: 1.4,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1DB954).withValues(alpha: 0.20),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
                     ],
                   ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1DB954),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              isPlaying
+                                  ? '🎧 PLAYING • BACKGROUND ON'
+                                  : '🎧 SPOTIFY-STYLE HEARING',
+                              style: GoogleFonts.outfit(
+                                color: Colors.black,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          ValueListenableBuilder<double>(
+                            valueListenable: _audio.playbackSpeedNotifier,
+                            builder: (context, speed, _) => GestureDetector(
+                              onTap: _cycleSpeed,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black45,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.white24),
+                                ),
+                                child: Text(
+                                  '${speed.toStringAsFixed(1)}x',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        hero.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _audio.currentLineIndexNotifier,
+                        builder: (context, lineIdx, _) {
+                          final line = (activeTrack?.id == hero.id &&
+                                  lineIdx < hero.scriptLines.length)
+                              ? hero.scriptLines[lineIdx]
+                              : hero.subtitle;
+                          return Text(
+                            line,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              color: const Color(0xFFB3B3B3),
+                              fontSize: 12,
+                              height: 1.35,
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => _audio.playPrevious(),
+                            icon: const Icon(Icons.skip_previous_rounded,
+                                color: Colors.white),
+                          ),
+                          GestureDetector(
+                            onTap: () => _onTapTrack(hero, tracks),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF1DB954),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                (isPlaying && activeTrack?.id == hero.id)
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: Colors.black,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => _audio.playNext(),
+                            icon: const Icon(Icons.skip_next_rounded,
+                                color: Colors.white),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Plays with screen off & headset',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                color: const Color(0xFF86EFAC),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+
+        // Category Filter Pills
+        SizedBox(
+          height: 34,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: categories.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final cat = categories[index];
+              final selected = cat == _selectedCategory;
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _selectedCategory = cat);
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? const Color(0xFF1DB954)
+                        : const Color(0xFF282828),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    cat,
+                    style: GoogleFonts.outfit(
+                      color: selected ? Colors.black : Colors.white70,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11.5,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ),
+        const SizedBox(height: 12),
+
+        // Spotify-Style Track Rows
         ValueListenableBuilder<PocketAudioTrack?>(
           valueListenable: _audio.currentTrackNotifier,
           builder: (context, activeTrack, _) {
@@ -494,30 +714,29 @@ class _PocketGroundHearingSectionState
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 9),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
+                            horizontal: 12, vertical: 11),
                         decoration: BoxDecoration(
                           color: isCurrent
-                              ? const Color(0xFF14532D).withValues(alpha: 0.92)
-                              : const Color(0xFF0A1612).withValues(alpha: 0.88),
-                          borderRadius: BorderRadius.circular(16),
+                              ? const Color(0xFF1DB954).withValues(alpha: 0.16)
+                              : const Color(0xFF181818),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isCurrent
                                 ? const Color(0xFF1DB954)
-                                : const Color(0xFF34D399)
-                                    .withValues(alpha: 0.40),
-                            width: isCurrent ? 1.5 : 1.1,
+                                : Colors.white.withValues(alpha: 0.08),
+                            width: isCurrent ? 1.4 : 1.0,
                           ),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              width: 40,
-                              height: 40,
+                              width: 42,
+                              height: 42,
                               decoration: BoxDecoration(
                                 color: isCurrent
                                     ? const Color(0xFF1DB954)
-                                    : Colors.white.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(11),
+                                    : const Color(0xFF282828),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 !unlocked
@@ -528,11 +747,11 @@ class _PocketGroundHearingSectionState
                                 color: isCurrent
                                     ? Colors.black
                                     : unlocked
-                                        ? const Color(0xFF6EE7B7)
+                                        ? const Color(0xFF1DB954)
                                         : const Color(0xFFFFD700),
                               ),
                             ),
-                            const SizedBox(width: 11),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,9 +762,9 @@ class _PocketGroundHearingSectionState
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.outfit(
                                       color: isCurrent
-                                          ? const Color(0xFF86EFAC)
+                                          ? const Color(0xFF1DB954)
                                           : Colors.white,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -555,19 +774,19 @@ class _PocketGroundHearingSectionState
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
-                                      color: Colors.white70,
+                                      color: const Color(0xFFB3B3B3),
                                       fontSize: 11,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
                             Text(
                               track.isFreePreview ? 'FREE' : track.durationLabel,
                               style: GoogleFonts.outfit(
                                 color: track.isFreePreview
-                                    ? const Color(0xFF34D399)
+                                    ? const Color(0xFF1DB954)
                                     : const Color(0xFFFFD700),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w900,
@@ -583,6 +802,7 @@ class _PocketGroundHearingSectionState
             );
           },
         ),
+        const SizedBox(height: 90),
       ],
     );
   }
