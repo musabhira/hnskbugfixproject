@@ -120,19 +120,5 @@
             </intent-filter>
         </receiver>
 
-        <!-- PoketMates Home Screen Widget Provider -->
-        <receiver
-            android:name=".PocketMatesHomeWidgetProvider"
-            android:exported="true"
-            android:label="PoketMates Learning">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.poketmates.app.ACTION_WIDGET_SHUFFLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/pocket_mates_widget_info" />
-        </receiver>
-
     </application>
 </manifest>

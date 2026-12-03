@@ -26,6 +26,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_president_service.d
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/master_track_selector_pill.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/goal_interest_selector_pill.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_ground_tabs.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'pocket_citadel_attack_page.dart';
 import 'pocket_21day_secret_keys_vault.dart';
@@ -340,6 +341,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
 
   // 🏆 Target Segmented Tabs (0 = Roadmap, 1 = Library, 2 = Global Rank)
   int _activeTargetTab = 0;
+  int _groundSectionTab = 0; // 0 = Roadmap, 1 = Current Affairs, 2 = Pocket Hearing
   int _selectedMilestoneJump = 21;
   late final PageController _targetTabPageController;
   String? _pendingUpdateStoreUrl;
@@ -3277,7 +3279,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     child: SizedBox(
                       width: screenWidth,
-                      height: totalMapHeight,
+                      height: _groundSectionTab == 0 ? totalMapHeight : 2300.0,
                       child: Stack(
                         children: [
                           // Background Biomes & Curved Trail Road
@@ -3295,69 +3297,71 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                             ),
                           ),
 
-                          // Biome Zone Banners & Scenery Props
-                          ..._buildBiomeProps(screenWidth),
+                          if (_groundSectionTab == 0) ...[
+                            // Biome Zone Banners & Scenery Props
+                            ..._buildBiomeProps(screenWidth),
 
-                          // 🏡 Viewport-Culled 90 Progressive Architectural English Houses & 3D Level Nodes
-                          // User Audio Directive: "hang aavaruthu... lightweight aayirikkanam... lazy loading okke koduthittu"
-                          Positioned.fill(
-                            child: AnimatedBuilder(
-                              animation: _scrollController,
-                              builder: (context, _) {
-                                final scrollOffset =
-                                    _scrollController.hasClients
-                                        ? _scrollController.offset
-                                        : 0.0;
-                                final screenH =
-                                    MediaQuery.of(context).size.height;
-                                final minY = scrollOffset;
-                                final maxY = scrollOffset + screenH;
+                            // 🏡 Viewport-Culled 90 Progressive Architectural English Houses & 3D Level Nodes
+                            // User Audio Directive: "hang aavaruthu... lightweight aayirikkanam... lazy loading okke koduthittu"
+                            Positioned.fill(
+                              child: AnimatedBuilder(
+                                animation: _scrollController,
+                                builder: (context, _) {
+                                  final scrollOffset =
+                                      _scrollController.hasClients
+                                          ? _scrollController.offset
+                                          : 0.0;
+                                  final screenH =
+                                      MediaQuery.of(context).size.height;
+                                  final minY = scrollOffset;
+                                  final maxY = scrollOffset + screenH;
 
-                                return Stack(
-                                  children: [
-                                    // 🏡 90 Progressive Architectural English Houses (Viewport Culled)
-                                    for (int day = 1; day <= _totalDays; day++)
-                                      if (_isDayInViewport(day, minY, maxY))
-                                        _buildRoadmapHouse(
-                                            day, screenWidth, targetActiveDay),
+                                  return Stack(
+                                    children: [
+                                      // 🏡 90 Progressive Architectural English Houses (Viewport Culled)
+                                      for (int day = 1; day <= _totalDays; day++)
+                                        if (_isDayInViewport(day, minY, maxY))
+                                          _buildRoadmapHouse(
+                                              day, screenWidth, targetActiveDay),
 
-                                    // 🏰 Dedicated Home Visit Button (Minimal home icon before the house)
-                                    for (int day = 1; day <= _totalDays; day++)
-                                      if (_isDayInViewport(day, minY, maxY))
-                                        _buildRoadmapHomeVisit(
-                                            day, screenWidth, targetActiveDay),
+                                      // 🏰 Dedicated Home Visit Button (Minimal home icon before the house)
+                                      for (int day = 1; day <= _totalDays; day++)
+                                        if (_isDayInViewport(day, minY, maxY))
+                                          _buildRoadmapHomeVisit(
+                                              day, screenWidth, targetActiveDay),
 
-                                    // 🏰 Fortress Exam Gates & Stone Walls between Houses (User Audio Directive!)
-                                    for (int day = 1; day < _totalDays; day++)
-                                      if (_isDayInViewport(day, minY, maxY))
-                                        _buildRoadmapGate(
-                                            day, screenWidth, targetActiveDay),
+                                      // 🏰 Fortress Exam Gates & Stone Walls between Houses (User Audio Directive!)
+                                      for (int day = 1; day < _totalDays; day++)
+                                        if (_isDayInViewport(day, minY, maxY))
+                                          _buildRoadmapGate(
+                                              day, screenWidth, targetActiveDay),
 
-                                    // 🏆 Milestone 80% Attack Exam, Finish Line, Progress Graph & Next-Stage Syllabus
-                                    for (final mDay in const [21, 30, 60, 75, 90])
-                                      if (_isDayInViewport(mDay, minY, maxY) ||
-                                          (mDay < _totalDays &&
-                                              _isDayInViewport(
-                                                  mDay + 1, minY, maxY)))
-                                        _buildMilestoneExamAndAchievementZone(
-                                            mDay, screenWidth, targetActiveDay),
+                                      // 🏆 Milestone 80% Attack Exam, Finish Line, Progress Graph & Next-Stage Syllabus
+                                      for (final mDay in const [21, 30, 60, 75, 90])
+                                        if (_isDayInViewport(mDay, minY, maxY) ||
+                                            (mDay < _totalDays &&
+                                                _isDayInViewport(
+                                                    mDay + 1, minY, maxY)))
+                                          _buildMilestoneExamAndAchievementZone(
+                                              mDay, screenWidth, targetActiveDay),
 
-                                    // 📱 Roadmap Native Ad Slots (Repeats persistently across gates without wipeout)
-                                    for (int day = 1; day < _totalDays; day++)
-                                      if (_isRoadmapAdInViewport(
-                                          day, minY, maxY))
-                                        _buildRoadmapNativeAd(day, screenWidth),
+                                      // 📱 Roadmap Native Ad Slots (Repeats persistently across gates without wipeout)
+                                      for (int day = 1; day < _totalDays; day++)
+                                        if (_isRoadmapAdInViewport(
+                                            day, minY, maxY))
+                                          _buildRoadmapNativeAd(day, screenWidth),
 
-                                    // Interactive 3D Level Nodes (Days 1 to 90) (Viewport Culled)
-                                    for (int day = 1; day <= _totalDays; day++)
-                                      if (_isDayInViewport(day, minY, maxY))
-                                        _buildLevelNode(
-                                            day, screenWidth, targetActiveDay),
-                                  ],
-                                );
-                              },
+                                      // Interactive 3D Level Nodes (Days 1 to 90) (Viewport Culled)
+                                      for (int day = 1; day <= _totalDays; day++)
+                                        if (_isDayInViewport(day, minY, maxY))
+                                          _buildLevelNode(
+                                              day, screenWidth, targetActiveDay),
+                                    ],
+                                  );
+                                },
+                              ),
                             ),
-                          ),
+                          ],
 
                           // ⬇️ Pull-to-refresh Scroll Down Hint (hidden behind top HUD until pulled down)
                           _buildScrollDownHint(screenWidth),
@@ -3368,8 +3372,47 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           // 🏛️ Single Unified Minimal Card: Membership + Daily Update + Tracks + Syllabus
                           _buildGroundCommunityClubBox(screenWidth),
 
+                          // 🗺️ Roadmap | 📰 Current Affairs | 🎧 Pocket Hearing Tabs
+                          Positioned(
+                            left: (screenWidth -
+                                    (screenWidth * 0.90).clamp(280.0, 360.0)) /
+                                2,
+                            top: 650.0,
+                            width: (screenWidth * 0.90).clamp(280.0, 360.0),
+                            child: PocketTargetGroundTabBar(
+                              activeTab: _groundSectionTab,
+                              onTabChanged: (t) =>
+                                  setState(() => _groundSectionTab = t),
+                            ),
+                          ),
+
+                          if (_groundSectionTab == 1)
+                            Positioned(
+                              left: (screenWidth -
+                                      (screenWidth * 0.92).clamp(290.0, 380.0)) /
+                                  2,
+                              top: 708.0,
+                              width: (screenWidth * 0.92).clamp(290.0, 380.0),
+                              child: const PocketGroundCurrentAffairsCards(
+                                isPsc: false,
+                              ),
+                            ),
+
+                          if (_groundSectionTab == 2)
+                            Positioned(
+                              left: (screenWidth -
+                                      (screenWidth * 0.92).clamp(290.0, 380.0)) /
+                                  2,
+                              top: 708.0,
+                              width: (screenWidth * 0.92).clamp(290.0, 380.0),
+                              child: const PocketGroundHearingSection(
+                                isPsc: false,
+                              ),
+                            ),
+
                           // Bouncing Animated Character Avatar at Current Level or Rules Node
-                          _buildAnimatedAvatar(screenWidth, targetActiveDay),
+                          if (_groundSectionTab == 0)
+                            _buildAnimatedAvatar(screenWidth, targetActiveDay),
                         ],
                       ),
                     ),

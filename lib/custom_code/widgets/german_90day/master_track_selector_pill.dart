@@ -7,8 +7,6 @@ import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.da
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_localization_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_exam_selector_sheet.dart';
-import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_widget_library_page.dart';
-import 'package:pocket_mates_app/custom_code/widgets/psc_90day/pocket_psc_weekly_updates_page.dart';
 
 /// 🎯 Expandable Master Track Selector Pill with Dropdown Arrow & Save Button
 /// Tapping opens a compact selection box (`English Master Track` vs `German Master Track`),
@@ -210,97 +208,6 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                   ),
                 );
               },
-            ),
-          ],
-          if (!_isExpanded) ...[
-            const SizedBox(height: 5),
-            Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      PocketWidgetLibraryPage.open(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.90),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFF38BDF8).withValues(alpha: 0.55),
-                          width: 1.1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text('🧩', style: TextStyle(fontSize: 12)),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              'Add Widget',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF7DD3FC),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      PocketPscWeeklyUpdatesPage.open(
-                        context,
-                        isEnglishMode: !isPsc,
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF0F172A).withValues(alpha: 0.90),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color:
-                              const Color(0xFF10B981).withValues(alpha: 0.65),
-                          width: 1.1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text('📰', style: TextStyle(fontSize: 12)),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              isPsc ? 'Weekly PSC' : 'Weekly News',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF6EE7B7),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ],
           if (_isExpanded) ...[

@@ -1,6 +1,5 @@
 package com.poketmates.app
 
-import android.content.Context
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -37,30 +36,6 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 else -> result.notImplemented()
-            }
-        }
-
-        // 🧩 Home Screen Widget Payload Channel
-        val widgetChannel = MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "com.poketmates.app/home_widget"
-        )
-        widgetChannel.setMethodCallHandler { call, result ->
-            if (call.method == "saveWidgetPayload") {
-                val prefs = applicationContext.getSharedPreferences(
-                    PocketMatesHomeWidgetProvider.PREFS_NAME,
-                    Context.MODE_PRIVATE
-                )
-                prefs.edit()
-                    .putString("pm_widget_badge", call.argument<String>("badge") ?: "DAILY VOCAB")
-                    .putString("pm_widget_title", call.argument<String>("title") ?: "Resilient")
-                    .putString("pm_widget_subtitle", call.argument<String>("subtitle") ?: "")
-                    .putString("pm_widget_items_json", call.argument<String>("itemsJson") ?: "[]")
-                    .apply()
-                PocketMatesHomeWidgetProvider.updateAllWidgets(applicationContext)
-                result.success(true)
-            } else {
-                result.notImplemented()
             }
         }
     }
