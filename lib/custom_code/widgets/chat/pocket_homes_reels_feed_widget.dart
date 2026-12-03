@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/pocket_game_audio_service.dart';
 import '../../services/pocket_language_service.dart';
+import '../../services/pocket_learning_track_service.dart';
 import '../../services/pocket_mate_service.dart';
 import '../../services/pocket_trophy_service.dart';
 import '../learning_60day/pocket_fortress_defense_service.dart';
@@ -700,6 +701,14 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
     'Fluency gym training every morning! ☕',
   ];
 
+  static const List<String> _pscStatusQuotes = [
+    'Cracking Kerala PSC PYQs every day! 🏛️',
+    'LDC / LGS Rank-Maker Citadel ready! 🛡️',
+    '21-Day PSC Memory Codes Sprint active! ⚡',
+    'Who dares challenge my PSC GK Fortress? ⚔️',
+    'Mastering Constitution & Kerala History! 📚',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -1109,15 +1118,23 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
         }
       }
     } else {
-      // 🏰 ADULT INSTANT SEED STREAM: Level-Matched Spoken English + Robot homes
+      // 🏰 ADULT INSTANT SEED STREAM: Track-matched (PSC or English) + Robot homes
+      final bool isPscTrack = PocketLearningTrackService.isPsc;
       final adultRobots = _generateFullSpectrumHomes(count: 24);
-      final spokenGames = PocketReelsGameEngine.getSpokenCommunicationGames(
-        userLevel: widget.userLevel,
-        count: 16,
-      );
-      final stories = PocketReelsContentEngine.getStories(count: 4);
-      final vocabs = PocketReelsContentEngine.getVocabCards(count: 4);
-      final speakChalls = PocketReelsContentEngine.getSpeakChallenges(count: 4);
+      final spokenGames = isPscTrack
+          ? const <ReelSpokenGameSlide>[]
+          : PocketReelsGameEngine.getSpokenCommunicationGames(
+              userLevel: widget.userLevel,
+              count: 16,
+            );
+      final stories = isPscTrack
+          ? const <ReelStoryCard>[]
+          : PocketReelsContentEngine.getStories(count: 4);
+      final vocabs = PocketReelsContentEngine.getVocabCards(
+          count: isPscTrack ? 12 : 4);
+      final speakChalls = isPscTrack
+          ? const <ReelSpeakChallengeCard>[]
+          : PocketReelsContentEngine.getSpeakChallenges(count: 4);
 
       int gIdx = 0;
       int sIdx = 0;
@@ -1296,7 +1313,12 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                     : (day >= 30 ? 'Scholar' : 'Explorer'),
                 paletteId: _randomPalette(day),
                 statusMessage:
-                    _statusQuotes[math.Random().nextInt(_statusQuotes.length)],
+                    (PocketLearningTrackService.isPsc
+                        ? _pscStatusQuotes
+                        : _statusQuotes)[math.Random().nextInt(
+                        PocketLearningTrackService.isPsc
+                            ? _pscStatusQuotes.length
+                            : _statusQuotes.length)],
                 hasActiveShield: true,
                 hp: 100,
                 maxHp: 100,
@@ -1939,7 +1961,12 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
           paletteId: palette,
           isMe: false,
           hasActiveShield: (i % 2 == 0),
-          statusMessage: _statusQuotes[(i + seedOffset) % _statusQuotes.length],
+          statusMessage: (PocketLearningTrackService.isPsc
+              ? _pscStatusQuotes
+              : _statusQuotes)[(i + seedOffset) %
+              (PocketLearningTrackService.isPsc
+                  ? _pscStatusQuotes.length
+                  : _statusQuotes.length)],
           isPocketRobo: true,
           hp: 100,
           maxHp: 100,

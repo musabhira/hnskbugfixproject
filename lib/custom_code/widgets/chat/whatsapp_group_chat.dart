@@ -29,6 +29,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dar
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_fight_service.dart';
 import 'package:pocket_mates_app/services/push_notification_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_fight_dialog.dart';
 
 // Begin custom widget code
@@ -6239,6 +6240,7 @@ Draft: "$draft"''';
                                   .shuffleAndAssignEnglishHubGroup(
                                 userId: _currentUserId,
                                 isStudentMode: isStudent,
+                                isPscMode: PocketLearningTrackService.isPsc,
                                 forceNewRoom: true,
                                 currentGroupId: _currentGroupId,
                               );

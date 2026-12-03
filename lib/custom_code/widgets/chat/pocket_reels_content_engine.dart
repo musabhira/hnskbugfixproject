@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_90day_vocab_curriculum.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/day1_az_and_300vocab_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_90day_curriculum_data.dart';
 
 /// 📖 Reel Short Story Model with Audio Read-Along & Dynamic Native Takeaway
 class ReelStoryCard {
@@ -176,9 +179,11 @@ class PocketReelsContentEngine {
     }
   }
 
-  /// 📓 Returns an unseen Daily English Phrases deck for Vibes feed (strict no-repeat)
+  /// 📓 Returns an unseen Daily English Phrases deck (or PSC Fact/Memory deck when PSC is active)
   static ReelVocabCard? getVibesUnseenDeck({int slotOffset = 0}) {
-    final all = allDailyEnglishDecks;
+    final all = PocketLearningTrackService.isPsc
+        ? allPscFactDecks
+        : allDailyEnglishDecks;
     final unseen = all.where((v) => !_viewedVibesItemIds.contains(v.id)).toList();
     if (unseen.isEmpty) return null;
     return unseen[slotOffset % unseen.length];
@@ -319,9 +324,82 @@ class PocketReelsContentEngine {
     return decks;
   }
 
-  /// ⚡ Get Power Vocabulary & Daily English Phrases Batch (Strict No-Repeat)
+  static List<ReelVocabCard>? _cachedAllPscDecks;
+
+  /// 🏛️ Generates Kerala PSC Memory Codes & Fact Decks for PSC Track Homes/Vibes
+  static List<ReelVocabCard> get allPscFactDecks {
+    if (_cachedAllPscDecks != null) return _cachedAllPscDecks!;
+    final List<ReelVocabCard> decks = [];
+
+    for (final c in Psc21DayMemoryCodes.allCodes) {
+      decks.add(ReelVocabCard(
+        id: 'psc_code_deck_${c.day}',
+        word: '🏛️ ${c.code}',
+        partOfSpeech: 'PSC Code • Day ${c.day}',
+        phonetic: c.topic,
+        definitionEn: c.breakdown,
+        contextSentence: c.exampleMl,
+        nativeMeanings: {'Malayalam': c.exampleMl, 'English': c.topic},
+        proTip: c.tipMl,
+        phrases: [
+          {
+            'en': '${c.code} — ${c.topic}',
+            'Malayalam': c.breakdown,
+            'Hindi': c.breakdown,
+            'Tamil': c.breakdown,
+            'Telugu': c.breakdown,
+            'Kannada': c.breakdown,
+          },
+          {
+            'en': c.exampleMl,
+            'Malayalam': c.tipMl,
+            'Hindi': c.tipMl,
+            'Tamil': c.tipMl,
+            'Telugu': c.tipMl,
+            'Kannada': c.tipMl,
+          },
+        ],
+      ));
+    }
+
+    for (int day = 1; day <= 30; day++) {
+      final facts = Psc90DayCurriculumData.getItemsForStep(
+          day, PscStepMode.conceptStory);
+      if (facts.isEmpty) continue;
+      decks.add(ReelVocabCard(
+        id: 'psc_fact_deck_$day',
+        word: '📚 PSC Day $day Facts',
+        partOfSpeech: 'Kerala PSC PYQ',
+        phonetic: Psc90DayCurriculumData.getDayTitle(day),
+        definitionEn: facts.first.prompt,
+        contextSentence: '${facts.first.title}: ${facts.first.answer}',
+        nativeMeanings: {
+          'Malayalam': facts.first.factMl,
+          'English': facts.first.answer,
+        },
+        proTip: facts.first.tipMl,
+        phrases: facts
+            .map((f) => {
+                  'en': '${f.title}: ${f.answer}',
+                  'Malayalam': f.factMl,
+                  'Hindi': f.factMl,
+                  'Tamil': f.factMl,
+                  'Telugu': f.factMl,
+                  'Kannada': f.factMl,
+                })
+            .toList(),
+      ));
+    }
+
+    _cachedAllPscDecks = decks;
+    return decks;
+  }
+
+  /// ⚡ Get Power Vocabulary & Daily English Phrases Batch (or PSC Decks when PSC is active)
   static List<ReelVocabCard> getVocabCards({int count = 8}) {
-    final all = allDailyEnglishDecks;
+    final all = PocketLearningTrackService.isPsc
+        ? allPscFactDecks
+        : allDailyEnglishDecks;
     // Strict no-repeat: exclude both permanently viewed AND already-served-this-session
     final unseen = all
         .where((v) =>

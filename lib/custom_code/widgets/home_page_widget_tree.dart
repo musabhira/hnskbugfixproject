@@ -29,6 +29,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_language_service.da
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_tasks_master_hub.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_tasks_master_hub.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_exam_selector_sheet.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_global_rank_list_view.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -941,6 +942,24 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
         await PocketLanguageService.syncWithUserProfile(profileResponse,
             userId: userId);
         await PocketLearningTrackService.init(force: true, userId: userId);
+        if (PocketLearningTrackService.isPsc) {
+          final checkPrefs = await SharedPreferences.getInstance();
+          final examConfirmed =
+              checkPrefs.getBool('pm_psc_exam_confirmed_$userId') ?? false;
+          if (!examConfirmed && mounted) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              PscExamSelectorSheet.show(
+                context,
+                userId: userId,
+                onSaved: (_) async {
+                  final p = await SharedPreferences.getInstance();
+                  await p.setBool('pm_psc_exam_confirmed_$userId', true);
+                },
+              );
+            });
+          }
+        }
       }
 
       safeSetState(() {
@@ -5879,6 +5898,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                           userId: _currentUserId!,
                                           isStudentMode:
                                               PocketKidsService.isStudentWorld,
+                                          isPscMode:
+                                              PocketLearningTrackService.isPsc,
                                         );
                                         targetGid = activeHub.groupId;
                                         targetGname = activeHub.groupName;
