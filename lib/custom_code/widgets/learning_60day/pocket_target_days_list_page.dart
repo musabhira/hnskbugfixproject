@@ -50,7 +50,7 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients && widget.currentDay > 2) {
         final approxOffset =
-            ((widget.currentDay - 2) * 86.0).clamp(0.0, _scrollController.position.maxScrollExtent);
+            ((widget.currentDay - 2) * 136.0).clamp(0.0, _scrollController.position.maxScrollExtent);
         _scrollController.animateTo(
           approxOffset,
           duration: const Duration(milliseconds: 350),
@@ -395,7 +395,7 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Padding(
-                                    padding: const EdgeInsets.only(bottom: 6),
+                                    padding: const EdgeInsets.only(bottom: 10),
                                     child: GestureDetector(
                                       onTap: () {
                                         if (unlocked) {
@@ -408,7 +408,7 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                               backgroundColor:
                                                   const Color(0xFF151E2E),
                                               content: Text(
-                                                '🔒 Complete Day ${day - 1} Gate to unlock Day $day',
+                                                '🔒 Pass Gate ${day - 1} (Complete Day ${day - 1}) to unlock Day $day',
                                                 style: GoogleFonts.inter(
                                                     color: Colors.white,
                                                     fontSize: 12),
@@ -419,19 +419,20 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                       },
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 14, vertical: 11),
+                                            horizontal: 16, vertical: 14),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF151E2E),
                                           borderRadius:
-                                              BorderRadius.circular(14),
+                                              BorderRadius.circular(16),
                                           border: Border.all(
                                             color: done
                                                 ? const Color(0xFF10B981)
                                                     .withValues(alpha: 0.6)
                                                 : (unlocked
                                                     ? _accentColor.withValues(
-                                                        alpha: 0.65)
+                                                        alpha: 0.7)
                                                     : const Color(0xFF243047)),
+                                            width: unlocked && !done ? 1.4 : 1.0,
                                           ),
                                         ),
                                         child: Row(
@@ -498,47 +499,121 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                             ),
                           ),
 
-                          // Minimal Gate Pass Indicator between days
+                          // Spacious Gate 1, Gate 2, Gate 3... Pass Indicator between days
                           if (!isLastItem &&
                               day != 21 &&
                               day != 30 &&
                               day != 60 &&
                               day != 75 &&
                               day != 90)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                  left: 40, bottom: 6),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: done
-                                        ? const Color(0xFF10B981)
-                                            .withValues(alpha: 0.12)
-                                        : const Color(0xFF151E2E),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: done
-                                          ? const Color(0xFF10B981)
-                                              .withValues(alpha: 0.4)
-                                          : const Color(0xFF243047),
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(
+                                    width: 32,
+                                    child: Column(
+                                      children: [
+                                        Container(
+                                          width: 3,
+                                          height: 8,
+                                          color: done
+                                              ? const Color(0xFF10B981)
+                                              : const Color(0xFF243047),
+                                        ),
+                                        Container(
+                                          width: 18,
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: done
+                                                ? const Color(0xFF10B981)
+                                                    .withValues(alpha: 0.2)
+                                                : const Color(0xFF151E2E),
+                                            border: Border.all(
+                                              color: done
+                                                  ? const Color(0xFF10B981)
+                                                  : const Color(0xFF243047),
+                                              width: 1.4,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            done
+                                                ? Icons.lock_open_rounded
+                                                : Icons.shield_outlined,
+                                            size: 10,
+                                            color: done
+                                                ? const Color(0xFF34D399)
+                                                : Colors.white38,
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Container(
+                                            width: 3,
+                                            color: done
+                                                ? const Color(0xFF10B981)
+                                                : const Color(0xFF243047),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  child: Text(
-                                    done
-                                        ? '🔓 Day $day Gate Passed'
-                                        : '🚧 Day $day Gate',
-                                    style: GoogleFonts.outfit(
-                                      color: done
-                                          ? const Color(0xFF34D399)
-                                          : Colors.white38,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(
+                                          top: 2, bottom: 14),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: done
+                                              ? const Color(0xFF10B981)
+                                                  .withValues(alpha: 0.12)
+                                              : const Color(0xFF111827),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: done
+                                                ? const Color(0xFF10B981)
+                                                    .withValues(alpha: 0.45)
+                                                : const Color(0xFF243047),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Text(
+                                              done
+                                                  ? '🔓 Gate $day • Passed'
+                                                  : '🚧 Gate $day',
+                                              style: GoogleFonts.outfit(
+                                                color: done
+                                                    ? const Color(0xFF34D399)
+                                                    : Colors.white60,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            Text(
+                                              done
+                                                  ? 'Day ${day + 1} Unlocked'
+                                                  : 'Complete Day $day',
+                                              style: GoogleFonts.inter(
+                                                color: done
+                                                    ? const Color(0xFF34D399)
+                                                        .withValues(alpha: 0.8)
+                                                    : Colors.white38,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
 
