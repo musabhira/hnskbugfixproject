@@ -583,7 +583,7 @@ class _PocketGroundHearingSectionState
                             child: Text(
                               isPlaying
                                   ? '🎧 PLAYING • BACKGROUND ON'
-                                  : '🎧 SPOTIFY-STYLE HEARING',
+                                  : '🎧 HEARING',
                               style: GoogleFonts.outfit(
                                 color: Colors.black,
                                 fontSize: 9.5,

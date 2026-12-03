@@ -412,7 +412,7 @@ class _PocketAudioLearningLibraryState
                         child: Text(
                           isPlaying
                               ? '🎧 PLAYING IN BACKGROUND'
-                              : '🎧 SPOTIFY-STYLE AUDIO LEARNING',
+                              : '🎧 AUDIO LEARNING',
                           style: GoogleFonts.outfit(
                             color: Colors.black,
                             fontSize: 9.5,

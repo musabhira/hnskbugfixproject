@@ -710,7 +710,13 @@ class PocketAudioLearningService {
           return;
         }
         currentLineIndexNotifier.value = i;
-        await _tts.speak(track.scriptLines[i]);
+        final cleanLine = track.scriptLines[i]
+            .replaceAll(RegExp(r'\.{2,}|_+|[•*#]+'), ' ')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+        if (cleanLine.isNotEmpty) {
+          await _tts.speak(cleanLine);
+        }
         if (token != _playSessionToken || !isPlayingNotifier.value) {
           return;
         }
