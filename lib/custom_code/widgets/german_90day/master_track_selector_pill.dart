@@ -162,47 +162,45 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                     PscExamSelectorSheet.show(context, userId: widget.userId);
                   },
                   child: Container(
+                    width: double.infinity,
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.62),
-                      borderRadius: BorderRadius.circular(14),
+                      color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.28),
-                        width: 1.1,
+                        color: const Color(0xFF10B981).withValues(alpha: 0.55),
+                        width: 1.2,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(exam.icon, style: const TextStyle(fontSize: 11.5)),
-                        const SizedBox(width: 5),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 165),
-                          child: Text(
-                            '${exam.title.toUpperCase()} (${exam.levelTag.toUpperCase()})',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
-                              color: Colors.white.withValues(alpha: 0.95),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 10.5,
-                              letterSpacing: 0.4,
-                            ),
+                        Flexible(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(exam.icon,
+                                  style: const TextStyle(fontSize: 12)),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  '${exam.title} (${exam.levelTag})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 4),
                         const Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: Colors.white,
+                          color: Color(0xFF34D399),
                           size: 16,
                         ),
                       ],
