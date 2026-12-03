@@ -2222,6 +2222,66 @@ class PoketCosmosAllocationService {
           );
         }
       }
+
+      // 1B. Second Pass: Ensure every global sequential slot covered by real registered users
+      // has a real resident house (prevents '+' empty slots on 25/25 FULL Waves 1-3 when old PKT-W01 bios collide).
+      if (profiles.isNotEmpty) {
+        _cachedTotalUserCount = math.max(_cachedTotalUserCount, profiles.length);
+        final usedUids = plotMap.values.map((p) => p.userId).toSet();
+        for (int localPlot = 1; localPlot <= maxPlotsPerIsland; localPlot++) {
+          if (plotMap.containsKey(localPlot)) continue;
+          final globalPlot = calculateGlobalPlotNumber(
+            wave: wave,
+            planetCode: colony.code,
+            localPlotNumber: localPlot,
+          );
+          final idx = globalPlot - 1;
+          if (idx >= 0 && idx < profiles.length) {
+            final item = profiles[idx] as Map<String, dynamic>;
+            final String uid = (item['user_id'] ?? item['id'] ?? '').toString();
+            if (uid.isEmpty || usedUids.contains(uid)) continue;
+            usedUids.add(uid);
+
+            final String rawName =
+                (item['display_name'] ?? item['name'] ?? 'Citizen $globalPlot')
+                    .toString();
+            final String name =
+                rawName.isNotEmpty ? rawName : 'Citizen $globalPlot';
+            final String? avatarUrl = item['profile_image_url'] as String?;
+            final int day = (item['learning_day'] ??
+                item['day'] ??
+                (25 + (idx * 7) % 65)) as int;
+            final int score = (item['pocket_score'] as num?)?.toInt() ??
+                (600 + (idx * 45) % 800);
+            final coord = (localPlot - 1 < coords.length)
+                ? coords[localPlot - 1]
+                : Offset.zero;
+            final waveStr = wave.toString().padLeft(2, '0');
+            final plotStr = globalPlot.toString().padLeft(3, '0');
+            final pin = 'PKT-W$waveStr-${colony.code}-I$waveStr-P$plotStr';
+
+            plotMap[localPlot] = CitizenPlot(
+              plotNumber: globalPlot,
+              userId: uid,
+              userName: name,
+              userAvatar:
+                  (avatarUrl != null && avatarUrl.isNotEmpty) ? avatarUrl : '🦁',
+              day: math.max(1, day),
+              pocketScore: score,
+              streetName: colony.streetName,
+              postOffice: colony.islandName,
+              countryName: colony.islandName,
+              planetName: colony.planetName,
+              coordinates: coord,
+              postalPinCode: pin,
+              tier: (localPlot <= 6)
+                  ? PlotDeedTier.beachfront
+                  : PlotDeedTier.standard,
+              status: PlotStatus.occupied,
+            );
+          }
+        }
+      }
     } catch (e) {
       debugPrint('⚠️ Fetching Supabase profiles for colony non-fatal: $e');
     }
