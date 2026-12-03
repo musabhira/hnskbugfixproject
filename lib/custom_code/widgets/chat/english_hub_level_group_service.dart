@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
 
 /// 🌐 Model representing a configured English Hub level bracket group
@@ -72,12 +73,14 @@ class EnglishHubLevelGroupService {
   /// - If 6-11 -> Level 11
   /// - If 6-90 -> Level 90
   /// Whatever the group's maxLevel is, use that level's evolution avatar.
-  static int getEnglishHubTargetLevel(String groupName, [int? explicitMaxLevel]) {
+  static int getEnglishHubTargetLevel(String groupName,
+      [int? explicitMaxLevel]) {
     if (explicitMaxLevel != null && explicitMaxLevel > 0) {
       return explicitMaxLevel.clamp(1, 90);
     }
-    final match = RegExp(r'Lvl\s*(\d+)\s*[-–to\s]+\s*(\d+)', caseSensitive: false)
-        .firstMatch(groupName);
+    final match =
+        RegExp(r'Lvl\s*(\d+)\s*[-–to\s]+\s*(\d+)', caseSensitive: false)
+            .firstMatch(groupName);
     if (match != null) {
       final max = int.tryParse(match.group(2) ?? '90') ?? 90;
       return max.clamp(1, 90);
@@ -124,7 +127,8 @@ class EnglishHubLevelGroupService {
   }
 
   /// 🌟 Returns the VectorAvatarConfig corresponding to the group's highest level.
-  static VectorAvatarConfig getEnglishHubAvatarConfig(String groupName, [int? explicitMaxLevel]) {
+  static VectorAvatarConfig getEnglishHubAvatarConfig(String groupName,
+      [int? explicitMaxLevel]) {
     final targetLevel = getEnglishHubTargetLevel(groupName, explicitMaxLevel);
     return VectorAvatarConfig.getEvolutionAvatarForStage(targetLevel);
   }
@@ -140,7 +144,8 @@ class EnglishHubLevelGroupService {
       if (numMatch != null) {
         return 'English Hub #${numMatch.group(1)}';
       }
-      final lvlMatch = RegExp(r'lvl\s*(\d+)', caseSensitive: false).firstMatch(trimmed);
+      final lvlMatch =
+          RegExp(r'lvl\s*(\d+)', caseSensitive: false).firstMatch(trimmed);
       if (lvlMatch != null) {
         final startLvl = int.tryParse(lvlMatch.group(1) ?? '1') ?? 1;
         final calcOrder = ((startLvl - 1) ~/ 5) + 1;
@@ -303,14 +308,16 @@ class EnglishHubLevelGroupService {
   ];
 
   /// Fetch all active level groups from Supabase, auto-seeding single unified hub if empty
-  static Future<List<EnglishHubLevelGroup>> getLevelGroups({bool activeOnly = true}) async {
+  static Future<List<EnglishHubLevelGroup>> getLevelGroups(
+      {bool activeOnly = true}) async {
     try {
       var query = _supabase.from('english_hub_level_groups').select('*');
       if (activeOnly) {
         query = query.eq('is_active', true);
       }
       final res = await query.order('min_level', ascending: true);
-      var list = (res as List).map((m) => EnglishHubLevelGroup.fromMap(m)).toList();
+      var list =
+          (res as List).map((m) => EnglishHubLevelGroup.fromMap(m)).toList();
 
       if (list.isEmpty) {
         await seedDefaultLevelGroups();
@@ -319,29 +326,34 @@ class EnglishHubLevelGroupService {
           reQuery = reQuery.eq('is_active', true);
         }
         final reRes = await reQuery.order('min_level', ascending: true);
-        list = (reRes as List).map((m) => EnglishHubLevelGroup.fromMap(m)).toList();
+        list = (reRes as List)
+            .map((m) => EnglishHubLevelGroup.fromMap(m))
+            .toList();
       }
       return list;
     } catch (e) {
       debugPrint('Error loading english_hub_level_groups: $e');
       // Fallback in-memory list (default single unified hub for all learners)
-      return kPresetSingleUnifiedHub.map((b) => EnglishHubLevelGroup(
-        id: 'fallback_${b['order']}',
-        groupId: 'english_hub_lvl_${b['min']}_${b['max']}',
-        groupName: b['name'] as String,
-        minLevel: b['min'] as int,
-        maxLevel: b['max'] as int,
-        stageTitle: b['title'] as String,
-        tagBadge: b['tag'] as String,
-        iconEmoji: b['emoji'] as String,
-        sortOrder: b['order'] as int,
-      )).toList();
+      return kPresetSingleUnifiedHub
+          .map((b) => EnglishHubLevelGroup(
+                id: 'fallback_${b['order']}',
+                groupId: 'english_hub_lvl_${b['min']}_${b['max']}',
+                groupName: b['name'] as String,
+                minLevel: b['min'] as int,
+                maxLevel: b['max'] as int,
+                stageTitle: b['title'] as String,
+                tagBadge: b['tag'] as String,
+                iconEmoji: b['emoji'] as String,
+                sortOrder: b['order'] as int,
+              ))
+          .toList();
     }
   }
 
   /// Provision default level groups into `groups` and `english_hub_level_groups`
   /// Defaults to Single Unified Hub (1 - 90) unless custom brackets provided
-  static Future<void> seedDefaultLevelGroups([List<Map<String, dynamic>>? brackets]) async {
+  static Future<void> seedDefaultLevelGroups(
+      [List<Map<String, dynamic>>? brackets]) async {
     try {
       final toSeed = brackets ?? kPresetSingleUnifiedHub;
       final currentUserId = _supabase.auth.currentUser?.id;
@@ -365,13 +377,18 @@ class EnglishHubLevelGroupService {
         if ((existing as List).isNotEmpty) {
           groupId = existing.first['id'].toString();
         } else {
-          final newGroup = await _supabase.from('groups').insert({
-            'name': groupName,
-            'description': '$title (Level $minLvl to $maxLvl English Hub Practice)',
-            'created_by': currentUserId,
-            'is_public': true,
-            'is_active': true,
-          }).select('id').single();
+          final newGroup = await _supabase
+              .from('groups')
+              .insert({
+                'name': groupName,
+                'description':
+                    '$title (Level $minLvl to $maxLvl English Hub Practice)',
+                'created_by': currentUserId,
+                'is_public': true,
+                'is_active': true,
+              })
+              .select('id')
+              .single();
           groupId = newGroup['id'].toString();
         }
 
@@ -459,8 +476,10 @@ class EnglishHubLevelGroupService {
 
       final prefs = await SharedPreferences.getInstance();
       final uid = user?.id;
-      final localStage = uid != null ? prefs.getInt('pocket_learning_user_stage_$uid') : null;
-      final localDay = uid != null ? prefs.getInt('learning_last_completed_day_$uid') : null;
+      final localStage =
+          uid != null ? prefs.getInt('pocket_learning_user_stage_$uid') : null;
+      final localDay =
+          uid != null ? prefs.getInt('learning_last_completed_day_$uid') : null;
       final targetDay = (localStage != null && localStage > 0)
           ? localStage
           : ((localDay != null && localDay > 0) ? (localDay + 1) : 1);
@@ -472,7 +491,8 @@ class EnglishHubLevelGroupService {
   }
 
   /// 🔍 Check if a user has an active manual group override assigned by Admin
-  static Future<EnglishHubLevelGroup?> getUserManualAssignment(String userId) async {
+  static Future<EnglishHubLevelGroup?> getUserManualAssignment(
+      String userId) async {
     try {
       final res = await _supabase
           .from('english_hub_user_assignments')
@@ -485,7 +505,8 @@ class EnglishHubLevelGroupService {
         if (assignedGroupId != null && assignedGroupId.isNotEmpty) {
           final allGroups = await getLevelGroups(activeOnly: false);
           for (final g in allGroups) {
-            if (g.groupId == assignedGroupId || g.id == res['level_group_id']?.toString()) {
+            if (g.groupId == assignedGroupId ||
+                g.id == res['level_group_id']?.toString()) {
               return g;
             }
           }
@@ -534,7 +555,8 @@ class EnglishHubLevelGroupService {
 
       // 3. Remove user from ALL other English Hub groups (enforce SINGLE GROUP)
       final otherGroupIds = allGroups
-          .where((g) => g.groupId.isNotEmpty && g.groupId != targetGroup.groupId)
+          .where(
+              (g) => g.groupId.isNotEmpty && g.groupId != targetGroup.groupId)
           .map((g) => g.groupId)
           .toList();
 
@@ -557,8 +579,7 @@ class EnglishHubLevelGroupService {
       if (existing != null) {
         await _supabase
             .from('group_members')
-            .update({'is_active': true})
-            .eq('id', existing['id']);
+            .update({'is_active': true}).eq('id', existing['id']);
       } else {
         await _supabase.from('group_members').insert({
           'group_id': targetGroup.groupId,
@@ -594,12 +615,12 @@ class EnglishHubLevelGroupService {
   }
 
   /// 📋 Get list of learners with their current English Hub group and manual assignment status
-  static Future<List<Map<String, dynamic>>> getLearnersWithHubGroups({String searchQuery = ''}) async {
+  static Future<List<Map<String, dynamic>>> getLearnersWithHubGroups(
+      {String searchQuery = ''}) async {
     try {
-      var query = _supabase
-          .from('profile')
-          .select('id, user_id, name, profile_image_url, learning_day, verified');
-      
+      var query = _supabase.from('profile').select(
+          'id, user_id, name, profile_image_url, learning_day, verified');
+
       if (searchQuery.trim().isNotEmpty) {
         query = query.ilike('name', '%${searchQuery.trim()}%');
       }
@@ -626,7 +647,8 @@ class EnglishHubLevelGroupService {
 
       // Fetch active group memberships in English Hub groups
       Map<String, String> activeMemberships = {};
-      final allHubGroupIds = allGroups.map((g) => g.groupId).where((id) => id.isNotEmpty).toList();
+      final allHubGroupIds =
+          allGroups.map((g) => g.groupId).where((id) => id.isNotEmpty).toList();
       if (userIds.isNotEmpty && allHubGroupIds.isNotEmpty) {
         final memRes = await _supabase
             .from('group_members')
@@ -644,9 +666,11 @@ class EnglishHubLevelGroupService {
         final uid = p['user_id']?.toString() ?? '';
         final manualGroupId = assignments[uid];
         final activeGroupId = activeMemberships[uid];
-        
-        final assignedGroup = manualGroupId != null ? groupMap[manualGroupId] : null;
-        final currentGroup = activeGroupId != null ? groupMap[activeGroupId] : null;
+
+        final assignedGroup =
+            manualGroupId != null ? groupMap[manualGroupId] : null;
+        final currentGroup =
+            activeGroupId != null ? groupMap[activeGroupId] : null;
 
         result.add({
           'profile': p,
@@ -682,7 +706,8 @@ class EnglishHubLevelGroupService {
       } catch (_) {}
     }
 
-    final manualGroup = forceLevelMatch ? null : await getUserManualAssignment(userId);
+    final manualGroup =
+        forceLevelMatch ? null : await getUserManualAssignment(userId);
     final targetGroup = manualGroup ?? await getGroupByLevel(userLevel);
     final allGroups = await getLevelGroups(activeOnly: false);
 
@@ -700,7 +725,8 @@ class EnglishHubLevelGroupService {
 
       // 3. Deactivate from ALL other English Hub groups (enforce SINGLE GROUP)
       final otherGroupIds = allGroups
-          .where((g) => g.groupId.isNotEmpty && g.groupId != targetGroup.groupId)
+          .where(
+              (g) => g.groupId.isNotEmpty && g.groupId != targetGroup.groupId)
           .map((g) => g.groupId)
           .toList();
 
@@ -725,8 +751,7 @@ class EnglishHubLevelGroupService {
           if (existingMember['is_active'] != true) {
             await _supabase
                 .from('group_members')
-                .update({'is_active': true})
-                .eq('id', existingMember['id']);
+                .update({'is_active': true}).eq('id', existingMember['id']);
           }
         } else {
           await _supabase.from('group_members').insert({
@@ -745,6 +770,153 @@ class EnglishHubLevelGroupService {
     return targetGroup;
   }
 
+  /// 🌐 Track-Aware Hub Group Routing (English Hub ↔ PSC Hub ↔ German Hub):
+  /// Auto-leaves old track's hub groups and joins the active track's Hub group.
+  static Future<EnglishHubLevelGroup> ensureUserInTrackHubGroup({
+    required String userId,
+    String? profileId,
+    int? userLevel,
+  }) async {
+    final track = PocketLearningTrackService.currentTrack;
+    final bool isPsc = track == PocketLearningTrackService.trackPsc;
+    final bool isGerman = track == PocketLearningTrackService.trackGerman;
+
+    if (!isPsc && !isGerman) {
+      // English track: leave PSC Hub / German Hub if joined, then join matching English Hub
+      try {
+        final otherTrackGroups = await _supabase
+            .from('groups')
+            .select('id')
+            .inFilter('name', ['PSC Hub', 'German Hub']);
+        final otherIds = (otherTrackGroups as List)
+            .map((g) => g['id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toList();
+        if (otherIds.isNotEmpty) {
+          await _supabase
+              .from('group_members')
+              .update({'is_active': false})
+              .eq('user_id', userId)
+              .filter('group_id', 'in', '(${otherIds.join(',')})');
+        }
+      } catch (_) {}
+
+      final lvl = userLevel ?? await resolveCurrentUserLevel();
+      return ensureUserInLevelGroup(
+        userLevel: lvl,
+        userId: userId,
+        profileId: profileId,
+        forceLevelMatch: true,
+      );
+    }
+
+    final targetName = isPsc ? 'PSC Hub' : 'German Hub';
+    final otherTrackName = isPsc ? 'German Hub' : 'PSC Hub';
+    final targetDesc = isPsc
+        ? 'Kerala PSC Aspirants Community Hub'
+        : 'German Learners Community Hub';
+
+    String targetGroupId = '';
+    try {
+      // 1. Resolve or create target track Hub group in `groups`
+      final existing = await _supabase
+          .from('groups')
+          .select('id')
+          .eq('name', targetName)
+          .limit(1);
+      if ((existing as List).isNotEmpty) {
+        targetGroupId = existing.first['id'].toString();
+      } else {
+        final inserted = await _supabase
+            .from('groups')
+            .insert({
+              'name': targetName,
+              'description': targetDesc,
+              'created_by': userId,
+              'is_public': true,
+              'is_active': true,
+            })
+            .select('id')
+            .single();
+        targetGroupId = inserted['id'].toString();
+      }
+      registerHubGroupId(targetGroupId);
+
+      // 2. Leave ALL English Hub groups + the other track's Hub group
+      final allEnglishGroups = await getLevelGroups(activeOnly: false);
+      final leaveIds = allEnglishGroups
+          .map((g) => g.groupId)
+          .where((id) => id.isNotEmpty && id != targetGroupId)
+          .toList();
+
+      final otherTrackRes = await _supabase
+          .from('groups')
+          .select('id')
+          .eq('name', otherTrackName)
+          .limit(1);
+      if ((otherTrackRes as List).isNotEmpty) {
+        final oid = otherTrackRes.first['id'].toString();
+        if (oid.isNotEmpty && oid != targetGroupId) leaveIds.add(oid);
+      }
+
+      if (leaveIds.isNotEmpty) {
+        await _supabase
+            .from('group_members')
+            .update({'is_active': false})
+            .eq('user_id', userId)
+            .filter('group_id', 'in', '(${leaveIds.join(',')})');
+      }
+
+      // 3. Resolve profileId & ensure active membership in target Hub group
+      String effectiveProfileId = profileId ?? '';
+      if (effectiveProfileId.isEmpty) {
+        final profRes = await _supabase
+            .from('profile')
+            .select('id')
+            .eq('user_id', userId)
+            .maybeSingle();
+        effectiveProfileId = profRes?['id']?.toString() ?? userId;
+      }
+
+      if (targetGroupId.isNotEmpty) {
+        final existingMember = await _supabase
+            .from('group_members')
+            .select('id, is_active')
+            .eq('group_id', targetGroupId)
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (existingMember != null) {
+          if (existingMember['is_active'] != true) {
+            await _supabase
+                .from('group_members')
+                .update({'is_active': true}).eq('id', existingMember['id']);
+          }
+        } else {
+          await _supabase.from('group_members').insert({
+            'group_id': targetGroupId,
+            'user_id': userId,
+            'profile_id': effectiveProfileId,
+            'role': 'member',
+            'is_active': true,
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error in ensureUserInTrackHubGroup ($targetName): $e');
+    }
+
+    return EnglishHubLevelGroup(
+      id: isPsc ? 'psc_hub' : 'german_hub',
+      groupId: targetGroupId,
+      groupName: targetName,
+      minLevel: 1,
+      maxLevel: 90,
+      stageTitle: isPsc ? 'Kerala PSC Hub' : 'Deutsch Hub',
+      tagBadge: isPsc ? 'PSC Aspirants' : 'A1–C1 Learners',
+      iconEmoji: isPsc ? '🏛️' : '🇩🇪',
+    );
+  }
+
   /// ⚙️ Admin: Create Custom Level Bracket Group
   static Future<EnglishHubLevelGroup?> createCustomLevelGroup({
     required String groupName,
@@ -758,28 +930,37 @@ class EnglishHubLevelGroupService {
       final currentUserId = _supabase.auth.currentUser?.id;
 
       // 1. Create in `groups` table
-      final newGroup = await _supabase.from('groups').insert({
-        'name': groupName,
-        'description': '$stageTitle (Level $minLevel to $maxLevel English Hub Cohort)',
-        'created_by': currentUserId,
-        'is_public': true,
-        'is_active': true,
-      }).select('id').single();
+      final newGroup = await _supabase
+          .from('groups')
+          .insert({
+            'name': groupName,
+            'description':
+                '$stageTitle (Level $minLevel to $maxLevel English Hub Cohort)',
+            'created_by': currentUserId,
+            'is_public': true,
+            'is_active': true,
+          })
+          .select('id')
+          .single();
 
       final groupId = newGroup['id'].toString();
 
       // 2. Insert into `english_hub_level_groups`
-      final record = await _supabase.from('english_hub_level_groups').insert({
-        'group_id': groupId,
-        'group_name': groupName,
-        'min_level': minLevel,
-        'max_level': maxLevel,
-        'stage_title': stageTitle,
-        'tag_badge': tagBadge,
-        'icon_emoji': iconEmoji,
-        'is_active': true,
-        'sort_order': minLevel,
-      }).select().single();
+      final record = await _supabase
+          .from('english_hub_level_groups')
+          .insert({
+            'group_id': groupId,
+            'group_name': groupName,
+            'min_level': minLevel,
+            'max_level': maxLevel,
+            'stage_title': stageTitle,
+            'tag_badge': tagBadge,
+            'icon_emoji': iconEmoji,
+            'is_active': true,
+            'sort_order': minLevel,
+          })
+          .select()
+          .single();
 
       return EnglishHubLevelGroup.fromMap(record);
     } catch (e) {
@@ -815,7 +996,8 @@ class EnglishHubLevelGroupService {
       if (groupId.isNotEmpty) {
         await _supabase.from('groups').update({
           'name': groupName,
-          'description': '$stageTitle (Level $minLevel to $maxLevel English Hub)',
+          'description':
+              '$stageTitle (Level $minLevel to $maxLevel English Hub)',
           'is_active': isActive,
         }).eq('id', groupId);
       }
@@ -827,12 +1009,17 @@ class EnglishHubLevelGroupService {
   }
 
   /// ⚙️ Admin: Delete / Archive Level Group
-  static Future<bool> deleteLevelGroup({required String id, String? groupId}) async {
+  static Future<bool> deleteLevelGroup(
+      {required String id, String? groupId}) async {
     try {
       await _supabase.from('english_hub_level_groups').delete().eq('id', id);
       if (groupId != null && groupId.isNotEmpty) {
-        await _supabase.from('groups').update({'is_active': false}).eq('id', groupId);
-        await _supabase.from('group_members').update({'is_active': false}).eq('group_id', groupId);
+        await _supabase
+            .from('groups')
+            .update({'is_active': false}).eq('id', groupId);
+        await _supabase
+            .from('group_members')
+            .update({'is_active': false}).eq('group_id', groupId);
       }
       return true;
     } catch (e) {
@@ -857,12 +1044,14 @@ class EnglishHubLevelGroupService {
   }
 
   /// 👥 Get active members of a level group with profile info
-  static Future<List<Map<String, dynamic>>> getGroupMembersWithLevel(String groupId) async {
+  static Future<List<Map<String, dynamic>>> getGroupMembersWithLevel(
+      String groupId) async {
     try {
       if (groupId.isEmpty) return [];
       final res = await _supabase
           .from('group_members')
-          .select('id, user_id, role, joined_at, profile:profile_id(id, name, profile_image_url, learning_day)')
+          .select(
+              'id, user_id, role, joined_at, profile:profile_id(id, name, profile_image_url, learning_day)')
           .eq('group_id', groupId)
           .eq('is_active', true)
           .order('joined_at', ascending: false)
@@ -945,7 +1134,8 @@ class EnglishHubLevelGroupService {
   /// കാണിക്കേണ്ട സാഹചര്യം വരുമ്പോൾ അഡ്മിനിൽ പെട്ടെന്ന് മാറ്റി കഴിഞ്ഞുകഴിഞ്ഞാൽ ആ രീതിക്ക് അവർ മാറണം!
   /// ഒന്നോട്ട് 35 വരെയുള്ളവർ ഒരു ഗ്രൂപ്പിൽ, 35 മുതൽ 90 വരെയുള്ളവർ വേറെ ഗ്രൂപ്പിൽ... സ്പ്ലിറ്റ് ആവുകയും വേണം,
   /// മറ്റേ ഗ്രൂപ്പിൽ നിന്ന് അവർ ലെഫ്റ്റ് ആയിട്ട് ഈ ഗ്രൂപ്പിലേക്ക് വരണം!"
-  static Future<bool> applyCohortPartitionPlan(List<Map<String, dynamic>> plan) async {
+  static Future<bool> applyCohortPartitionPlan(
+      List<Map<String, dynamic>> plan) async {
     try {
       final currentUserId = _supabase.auth.currentUser?.id;
       final newLevelGroups = <EnglishHubLevelGroup>[];
@@ -973,17 +1163,23 @@ class EnglishHubLevelGroupService {
           groupId = existingGroup.first['id'].toString();
           await _supabase.from('groups').update({
             'name': groupName,
-            'description': '$title (Level $minLvl to $maxLvl English Hub Practice)',
+            'description':
+                '$title (Level $minLvl to $maxLvl English Hub Practice)',
             'is_active': true,
           }).eq('id', groupId);
         } else {
-          final newGroup = await _supabase.from('groups').insert({
-            'name': groupName,
-            'description': '$title (Level $minLvl to $maxLvl English Hub Practice)',
-            'created_by': currentUserId,
-            'is_public': true,
-            'is_active': true,
-          }).select('id').single();
+          final newGroup = await _supabase
+              .from('groups')
+              .insert({
+                'name': groupName,
+                'description':
+                    '$title (Level $minLvl to $maxLvl English Hub Practice)',
+                'created_by': currentUserId,
+                'is_public': true,
+                'is_active': true,
+              })
+              .select('id')
+              .single();
           groupId = newGroup['id'].toString();
         }
 
@@ -1008,17 +1204,21 @@ class EnglishHubLevelGroupService {
             'sort_order': order,
           }).eq('id', levelGroupId);
         } else {
-          final inserted = await _supabase.from('english_hub_level_groups').insert({
-            'group_id': groupId,
-            'group_name': groupName,
-            'min_level': minLvl,
-            'max_level': maxLvl,
-            'stage_title': title,
-            'tag_badge': tag,
-            'icon_emoji': emoji,
-            'is_active': true,
-            'sort_order': order,
-          }).select('id').single();
+          final inserted = await _supabase
+              .from('english_hub_level_groups')
+              .insert({
+                'group_id': groupId,
+                'group_name': groupName,
+                'min_level': minLvl,
+                'max_level': maxLvl,
+                'stage_title': title,
+                'tag_badge': tag,
+                'icon_emoji': emoji,
+                'is_active': true,
+                'sort_order': order,
+              })
+              .select('id')
+              .single();
           levelGroupId = inserted['id'].toString();
         }
 
@@ -1046,30 +1246,31 @@ class EnglishHubLevelGroupService {
         if (!activeGroupNames.contains(gName)) {
           await _supabase
               .from('english_hub_level_groups')
-              .update({'is_active': false})
-              .eq('id', g['id']);
+              .update({'is_active': false}).eq('id', g['id']);
           final obsoleteGroupId = g['group_id']?.toString();
           if (obsoleteGroupId != null && obsoleteGroupId.isNotEmpty) {
             await _supabase
                 .from('groups')
-                .update({'is_active': false})
-                .eq('id', obsoleteGroupId);
+                .update({'is_active': false}).eq('id', obsoleteGroupId);
             await _supabase
                 .from('group_members')
-                .update({'is_active': false})
-                .eq('group_id', obsoleteGroupId);
+                .update({'is_active': false}).eq('group_id', obsoleteGroupId);
           }
         }
       }
 
       // 3. Re-partition all learners across the new cohorts immediately!
-      final profiles = await _supabase.from('profile').select('id, user_id, learning_day');
-      final manualAssignments = await _supabase.from('english_hub_user_assignments').select('user_id');
+      final profiles =
+          await _supabase.from('profile').select('id, user_id, learning_day');
+      final manualAssignments = await _supabase
+          .from('english_hub_user_assignments')
+          .select('user_id');
       final manuallyAssignedUserIds = (manualAssignments as List)
           .map((m) => m['user_id']?.toString() ?? '')
           .toSet();
 
-      final allHubGroupRows = await _supabase.from('english_hub_level_groups').select('group_id');
+      final allHubGroupRows =
+          await _supabase.from('english_hub_level_groups').select('group_id');
       final allHubGroupIds = (allHubGroupRows as List)
           .map((r) => r['group_id']?.toString() ?? '')
           .where((id) => id.isNotEmpty)
@@ -1122,8 +1323,7 @@ class EnglishHubLevelGroupService {
         if (existingMember != null) {
           await _supabase
               .from('group_members')
-              .update({'is_active': true})
-              .eq('id', existingMember['id']);
+              .update({'is_active': true}).eq('id', existingMember['id']);
         } else {
           await _supabase.from('group_members').insert({
             'group_id': matchedGroup.groupId,
@@ -1177,7 +1377,8 @@ class EnglishHubLevelGroupService {
           .like('id', '$prefix%')
           .eq('is_active', true);
 
-      List<Map<String, dynamic>> candidateGroups = List<Map<String, dynamic>>.from(dbGroups as List);
+      List<Map<String, dynamic>> candidateGroups =
+          List<Map<String, dynamic>>.from(dbGroups as List);
 
       // If no rooms exist at all, initialize Group 1 immediately!
       if (candidateGroups.isEmpty) {
@@ -1197,7 +1398,8 @@ class EnglishHubLevelGroupService {
       }
 
       // 2. Count active members in candidate groups (Limit to max 50 per room)
-      final candidateIds = candidateGroups.map((g) => g['id'].toString()).toList();
+      final candidateIds =
+          candidateGroups.map((g) => g['id'].toString()).toList();
       final memberCountsRes = await _supabase
           .from('group_members')
           .select('group_id')
@@ -1213,7 +1415,10 @@ class EnglishHubLevelGroupService {
       // If user wants to shuffle to a different room, exclude their current room
       List<Map<String, dynamic>> eligible = candidateGroups.where((g) {
         final gid = g['id'].toString();
-        if (forceNewRoom && currentGroupId != null && gid == currentGroupId && candidateGroups.length > 1) {
+        if (forceNewRoom &&
+            currentGroupId != null &&
+            gid == currentGroupId &&
+            candidateGroups.length > 1) {
           return false;
         }
         return (counts[gid] ?? 0) < 50; // Room capacity limit: max 50
@@ -1278,8 +1483,7 @@ class EnglishHubLevelGroupService {
       if (existing != null) {
         await _supabase
             .from('group_members')
-            .update({'is_active': true})
-            .eq('id', existing['id']);
+            .update({'is_active': true}).eq('id', existing['id']);
       } else {
         await _supabase.from('group_members').insert({
           'group_id': targetGroupId,
@@ -1296,7 +1500,9 @@ class EnglishHubLevelGroupService {
         groupName: targetGroupName,
         minLevel: 1,
         maxLevel: 90,
-        stageTitle: isStudentMode ? 'Student English Commonwealth' : 'The Sovereign English Commonwealth',
+        stageTitle: isStudentMode
+            ? 'Student English Commonwealth'
+            : 'The Sovereign English Commonwealth',
         tagBadge: 'Active Cohort',
         iconEmoji: isPscMode
             ? '🏛️'
@@ -1308,7 +1514,9 @@ class EnglishHubLevelGroupService {
           ? 'psc_hub_group_1'
           : (isGermanMode
               ? 'german_hub_group_1'
-              : (isStudentMode ? 'student_english_hub_group_1' : 'english_hub_all_learners'));
+              : (isStudentMode
+                  ? 'student_english_hub_group_1'
+                  : 'english_hub_all_learners'));
       return EnglishHubLevelGroup(
         id: fallbackId,
         groupId: fallbackId,
@@ -1321,7 +1529,9 @@ class EnglishHubLevelGroupService {
         maxLevel: 90,
         stageTitle: isPscMode
             ? 'Kerala PSC Community'
-            : (isGermanMode ? 'German Learners Community' : 'Language Community'),
+            : (isGermanMode
+                ? 'German Learners Community'
+                : 'Language Community'),
         tagBadge: 'All Learners',
         iconEmoji: isPscMode ? '🏛️' : (isGermanMode ? '🇩🇪' : '💬'),
       );
@@ -1354,7 +1564,8 @@ class EnglishHubLevelGroupService {
       if (activeRes != null && activeRes['group_id'] != null) {
         final gId = activeRes['group_id'].toString();
         final gData = activeRes['groups'] as Map<String, dynamic>?;
-        final gName = gData?['name']?.toString() ?? (isStudentMode ? 'English Hub (Students)' : 'English Hub');
+        final gName = gData?['name']?.toString() ??
+            (isStudentMode ? 'English Hub (Students)' : 'English Hub');
 
         registerHubGroupId(gId);
 
@@ -1364,7 +1575,9 @@ class EnglishHubLevelGroupService {
           groupName: gName,
           minLevel: 1,
           maxLevel: 90,
-          stageTitle: isStudentMode ? 'Student English Commonwealth' : 'The Sovereign English Commonwealth',
+          stageTitle: isStudentMode
+              ? 'Student English Commonwealth'
+              : 'The Sovereign English Commonwealth',
           tagBadge: 'Active Room',
           iconEmoji: isStudentMode ? '🎓' : '🌟',
         );
@@ -1388,4 +1601,3 @@ class EnglishHubLevelGroupService {
     }
   }
 }
-

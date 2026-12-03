@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_action_chat_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
 import 'package:pocket_mates_app/flutter_flow/flutter_flow_util.dart';
@@ -959,7 +960,16 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   final p = await SharedPreferences.getInstance();
                   await p.setBool('pm_psc_exam_confirmed_$userId', true);
                 },
-              );
+              ).then((selected) async {
+                if (selected == null) {
+                  await PocketPscExamCatalog.setSelectedExam(
+                    PocketPscExamCatalog.currentExam,
+                    userId: userId,
+                  );
+                  final p = await SharedPreferences.getInstance();
+                  await p.setBool('pm_psc_exam_confirmed_$userId', true);
+                }
+              });
             });
           }
         }
@@ -1515,9 +1525,15 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                 setState(() => _currentIndex = 2),
                           )
                         : _currentIndex == 1
-                            ? EnglishLearningGroupChatWidget(
-                                onCancel: () =>
-                                    setState(() => _currentIndex = 2),
+                            ? ValueListenableBuilder<String>(
+                                valueListenable: PocketLearningTrackService
+                                    .activeTrackNotifier,
+                                builder: (context, track, _) =>
+                                    EnglishLearningGroupChatWidget(
+                                  key: ValueKey('hub_$track'),
+                                  onCancel: () =>
+                                      setState(() => _currentIndex = 2),
+                                ),
                               )
                             : _currentIndex == 3
                                 ? ValueListenableBuilder<String>(
@@ -1530,8 +1546,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                           PocketLearningTrackService
                                               .trackGerman;
                                       final isPsc = track ==
-                                          PocketLearningTrackService
-                                              .trackPsc;
+                                          PocketLearningTrackService.trackPsc;
                                       return AnimatedSwitcher(
                                         duration:
                                             const Duration(milliseconds: 450),
@@ -5904,7 +5919,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                           isPscMode:
                                               PocketLearningTrackService.isPsc,
                                           isGermanMode:
-                                              PocketLearningTrackService.isGerman,
+                                              PocketLearningTrackService
+                                                  .isGerman,
                                         );
                                         targetGid = activeHub.groupId;
                                         targetGname = activeHub.groupName;

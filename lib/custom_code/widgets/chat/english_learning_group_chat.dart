@@ -9,6 +9,7 @@ import 'whatsapp_group_chat.dart';
 import 'package:shimmer/shimmer.dart';
 
 import 'english_hub_level_group_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/english_match/anonymous_english_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:flutter/services.dart';
@@ -74,17 +75,12 @@ class _EnglishLearningGroupChatWidgetState
       _currentUserProfileId =
           profileResponse?['id']?.toString() ?? _currentUserId!;
 
-      // 2. Resolve user's current learning level
-      final userLevel =
-          await EnglishHubLevelGroupService.resolveCurrentUserLevel();
-
-      // 3. Ensure user is in their level group & auto-leaves older level groups
+      // 2. Ensure user is in the active track's Hub group (English / PSC / German)
+      //    & auto-leaves old track / older level groups
       final matchedGroup =
-          await EnglishHubLevelGroupService.ensureUserInLevelGroup(
-        userLevel: userLevel,
+          await EnglishHubLevelGroupService.ensureUserInTrackHubGroup(
         userId: _currentUserId!,
         profileId: _currentUserProfileId,
-        forceLevelMatch: true,
       );
 
       _groupId = matchedGroup.groupId;
@@ -407,7 +403,11 @@ class _EnglishLearningGroupChatWidgetState
           onPressed: widget.onCancel,
         ),
         title: Text(
-          'English Learning Hub',
+          PocketLearningTrackService.isPsc
+              ? 'PSC Hub'
+              : (PocketLearningTrackService.isGerman
+                  ? 'German Hub'
+                  : 'English Learning Hub'),
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.bold,

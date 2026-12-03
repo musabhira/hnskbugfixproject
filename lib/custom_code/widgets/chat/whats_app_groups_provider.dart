@@ -536,13 +536,11 @@ class Conversations extends _$Conversations {
       if (prefs.getBool('pocket_spend_default_pinned_done_$userId') != true &&
           prefs.getBool('poket_flagship_default_pinned_done_$userId') != true) {
         await prefs.setBool('pocket_spend_default_pinned_done_$userId', true);
-        await prefs.setBool(
-            'poket_flagship_default_pinned_done_$userId', true);
+        await prefs.setBool('poket_flagship_default_pinned_done_$userId', true);
         if (!pinnedIds.contains(flagshipPinnedId) &&
             !(flagshipTitle == 'Poket Spend' &&
                 pinnedIds.contains('tool_Pocket Spend'))) {
-          await PocketPinnedConversationsService.instance
-              .togglePinConversation(
+          await PocketPinnedConversationsService.instance.togglePinConversation(
             userId: userId,
             conversationId: flagshipPinnedId,
           );
@@ -693,7 +691,8 @@ class Conversations extends _$Conversations {
       }).toList();
 
       // Update isPinned for groups and strictly keep at most ONE Poket Couple group
-      final coupleGroupId = prefs.getString('pocket_spend_couple_group_$userId');
+      final coupleGroupId =
+          prefs.getString('pocket_spend_couple_group_$userId');
       final couplePartnerName =
           prefs.getString('pocket_spend_partner_name_$userId');
       bool addedCoupleGroup = false;
@@ -720,7 +719,9 @@ class Conversations extends _$Conversations {
             imageUrl: c.imageUrl,
             lastMessage: isCoupleSpace && couplePartnerName != null
                 ? '💑 Private chat with $couplePartnerName'
-                : (isCoupleSpace ? '❤️ Tap to add your Couple Partner' : c.lastMessage),
+                : (isCoupleSpace
+                    ? '❤️ Tap to add your Couple Partner'
+                    : c.lastMessage),
             lastMessageTime: c.lastMessageTime,
             unreadCount: c.unreadCount,
             isGroup: c.isGroup,
@@ -748,10 +749,12 @@ class Conversations extends _$Conversations {
             lastMessage: couplePartnerName != null
                 ? '💑 Private chat with $couplePartnerName'
                 : '❤️ Tap to add your Couple Partner',
-            lastMessageTime: DateTime.now().subtract(const Duration(minutes: 2)),
+            lastMessageTime:
+                DateTime.now().subtract(const Duration(minutes: 2)),
             unreadCount: 0,
             isGroup: true,
-            isPinned: pinnedIds.contains(coupleGroupId ?? 'pocket_couple_default'),
+            isPinned:
+                pinnedIds.contains(coupleGroupId ?? 'pocket_couple_default'),
           ),
         );
       }
@@ -929,49 +932,57 @@ class Conversations extends _$Conversations {
             final code = match.group(2) ?? 'EP';
             final colony =
                 PoketCosmosAllocationService.instance.getColonyByCode(code);
-            final islandGroupId = PocketIslandGroupService.instance.getIslandGroupId(
+            final islandGroupId =
+                PocketIslandGroupService.instance.getIslandGroupId(
               planetCode: code,
               wave: wave,
             );
-            final islandGroupName = PocketIslandGroupService.instance.getIslandGroupName(
+            final islandGroupName =
+                PocketIslandGroupService.instance.getIslandGroupName(
               planetName: colony.planetName,
               wave: wave,
               islandName: colony.islandName,
             );
 
             // 🏝️ Strict Single-Island Group Enforcement (Prevent Duplicate Island Neighbors groups)
-            final existingIslandIdx = updatedGroups.indexWhere(
-                (g) => g.id == islandGroupId || PocketIslandGroupService.isIslandGroup(g.id, g.name));
+            final existingIslandIdx = updatedGroups.indexWhere((g) =>
+                g.id == islandGroupId ||
+                PocketIslandGroupService.isIslandGroup(g.id, g.name));
 
             if (existingIslandIdx != -1) {
               final existing = updatedGroups[existingIslandIdx];
               updatedGroups.removeAt(existingIslandIdx);
               // Remove any other duplicate island groups that might have existed
-              updatedGroups.removeWhere((g) =>
-                  PocketIslandGroupService.isIslandGroup(g.id, g.name));
+              updatedGroups.removeWhere(
+                  (g) => PocketIslandGroupService.isIslandGroup(g.id, g.name));
               updatedGroups.insert(
                 0,
                 ChatConversation(
                   id: islandGroupId,
                   name: islandGroupName,
-                  imageUrl: existing.imageUrl ?? 'assets/images/pocket_mates_logo.png',
-                  lastMessage: existing.lastMessage ?? 'Official Neighborhood Group for ${colony.planetName} Island',
+                  imageUrl: existing.imageUrl ??
+                      'assets/images/pocket_mates_logo.png',
+                  lastMessage: existing.lastMessage ??
+                      'Official Neighborhood Group for ${colony.planetName} Island',
                   lastMessageTime: existing.lastMessageTime ?? DateTime.now(),
                   unreadCount: existing.unreadCount,
                   isGroup: true,
-                  isPinned: existing.isPinned || pinnedIds.contains(islandGroupId),
+                  isPinned:
+                      existing.isPinned || pinnedIds.contains(islandGroupId),
                 ),
               );
             } else {
               // Also ensure no lingering island groups before inserting
-              updatedGroups.removeWhere((g) => PocketIslandGroupService.isIslandGroup(g.id, g.name));
+              updatedGroups.removeWhere(
+                  (g) => PocketIslandGroupService.isIslandGroup(g.id, g.name));
               updatedGroups.insert(
                 0,
                 ChatConversation(
                   id: islandGroupId,
                   name: islandGroupName,
                   imageUrl: 'assets/images/pocket_mates_logo.png',
-                  lastMessage: 'Official Neighborhood Group for ${colony.planetName} Island',
+                  lastMessage:
+                      'Official Neighborhood Group for ${colony.planetName} Island',
                   lastMessageTime: DateTime.now(),
                   unreadCount: 0,
                   isGroup: true,
@@ -1162,10 +1173,12 @@ class Conversations extends _$Conversations {
           await Future.wait(conversationFutures);
       return conversations.whereType<ChatConversation>().where((c) {
         final n = c.name.toLowerCase();
-        // Completely hide ALL English Hub groups from regular Chat tiles
+        // Completely hide ALL Hub groups (English / PSC / German) from regular Chat tiles
         if (n.contains('english hub') ||
             n.contains('english learning') ||
-            n.contains('english practice')) {
+            n.contains('english practice') ||
+            n.contains('psc hub') ||
+            n.contains('german hub')) {
           return false;
         }
         return true;

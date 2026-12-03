@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_localization_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_exam_selector_sheet.dart';
 
@@ -62,6 +64,11 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
       _pendingTrack,
       userId: widget.userId,
     );
+    if (widget.userId != null && widget.userId!.isNotEmpty) {
+      unawaited(EnglishHubLevelGroupService.ensureUserInTrackHubGroup(
+        userId: widget.userId!,
+      ));
+    }
     if (widget.onTrackSaved != null) {
       await widget.onTrackSaved!(_pendingTrack);
     }
