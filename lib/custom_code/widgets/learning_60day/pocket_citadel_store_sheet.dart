@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,24 +10,25 @@ import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_se
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_distance_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_models.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_navigator_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_resident_island_view.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/flame_english_house_game.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/painters/citadel_scenic_landscape_painter.dart';
 
-/// ⚔️ Full-Page Pocket Store (Minimal Header, Defenses & Story-Card Planet Showcase)
+/// ⚔️ Full-Page Pocket Store (Planets First, Story-Card Showcase + Search Plots/Islands + Defenses)
 class PocketCitadelStoreSheet extends StatefulWidget {
   final VoidCallback? onPurchased;
-  final int initialCategoryIndex;
+  final int initialCategoryIndex; // 1 = Planets (Default), 0 = Defenses
 
   const PocketCitadelStoreSheet({
     super.key,
     this.onPurchased,
-    this.initialCategoryIndex = 0,
+    this.initialCategoryIndex = 1,
   });
 
   static Future<void> show(
     BuildContext context, {
     VoidCallback? onPurchased,
-    int initialCategoryIndex = 0,
+    int initialCategoryIndex = 1,
   }) {
     HapticFeedback.mediumImpact();
     return Navigator.of(context).push(
@@ -46,7 +48,7 @@ class PocketCitadelStoreSheet extends StatefulWidget {
 }
 
 class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
-  int _selectedCategory = 0; // 0 = Defenses, 1 = Planets
+  int _selectedCategory = 1; // 1 = Planets (First), 0 = Defenses
   int _currentPS = 0;
   List<String> _ownedDefenses = [];
   List<String> _equippedDefenses = [];
@@ -55,11 +57,17 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
   int _rewardedRemaining = 5;
   bool _isWatchingAd = false;
 
-  // 🪐 Planet Showcase State
+  // 🪐 Planet Showcase & Search-style Directory State
   int _userLevel = 1;
   String? _currentPlanetCode;
   int _activeWaveCount = 4;
   late final PageController _planetPageController;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  int _directorySubTab = 0; // 0 = Plots, 1 = Islands
+  String _plotStatusFilter = 'all'; // 'all', 'available', 'booked'
+  int _displayedPlotsLimit = 60;
+  bool _isBuyingPlot = false;
 
   @override
   void initState() {
@@ -76,6 +84,7 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
   @override
   void dispose() {
     _planetPageController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -145,6 +154,7 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
         } catch (_) {}
       }
 
+      await PoketCosmosAllocationService.instance.loadAllRegisteredProfiles();
       final activeWave =
           await PoketCosmosAllocationService.instance.getActiveWaveIndex();
       CitizenPlot? myPlot;
@@ -281,6 +291,91 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
     widget.onPurchased?.call();
   }
 
+  Future<void> _confirmAndBuyPlot({
+    required String planetCode,
+    required String planetName,
+    required int localPlot,
+    required int globalPlot,
+    required int wave,
+    required int price,
+  }) async {
+    if (_isBuyingPlot) return;
+    if (_currentPS < price) {
+      HapticFeedback.heavyImpact();
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '⚠️ Need ${price - _currentPS} more PS for Plot #$globalPlot!',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: const Color(0xFFEF4444),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: '📺 +400 PS',
+            textColor: const Color(0xFFFFD700),
+            onPressed: _watchRewardedAd,
+          ),
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF111827),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFF38BDF8)),
+        ),
+        title: Text(
+          'Buy Plot #$globalPlot?',
+          style: GoogleFonts.outfit(
+              color: Colors.white, fontWeight: FontWeight.w900),
+        ),
+        content: Text(
+          '$planetName · Wave $wave (Plot #$localPlot)\nPrice: 🪙 $price PS  •  Balance: 🪙 $_currentPS PS',
+          style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child:
+                const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF10B981),
+              foregroundColor: Colors.black,
+            ),
+            child: Text('Buy & Relocate',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w900)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isBuyingPlot = true);
+    try {
+      final ok = await PoketCosmosAllocationService.instance.buyAndSwitchPlot(
+        context: context,
+        targetPlanetCode: planetCode,
+        targetPlotNumber: localPlot,
+        targetWave: wave,
+      );
+      if (ok) {
+        await _loadStoreData();
+        await _initPlotState();
+        widget.onPurchased?.call();
+      }
+    } finally {
+      if (mounted) setState(() => _isBuyingPlot = false);
+    }
+  }
+
   void _openPlanetIslandsDetail(CelestialColonyInfo colony) {
     HapticFeedback.lightImpact();
     Navigator.of(context).push(
@@ -336,9 +431,9 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
           children: [
             _buildMinimalHeader(),
             Expanded(
-              child: _selectedCategory == 0
-                  ? _buildDefensesTab()
-                  : _buildPlotBuyingTab(),
+              child: _selectedCategory == 1
+                  ? _buildPlotBuyingTab()
+                  : _buildDefensesTab(),
             ),
           ],
         ),
@@ -520,19 +615,21 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              Expanded(
-                child: _buildCategoryButton(
-                  index: 0,
-                  emoji: '🛡️',
-                  label: 'Defenses',
-                ),
-              ),
-              const SizedBox(width: 10),
+              // Planets FIRST on Left!
               Expanded(
                 child: _buildCategoryButton(
                   index: 1,
                   emoji: '🪐',
                   label: 'Planets',
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Defenses SECOND on Right!
+              Expanded(
+                child: _buildCategoryButton(
+                  index: 0,
+                  emoji: '🛡️',
+                  label: 'Defenses',
                 ),
               ),
             ],
@@ -860,177 +957,733 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
     );
   }
 
-  /// 🌌 Story-Card-Style Horizontal Planet Showcase (14 other worlds)
+  /// 🌌 Scrollable Planets Tab:
+  /// 1. +400 PS Reward Video
+  /// 2. Fixed-height Story-Card Showcase (with real planet atmosphere + user's level house!)
+  /// 3. Search Bar + Search-style Plots & Islands Directory below!
   Widget _buildPlotBuyingTab() {
     final colonies = _otherColonies;
+    final query = _searchQuery.trim().toLowerCase();
 
-    return Column(
+    final allPlots = PoketCosmosAllocationService.getWavePlotsCatalog(
+      maxWaves: _activeWaveCount,
+    );
+    final int totalPlotsCount = allPlots.length;
+    int bookedCount = 0;
+    for (final p in allPlots) {
+      final owner = (p['ownerName']?.toString() ?? 'Available').trim();
+      final isOcc = p['isOccupied'] == true ||
+          (owner.isNotEmpty && owner.toLowerCase() != 'available');
+      if (isOcc) bookedCount++;
+    }
+    final int availableCount = totalPlotsCount - bookedCount;
+
+    final filteredPlots = allPlots.where((item) {
+      final owner = (item['ownerName']?.toString() ?? 'Available').trim();
+      final isOccupied = item['isOccupied'] == true ||
+          (owner.isNotEmpty && owner.toLowerCase() != 'available');
+      if (_plotStatusFilter == 'booked' && !isOccupied) return false;
+      if (_plotStatusFilter == 'available' && isOccupied) return false;
+      if (query.isNotEmpty) {
+        final gNum = item['globalPlotNumber']?.toString() ?? '';
+        final lNum = item['localPlotNumber']?.toString() ?? '';
+        final planet = item['planetName']?.toString().toLowerCase() ?? '';
+        final code = item['planetCode']?.toString().toLowerCase() ?? '';
+        return gNum.contains(query) ||
+            lNum.contains(query) ||
+            planet.contains(query) ||
+            code.contains(query) ||
+            owner.toLowerCase().contains(query);
+      }
+      return true;
+    }).toList()
+      ..sort((a, b) => (b['globalPlotNumber'] as int)
+          .compareTo(a['globalPlotNumber'] as int));
+
+    final int plotsToShow =
+        math.min(filteredPlots.length, _displayedPlotsLimit);
+
+    final allIslands = PoketCosmosAllocationService.getAllIslandsCatalog(
+      maxWaves: _activeWaveCount,
+    ).reversed.toList();
+    final filteredIslands = allIslands.where((isl) {
+      if (query.isEmpty) return true;
+      final iName = isl['islandName']?.toString().toLowerCase() ?? '';
+      final pName = isl['planetName']?.toString().toLowerCase() ?? '';
+      final street = isl['streetName']?.toString().toLowerCase() ?? '';
+      return iName.contains(query) ||
+          pName.contains(query) ||
+          street.contains(query);
+    }).toList();
+
+    return Stack(
       children: [
-        _buildRewardVideoCard(),
-        const SizedBox(height: 6),
-        Expanded(
-          child: PageView.builder(
-            controller: _planetPageController,
-            itemCount: colonies.length,
-            itemBuilder: (context, index) {
-              final colony = colonies[index];
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(6, 4, 6, 16),
-                child: GestureDetector(
-                  onTap: () => _openPlanetSampleView(colony),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(
-                        color: colony.landColor.withValues(alpha: 0.65),
-                        width: 1.5,
+        CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: _buildRewardVideoCard()),
+
+            // Fixed-height Story-Card Showcase (House + Planet Atmosphere)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 390,
+                child: PageView.builder(
+                  controller: _planetPageController,
+                  itemCount: colonies.length,
+                  itemBuilder: (context, index) {
+                    final colony = colonies[index];
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
+                      child: GestureDetector(
+                        onTap: () => _openPlanetSampleView(colony),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                              color: colony.landColor.withValues(alpha: 0.65),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.45),
+                                blurRadius: 18,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final cardW = constraints.maxWidth;
+                              final cardH = constraints.maxHeight;
+                              final groundY = cardH * 0.64;
+                              final houseW = (cardW * 0.68).clamp(150.0, 240.0);
+                              final houseH = houseW * 0.82;
+
+                              return Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: CustomPaint(
+                                      painter:
+                                          CitadelInfiniteOceanSkyBackdropPainter(
+                                        isNight: false,
+                                        ambientProg: 0.25,
+                                        planetCode: colony.code,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned.fill(
+                                    child: CustomPaint(
+                                      painter: CitadelScenicLandscapePainter(
+                                        groundBaseY: groundY,
+                                        isNight: false,
+                                        isDay90: _userLevel >= 90,
+                                        ambientProg: 0.25,
+                                        planetCode: colony.code,
+                                      ),
+                                    ),
+                                  ),
+                                  // User's Current Level House inside Planet Atmosphere
+                                  Positioned(
+                                    left: (cardW - houseW) / 2,
+                                    top: groundY - houseH * 0.78,
+                                    width: houseW,
+                                    height: houseH,
+                                    child: IgnorePointer(
+                                      child: RepaintBoundary(
+                                        child: FlameEnglishHouseWidget(
+                                          currentDay: _userLevel,
+                                          streak: 1,
+                                          showTestingControls: false,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    height: 135,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            Colors.transparent,
+                                            Colors.black
+                                                .withValues(alpha: 0.88),
+                                          ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 14,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          colony.planetName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.outfit(
+                                            color: Colors.white,
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: OutlinedButton(
+                                                onPressed: () =>
+                                                    _openPlanetSampleView(
+                                                        colony),
+                                                style: OutlinedButton.styleFrom(
+                                                  foregroundColor: Colors.white,
+                                                  backgroundColor: Colors.black
+                                                      .withValues(alpha: 0.45),
+                                                  side: const BorderSide(
+                                                      color: Colors.white70,
+                                                      width: 1.2),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(vertical: 10),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  'Sample',
+                                                  style: GoogleFonts.outfit(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: ElevatedButton(
+                                                onPressed: () =>
+                                                    _openPlanetIslandsDetail(
+                                                        colony),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      const Color(0xFFFFFC00),
+                                                  foregroundColor: Colors.black,
+                                                  elevation: 0,
+                                                  padding: const EdgeInsets
+                                                      .symmetric(vertical: 10),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  'Islands',
+                                                  style: GoogleFonts.outfit(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            // Search Bar + Sub-Tab Switcher (Plots / Islands)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (val) => setState(() {
+                        _searchQuery = val;
+                        _displayedPlotsLimit = 60;
+                      }),
+                      style:
+                          GoogleFonts.inter(color: Colors.white, fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: 'Search plots, planets, islands, owners...',
+                        hintStyle: GoogleFonts.inter(
+                            color: Colors.white38, fontSize: 12.5),
+                        prefixIcon: const Icon(Icons.search_rounded,
+                            color: Color(0xFF38BDF8), size: 20),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded,
+                                    color: Colors.white54, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              )
+                            : null,
+                        filled: true,
+                        fillColor: const Color(0xFF161B22),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Colors.white12),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Colors.white12),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide:
+                              const BorderSide(color: Color(0xFF38BDF8)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildSubTabChip(
+                            label: 'Plots ($totalPlotsCount)',
+                            isSelected: _directorySubTab == 0,
+                            onTap: () => setState(() => _directorySubTab = 0),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildSubTabChip(
+                            label: 'Islands (${filteredIslands.length})',
+                            isSelected: _directorySubTab == 1,
+                            onTap: () => setState(() => _directorySubTab = 1),
+                          ),
                         ),
                       ],
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cardH = constraints.maxHeight;
-                        return Stack(
-                          children: [
-                            // Full-bleed Planet Sky & Ocean Atmosphere
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: CitadelInfiniteOceanSkyBackdropPainter(
-                                  isNight: false,
-                                  ambientProg: 0.25,
-                                  planetCode: colony.code,
+                    if (_directorySubTab == 0) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _buildFilterPill(
+                              'all', 'All ($totalPlotsCount)', Colors.white70),
+                          const SizedBox(width: 6),
+                          _buildFilterPill(
+                              'available',
+                              'Free ($availableCount)',
+                              const Color(0xFF34D399)),
+                          const SizedBox(width: 6),
+                          _buildFilterPill('booked', 'Claimed ($bookedCount)',
+                              const Color(0xFFFCA5A5)),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+            // Plots Grid OR Islands List
+            if (_directorySubTab == 0) ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 118,
+                    childAspectRatio: 0.78,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, idx) {
+                      final plot = filteredPlots[idx];
+                      final gNum = plot['globalPlotNumber'] as int;
+                      final lNum = plot['localPlotNumber'] as int;
+                      final wave = plot['wave'] as int? ?? 1;
+                      final code = plot['planetCode'] as String;
+                      final planetName = plot['planetName'] as String;
+                      final ownerName =
+                          (plot['ownerName']?.toString() ?? 'Available').trim();
+                      final isOccupied = plot['isOccupied'] == true ||
+                          (ownerName.isNotEmpty &&
+                              ownerName.toLowerCase() != 'available');
+                      final price =
+                          PoketCosmosAllocationService.calculatePlotMarketPrice(
+                        wave: wave,
+                        planetCode: code,
+                        localPlotNumber: lNum,
+                      );
+                      final canAfford = _currentPS >= price;
+
+                      return GestureDetector(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          if (isOccupied) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PoketCosmosResidentIslandView(
+                                  targetPlanetCode: code,
+                                  targetPlotNumber: gNum,
+                                  targetWave: wave,
+                                  userId: plot['userId']?.toString(),
+                                  userName: ownerName,
                                 ),
                               ),
+                            );
+                          } else {
+                            _confirmAndBuyPlot(
+                              planetCode: code,
+                              planetName: planetName,
+                              localPlot: lNum,
+                              globalPlot: gNum,
+                              wave: wave,
+                              price: price,
+                            );
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: isOccupied
+                                ? const Color(0xFF161B22)
+                                : const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isOccupied
+                                  ? Colors.white12
+                                  : (canAfford
+                                      ? const Color(0xFF10B981)
+                                      : Colors.white24),
+                              width: 0.9,
                             ),
-                            // Full-bleed Planet Living Landscape
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: CitadelScenicLandscapePainter(
-                                  groundBaseY: cardH * 0.66,
-                                  isNight: false,
-                                  isDay90: _userLevel >= 90,
-                                  ambientProg: 0.25,
-                                  planetCode: colony.code,
-                                ),
-                              ),
-                            ),
-                            // Subtle bottom gradient only for button legibility
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: 150,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.85),
-                                    ],
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            // Bottom Planet Name + Sample & Islands Buttons
-                            Positioned(
-                              left: 16,
-                              right: 16,
-                              bottom: 16,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    colony.planetName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    '#$gNum',
                                     style: GoogleFonts.outfit(
                                       color: Colors.white,
-                                      fontSize: 22,
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: OutlinedButton(
-                                          onPressed: () =>
-                                              _openPlanetSampleView(colony),
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.black
-                                                .withValues(alpha: 0.45),
-                                            side: const BorderSide(
-                                                color: Colors.white70,
-                                                width: 1.2),
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 12),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            'Sample',
-                                            style: GoogleFonts.outfit(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: isOccupied
+                                          ? Colors.redAccent
+                                              .withValues(alpha: 0.18)
+                                          : const Color(0xFF10B981)
+                                              .withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Text(
+                                      isOccupied ? 'CLAIMED' : 'FREE',
+                                      style: GoogleFonts.outfit(
+                                        color: isOccupied
+                                            ? const Color(0xFFFCA5A5)
+                                            : const Color(0xFF34D399),
+                                        fontSize: 8,
+                                        fontWeight: FontWeight.w900,
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: ElevatedButton(
-                                          onPressed: () =>
-                                              _openPlanetIslandsDetail(colony),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                const Color(0xFFFFFC00),
-                                            foregroundColor: Colors.black,
-                                            elevation: 0,
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 12),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            'Islands',
-                                            style: GoogleFonts.outfit(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                '$code · W$wave',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  color: Colors.white54,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (isOccupied)
+                                Text(
+                                  ownerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white70,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                )
+                              else
+                                Container(
+                                  width: double.infinity,
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 3.5),
+                                  decoration: BoxDecoration(
+                                    color: canAfford
+                                        ? const Color(0xFFFFD700)
+                                        : Colors.white10,
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Text(
+                                    '🪙 $price',
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.outfit(
+                                      color: canAfford
+                                          ? Colors.black
+                                          : Colors.white54,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    childCount: plotsToShow,
+                  ),
+                ),
+              ),
+              if (plotsToShow < filteredPlots.length)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    child: OutlinedButton(
+                      onPressed: () =>
+                          setState(() => _displayedPlotsLimit += 60),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF38BDF8),
+                        side: const BorderSide(color: Color(0xFF38BDF8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        'Load More Plots (${filteredPlots.length - plotsToShow} remaining)',
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ),
+            ] else ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, idx) {
+                      final isl = filteredIslands[idx];
+                      final colony = isl['colony'] as CelestialColonyInfo;
+                      final islandName = isl['islandName'] as String;
+                      final planetName = isl['planetName'] as String;
+                      final climate = isl['climate'] as String;
+                      final street = isl['streetName'] as String;
+                      final wave = isl['wave'] as int? ?? 1;
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: colony.landColor.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [colony.landColor, colony.waterColor],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                PoketCosmosDistanceService.instance
+                                    .getPlanetEmoji(colony.code),
+                                style: const TextStyle(fontSize: 20),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    islandName,
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    '$planetName • $street',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      color: const Color(0xFF94A3B8),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                  Text(
+                                    climate,
+                                    style: GoogleFonts.inter(
+                                      color: const Color(0xFF38BDF8),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        PoketCosmosResidentIslandView(
+                                      targetPlanetCode: colony.code,
+                                      targetWave: wave,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 11, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFFC00),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  'EXPLORE',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.black,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
-                        );
-                      },
-                    ),
+                        ),
+                      );
+                    },
+                    childCount: filteredIslands.length,
                   ),
                 ),
-              );
-            },
+              ),
+            ],
+          ],
+        ),
+        if (_isBuyingPlot)
+          Container(
+            color: Colors.black.withValues(alpha: 0.65),
+            child: const Center(
+              child: CircularProgressIndicator(color: Color(0xFF10B981)),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSubTabChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFF38BDF8).withValues(alpha: 0.2)
+              : const Color(0xFF161B22),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? const Color(0xFF38BDF8) : Colors.white12,
           ),
         ),
-      ],
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.outfit(
+            color: isSelected ? const Color(0xFF38BDF8) : Colors.white70,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterPill(String value, String label, Color activeColor) {
+    final selected = _plotStatusFilter == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() {
+          _plotStatusFilter = value;
+          _displayedPlotsLimit = 60;
+        }),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: selected
+                ? activeColor.withValues(alpha: 0.18)
+                : const Color(0xFF161B22),
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: selected ? activeColor : Colors.white12,
+            ),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(
+              color: selected ? activeColor : Colors.white60,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1088,7 +1741,6 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
 
           return Stack(
             children: [
-              // 1. Infinite Sky & Ocean Backdrop (from Attacking Profile)
               Positioned.fill(
                 child: AnimatedBuilder(
                   animation: _ambientController,
@@ -1103,7 +1755,6 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
                   },
                 ),
               ),
-              // 2. Living Scenic Landscape & Planet Terrain (from Attacking Profile)
               Positioned.fill(
                 child: AnimatedBuilder(
                   animation: _ambientController,
@@ -1122,7 +1773,6 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
                   },
                 ),
               ),
-              // 3. User's Current Level House in Center
               Positioned(
                 left: (w - houseW) / 2,
                 top: groundY - houseH * 0.78,
@@ -1138,7 +1788,6 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
                   ),
                 ),
               ),
-              // 4. Minimal Top Bar (Back + Planet Name)
               SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
@@ -1174,7 +1823,6 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
                   ),
                 ),
               ),
-              // 5. Bottom 2 CTAs: "Buy the Plot" & "Visit the Island"
               Positioned(
                 left: 16,
                 right: 16,

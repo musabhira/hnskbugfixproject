@@ -279,7 +279,7 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
     final colony =
         PoketCosmosAllocationService.instance.getColonyByCode(planetCode);
     final List<PoketCountryMap> list = [];
-    for (int w = 1; w <= math.max(1, activeWaves); w++) {
+    for (int w = math.max(1, activeWaves); w >= 1; w--) {
       list.add(PoketCosmosAllocationService.generateProceduralIsland(
         colony: colony,
         wave: w,
@@ -718,8 +718,22 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
   /// 🏝️ Earth Prime Sovereign & Citizen Colony Islands
   static List<PoketCountryMap> _buildEarth30EnglishIslands(
       {int activeWaves = 1}) {
-    final list = <PoketCountryMap>[
-      // 👑 Island #0: Presidential Citadel (President Mus'ab's Exclusive Sovereign Sanctuary - ONLY ON EARTH PRIME)
+    final list = <PoketCountryMap>[];
+
+    final earthColony =
+        PoketCosmosAllocationService.instance.getColonyByCode('EP');
+
+    // Procedural Loop for all citizen islands on Earth Prime (Latest Wave first, Wave 1 last)
+    for (int w = math.max(1, activeWaves); w >= 1; w--) {
+      list.add(PoketCosmosAllocationService.generateProceduralIsland(
+        colony: earthColony,
+        wave: w,
+        activeWave: activeWaves,
+      ));
+    }
+
+    // 👑 Presidential Citadel (President Mus'ab's Exclusive Sovereign Sanctuary - ONLY ON EARTH PRIME)
+    list.add(
       const PoketCountryMap(
         id: 1,
         name: 'Presidential Citadel 👑',
@@ -737,19 +751,7 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
         shapeStyle: IslandShapeStyle.citadelApex,
         wave: 1,
       ),
-    ];
-
-    final earthColony =
-        PoketCosmosAllocationService.instance.getColonyByCode('EP');
-
-    // Procedural Loop for all citizen islands on Earth Prime (Wave 1 to activeWaves)
-    for (int w = 1; w <= math.max(1, activeWaves); w++) {
-      list.add(PoketCosmosAllocationService.generateProceduralIsland(
-        colony: earthColony,
-        wave: w,
-        activeWave: activeWaves,
-      ));
-    }
+    );
 
     return list;
   }
