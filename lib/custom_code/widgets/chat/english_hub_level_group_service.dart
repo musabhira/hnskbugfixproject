@@ -1154,16 +1154,21 @@ class EnglishHubLevelGroupService {
     required String userId,
     bool isStudentMode = false,
     bool isPscMode = false,
+    bool isGermanMode = false,
     bool forceNewRoom = false,
     String? currentGroupId,
   }) async {
     try {
       final String prefix = isPscMode
           ? 'psc_hub'
-          : (isStudentMode ? 'student_english_hub' : 'english_hub');
+          : (isGermanMode
+              ? 'german_hub'
+              : (isStudentMode ? 'student_english_hub' : 'english_hub'));
       final String baseTitle = isPscMode
           ? 'PSC Hub 🏛️'
-          : (isStudentMode ? 'English Hub (Students)' : 'English Hub');
+          : (isGermanMode
+              ? 'German Hub 🇩🇪'
+              : (isStudentMode ? 'English Hub (Students)' : 'English Hub'));
 
       // 1. Fetch all active groups with this prefix
       var dbGroups = await _supabase
@@ -1293,38 +1298,49 @@ class EnglishHubLevelGroupService {
         maxLevel: 90,
         stageTitle: isStudentMode ? 'Student English Commonwealth' : 'The Sovereign English Commonwealth',
         tagBadge: 'Active Cohort',
-        iconEmoji: isPscMode ? '🏛️' : (isStudentMode ? '🎓' : '🌟'),
+        iconEmoji: isPscMode
+            ? '🏛️'
+            : (isGermanMode ? '🇩🇪' : (isStudentMode ? '🎓' : '🌟')),
       );
     } catch (e) {
       debugPrint('Error in shuffleAndAssignEnglishHubGroup: $e');
       final fallbackId = isPscMode
           ? 'psc_hub_group_1'
-          : (isStudentMode ? 'student_english_hub_group_1' : 'english_hub_all_learners');
+          : (isGermanMode
+              ? 'german_hub_group_1'
+              : (isStudentMode ? 'student_english_hub_group_1' : 'english_hub_all_learners'));
       return EnglishHubLevelGroup(
         id: fallbackId,
         groupId: fallbackId,
         groupName: isPscMode
             ? 'PSC Hub 🏛️'
-            : (isStudentMode ? 'English Hub (Students)' : 'English Hub'),
+            : (isGermanMode
+                ? 'German Hub 🇩🇪'
+                : (isStudentMode ? 'English Hub (Students)' : 'English Hub')),
         minLevel: 1,
         maxLevel: 90,
-        stageTitle: isPscMode ? 'Kerala PSC Community' : 'Language Community',
+        stageTitle: isPscMode
+            ? 'Kerala PSC Community'
+            : (isGermanMode ? 'German Learners Community' : 'Language Community'),
         tagBadge: 'All Learners',
-        iconEmoji: isPscMode ? '🏛️' : '💬',
+        iconEmoji: isPscMode ? '🏛️' : (isGermanMode ? '🇩🇪' : '💬'),
       );
     }
   }
 
-  /// 🔍 Fetch the user's current assigned English/PSC Hub group (or assign if not joined yet)
+  /// 🔍 Fetch the user's current assigned English/PSC/German Hub group (or assign if not joined yet)
   static Future<EnglishHubLevelGroup> getOrAssignEnglishHubGroup({
     required String userId,
     bool isStudentMode = false,
     bool isPscMode = false,
+    bool isGermanMode = false,
   }) async {
     try {
       final prefix = isPscMode
           ? 'psc_hub'
-          : (isStudentMode ? 'student_english_hub' : 'english_hub');
+          : (isGermanMode
+              ? 'german_hub'
+              : (isStudentMode ? 'student_english_hub' : 'english_hub'));
 
       // Check existing active membership
       final activeRes = await _supabase
@@ -1359,6 +1375,7 @@ class EnglishHubLevelGroupService {
         userId: userId,
         isStudentMode: isStudentMode,
         isPscMode: isPscMode,
+        isGermanMode: isGermanMode,
       );
     } catch (e) {
       debugPrint('Error in getOrAssignEnglishHubGroup: $e');
@@ -1366,6 +1383,7 @@ class EnglishHubLevelGroupService {
         userId: userId,
         isStudentMode: isStudentMode,
         isPscMode: isPscMode,
+        isGermanMode: isGermanMode,
       );
     }
   }

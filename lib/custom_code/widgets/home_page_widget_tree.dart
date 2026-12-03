@@ -5903,6 +5903,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                               PocketKidsService.isStudentWorld,
                                           isPscMode:
                                               PocketLearningTrackService.isPsc,
+                                          isGermanMode:
+                                              PocketLearningTrackService.isGerman,
                                         );
                                         targetGid = activeHub.groupId;
                                         targetGname = activeHub.groupName;

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 
 /// 📸 Category themes for Pocket Robot Snaps
 enum SnapCategory {
@@ -765,7 +766,29 @@ class RobotSnapDataset {
     'Remember: Mistakes are just stepping stones to fluency. Keep speaking! 🚀',
   ];
 
+  static const List<String> _pscProactiveMessages = [
+    'Today\'s Kerala PSC PYQ sprint is ready! Let\'s revise 5 questions together 🏛️',
+    'Remember T.K.T.K.K. for 1956 Kerala districts! Ready for today\'s PSC challenge? 📚',
+    'LDC / LGS Rank-Maker check-in: Don\'t break your 21-Day PSC streak today! 🔥',
+  ];
+
+  static const List<String> _germanProactiveMessages = [
+    'Hallo! Ready for 5 minutes of Deutsch practice today? 🇩🇪',
+    'Guten Tag! Let\'s practice your German A1–B2 sentences together ⚡',
+    'Don\'t forget your 21-Day German streak — one quick round builds fluency! 🔥',
+  ];
+
   static String getProactiveGreeting(PocketRobot robot) {
+    if (PocketLearningTrackService.isPsc) {
+      final msg =
+          _pscProactiveMessages[_random.nextInt(_pscProactiveMessages.length)];
+      return '🏛️ ${robot.name}: $msg';
+    }
+    if (PocketLearningTrackService.isGerman) {
+      final msg = _germanProactiveMessages[
+          _random.nextInt(_germanProactiveMessages.length)];
+      return '🇩🇪 ${robot.name}: $msg';
+    }
     // 60% chance to ask an engaging interactive question, 40% inspiring check-in
     if (_random.nextDouble() < 0.60) {
       final question = getArchetypeQuestion(robot);

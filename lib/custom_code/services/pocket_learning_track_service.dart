@@ -22,6 +22,9 @@ class PocketLearningTrackService {
   static bool get isPsc => activeTrackNotifier.value == trackPsc;
   static bool get isEnglish => !isGerman && !isPsc;
 
+  /// Compact 3-letter track badge for chat headers & rank bubbles
+  static String get shortTrackTag => isGerman ? 'GER' : (isPsc ? 'PSC' : 'ENG');
+
   static String get ttsLocale =>
       isGerman ? 'de-DE' : (isPsc ? 'ml-IN' : 'en-US');
   static String get sttLocale =>

@@ -6080,7 +6080,7 @@ Draft: "$draft"''';
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 1.5),
                                   child: Text(
-                                    'Lvl $stage • $rankText',
+                                    '${PocketLearningTrackService.shortTrackTag} • Lvl $stage • $rankText',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: Color(0xFF38BDF8),
@@ -6241,6 +6241,7 @@ Draft: "$draft"''';
                                 userId: _currentUserId,
                                 isStudentMode: isStudent,
                                 isPscMode: PocketLearningTrackService.isPsc,
+                                isGermanMode: PocketLearningTrackService.isGerman,
                                 forceNewRoom: true,
                                 currentGroupId: _currentGroupId,
                               );
@@ -7971,7 +7972,7 @@ Draft: "$draft"''';
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Lvl $lvl',
+              '${PocketLearningTrackService.shortTrackTag} Lvl $lvl',
               style: GoogleFonts.outfit(
                 color: const Color(0xFF38BDF8),
                 fontSize: 10,
@@ -8025,7 +8026,7 @@ Draft: "$draft"''';
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Lvl $lvl',
+              '${PocketLearningTrackService.shortTrackTag} Lvl $lvl',
               style: GoogleFonts.outfit(
                 color: const Color(0xFF38BDF8),
                 fontSize: 10,
