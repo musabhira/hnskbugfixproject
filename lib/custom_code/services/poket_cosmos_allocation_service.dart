@@ -749,6 +749,8 @@ class PoketCosmosAllocationService {
 
       // 🚪 Global Relocation Tracking (Enforces Single Global Plot Deed & Vacates Old Plot Instantly)
       final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('user_pocket_score', newScore);
+      await prefs.setInt('user_pocket_score_$uid', newScore);
       await prefs.setString('cosmos_user_relocated_pin_$uid', newPin);
       await prefs.setString(
           'cosmos_user_relocated_planet_$uid', targetPlanetCode);
