@@ -490,7 +490,7 @@ class _PocketCitadelRunnerAttackPageState
   Future<void> _loadEnglishBank() async {
     try {
       final extra = await PocketEnglishQuestionBankService.getUnseenSentences(
-        count: max(25, _total * 2),
+        count: max(60, _total * 3),
       );
       if (mounted && extra.isNotEmpty) {
         setState(() {

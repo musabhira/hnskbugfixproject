@@ -88,9 +88,9 @@ class PocketEnglishQuestionBankService {
 
     if (newlySeen.isNotEmpty) {
       final updated = <String>{...seen, ...newlySeen};
-      // Cap stored list to avoid unbounded growth
-      final trimmed = updated.length > 4200
-          ? updated.skip(updated.length - 4200).toList()
+      // Cap stored list to avoid unbounded growth (supports 6,000+ unique sentences)
+      final trimmed = updated.length > 6000
+          ? updated.skip(updated.length - 6000).toList()
           : updated.toList();
       await prefs.setStringList(_seenKey, trimmed);
     }

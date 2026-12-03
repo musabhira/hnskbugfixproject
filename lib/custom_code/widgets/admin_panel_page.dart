@@ -19988,6 +19988,11 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                             'bug_report',
                             _feedbackTypeFilter,
                             (v) => setState(() => _feedbackTypeFilter = v)),
+                        _buildFilterPill(
+                            '⏭️ Skipped Steps',
+                            'step_skip',
+                            _feedbackTypeFilter,
+                            (v) => setState(() => _feedbackTypeFilter = v)),
                       ],
                     ),
                   ),
@@ -19995,6 +20000,9 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
               ],
             ),
             const SizedBox(height: 16),
+
+            // ⏭️ Most Skipped Steps Leaderboard (Ranked #1, #2, #3...)
+            _buildMostSkippedStepsBoard(),
 
             // Multi-Select Action Bar
             if (_selectedFeedbackIds.isNotEmpty) ...[
@@ -20134,6 +20142,178 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMostSkippedStepsBoard() {
+    final skipItems = _adminFeedbacks
+        .where((fb) => fb.feedbackType == 'step_skip')
+        .toList();
+    if (skipItems.isEmpty) return const SizedBox.shrink();
+
+    final Map<String, int> stepCounts = {};
+    final Map<String, Map<String, int>> stepReasons = {};
+
+    for (final fb in skipItems) {
+      String stepLabel = (fb.suggestedStep ?? '').trim();
+      final stepMatch = RegExp(r'Step\s+\d+\s*\(([^)]+)\)').firstMatch(fb.message);
+      if (stepMatch != null) {
+        final fullMatch = RegExp(r'(Step\s+\d+)\s*\(([^)]+)\)').firstMatch(fb.message);
+        if (fullMatch != null) {
+          stepLabel = '${fullMatch.group(1)}: ${fullMatch.group(2)}';
+        }
+      } else if (stepLabel.isEmpty) {
+        stepLabel = 'Unspecified Step';
+      }
+      stepCounts[stepLabel] = (stepCounts[stepLabel] ?? 0) + 1;
+
+      final reasonMatch = RegExp(r'reason=([a-zA-Z0-9_]+)').firstMatch(fb.message);
+      final reason = reasonMatch?.group(1) ?? 'other';
+      stepReasons.putIfAbsent(stepLabel, () => {});
+      stepReasons[stepLabel]![reason] = (stepReasons[stepLabel]![reason] ?? 0) + 1;
+    }
+
+    final sorted = stepCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final maxCount = sorted.first.value;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF131B2E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFFF97316).withValues(alpha: 0.55),
+          width: 1.2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('⏭️', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Most Skipped Steps Board (${skipItems.length} total skips)',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFFFDBA74),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                'Top = Redesign Priority',
+                style: GoogleFonts.inter(
+                  color: Colors.white54,
+                  fontSize: 10.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...List.generate(sorted.length > 8 ? 8 : sorted.length, (i) {
+            final entry = sorted[i];
+            final rank = i + 1;
+            final reasonsMap = stepReasons[entry.key] ?? {};
+            String topReason = '';
+            if (reasonsMap.isNotEmpty) {
+              final rSorted = reasonsMap.entries.toList()
+                ..sort((a, b) => b.value.compareTo(a.value));
+              topReason = ' • Top: ${rSorted.first.key}';
+            }
+            final ratio = maxCount > 0 ? (entry.value / maxCount) : 0.0;
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                onTap: () {
+                  setState(() {
+                    _feedbackTypeFilter = 'step_skip';
+                    _feedbackSearchQuery =
+                        entry.key.contains(':') ? entry.key.split(':').last.trim() : entry.key;
+                  });
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: rank == 1
+                                  ? const Color(0xFFEF4444)
+                                  : (rank == 2
+                                      ? const Color(0xFFF97316)
+                                      : const Color(0xFF334155)),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '#$rank',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              entry.key,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            '${entry.value} skips$topReason',
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFFFDBA74),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: ratio.clamp(0.05, 1.0),
+                          minHeight: 4,
+                          backgroundColor: Colors.white10,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            rank == 1
+                                ? const Color(0xFFEF4444)
+                                : const Color(0xFFF97316),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -20465,6 +20645,10 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
       case 'voice_speak':
         badgeColor = const Color(0xFF38BDF8);
         badgeLabel = '🎙️ Voice Speak';
+        break;
+      case 'step_skip':
+        badgeColor = const Color(0xFFF97316);
+        badgeLabel = '⏭️ Step Skipped';
         break;
       default:
         badgeColor = const Color(0xFFF59E0B);
