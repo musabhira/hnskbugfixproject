@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
@@ -1101,8 +1102,14 @@ class PocketRankingService {
     } catch (_) {}
   }
 
-  /// Deducts 10 Pocket Score per missed day if the user hasn't played recently.
-  static Future<void> applyDailyInactivityDecayIfNeeded() async {
+  /// Progressive inactivity decay:
+  /// - 1 day missed: -100 PS (small reminder)
+  /// - 2 days missed: -350 PS
+  /// - 3+ days missed: -900 PS/day (drops below level threshold -> downgrades level & locks higher level)
+  /// Also notifies the user via SnackBar and a 1-on-1 President Message!
+  static Future<void> applyDailyInactivityDecayIfNeeded({
+    BuildContext? context,
+  }) async {
     try {
       final user = SupaFlow.client.auth.currentUser;
       if (user == null) return;
@@ -1122,26 +1129,36 @@ class PocketRankingService {
       if (lastDate == null) return;
 
       final daysMissed = today.difference(lastDate).inDays;
-      if (daysMissed <= 1) return; // Grace period: 1 day (yesterday) is fine
+      if (daysMissed <= 0) return;
 
-      final penaltyDays = daysMissed - 1;
-      final penalty = penaltyDays * 10;
+      final int penalty = daysMissed == 1
+          ? 100
+          : (daysMissed == 2 ? 350 : daysMissed * 900);
 
       final row = await SupaFlow.client
           .from('profile')
-          .select('pocket_score, learning_day, day')
+          .select('pocket_score, learning_day, day, level')
           .eq('user_id', user.id)
           .maybeSingle();
 
       if (row != null) {
         final currentScore = (row['pocket_score'] as num?)?.toInt() ?? 0;
-        final currentDay = ((row['learning_day'] ?? row['day']) as num?)?.toInt() ?? 1;
+        final currentDay =
+            ((row['learning_day'] ?? row['day']) as num?)?.toInt() ?? 1;
+        final prevLevel = PocketScoreLevelEngine.calculateEffectiveLevel(
+          day: currentDay,
+          pocketScore: currentScore,
+        );
         if (currentScore > 0) {
           final newScore = (currentScore - penalty).clamp(0, currentScore);
+          final actualDeducted = currentScore - newScore;
           final newLevel = PocketScoreLevelEngine.calculateEffectiveLevel(
             day: currentDay,
             pocketScore: newScore,
           );
+          final didDowngrade = newLevel < prevLevel;
+
+          await prefs.setInt('user_pocket_score_${user.id}', newScore);
           await SupaFlow.client.from('profile').update({
             'pocket_score': newScore,
             'level': newLevel,
@@ -1153,6 +1170,34 @@ class PocketRankingService {
                 .eq('user_id', user.id);
           } catch (_) {}
           _cachedGlobalTop = []; // Invalidate cache so new score shows
+
+          if (actualDeducted > 0) {
+            final msgMl = didDowngrade
+                ? '⏳ $daysMissed ദിവസമായി കളിക്കാത്തതിനാൽ -$actualDeducted PS കുറഞ്ഞു (Level $prevLevel → Level $newLevel)! വീണ്ടും കളിച്ച് റാങ്ക് തിരിച്ചുപിടിക്കൂ 🔥'
+                : '⏳ $daysMissed ദിവസമായി കളിക്കാത്തതിനാൽ -$actualDeducted PS കുറഞ്ഞു! ഇന്ന് തന്നെ കളിച്ച് നിങ്ങളുടെ ഗ്ലോബൽ റാങ്ക് നിലനിർത്തൂ 🔥';
+
+            if (context != null && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    msgMl,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  backgroundColor: const Color(0xFFB91C1C),
+                  duration: const Duration(seconds: 5),
+                ),
+              );
+            }
+
+            try {
+              await PocketPresidentService.sendPresidentReplyToUser(
+                targetUserId: user.id,
+                replyText:
+                    '🏛️ Attention! നിങ്ങൾ $daysMissed ദിവസമായി പ്രാക്ടീസ് ചെയ്യാത്തതിനാൽ -$actualDeducted Pocket Score കുറഞ്ഞു${didDowngrade ? ' (Level $prevLevel → Level $newLevel ആയി താഴ്ന്നു)' : ''}. ഇന്ന് തന്നെ ഒരു ലെവൽ കളിച്ച് നിങ്ങളുടെ ഗ്ലോബൽ റാങ്ക് തിരിച്ചുപിടിക്കൂ! 💪🔥',
+                adminName: 'The President',
+              );
+            } catch (_) {}
+          }
         }
       }
       await prefs.setString('pocket_last_active_play_date', todayStr);

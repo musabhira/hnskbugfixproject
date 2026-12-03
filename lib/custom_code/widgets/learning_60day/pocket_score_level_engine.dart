@@ -35,6 +35,20 @@ class PocketScoreLevelEngine {
     return _levelThresholds[clampedLevel];
   }
 
+  /// Formats unlimited Pocket Scores cleanly using K, M, B suffixes.
+  static String formatCompactScore(int score) {
+    if (score >= 1000000000) {
+      return '${(score / 1000000000).toStringAsFixed(2)}B';
+    }
+    if (score >= 1000000) {
+      return '${(score / 1000000).toStringAsFixed(2)}M';
+    }
+    if (score >= 10000) {
+      return '${(score / 1000).toStringAsFixed(1)}K';
+    }
+    return '$score';
+  }
+
   /// 🎯 Calculates the active effective level based on:
   /// 1. Course Day (Task Ceiling): A player can NEVER exceed their completed course day.
   ///    Completing tasks/days is the ONLY way to advance to higher levels.

@@ -335,7 +335,6 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     PocketActionChatService.attackSyncNotifier.addListener(_onAttackSync);
     _loadCachedData();
     _loadAllUserData();
-    PocketRankingService.applyDailyInactivityDecayIfNeeded();
     _loadPendingRequests();
     _refreshPocketTalkPeers();
     _searchController.addListener(_onSearchChanged);
@@ -343,6 +342,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     // Add post frame callback to check for updates after initial render
     WidgetsBinding.instance.addPostFrameCallback((_) {
       PocketGameAudioService.instance.stop();
+      if (mounted) {
+        PocketRankingService.applyDailyInactivityDecayIfNeeded(
+            context: context);
+      }
       _checkAppUpdate();
       _checkEulaAndRedirect();
       _loadVibesFilterInitial();
