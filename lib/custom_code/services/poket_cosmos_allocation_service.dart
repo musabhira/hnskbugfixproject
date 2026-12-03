@@ -466,10 +466,9 @@ class PoketCosmosAllocationService {
             : colony.planetName.split(' ').last)
         : islandEmojis[(safeWave + colony.planetId) % islandEmojis.length];
 
-    // 6. Slots & Occupancy (25 plots per island)
+    // 6. Slots & Occupancy (25 plots per island) — real count only (no dummy 12%)
     final int slots = maxPlotsPerIsland; // 25
-    final int effectiveFilled = filledSlots ??
-        (safeWave < currentWave ? 25 : (safeWave == currentWave ? 12 : 0));
+    final int effectiveFilled = filledSlots ?? 0;
 
     final int islandId = colony.planetId * 10000 + safeWave;
 

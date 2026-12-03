@@ -1283,7 +1283,7 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'POCKET STORE',
+              'POKET STORE',
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.outfit(
                 color: Colors.white,
@@ -1324,57 +1324,48 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
 
   Widget _buildRewardVideoCard() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF065F46), Color(0xFF0F172A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              _rewardedRemaining > 0 ? const Color(0xFF10B981) : Colors.white24,
-          width: 1.1,
+          color: _rewardedRemaining > 0
+              ? const Color(0xFF10B981).withValues(alpha: 0.6)
+              : Colors.white12,
+          width: 1.0,
         ),
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: (_rewardedRemaining > 0
-                      ? const Color(0xFF10B981)
-                      : Colors.white24)
-                  .withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: const Text('📺', style: TextStyle(fontSize: 18)),
-          ),
-          const SizedBox(width: 10),
+          const Text('📺', style: TextStyle(fontSize: 16)),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Watch Video · +400 PS Free',
+                  '+400 PS Free',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.outfit(
                     color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 Text(
                   _rewardedRemaining > 0
-                      ? 'Daily Reward ($_rewardedRemaining/5 available)'
-                      : 'Daily Reward (5/5 Completed)',
+                      ? '$_rewardedRemaining/5 left today'
+                      : '5/5 claimed today',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
                     color: _rewardedRemaining > 0
                         ? const Color(0xFF6EE7B7)
                         : Colors.white54,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 10,
                   ),
                 ),
               ],
@@ -2110,177 +2101,295 @@ class _PlanetFreePlotsPageState extends State<_PlanetFreePlotsPage> {
   @override
   Widget build(BuildContext context) {
     final allPlots = PoketCosmosAllocationService.getWavePlotsCatalog(
-      maxWaves: widget.activeWaveCount,
+      maxWaves: math.max(2, widget.activeWaveCount + 1),
     );
-    final freePlanetPlots = allPlots.where((item) {
+    final planetPlots = allPlots.where((item) {
       final code = item['planetCode']?.toString().toUpperCase() ?? '';
-      if (code != widget.colony.code.toUpperCase()) return false;
+      return code == widget.colony.code.toUpperCase();
+    }).toList();
+
+    final freePlanetPlots = planetPlots.where((item) {
       final owner = (item['ownerName']?.toString() ?? 'Available').trim();
       final isOccupied = item['isOccupied'] == true ||
           (owner.isNotEmpty && owner.toLowerCase() != 'available');
       return !isOccupied;
     }).toList()
-      ..sort((a, b) => (b['globalPlotNumber'] as int)
-          .compareTo(a['globalPlotNumber'] as int));
+      ..sort((a, b) => (a['globalPlotNumber'] as int)
+          .compareTo(b['globalPlotNumber'] as int));
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B0F19),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white, size: 18),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          '${widget.colony.planetName} · Free Plots (${freePlanetPlots.length})',
-          style: GoogleFonts.outfit(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w900,
+    final claimedPlanetPlots = planetPlots.where((item) {
+      final owner = (item['ownerName']?.toString() ?? 'Available').trim();
+      final isOccupied = item['isOccupied'] == true ||
+          (owner.isNotEmpty && owner.toLowerCase() != 'available');
+      return isOccupied;
+    }).toList()
+      ..sort((a, b) => (a['globalPlotNumber'] as int)
+          .compareTo(b['globalPlotNumber'] as int));
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0B0F19),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0F172A),
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                color: Colors.white, size: 18),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          title: Text(
+            widget.colony.planetName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.outfit(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          bottom: TabBar(
+            indicatorColor: const Color(0xFF10B981),
+            labelColor: const Color(0xFF10B981),
+            unselectedLabelColor: Colors.white60,
+            labelStyle:
+                GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w800),
+            tabs: [
+              Tab(text: 'Free Plots (${freePlanetPlots.length})'),
+              Tab(text: 'Claimed (${claimedPlanetPlots.length})'),
+            ],
           ),
         ),
-      ),
-      body: Stack(
-        children: [
-          freePlanetPlots.isEmpty
-              ? Center(
-                  child: Text(
-                    'No free plots available in current waves.',
-                    style: GoogleFonts.outfit(color: Colors.white60),
-                  ),
-                )
-              : GridView.builder(
-                  padding: const EdgeInsets.all(14),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 120,
-                    childAspectRatio: 0.78,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: freePlanetPlots.length,
-                  itemBuilder: (context, idx) {
-                    final plot = freePlanetPlots[idx];
-                    final gNum = plot['globalPlotNumber'] as int;
-                    final lNum = plot['localPlotNumber'] as int;
-                    final wave = plot['wave'] as int? ?? 1;
-                    final price =
-                        PoketCosmosAllocationService.calculatePlotMarketPrice(
-                      wave: wave,
-                      planetCode: widget.colony.code,
-                      localPlotNumber: lNum,
-                    );
-                    final canAfford = _ps >= price;
-
-                    return GestureDetector(
-                      onTap: () => _confirmAndBuy(
-                        localPlot: lNum,
-                        globalPlot: gNum,
-                        wave: wave,
-                        price: price,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              widget.colony.waterColor.withValues(alpha: 0.45),
-                              const Color(0xFF0F172A),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: canAfford
-                                ? const Color(0xFF10B981)
-                                : Colors.white24,
-                            width: 1.0,
-                          ),
+        body: Stack(
+          children: [
+            TabBarView(
+              children: [
+                // Tab 1: Free Plots
+                freePlanetPlots.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No free plots available in current waves.',
+                          style: GoogleFonts.outfit(color: Colors.white60),
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(14),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 120,
+                          childAspectRatio: 0.78,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                        ),
+                        itemCount: freePlanetPlots.length,
+                        itemBuilder: (context, idx) {
+                          final plot = freePlanetPlots[idx];
+                          final gNum = plot['globalPlotNumber'] as int;
+                          final lNum = plot['localPlotNumber'] as int;
+                          final wave = plot['wave'] as int? ?? 1;
+                          final price = PoketCosmosAllocationService
+                              .calculatePlotMarketPrice(
+                            wave: wave,
+                            planetCode: widget.colony.code,
+                            localPlotNumber: lNum,
+                          );
+                          final canAfford = _ps >= price;
+
+                          return GestureDetector(
+                            onTap: () => _confirmAndBuy(
+                              localPlot: lNum,
+                              globalPlot: gNum,
+                              wave: wave,
+                              price: price,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    widget.colony.waterColor
+                                        .withValues(alpha: 0.45),
+                                    const Color(0xFF0F172A),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: canAfford
+                                      ? const Color(0xFF10B981)
+                                      : Colors.white24,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '#$gNum',
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 5, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF10B981)
+                                              .withValues(alpha: 0.2),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          'FREE',
+                                          style: GoogleFonts.outfit(
+                                            color: const Color(0xFF34D399),
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Center(
+                                    child: Text(
+                                      lNum <= 6 ? '🏖️' : '🪐',
+                                      style: const TextStyle(fontSize: 22),
+                                    ),
+                                  ),
+                                  Text(
+                                    'W$wave · P$lNum',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white60,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Container(
+                                    width: double.infinity,
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: canAfford
+                                          ? const Color(0xFFFFD700)
+                                          : Colors.white10,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '🪙 $price',
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.outfit(
+                                        color: canAfford
+                                            ? Colors.black
+                                            : Colors.white54,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                // Tab 2: Claimed Plots
+                claimedPlanetPlots.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No claimed plots on ${widget.colony.planetName} yet.',
+                          style: GoogleFonts.outfit(color: Colors.white60),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(14),
+                        itemCount: claimedPlanetPlots.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, idx) {
+                          final plot = claimedPlanetPlots[idx];
+                          final gNum = plot['globalPlotNumber'] as int;
+                          final lNum = plot['localPlotNumber'] as int;
+                          final wave = plot['wave'] as int? ?? 1;
+                          final owner =
+                              plot['ownerName']?.toString() ?? 'Citizen #$gNum';
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF131B2E),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white12),
+                            ),
+                            child: Row(
                               children: [
-                                Text(
-                                  '#$gNum',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
+                                const Text('🏠',
+                                    style: TextStyle(fontSize: 18)),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        owner,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Plot #$gNum · Wave $wave (#$lNum)',
+                                        style: GoogleFonts.inter(
+                                          color: Colors.white54,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 5, vertical: 2),
+                                      horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981)
-                                        .withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: Colors.amber.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    'FREE',
+                                    'Claimed',
                                     style: GoogleFonts.outfit(
-                                      color: const Color(0xFF34D399),
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w900,
+                                      color: Colors.amberAccent,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            Center(
-                              child: Text(
-                                lNum <= 6 ? '🏖️' : '🪐',
-                                style: const TextStyle(fontSize: 22),
-                              ),
-                            ),
-                            Text(
-                              'W$wave · P$lNum',
-                              style: GoogleFonts.inter(
-                                color: Colors.white60,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              decoration: BoxDecoration(
-                                color: canAfford
-                                    ? const Color(0xFFFFD700)
-                                    : Colors.white10,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                '🪙 $price',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.outfit(
-                                  color:
-                                      canAfford ? Colors.black : Colors.white54,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
-          if (_isBuying)
-            Container(
-              color: Colors.black54,
-              child: const Center(
-                child: CircularProgressIndicator(color: Color(0xFF10B981)),
-              ),
+              ],
             ),
-        ],
+            if (_isBuying)
+              Container(
+                color: Colors.black54,
+                child: const Center(
+                  child: CircularProgressIndicator(color: Color(0xFF10B981)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

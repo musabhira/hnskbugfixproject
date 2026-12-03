@@ -291,7 +291,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 26, vsync: this);
+    _tabController = TabController(length: 27, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1159,6 +1159,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       'Marketing Studio 🎬',
       'Design Posters 🎨',
       'PSC Question Bank 📚',
+      'Secret Codes 🔐',
+      'Pocket Score 🪙',
     ];
 
     return GestureDetector(
@@ -1352,6 +1354,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.vpn_key_rounded, size: 16),
                         text: 'Secret Codes 🔐'),
+                    Tab(
+                        icon: Icon(Icons.monetization_on_rounded, size: 16),
+                        text: 'Pocket Score 🪙'),
                   ],
                 ),
               ),
@@ -1388,6 +1393,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const AdminDesignPostersTab(),
           const AdminPscBankTab(),
           _buildSecretCodesAdminTab(),
+          const _AdminPocketScoreTab(),
         ],
       ),
     ),
@@ -21445,6 +21451,291 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminPocketScoreTab extends StatefulWidget {
+  const _AdminPocketScoreTab();
+
+  @override
+  State<_AdminPocketScoreTab> createState() => _AdminPocketScoreTabState();
+}
+
+class _AdminPocketScoreTabState extends State<_AdminPocketScoreTab> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  List<Map<String, dynamic>> _users = [];
+  bool _loading = true;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUsers();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUsers() async {
+    setState(() => _loading = true);
+    try {
+      final res = await SupaFlow.client
+          .from('profile')
+          .select(
+              'user_id, display_name, name, photo_url, profile_image_url, pocket_score, learning_points, learning_day')
+          .order('pocket_score', ascending: false)
+          .limit(200);
+      if (mounted) {
+        setState(() {
+          _users = List<Map<String, dynamic>>.from(res);
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('AdminPocketScoreTab error: $e');
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _updateScore(String userId, int newScore) async {
+    final safeScore = newScore.clamp(0, 99999999);
+    try {
+      await SupaFlow.client.from('profile').update({
+        'pocket_score': safeScore,
+        'learning_points': safeScore,
+      }).eq('user_id', userId);
+      final currentUid = SupaFlow.client.auth.currentUser?.id;
+      if (currentUid == userId) {
+        await PocketFortressDefenseService.setUnifiedScore(safeScore, userId);
+      }
+      if (!mounted) return;
+      setState(() {
+        for (final u in _users) {
+          if (u['user_id']?.toString() == userId) {
+            u['pocket_score'] = safeScore;
+            u['learning_points'] = safeScore;
+          }
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFF064E3B),
+          content: Text('Updated Pocket Score to $safeScore PS'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.redAccent,
+          content: Text('Failed to update score: $e'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _promptCustomScore(
+      String userId, String userName, int currentScore) async {
+    final ctrl = TextEditingController(text: currentScore.toString());
+    final res = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF111827),
+        title: Text(
+          'Edit PS · $userName',
+          style: GoogleFonts.outfit(
+              color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+        ),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            labelText: 'New Pocket Score',
+            labelStyle: TextStyle(color: Colors.white60),
+            enabledBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: Colors.white24)),
+            focusedBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: Color(0xFFFFD700))),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFFD700),
+                foregroundColor: Colors.black),
+            onPressed: () {
+              final parsed = int.tryParse(ctrl.text.trim());
+              Navigator.pop(ctx, parsed);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (res != null) {
+      await _updateScore(userId, res);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.trim().toLowerCase();
+    final filtered = _users.where((u) {
+      if (q.isEmpty) return true;
+      final name =
+          (u['display_name'] ?? u['name'] ?? '').toString().toLowerCase();
+      final uid = (u['user_id'] ?? '').toString().toLowerCase();
+      return name.contains(q) || uid.contains(q);
+    }).toList();
+
+    return Container(
+      color: const Color(0xFF0A0F14),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _query = v),
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Search user name or ID...',
+                      hintStyle: const TextStyle(color: Colors.white38),
+                      prefixIcon: const Icon(Icons.search,
+                          color: Color(0xFFFFD700), size: 18),
+                      filled: true,
+                      fillColor: const Color(0xFF151E2E),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: _loadUsers,
+                  icon: const Icon(Icons.refresh_rounded,
+                      color: Color(0xFFFFD700)),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(
+                    child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (ctx, i) {
+                      final u = filtered[i];
+                      final uid = u['user_id']?.toString() ?? '';
+                      final name = (u['display_name'] ?? u['name'] ?? 'User')
+                          .toString();
+                      final ps = (u['pocket_score'] as num?)?.toInt() ?? 0;
+                      final day = (u['learning_day'] as num?)?.toInt() ?? 1;
+                      return InkWell(
+                        onTap: uid.isEmpty
+                            ? null
+                            : () => PocketCitadelAttackPage.openForUser(
+                                  context,
+                                  userId: uid,
+                                  targetName: name,
+                                  targetDay: day,
+                                ),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF131B2E),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white12),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                    Text(
+                                      '🪙 $ps PS · Day $day',
+                                      style: GoogleFonts.outfit(
+                                        color: const Color(0xFFFFD700),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: uid.isEmpty
+                                    ? null
+                                    : () => _updateScore(uid, ps + 500),
+                                child: const Text('+500',
+                                    style: TextStyle(
+                                        color: Color(0xFF34D399),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11)),
+                              ),
+                              TextButton(
+                                onPressed: uid.isEmpty
+                                    ? null
+                                    : () => _promptCustomScore(uid, name, ps),
+                                child: const Text('Set',
+                                    style: TextStyle(
+                                        color: Color(0xFF38BDF8),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11)),
+                              ),
+                              TextButton(
+                                onPressed: uid.isEmpty
+                                    ? null
+                                    : () => _updateScore(uid, 0),
+                                child: const Text('0',
+                                    style: TextStyle(
+                                        color: Colors.redAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

@@ -1995,9 +1995,10 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   ),
                 ),
 
-                // 🔍 Interactive Estate Canvas with Smooth Pinch-to-Zoom & Pan (No letterbox, zero borders)
+                // 🔍 Interactive Estate Canvas with Smooth Pinch-to-Zoom & Pan (RepaintBoundary isolates from drawer drag)
                 Positioned.fill(
-                  child: InteractiveViewer(
+                  child: RepaintBoundary(
+                    child: InteractiveViewer(
                     transformationController: _transformationController,
                     minScale: minScale,
                     maxScale: maxScale,
@@ -2361,6 +2362,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                       ),
                     ),
                   ),
+                ),
                 ),
 
                 // 7. Attack strike visual impact overlay
@@ -7270,42 +7272,6 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                                             : const Color(0xFFDDD6FE),
                                         fontWeight: FontWeight.w700,
                                         fontSize: 9.5,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  InkWell(
-                                    onTap: _navigateToDefenderPlotOnIsland,
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 5, vertical: 1.5),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF38BDF8)
-                                            .withValues(alpha: 0.25),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: const Color(0xFF38BDF8)
-                                              .withValues(alpha: 0.6),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(Icons.location_on_rounded,
-                                              color: Color(0xFF38BDF8),
-                                              size: 10),
-                                          const SizedBox(width: 2),
-                                          Text(
-                                            'Plot #',
-                                            style: GoogleFonts.outfit(
-                                              color: const Color(0xFFBAE6FD),
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 9.5,
-                                            ),
-                                          ),
-                                        ],
                                       ),
                                     ),
                                   ),

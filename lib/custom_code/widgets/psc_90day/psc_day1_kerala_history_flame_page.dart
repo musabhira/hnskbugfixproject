@@ -310,29 +310,33 @@ class _PscDay1KeralaHistoryFlamePageState
                     color: cardBg.withValues(alpha: 0.7),
                     child: Row(
                       children: [
-                        _buildStepPill(
-                          label: isMl ? '1. സംഗ്രഹം' : '1. Brief',
-                          active: _phase == _ChapterStepPhase.brief,
-                          done: _phase != _ChapterStepPhase.brief,
-                          accent: accent,
-                          onTap: () =>
-                              setState(() => _phase = _ChapterStepPhase.brief),
+                        Flexible(
+                          child: _buildStepPill(
+                            label: isMl ? '1. സംഗ്രഹം' : '1. Brief',
+                            active: _phase == _ChapterStepPhase.brief,
+                            done: _phase != _ChapterStepPhase.brief,
+                            accent: accent,
+                            onTap: () =>
+                                setState(() => _phase = _ChapterStepPhase.brief),
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        _buildStepPill(
-                          label: isMl
-                              ? '2. ചോദ്യങ്ങൾ (${_mcqs.length})'
-                              : '2. MCQ (${_mcqs.length})',
-                          active: _phase == _ChapterStepPhase.mcq,
-                          done: _phase == _ChapterStepPhase.result,
-                          accent: accent,
-                          onTap: _startMcqTrack,
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: _buildStepPill(
+                            label: isMl
+                                ? '2. MCQ (${_mcqs.length})'
+                                : '2. MCQ (${_mcqs.length})',
+                            active: _phase == _ChapterStepPhase.mcq,
+                            done: _phase == _ChapterStepPhase.result,
+                            accent: accent,
+                            onTap: _startMcqTrack,
+                          ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 6),
                         if (_phase == _ChapterStepPhase.mcq)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: const Color(0xFF10B981)
                                   .withValues(alpha: 0.16),
@@ -345,7 +349,7 @@ class _PscDay1KeralaHistoryFlamePageState
                               '✅ $_correctCount/${_mcqs.length}',
                               style: GoogleFonts.outfit(
                                 color: const Color(0xFF34D399),
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -859,12 +863,6 @@ class _PscDay1KeralaHistoryFlamePageState
             ),
           ),
           const SizedBox(height: 12),
-          PocketNativeAdCard(
-            key: ValueKey('psc_mcq_ad_${widget.chapterIndex}_$_quizIndex'),
-            placement: PocketAdPlacement.target,
-            margin: EdgeInsets.zero,
-          ),
-          const SizedBox(height: 12),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: accent,
@@ -885,6 +883,13 @@ class _PscDay1KeralaHistoryFlamePageState
             ),
           ),
         ],
+        // Native Ad always loaded & visible at the bottom while reading MCQ
+        const SizedBox(height: 14),
+        PocketNativeAdCard(
+          key: ValueKey('psc_mcq_ad_${widget.chapterIndex}'),
+          placement: PocketAdPlacement.target,
+          margin: EdgeInsets.zero,
+        ),
       ],
     );
   }

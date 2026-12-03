@@ -1066,7 +1066,7 @@ class _PscDayOpenWorldAdventurePageState
               ),
               const SizedBox(width: 8),
 
-              // 📍 Minimal Focus Button (Re-centers on vehicle / active step)
+              // 📍 Minimal Focus Icon Button (Re-centers on vehicle / active step)
               GestureDetector(
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -1074,7 +1074,7 @@ class _PscDayOpenWorldAdventurePageState
                 },
                 child: Container(
                   height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  width: 34,
                   decoration: BoxDecoration(
                     color: const Color(0xFF0F172A).withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(10),
@@ -1083,24 +1083,160 @@ class _PscDayOpenWorldAdventurePageState
                       width: 1,
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.my_location_rounded,
-                        color: Color(0xFFFFD700),
-                        size: 14,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Focus',
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFFFFD700),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                  child: const Icon(
+                    Icons.my_location_rounded,
+                    color: Color(0xFFFFD700),
+                    size: 17,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // 📋 Steps List View Button (Matches English Open World)
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: const Color(0xFF0F172A),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(20)),
+                    ),
+                    builder: (ctx) {
+                      return DraggableScrollableSheet(
+                        initialChildSize: 0.72,
+                        minChildSize: 0.45,
+                        maxChildSize: 0.92,
+                        expand: false,
+                        builder: (_, scrollCtrl) => Column(
+                          children: [
+                            const SizedBox(height: 10),
+                            Container(
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: Colors.white24,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.format_list_bulleted_rounded,
+                                      color: Color(0xFFFFFC00), size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Day ${widget.day} Steps List',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: ListView.separated(
+                                controller: scrollCtrl,
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                                itemCount: _totalSteps,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (_, idx) {
+                                  final stepNum = idx + 1;
+                                  final done =
+                                      _subStepFlags['step_$stepNum'] ?? false;
+                                  final unlocked = stepNum == 1 ||
+                                      done ||
+                                      (_subStepFlags['step_${stepNum - 1}'] ??
+                                          false);
+                                  final meta = _getStepDetails(stepNum);
+                                  return ListTile(
+                                    onTap: unlocked
+                                        ? () {
+                                            Navigator.pop(ctx);
+                                            _launchStepActivity(stepNum);
+                                          }
+                                        : null,
+                                    tileColor: const Color(0xFF1E293B),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      side: BorderSide(
+                                        color: done
+                                            ? const Color(0xFF10B981)
+                                            : (unlocked
+                                                ? const Color(0xFFFFFC00)
+                                                    .withValues(alpha: 0.45)
+                                                : Colors.white12),
+                                      ),
+                                    ),
+                                    leading: CircleAvatar(
+                                      backgroundColor: done
+                                          ? const Color(0xFF10B981)
+                                          : (unlocked
+                                              ? const Color(0xFFFFFC00)
+                                              : Colors.white12),
+                                      child: done
+                                          ? const Icon(Icons.check_rounded,
+                                              color: Colors.black, size: 18)
+                                          : Text(
+                                              '$stepNum',
+                                              style: GoogleFonts.outfit(
+                                                color: unlocked
+                                                    ? Colors.black
+                                                    : Colors.white54,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                    ),
+                                    title: Text(
+                                      meta.title,
+                                      style: GoogleFonts.outfit(
+                                        color: unlocked
+                                            ? Colors.white
+                                            : Colors.white38,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                    trailing: Icon(
+                                      unlocked
+                                          ? Icons.play_arrow_rounded
+                                          : Icons.lock_rounded,
+                                      color: unlocked
+                                          ? const Color(0xFFFFFC00)
+                                          : Colors.white24,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                      );
+                    },
+                  );
+                },
+                child: Container(
+                  height: 34,
+                  width: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFFFFFC00).withValues(alpha: 0.7),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.format_list_bulleted_rounded,
+                    color: Color(0xFFFFFC00),
+                    size: 18,
                   ),
                 ),
               ),
