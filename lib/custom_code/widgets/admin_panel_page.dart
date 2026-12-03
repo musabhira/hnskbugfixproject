@@ -11862,6 +11862,8 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                 _promoIsActive ? 'Campaign is LIVE' : 'Campaign is PAUSED',
                 style: TextStyle(
                     color: _promoIsActive ? Colors.green : Colors.red,
+                    fontSize: 11)),
+            value: _promoIsActive,
             onChanged: (v) => setState(() => _promoIsActive = v),
           ),
           const SizedBox(height: 10),
