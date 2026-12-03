@@ -577,20 +577,20 @@ class PoketCosmosAllocationService {
                     ((wave - 1) * waveCapacity)));
     final double occupancyRatio = (occupied / waveCapacity).clamp(0.0, 1.0);
 
-    // Dynamic market curve:
-    // When new wave releases (0-35% occupancy): 150-250 PS (Cheap Season / High Supply!)
-    // When 40-75% occupancy: 300-550 PS (Normal demand)
-    // When 75-90% occupancy: 600-950 PS (Growing scarcity)
-    // When 90-100% occupancy: 1,200-2,500 PS (Rare peak rush!)
+    // Dynamic market curve (Scaled 4x to match upgraded Pocket Score economy):
+    // When new wave releases (0-35% occupancy): 800-1,400 PS
+    // When 35-75% occupancy: 1,400-2,600 PS
+    // When 75-90% occupancy: 2,600-4,400 PS
+    // When 90-100% occupancy: 4,400-10,000+ PS
     int basePrice;
     if (occupancyRatio < 0.35) {
-      basePrice = 150 + (occupancyRatio * 280).toInt();
+      basePrice = 800 + (occupancyRatio * 1700).toInt();
     } else if (occupancyRatio < 0.75) {
-      basePrice = 250 + ((occupancyRatio - 0.35) * 750).toInt();
+      basePrice = 1400 + ((occupancyRatio - 0.35) * 3000).toInt();
     } else if (occupancyRatio < 0.90) {
-      basePrice = 550 + ((occupancyRatio - 0.75) * 2600).toInt();
+      basePrice = 2600 + ((occupancyRatio - 0.75) * 12000).toInt();
     } else {
-      basePrice = 950 + ((occupancyRatio - 0.90) * 15500).toInt();
+      basePrice = 4400 + ((occupancyRatio - 0.90) * 56000).toInt();
     }
 
     // Planetary prestige multiplier
