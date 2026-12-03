@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -924,7 +925,7 @@ class _PocketSecretCodeFullScreenPageState
   List<({String q, List<String> opts, int ans})> _build10Drills(
       SecretKeyMnemonic item) {
     if (widget.day == 1) {
-      return const [
+      return _shuffleDrillOptions(const [
         (q: '1. "___ she speak English?"', opts: ['Does', 'Do', 'Are', 'Am'], ans: 0),
         (q: '2. "They ___ ready for the test."', opts: ['are', 'is', 'am', 'does'], ans: 0),
         (q: '3. "He ___ his homework daily."', opts: ['does', 'do', 'are', 'am'], ans: 0),
@@ -935,9 +936,9 @@ class _PocketSecretCodeFullScreenPageState
         (q: '8. "___ Arun come here often?"', opts: ['Does', 'Do', 'Are', 'Am'], ans: 0),
         (q: '9. "My brother ___ a student."', opts: ['is', 'are', 'am', 'do'], ans: 0),
         (q: '10. "___ they know the secret?"', opts: ['Do', 'Does', 'Is', 'Am'], ans: 0),
-      ];
+      ], widget.day);
     }
-    return List.generate(10, (i) {
+    final rawDrills = List<({String q, List<String> opts, int ans})>.generate(10, (i) {
       final n = i + 1;
       if (i % 3 == 0) {
         return (
@@ -973,6 +974,25 @@ class _PocketSecretCodeFullScreenPageState
           ans: 0,
         );
       }
+    });
+    return _shuffleDrillOptions(rawDrills, widget.day);
+  }
+
+  List<({String q, List<String> opts, int ans})> _shuffleDrillOptions(
+      List<({String q, List<String> opts, int ans})> list, int day) {
+    return List.generate(list.length, (i) {
+      final d = list[i];
+      final correctText = d.opts[d.ans];
+      final shuffled = List<String>.from(d.opts)
+        ..shuffle(math.Random(day * 97 + i * 31 + 7));
+      // Guarantee not all questions land on index 0
+      if (shuffled.indexOf(correctText) == 0 && shuffled.length > 1) {
+        final swapIdx = 1 + (i % (shuffled.length - 1));
+        final tmp = shuffled[0];
+        shuffled[0] = shuffled[swapIdx];
+        shuffled[swapIdx] = tmp;
+      }
+      return (q: d.q, opts: shuffled, ans: shuffled.indexOf(correctText));
     });
   }
 

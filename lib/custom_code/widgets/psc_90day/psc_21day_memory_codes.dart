@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -279,7 +280,7 @@ class _PocketPscSecretCodeFullScreenPageState
   List<({String q, List<String> opts, int ans})> _build10Drills(
       PscMemoryCodeItem item) {
     if (widget.day == 1) {
-      return const [
+      return _shuffleDrillOptions(const [
         (q: '1. 1956 നവംബർ 1-ന് രൂപീകൃതമായ ജില്ലകളുടെ എണ്ണം എത്ര?', opts: ['5', '7', '10', '14'], ans: 0),
         (q: '2. T.K.T.K.K. കോഡിൽ ഉൾപ്പെടാത്ത ജില്ല ഏത്?', opts: ['ഇടുക്കി', 'തിരുവനന്തപുരം', 'കൊല്ലം', 'കണ്ണൂർ'], ans: 0),
         (q: '3. 1956-ൽ രൂപീകൃതമായ വടക്കേ അറ്റത്തെ ജില്ല?', opts: ['കണ്ണൂർ', 'കാസർഗോഡ്', 'വയനാട്', 'കോഴിക്കോട്'], ans: 0),
@@ -290,9 +291,9 @@ class _PocketPscSecretCodeFullScreenPageState
         (q: '8. 1957-ൽ രൂപീകൃതമായ ജില്ലകളിൽ പെടുന്നത്?', opts: ['പാലക്കാട്', 'തിരുവനന്തപുരം', 'ഇടുക്കി', 'കാസർഗോഡ്'], ans: 0),
         (q: '9. കേരളത്തിലെ 14-ാമത്തെ ജില്ല ഏത്?', opts: ['കാസർഗോഡ്', 'പത്തനംതിട്ട', 'വയനാട്', 'മലപ്പുറം'], ans: 0),
         (q: '10. T.K.T.K.K. മെമ്മറി കോഡ് എന്തുമായി ബന്ധപ്പെട്ടിരിക്കുന്നു?', opts: ['1956-ലെ 5 ജില്ലകൾ', '5 ദേവസ്വം ബോർഡുകൾ', '5 നദികൾ', '5 വിറ്റാമിനുകൾ'], ans: 0),
-      ];
+      ], widget.day);
     }
-    return List.generate(10, (i) {
+    final rawDrills = List<({String q, List<String> opts, int ans})>.generate(10, (i) {
       final n = i + 1;
       if (i % 2 == 0) {
         return (
@@ -316,6 +317,24 @@ class _PocketPscSecretCodeFullScreenPageState
         ],
         ans: 0,
       );
+    });
+    return _shuffleDrillOptions(rawDrills, widget.day);
+  }
+
+  List<({String q, List<String> opts, int ans})> _shuffleDrillOptions(
+      List<({String q, List<String> opts, int ans})> list, int day) {
+    return List.generate(list.length, (i) {
+      final d = list[i];
+      final correctText = d.opts[d.ans];
+      final shuffled = List<String>.from(d.opts)
+        ..shuffle(math.Random(day * 89 + i * 29 + 5));
+      if (shuffled.indexOf(correctText) == 0 && shuffled.length > 1) {
+        final swapIdx = 1 + (i % (shuffled.length - 1));
+        final tmp = shuffled[0];
+        shuffled[0] = shuffled[swapIdx];
+        shuffled[swapIdx] = tmp;
+      }
+      return (q: d.q, opts: shuffled, ans: shuffled.indexOf(correctText));
     });
   }
 
