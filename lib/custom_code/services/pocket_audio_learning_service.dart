@@ -20,6 +20,7 @@ class PocketAudioTrack {
   final bool isFreePreview;
   final String? audioUrl;
   final List<String> scriptLines;
+  final List<String>? fallbackEnglishLines;
 
   const PocketAudioTrack({
     required this.id,
@@ -32,6 +33,7 @@ class PocketAudioTrack {
     this.isFreePreview = false,
     this.audioUrl,
     required this.scriptLines,
+    this.fallbackEnglishLines,
   });
 }
 
@@ -476,6 +478,18 @@ class PocketAudioLearningService {
     }
     if (_isTtsPlatform) {
       try {
+        if (!kIsWeb && Platform.isIOS) {
+          await _tts.setSharedInstance(true);
+          await _tts.setIosAudioCategory(
+            IosTextToSpeechAudioCategory.playback,
+            [
+              IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+              IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+              IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+            ],
+            IosTextToSpeechAudioMode.spokenAudio,
+          );
+        }
         await _tts.awaitSpeakCompletion(true);
         await _tts.setVolume(1.0);
         await _tts.setPitch(1.0);
@@ -557,10 +571,13 @@ class PocketAudioLearningService {
           Psc90DayCurriculumData.getItemsForStep(day, PscStepMode.mathsSprint);
 
       final lines = <String>[];
+      final enLines = <String>[];
       for (final item in [...storyItems, ...pyqItems, ...mathsItems]) {
         if (item.prompt.trim().isNotEmpty && item.answer.trim().isNotEmpty) {
           lines.add('ചോദ്യം: ${item.prompt.trim()}');
           lines.add('ഉത്തരം: ${item.answer.trim()}.');
+          enLines.add('Question on ${item.title}: ${item.prompt.trim()}');
+          enLines.add('Answer: ${item.answer.trim()}.');
         }
       }
       if (lines.isEmpty) continue;
@@ -575,6 +592,10 @@ class PocketAudioLearningService {
           durationLabel: '4 min',
           isFreePreview: false,
           scriptLines: lines,
+          fallbackEnglishLines: [
+            'PSC Revision Capsule $day: $topicTitle.',
+            ...enLines.map((e) => e.replaceAll(RegExp(r'[\u0D00-\u0D7F]+'), '').trim()).where((e) => e.length > 6),
+          ],
         ),
       );
     }
@@ -689,28 +710,56 @@ class PocketAudioLearningService {
     int startLine,
   ) async {
     try {
-      if (_isMobilePlatform) {
-        await _tts.setLanguage(track.languageCode);
-      } else if (Platform.isWindows) {
+      List<String> linesToSpeak = track.scriptLines;
+      String activeLang = track.languageCode;
+
+      if (track.languageCode.startsWith('ml')) {
+        bool mlAvailable = false;
         try {
-          final available = await _tts.isLanguageAvailable(track.languageCode);
-          if (available == true) {
-            await _tts.setLanguage(track.languageCode);
+          mlAvailable = (await _tts.isLanguageAvailable('ml-IN')) == true;
+        } catch (_) {
+          mlAvailable = false;
+        }
+        if (mlAvailable) {
+          await _tts.setLanguage('ml-IN');
+        } else {
+          // iOS & devices without native Malayalam TTS voice:
+          // Never pass Malayalam Unicode to English TTS (which reads "dot dot");
+          // switch cleanly to Indian English (en-IN) fallback lines!
+          activeLang = 'en-IN';
+          await _tts.setLanguage('en-IN');
+          if (track.fallbackEnglishLines != null &&
+              track.fallbackEnglishLines!.isNotEmpty) {
+            linesToSpeak = track.fallbackEnglishLines!;
           } else {
-            await _tts.setLanguage('en-US');
+            linesToSpeak = track.scriptLines
+                .map((s) => s.replaceAll(RegExp(r'[\u0D00-\u0D7F]+'), ' ').trim())
+                .where((s) => s.length > 3)
+                .toList();
+            if (linesToSpeak.isEmpty) {
+              linesToSpeak = [
+                '${track.title}. Listen to this topic in English or upload an MP3 audio track in Admin.'
+              ];
+            }
           }
-        } catch (_) {}
+        }
+      } else {
+        try {
+          await _tts.setLanguage(activeLang);
+        } catch (_) {
+          await _tts.setLanguage('en-US');
+        }
       }
       // Calm, slow Indian English / Malayalam pace (~0.40 at 1.0x)
       final rate = (0.40 * playbackSpeedNotifier.value).clamp(0.28, 0.78);
       await _tts.setSpeechRate(rate);
 
-      for (int i = startLine; i < track.scriptLines.length; i++) {
+      for (int i = startLine; i < linesToSpeak.length; i++) {
         if (token != _playSessionToken || !isPlayingNotifier.value) {
           return;
         }
         currentLineIndexNotifier.value = i;
-        final cleanLine = track.scriptLines[i]
+        final cleanLine = linesToSpeak[i]
             .replaceAll(RegExp(r'\.{2,}|_+|[•*#]+'), ' ')
             .replaceAll(RegExp(r'\s+'), ' ')
             .trim();
