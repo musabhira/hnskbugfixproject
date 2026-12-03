@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -442,6 +444,7 @@ class _PocketGroundHearingSectionState
     extends State<PocketGroundHearingSection> {
   final _audio = PocketAudioLearningService.instance;
   String _selectedCategory = 'All';
+  int _mobilePlayCount = 0;
 
   @override
   void initState() {
@@ -461,11 +464,26 @@ class _PocketGroundHearingSectionState
     List<PocketAudioTrack> playlist,
   ) async {
     HapticFeedback.selectionClick();
+    final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
     if (_audio.canPlayTrack(track)) {
       if (_audio.currentTrackNotifier.value?.id == track.id) {
         await _audio.togglePlayPause();
       } else {
-        await _audio.playTrack(track, playlist: playlist);
+        _mobilePlayCount++;
+        if (isMobile &&
+            !PocketAdMobService.instance.isUserVipSync() &&
+            _mobilePlayCount % 2 == 0 &&
+            mounted) {
+          await PocketAdMobService.instance.showInterstitialAd(
+            context: context,
+            onDismissed: () {
+              unawaited(_audio.playTrack(track, playlist: playlist));
+            },
+          );
+        } else {
+          await _audio.playTrack(track, playlist: playlist);
+        }
       }
       return;
     }
