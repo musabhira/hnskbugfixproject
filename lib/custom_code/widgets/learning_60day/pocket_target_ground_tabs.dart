@@ -518,6 +518,24 @@ class _PocketGroundHearingSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (!kIsWeb && Platform.isWindows && widget.isPsc)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+            ),
+            child: Text(
+              'ℹ️ Windows PC-ൽ Malayalam voice pack ഡിഫോൾട്ടായി ഇല്ല. മലയാളം Audio കേൾക്കാൻ Android/iOS ഫോണിൽ ടെസ്റ്റ് ചെയ്യുക (English Audio Windows-ൽ ഇപ്പോൾ തന്നെ കേൾക്കാം).',
+              style: GoogleFonts.inter(
+                color: const Color(0xFFFDE68A),
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
+          ),
         // 🎧 Spotify-Style Now Playing Hero Card
         ValueListenableBuilder<PocketAudioTrack?>(
           valueListenable: _audio.currentTrackNotifier,

@@ -483,30 +483,23 @@ class PocketAudioLearningService {
       final mathsItems =
           Psc90DayCurriculumData.getItemsForStep(day, PscStepMode.mathsSprint);
 
-      final lines = <String>[
-        'പോക്കറ്റ് മേറ്റ്സ് പിഎസ്‌സി ഹിയറിംഗ്: $topicTitle.',
-      ];
+      final lines = <String>[];
       for (final item in [...storyItems, ...pyqItems, ...mathsItems]) {
-        if (item.factMl.trim().isNotEmpty) {
-          lines.add(item.factMl.trim());
-        }
         if (item.prompt.trim().isNotEmpty && item.answer.trim().isNotEmpty) {
-          lines.add('${item.prompt.trim()} ഉത്തരം: ${item.answer.trim()}.');
-        }
-        if (item.tipMl.trim().isNotEmpty) {
-          lines.add('ടിപ്പ്: ${item.tipMl.trim()}');
+          lines.add('ചോദ്യം: ${item.prompt.trim()}');
+          lines.add('ഉത്തരം: ${item.answer.trim()}.');
         }
       }
-      if (lines.length <= 1) continue;
+      if (lines.isEmpty) continue;
       list.add(
         PocketAudioTrack(
           id: 'psc_cur_$day',
-          title: 'PSC Capsule $day: $topicTitle',
-          subtitle: 'Story + PYQ Audio + Maths Shortcuts',
-          category: day % 3 == 0 ? 'PSC Maths' : 'PSC Rapid Audio',
+          title: 'PSC Q&A $day: $topicTitle',
+          subtitle: 'ചോദ്യം & ഉത്തരം (Question → Answer Audio)',
+          category: day % 3 == 0 ? 'PSC Maths' : 'PSC Q&A Audio',
           trackGroup: 'psc',
           languageCode: 'ml-IN',
-          durationLabel: '5 min',
+          durationLabel: '4 min',
           isFreePreview: false,
           scriptLines: lines,
         ),
@@ -626,11 +619,13 @@ class PocketAudioLearningService {
       if (_isMobilePlatform) {
         await _tts.setLanguage(track.languageCode);
       } else if (Platform.isWindows) {
-        // Windows SAPI reliably supports en-US; Malayalam falls back cleanly to default voice
         try {
-          await _tts.setLanguage(
-            track.languageCode.startsWith('ml') ? 'en-US' : track.languageCode,
-          );
+          final available = await _tts.isLanguageAvailable(track.languageCode);
+          if (available == true) {
+            await _tts.setLanguage(track.languageCode);
+          } else {
+            await _tts.setLanguage('en-US');
+          }
         } catch (_) {}
       }
       // Map playbackSpeed (0.8 - 1.5) to flutter_tts speechRate (~0.42 - 0.72)

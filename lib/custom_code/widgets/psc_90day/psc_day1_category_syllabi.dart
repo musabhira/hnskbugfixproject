@@ -124,12 +124,12 @@ class PscCategoryDay1Syllabi {
         badge: '📘 Day $d • Ch $chapter',
         titleMl: titleMl,
         titleEn: titleEn,
-        eraYear: 'Day $d • $category',
+        eraYear: 'Day $d',
         imageUrl: img,
         storyMl:
-            'Day $d ($category): "$titleMl" എന്ന അധ്യായത്തിലെ പ്രധാന വസ്തുതകളും പരീക്ഷാ പോയിന്റുകളും വായിച്ച ശേഷം 20 MCQ ചോദ്യങ്ങൾ പരിശീലിക്കാം.',
+            'Day $d: "$titleMl" എന്ന അധ്യായത്തിലെ പ്രധാന വസ്തുതകളും പരീക്ഷാ പോയിന്റുകളും വായിച്ച ശേഷം 20 MCQ ചോദ്യങ്ങൾ പരിശീലിക്കാം.',
         storyEn:
-            'Day $d ($category): Review the core concepts of "$titleEn" and practice high-yield MCQs in the next step.',
+            'Day $d: Review the core concepts of "$titleEn" and practice high-yield MCQs in the next step.',
         pscTipMl:
             'Day $d Tip: തെറ്റിയ ചോദ്യങ്ങൾ ശ്രദ്ധിച്ച് വിശദീകരണം വായിക്കുക!',
       ),
