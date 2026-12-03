@@ -9,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:record/record.dart';
 
 /// ✍️🎙️ Step 21: Poket Mates Writing Practice -> Speak Practice (2-Phase)
@@ -76,11 +77,13 @@ class _PocketDay21WritingFeedbackModalState
   int _lastSentDuration = 0;
   String? _motivatingReply;
   String _userName = '______';
+  bool _isBgmMuted = false;
   Timer? _recordTimer;
 
   @override
   void initState() {
     super.initState();
+    _isBgmMuted = PocketGameAudioService.instance.isMuted;
     _loadUserName();
   }
 
@@ -485,6 +488,11 @@ class _PocketDay21WritingFeedbackModalState
     }
 
     try {
+      // Auto-mute background music before recording voice so mic stays 100% clean
+      await PocketGameAudioService.instance.pause();
+      await PocketGameAudioService.instance.setMuted(true, persist: false);
+      if (mounted) setState(() => _isBgmMuted = true);
+
       final dir = await getTemporaryDirectory();
       final filePath =
           '${dir.path}/speak_day_${widget.day}_${DateTime.now().millisecondsSinceEpoch}.m4a';
@@ -599,6 +607,21 @@ class _PocketDay21WritingFeedbackModalState
       );
       return;
     }
+    if (widget.day == 1 && _attemptCount == 1) {
+      HapticFeedback.lightImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'ഇനി താഴെയുള്ള മൈക്കിൽ ടാപ്പ് ചെയ്ത് Attempt 2 കൂടി പറഞ്ഞു നോക്കൂ (അല്ലെങ്കിൽ മുകളിൽ Skip ചെയ്യാം)!',
+            style: GoogleFonts.notoSansMalayalam(fontWeight: FontWeight.w600),
+          ),
+          backgroundColor: _cardBg,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
 
     setState(() => _isSubmitting = true);
     HapticFeedback.mediumImpact();
@@ -651,6 +674,24 @@ class _PocketDay21WritingFeedbackModalState
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: _isBgmMuted ? 'Unmute Music' : 'Mute Music',
+            icon: Icon(
+              _isBgmMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+              color: _isBgmMuted ? Colors.white54 : _yellow,
+              size: 20,
+            ),
+            onPressed: () async {
+              HapticFeedback.lightImpact();
+              final nextMuted = !_isBgmMuted;
+              setState(() => _isBgmMuted = nextMuted);
+              await PocketGameAudioService.instance
+                  .setMuted(nextMuted, persist: false);
+              if (nextMuted) {
+                await PocketGameAudioService.instance.pause();
+              }
+            },
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: TextButton(
@@ -1099,14 +1140,51 @@ class _PocketDay21WritingFeedbackModalState
                   const SizedBox(height: 8),
                   Text(
                     _attemptCount == 1
-                        ? 'ഈ "I am ..." പാറ്റേണിൽ നിങ്ങളുടെ സ്ഥലവും പഠനവും ജോലിയും ലക്ഷ്യവും ചേർത്ത് മുകളിലെ Mic-ൽ ഒന്നുകൂടി പറഞ്ഞു നോക്കൂ — അതും ഫീഡ്ബാക്കിൽ സേവ് ആകും!'
-                        : 'സൂപ്പർ! നിങ്ങളുടെ രണ്ട് ശ്രമങ്ങളും ഫീഡ്ബാക്കിൽ സേവ് ചെയ്തിട്ടുണ്ട്.',
+                        ? 'ഈ "I am ..." പാറ്റേണിൽ നിങ്ങളുടെ സ്ഥലവും പഠനവും ജോലിയും ലക്ഷ്യവും ചേർത്ത് താഴെയുള്ള മൈക്കിൽ ഒന്നുകൂടി പറഞ്ഞു നോക്കൂ — അല്ലെങ്കിൽ Skip ചെയ്യാം!'
+                        : 'സൂപ്പർ! നിങ്ങളുടെ രണ്ട് ശ്രമങ്ങളും മികച്ചതായിട്ടുണ്ട്.',
                     style: GoogleFonts.notoSansMalayalam(
                       color: _textSecondary,
                       fontSize: 11.5,
                       height: 1.45,
                     ),
                   ),
+                  if (_attemptCount == 1) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _toggleRecording,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _isRecording
+                              ? const Color(0xFFEF4444)
+                              : _yellow,
+                          foregroundColor:
+                              _isRecording ? Colors.white : Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: Icon(
+                          _isRecording
+                              ? Icons.stop_rounded
+                              : Icons.mic_rounded,
+                          size: 20,
+                        ),
+                        label: Text(
+                          _isRecording
+                              ? 'Stop & Send (${_formatSeconds(_recordSeconds)})'
+                              : (_isUploadingVoice
+                                  ? 'Sending...'
+                                  : '🎙️ Speak Attempt 2'),
+                          style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

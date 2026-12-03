@@ -191,7 +191,7 @@ class MyAppScrollBehavior extends ScrollBehavior {
       };
 }
 
-class MyAppState extends State<MyApp> {
+class MyAppState extends State<MyApp> with WidgetsBindingObserver {
   ThemeMode _themeMode = ThemeMode.dark;
   Key _key = UniqueKey();
 
@@ -221,6 +221,7 @@ class MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     _appStateNotifier = AppStateNotifier.instance;
     _router = createRouter(_appStateNotifier);
@@ -267,18 +268,22 @@ class MyAppState extends State<MyApp> {
             ContactsNameService().initialize();
             // 👤 Automatically cache & save current account to Saved Login Info
             PocketSavedAccountService.saveCurrentLoggedInUser();
-            // ⏰ Setup / Refresh multi-slot daily study reminders for active user's current day
+            // ⏰ Setup / Refresh multi-slot daily study reminders for active user's current day & native language
             final uid = user.uid;
             if (uid != null && uid.isNotEmpty) {
-              SharedPreferences.getInstance().then((prefs) {
-                final completedDay =
-                    prefs.getInt('learning_last_completed_day_$uid') ?? 0;
-                final currentDay = prefs.getInt('learning_day_$uid') ??
-                    prefs.getInt('pocket_learning_user_stage_$uid') ??
-                    (completedDay > 0 ? (completedDay + 1).clamp(1, 90) : 1);
-                PushNotificationService.scheduleMultiSlotDailyReminders(
-                    currentDay: currentDay);
-              }).catchError((_) {});
+              unawaited(() async {
+                try {
+                  await PocketLanguageService.init(force: true, userId: uid);
+                  final prefs = await SharedPreferences.getInstance();
+                  final completedDay =
+                      prefs.getInt('learning_last_completed_day_$uid') ?? 0;
+                  final currentDay = prefs.getInt('learning_day_$uid') ??
+                      prefs.getInt('pocket_learning_user_stage_$uid') ??
+                      (completedDay > 0 ? (completedDay + 1).clamp(1, 90) : 1);
+                  await PushNotificationService.scheduleMultiSlotDailyReminders(
+                      currentDay: currentDay);
+                } catch (_) {}
+              }());
             }
           } catch (e) {
             debugPrint('Main: PushNotificationService error on login: $e');
@@ -308,6 +313,22 @@ class MyAppState extends State<MyApp> {
   void _onLanguageChanged() {
     debugPrint(
         'Main: Active language changed globally to: ${PocketLanguageService.currentLanguage}. Rebuilding UI tree.');
+    unawaited(() async {
+      try {
+        final uid = SupaFlow.client.auth.currentUser?.id;
+        int currentDay = 1;
+        if (uid != null && uid.isNotEmpty) {
+          final prefs = await SharedPreferences.getInstance();
+          final completedDay =
+              prefs.getInt('learning_last_completed_day_$uid') ?? 0;
+          currentDay = prefs.getInt('learning_day_$uid') ??
+              prefs.getInt('pocket_learning_user_stage_$uid') ??
+              (completedDay > 0 ? (completedDay + 1).clamp(1, 90) : 1);
+        }
+        await PushNotificationService.scheduleMultiSlotDailyReminders(
+            currentDay: currentDay);
+      } catch (_) {}
+    }());
     if (mounted) {
       safeSetState(() {
         _key = UniqueKey();
@@ -316,7 +337,15 @@ class MyAppState extends State<MyApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _appStateNotifier.loggedIn) {
+      PushNotificationService.syncCurrentUserToken();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     PocketLanguageService.activeLanguageNotifier
         .removeListener(_onLanguageChanged);
     super.dispose();

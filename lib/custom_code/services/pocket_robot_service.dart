@@ -18,6 +18,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_spoken_dialogue_cat
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/services/push_notification_service.dart';
 
 
 /// 🎭 Archetypes for Pocket Robot Personalities
@@ -2416,6 +2417,12 @@ class PocketRobotService {
           chatOrGroupId: userId,
           message: localMsg.toJson(),
         );
+        PushNotificationService.showInstantNotification(
+          id: 9800 + (robot.id.hashCode.abs() % 150),
+          title: '🤖 ${robot.name}',
+          body: replyText,
+          payload: 'p:${robot.id}',
+        );
       } catch (_) {}
 
       // 4. Robot dispatches a snap back after 1.5 seconds!
@@ -2566,6 +2573,12 @@ class PocketRobotService {
           userId: robot.id,
           chatOrGroupId: userId,
           message: localMsg.toJson(),
+        );
+        await PushNotificationService.showInstantNotification(
+          id: 9800 + (robot.id.hashCode.abs() % 150),
+          title: '🤖 ${robot.name}',
+          body: greeting,
+          payload: 'p:${robot.id}',
         );
       } catch (_) {}
     } catch (e) {
@@ -4322,6 +4335,17 @@ class PocketRobotService {
           'message': '🤖 ${robot.name} replied to your $category doubt: $preview',
           'status': 'unread',
         });
+        try {
+          await SupaFlow.client.functions.invoke(
+            'send-push-notification',
+            body: {
+              'action': 'robot_proactive',
+              'user_id': userId,
+              'title': '🤖 ${robot.name} replied to your doubt',
+              'body': preview,
+            },
+          );
+        } catch (_) {}
       } catch (e) {
         debugPrint('Error scheduling robot doubt reply: $e');
       }

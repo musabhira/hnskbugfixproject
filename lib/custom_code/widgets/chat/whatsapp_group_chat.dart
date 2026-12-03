@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart
 import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_fight_service.dart';
+import 'package:pocket_mates_app/services/push_notification_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_fight_dialog.dart';
 
 // Begin custom widget code
@@ -1065,6 +1066,17 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
           debugPrint('Error persisting robot dialogue to Supabase: $e');
         }
 
+        if (i == 0) {
+          PushNotificationService.dispatchChatMessagePushNotification(
+            senderId: turn.robot.id,
+            senderName: turn.robot.name,
+            messageText: turn.text,
+            groupId: _currentGroupId,
+            groupName: widget.groupName,
+            isRobot: true,
+          );
+        }
+
         // Add to local chat provider state
         ref
             .read(chatMessagesProvider(_currentGroupId).notifier)
@@ -1183,6 +1195,15 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         } catch (e) {
           debugPrint('Error persisting robot reply to Supabase: $e');
         }
+
+        PushNotificationService.dispatchChatMessagePushNotification(
+          senderId: robot.id,
+          senderName: robot.name,
+          messageText: (reply['text'] ?? '').toString(),
+          groupId: _currentGroupId,
+          groupName: widget.groupName,
+          isRobot: true,
+        );
 
         // Add to local state cleanly
         ref

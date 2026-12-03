@@ -42,6 +42,7 @@ import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_n
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin_design_posters_tab.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -134,6 +135,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   String _feedbackSearchQuery = '';
   final AudioPlayer _feedbackAudioPlayer = AudioPlayer();
   String? _playingFeedbackId;
+  final Set<String> _selectedFeedbackIds = {};
 
   // E-Learning State
   List<Map<String, dynamic>> allCourses = [];
@@ -5145,6 +5147,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                       await SupaFlow.client.functions.invoke(
                         'send-push-notification',
                         body: {
+                          'action': 'broadcast',
                           'title': '🚀 New Update Live (v${rel.version})',
                           'body': rel.releaseTitle.isNotEmpty
                               ? rel.releaseTitle
@@ -11859,9 +11862,6 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                 _promoIsActive ? 'Campaign is LIVE' : 'Campaign is PAUSED',
                 style: TextStyle(
                     color: _promoIsActive ? Colors.green : Colors.red,
-                    fontSize: 11)),
-            value: _promoIsActive,
-            activeThumbColor: const Color(0xFFFFFC00),
             onChanged: (v) => setState(() => _promoIsActive = v),
           ),
           const SizedBox(height: 10),
@@ -19145,11 +19145,26 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                               if (response.status == 200) {
                                 _pushNotificationTitleController.clear();
                                 _pushNotificationBodyController.clear();
+                                final resData = response.data is Map
+                                    ? Map<String, dynamic>.from(
+                                        response.data as Map)
+                                    : <String, dynamic>{};
+                                final sentCount =
+                                    resData['sentCount'] ?? 0;
+                                final successCount =
+                                    resData['successCount'] ?? sentCount;
+                                final cleaned =
+                                    resData['cleanedDeadTokens'] ?? 0;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                        'Push notification dispatched successfully! 🔔'),
-                                    backgroundColor: Colors.green,
+                                      sentCount == 0
+                                          ? 'No valid FCM tokens found for target.'
+                                          : 'Push sent to $successCount/$sentCount devices! 🔔${cleaned > 0 ? ' (Cleaned $cleaned stale)' : ''}',
+                                    ),
+                                    backgroundColor: successCount > 0
+                                        ? Colors.green
+                                        : Colors.orange,
                                   ),
                                 );
                               } else {
@@ -19972,6 +19987,91 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
             ),
             const SizedBox(height: 16),
 
+            // Multi-Select Action Bar
+            if (_selectedFeedbackIds.isNotEmpty) ...[
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.6)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.checklist_rounded,
+                        color: const Color(0xFFFFD700), size: 18),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${_selectedFeedbackIds.length} selected',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          final allVisibleIds =
+                              filtered.map((e) => e.id).toSet();
+                          if (allVisibleIds.isNotEmpty &&
+                              _selectedFeedbackIds.containsAll(allVisibleIds)) {
+                            _selectedFeedbackIds.removeAll(allVisibleIds);
+                          } else {
+                            _selectedFeedbackIds.addAll(allVisibleIds);
+                          }
+                        });
+                      },
+                      child: Text(
+                        filtered.isNotEmpty &&
+                                _selectedFeedbackIds.containsAll(
+                                    filtered.map((e) => e.id))
+                            ? 'Deselect All'
+                            : 'Select All',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFF38BDF8),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    ElevatedButton.icon(
+                      onPressed: _isClearingFeedbacks
+                          ? null
+                          : () => _handleDeleteSelectedFeedbacks(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFEF4444),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                      ),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 15),
+                      label: Text(
+                        'Delete (${_selectedFeedbackIds.length})',
+                        style: GoogleFonts.outfit(
+                            fontSize: 11.5, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      onPressed: () =>
+                          setState(() => _selectedFeedbackIds.clear()),
+                      icon: const Icon(Icons.close_rounded,
+                          color: Colors.white54, size: 18),
+                      tooltip: 'Cancel selection',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // Feedbacks List
             if (_isLoadingFeedbacks)
               const Center(
@@ -20183,18 +20283,118 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
 
     setState(() => _isClearingFeedbacks = true);
     await _feedbackAudioPlayer.stop();
-    final ok = await PocketFeedbackService.instance.clearAllFeedbacks();
+    final ok = await PocketFeedbackService.instance
+        .clearAllFeedbacks(items: _adminFeedbacks);
     if (!mounted) return;
     setState(() {
       _isClearingFeedbacks = false;
       _playingFeedbackId = null;
-      if (ok) _adminFeedbacks = [];
+      if (ok) {
+        _adminFeedbacks = [];
+        _selectedFeedbackIds.clear();
+      }
     });
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('All feedbacks cleared! 🗑️'),
           backgroundColor: Color(0xFF10B981),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteSingleFeedback(AppFeedbackItem fb) async {
+    if (_playingFeedbackId == fb.id) {
+      await _feedbackAudioPlayer.stop();
+      if (mounted) setState(() => _playingFeedbackId = null);
+    }
+    final ok = await PocketFeedbackService.instance
+        .deleteFeedback(fb.id, voiceUrl: fb.voiceUrl);
+    if (ok && mounted) {
+      setState(() {
+        _adminFeedbacks.removeWhere((item) => item.id == fb.id);
+        _selectedFeedbackIds.remove(fb.id);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Feedback deleted 🗑️'),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleDeleteSelectedFeedbacks() async {
+    final selectedItems = _adminFeedbacks
+        .where((item) => _selectedFeedbackIds.contains(item.id))
+        .toList();
+    if (selectedItems.isEmpty) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF141824),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFEF4444), width: 1.2),
+        ),
+        title: Text(
+          'Delete ${selectedItems.length} Selected?',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+          ),
+        ),
+        content: Text(
+          'This will permanently delete the selected feedback entries and their audio files.',
+          style: GoogleFonts.outfit(color: Colors.white70, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    setState(() => _isClearingFeedbacks = true);
+    if (_playingFeedbackId != null &&
+        _selectedFeedbackIds.contains(_playingFeedbackId)) {
+      await _feedbackAudioPlayer.stop();
+    }
+    final ok = await PocketFeedbackService.instance
+        .deleteSelectedFeedbacks(selectedItems);
+    if (!mounted) return;
+    setState(() {
+      _isClearingFeedbacks = false;
+      if (_playingFeedbackId != null &&
+          _selectedFeedbackIds.contains(_playingFeedbackId)) {
+        _playingFeedbackId = null;
+      }
+      if (ok) {
+        _adminFeedbacks
+            .removeWhere((item) => _selectedFeedbackIds.contains(item.id));
+        _selectedFeedbackIds.clear();
+      }
+    });
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${selectedItems.length} feedbacks deleted 🗑️'),
+          backgroundColor: const Color(0xFF10B981),
         ),
       );
     }
@@ -20274,86 +20474,171 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
         statusColor = const Color(0xFFF59E0B);
     }
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: fb.status == 'new'
-              ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
-              : Colors.white12,
-          width: fb.status == 'new' ? 1.2 : 0.8,
+    final isSelected = _selectedFeedbackIds.contains(fb.id);
+    final canOpenCitadel = fb.userId != null && fb.userId!.isNotEmpty;
+
+    return GestureDetector(
+      onLongPress: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          if (isSelected) {
+            _selectedFeedbackIds.remove(fb.id);
+          } else {
+            _selectedFeedbackIds.add(fb.id);
+          }
+        });
+      },
+      onTap: _selectedFeedbackIds.isNotEmpty
+          ? () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                if (isSelected) {
+                  _selectedFeedbackIds.remove(fb.id);
+                } else {
+                  _selectedFeedbackIds.add(fb.id);
+                }
+              });
+            }
+          : null,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFF1E3A5F)
+              : const Color(0xFF1E293B),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFFFFD700)
+                : (fb.status == 'new'
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
+                    : Colors.white12),
+            width: isSelected ? 1.8 : (fb.status == 'new' ? 1.2 : 0.8),
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row: User, Day, Stars, Status
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white10,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.person_outline_rounded,
-                    color: Colors.white70, size: 16),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header Row: User, Day, Stars, Status
+            Row(
+              children: [
+                if (_selectedFeedbackIds.isNotEmpty) ...[
+                  Icon(
+                    isSelected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: isSelected
+                        ? const Color(0xFFFFD700)
+                        : Colors.white38,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: GestureDetector(
+                    onTap: canOpenCitadel
+                        ? () {
+                            HapticFeedback.lightImpact();
+                            PocketCitadelAttackPage.openForUser(
+                              context,
+                              userId: fb.userId!,
+                              targetName: fb.userName,
+                            );
+                          }
+                        : null,
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            fb.userName,
-                            style: GoogleFonts.outfit(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: canOpenCitadel
+                                ? const Color(0xFF38BDF8)
+                                    .withValues(alpha: 0.16)
+                                : Colors.white10,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            Icons.person_outline_rounded,
+                            color: canOpenCitadel
+                                ? const Color(0xFF38BDF8)
+                                : Colors.white70,
+                            size: 16,
                           ),
                         ),
-                        if (fb.dayNumber != null) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0284C7)
-                                  .withValues(alpha: 0.3),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                  color: const Color(0xFF38BDF8), width: 0.6),
-                            ),
-                            child: Text(
-                              'Day ${fb.dayNumber}',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF38BDF8),
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      fb.userName,
+                                      style: GoogleFonts.outfit(
+                                        color: canOpenCitadel
+                                            ? const Color(0xFF7DD3FC)
+                                            : Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                        decoration: canOpenCitadel
+                                            ? TextDecoration.underline
+                                            : null,
+                                        decorationColor: const Color(0xFF38BDF8)
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (canOpenCitadel) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.open_in_new_rounded,
+                                      color: Color(0xFF38BDF8),
+                                      size: 12,
+                                    ),
+                                  ],
+                                  if (fb.dayNumber != null) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF0284C7)
+                                            .withValues(alpha: 0.3),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                            color: const Color(0xFF38BDF8),
+                                            width: 0.6),
+                                      ),
+                                      child: Text(
+                                        'Day ${fb.dayNumber}',
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFF38BDF8),
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
-                            ),
+                              Text(
+                                '${fb.createdAt.day}/${fb.createdAt.month}/${fb.createdAt.year} • ${fb.language.toUpperCase()}${fb.suggestedStep != null && fb.suggestedStep!.isNotEmpty ? ' • 📍 ${fb.suggestedStep}' : ''}',
+                                style: GoogleFonts.outfit(
+                                    color: Colors.white54, fontSize: 10),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ],
                     ),
-                    Text(
-                      '${fb.createdAt.day}/${fb.createdAt.month}/${fb.createdAt.year} • ${fb.language.toUpperCase()}${fb.suggestedStep != null && fb.suggestedStep!.isNotEmpty ? ' • 📍 ${fb.suggestedStep}' : ''}',
-                      style: GoogleFonts.outfit(
-                          color: Colors.white54, fontSize: 10),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
 
               // Rating Stars
               Row(
@@ -20565,6 +20850,19 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                   ),
                 ),
 
+              IconButton(
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  _deleteSingleFeedback(fb);
+                },
+                icon: const Icon(Icons.delete_outline_rounded,
+                    color: Color(0xFFFCA5A5), size: 18),
+                tooltip: 'Delete Feedback',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert_rounded,
                     color: Colors.white54, size: 18),
@@ -20575,17 +20873,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                 ),
                 onSelected: (status) async {
                   if (status == 'delete') {
-                    if (_playingFeedbackId == fb.id) {
-                      await _feedbackAudioPlayer.stop();
-                      if (mounted) setState(() => _playingFeedbackId = null);
-                    }
-                    final ok = await PocketFeedbackService.instance
-                        .deleteFeedback(fb.id);
-                    if (ok && mounted) {
-                      setState(() {
-                        _adminFeedbacks.removeWhere((item) => item.id == fb.id);
-                      });
-                    }
+                    await _deleteSingleFeedback(fb);
                     return;
                   }
                   await PocketFeedbackService.instance
@@ -20620,6 +20908,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
             ],
           ),
         ],
+      ),
       ),
     );
   }

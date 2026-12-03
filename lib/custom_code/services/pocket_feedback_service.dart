@@ -123,8 +123,19 @@ class PocketFeedbackService {
               if (candidate.isNotEmpty) userName = candidate;
             }
           }
-          if (userName == 'User' && user.email != null && user.email!.isNotEmpty) {
-            userName = user.email!.split('@').first;
+          if (userName == 'User') {
+            final meta = user.userMetadata;
+            final metaCandidate = (meta?['display_name'] ??
+                    meta?['name'] ??
+                    meta?['full_name'] ??
+                    '')
+                .toString()
+                .trim();
+            if (metaCandidate.isNotEmpty) {
+              userName = metaCandidate;
+            } else if (user.email != null && user.email!.isNotEmpty) {
+              userName = user.email!.split('@').first;
+            }
           }
         } catch (_) {}
       }
@@ -217,9 +228,32 @@ class PocketFeedbackService {
     }
   }
 
-  /// Admin: Delete a single feedback entry
-  Future<bool> deleteFeedback(String feedbackId) async {
+  /// Helper: Remove voice files from `ephemeral_media` Supabase Storage
+  Future<void> _removeVoiceFilesFromStorage(List<String?> urls) async {
+    final paths = <String>[];
+    for (final url in urls) {
+      if (url == null || url.isEmpty) continue;
+      final markerIndex = url.indexOf('ephemeral_media/');
+      if (markerIndex != -1) {
+        final rawPath = url.substring(markerIndex + 'ephemeral_media/'.length);
+        final cleanPath = rawPath.split('?').first;
+        if (cleanPath.isNotEmpty) {
+          paths.add(Uri.decodeComponent(cleanPath));
+        }
+      }
+    }
+    if (paths.isEmpty) return;
     try {
+      await _supabase.storage.from('ephemeral_media').remove(paths);
+    } catch (e) {
+      debugPrint('Error removing feedback voice files from storage: $e');
+    }
+  }
+
+  /// Admin: Delete a single feedback entry (and its voice file if present)
+  Future<bool> deleteFeedback(String feedbackId, {String? voiceUrl}) async {
+    try {
+      await _removeVoiceFilesFromStorage([voiceUrl]);
       await _supabase.from('app_feedback').delete().eq('id', feedbackId);
       return true;
     } catch (e) {
@@ -228,9 +262,27 @@ class PocketFeedbackService {
     }
   }
 
-  /// Admin: Clear all feedbacks from `app_feedback`
-  Future<bool> clearAllFeedbacks() async {
+  /// Admin: Delete multiple selected feedback entries (and their voice files)
+  Future<bool> deleteSelectedFeedbacks(List<AppFeedbackItem> items) async {
+    if (items.isEmpty) return true;
     try {
+      await _removeVoiceFilesFromStorage(items.map((e) => e.voiceUrl).toList());
+      final ids = items.map((e) => e.id).toList();
+      await _supabase.from('app_feedback').delete().inFilter('id', ids);
+      return true;
+    } catch (e) {
+      debugPrint('Error deleting selected feedbacks: $e');
+      return false;
+    }
+  }
+
+  /// Admin: Clear all feedbacks from `app_feedback` (and their voice files)
+  Future<bool> clearAllFeedbacks({List<AppFeedbackItem>? items}) async {
+    try {
+      if (items != null && items.isNotEmpty) {
+        await _removeVoiceFilesFromStorage(
+            items.map((e) => e.voiceUrl).toList());
+      }
       await _supabase
           .from('app_feedback')
           .delete()

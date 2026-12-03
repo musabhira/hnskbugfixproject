@@ -1,13 +1,13 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
-
-// Use jose for JWT signing (for Google Auth)
 import * as jose from "https://deno.land/x/jose@v4.14.4/index.ts"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -23,123 +23,174 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    let tokens: string[] = []
+    // List of { userId?, token } so we can clean up dead tokens automatically
+    let targets: Array<{ userId?: string; token: string }> = []
     let title = "New Message"
     let body = ""
-    let data: any = {}
+    let data: Record<string, string> = {}
 
     if (action === 'broadcast' || table === 'broadcast') {
-      // 📢 Global Broadcast to all registered users
+      // Global Broadcast to all registered users
       title = payload.title || "POKET MATES Announcement 🏛️"
       body = payload.body || "New updates are waiting for you in Pocket Mates!"
       data = {
         type: 'broadcast',
         click_action: 'FLUTTER_NOTIFICATION_CLICK',
-        ...(payload.data || {})
+        ...stringifyData(payload.data),
       }
 
       const { data: profiles } = await supabase
         .from('profile')
-        .select('fcm_token')
+        .select('user_id, fcm_token')
         .not('fcm_token', 'is', null)
+        .neq('fcm_token', '')
 
-      tokens = profiles?.map((p: any) => p.fcm_token).filter((t: any) => !!t && t.length > 10) || []
-    } else if (action === 'individual' || table === 'individual') {
-      // 👤 Individual User Direct Notification
+      targets = dedupeTargets(profiles || [])
+    } else if (action === 'individual' || table === 'individual' || action === 'robot_proactive') {
+      // Individual User Direct Notification (Admin or Proactive Robot)
       const targetUserId = payload.user_id || record?.user_id
       title = payload.title || "POKET Notification 🔔"
       body = payload.body || "You have a new update in Pocket Mates!"
       data = {
-        type: 'individual_alert',
+        type: action === 'robot_proactive' ? 'robot_proactive' : 'individual_alert',
         click_action: 'FLUTTER_NOTIFICATION_CLICK',
-        ...(payload.data || {})
+        ...stringifyData(payload.data),
       }
 
-      if (targetUserId) {
+      if (targetUserId && UUID_REGEX.test(targetUserId)) {
         const { data: profile } = await supabase
           .from('profile')
-          .select('fcm_token')
+          .select('user_id, fcm_token')
           .eq('user_id', targetUserId)
           .maybeSingle()
 
-        if (profile?.fcm_token) {
-          tokens.push(profile.fcm_token)
+        if (profile?.fcm_token && profile.fcm_token.length > 10) {
+          targets.push({ userId: profile.user_id, token: profile.fcm_token })
         }
       }
     } else if (table === 'messages' && record) {
-      // 1-on-1 Message
+      // 1-on-1 Direct Message
       const receiverId = record.receiver_id
       const senderId = record.sender_id
-      
-      const { data: profile } = await supabase
-        .from('profile')
-        .select('fcm_token, name')
-        .eq('user_id', receiverId)
-        .single()
-      
-      if (profile?.fcm_token) {
-        tokens.push(profile.fcm_token)
+
+      if (receiverId && UUID_REGEX.test(receiverId)) {
+        const { data: profile } = await supabase
+          .from('profile')
+          .select('user_id, fcm_token')
+          .eq('user_id', receiverId)
+          .maybeSingle()
+
+        if (profile?.fcm_token && profile.fcm_token.length > 10) {
+          targets.push({ userId: profile.user_id, token: profile.fcm_token })
+        }
       }
 
-      const { data: sender } = await supabase
-        .from('profile')
-        .select('name')
-        .eq('user_id', senderId)
-        .single()
+      let senderName = record.sender_name || payload.sender_name || ''
+      if (!senderName && senderId && UUID_REGEX.test(senderId)) {
+        const { data: sender } = await supabase
+          .from('profile')
+          .select('name')
+          .eq('user_id', senderId)
+          .maybeSingle()
+        senderName = sender?.name || ''
+      }
 
-      title = sender?.name ?? "New Message"
+      title = senderName || "New Message"
       body = record.content || record.message_text || "You received a new message"
       data = {
         type: 'chat',
-        sender_id: senderId,
-        click_action: 'FLUTTER_NOTIFICATION_CLICK'
+        sender_id: String(senderId ?? ''),
+        sender_name: String(title),
+        click_action: 'FLUTTER_NOTIFICATION_CLICK',
       }
     } else if (table === 'group_messages' && record) {
-      // Group Message
+      // Group Message (including English Hub Human & Robot messages)
       const groupId = record.group_id
-      const senderId = record.sender_id
+      const senderId = record.sender_id ? String(record.sender_id) : ''
+      const isRobot =
+        payload.is_robot === true ||
+        record.metadata?.is_robot === true ||
+        senderId.startsWith('robot_') ||
+        !UUID_REGEX.test(senderId)
 
       const { data: group } = await supabase
         .from('groups')
         .select('name')
         .eq('id', groupId)
-        .single()
+        .maybeSingle()
 
+      // Step 1: Fetch active member user_ids (do NOT join profile:user_id because FK points to users.id)
       const { data: members } = await supabase
         .from('group_members')
-        .select('user_id, profile:user_id(fcm_token)')
+        .select('user_id')
         .eq('group_id', groupId)
-        .neq('user_id', senderId)
+        .eq('is_active', true)
 
-      tokens = members?.map((m: any) => m.profile?.fcm_token).filter((t: any) => !!t) || []
+      const memberUserIds = Array.from(
+        new Set(
+          (members || [])
+            .map((m: any) => m.user_id)
+            .filter((uid: any) => !!uid && uid !== senderId && UUID_REGEX.test(String(uid)))
+        )
+      ) as string[]
 
-      const { data: sender } = await supabase
-        .from('profile')
-        .select('name')
-        .eq('user_id', senderId)
-        .single()
+      // Step 2: Fetch FCM tokens from profile table for those user_ids
+      if (memberUserIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profile')
+          .select('user_id, fcm_token')
+          .in('user_id', memberUserIds)
+          .not('fcm_token', 'is', null)
+          .neq('fcm_token', '')
 
-      title = `${group?.name ?? 'Group'}`
-      body = `${sender?.name ?? 'Someone'}: ${record.message_text || "New message"}`
+        targets = dedupeTargets(profiles || [])
+      }
+
+      let senderName =
+        payload.sender_name ||
+        record.sender_name ||
+        record.metadata?.robot_name ||
+        record.metadata?.sender_name ||
+        ''
+
+      if (!senderName && senderId && UUID_REGEX.test(senderId)) {
+        const { data: sender } = await supabase
+          .from('profile')
+          .select('name')
+          .eq('user_id', senderId)
+          .maybeSingle()
+        senderName = sender?.name || ''
+      }
+
+      const groupName = payload.group_name || group?.name || 'English Hub'
+      const displaySender = senderName || (isRobot ? 'AI Mate' : 'Learner')
+      title = groupName
+      body = `${isRobot ? '🤖 ' : ''}${displaySender}: ${record.message_text || "New message"}`
       data = {
         type: 'group_chat',
-        group_id: groupId.toString(),
+        group_id: String(groupId),
+        group_name: String(groupName),
         sender_id: senderId,
-        click_action: 'FLUTTER_NOTIFICATION_CLICK'
+        is_robot: isRobot ? 'true' : 'false',
+        click_action: 'FLUTTER_NOTIFICATION_CLICK',
       }
     } else {
       if (!record && !action) {
-        return new Response(JSON.stringify({ error: 'No record or action provided' }), { status: 400 })
+        return new Response(JSON.stringify({ error: 'No record or action provided' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
       }
     }
 
-    if (tokens.length === 0) {
-      return new Response(JSON.stringify({ success: true, message: 'No tokens to send' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+    if (targets.length === 0) {
+      return new Response(
+        JSON.stringify({ success: true, sentCount: 0, successCount: 0, message: 'No tokens to send' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
     }
 
-    // FCM Send Logic
+    // Load Firebase Service Account
     let serviceAccount: any
     try {
       const serviceAccountContent = await Deno.readTextFile('./firebase-auth.json')
@@ -152,22 +203,84 @@ serve(async (req) => {
     }
 
     if (!serviceAccount || !serviceAccount.project_id) {
-      return new Response(JSON.stringify({ error: 'FIREBASE_SERVICE_ACCOUNT / firebase-auth.json not set or invalid' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return new Response(
+        JSON.stringify({ error: 'FIREBASE_SERVICE_ACCOUNT / firebase-auth.json not set or invalid' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
     }
 
     const accessToken = await getGoogleAccessToken(serviceAccount)
 
-    const results = await Promise.all(tokens.map(token => 
-      sendFCM(serviceAccount.project_id, accessToken, token, title, body, data)
-    ))
+    // Send in batches of 25 to avoid overwhelming Deno/FCM sockets
+    let successCount = 0
+    let failureCount = 0
+    const deadUserIds: string[] = []
+    const errorsSample: any[] = []
 
-    return new Response(JSON.stringify({ success: true, results }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    const batchSize = 25
+    for (let i = 0; i < targets.length; i += batchSize) {
+      const batch = targets.slice(i, i + batchSize)
+      const batchResults = await Promise.all(
+        batch.map(async (target) => {
+          const res = await sendFCM(
+            serviceAccount.project_id,
+            accessToken,
+            target.token,
+            title,
+            body,
+            data
+          )
+          if (res?.name) {
+            successCount++
+          } else {
+            failureCount++
+            const errCode =
+              res?.error?.details?.[0]?.errorCode ||
+              res?.error?.status ||
+              ''
+            if (
+              errCode === 'UNREGISTERED' ||
+              errCode === 'INVALID_ARGUMENT' ||
+              res?.error?.message?.includes('Requested entity was not found')
+            ) {
+              if (target.userId) deadUserIds.push(target.userId)
+            }
+            if (errorsSample.length < 5) {
+              errorsSample.push(res?.error || res)
+            }
+          }
+          return res
+        })
+      )
+      void batchResults
+    }
 
+    // Automatically clear dead/unregistered tokens from profile so DB stays clean
+    if (deadUserIds.length > 0) {
+      try {
+        await supabase
+          .from('profile')
+          .update({ fcm_token: null })
+          .in('user_id', Array.from(new Set(deadUserIds)))
+      } catch (_) {}
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        sentCount: targets.length,
+        successCount,
+        failureCount,
+        cleanedDeadTokens: deadUserIds.length,
+        errorsSample,
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
   } catch (err: any) {
     console.error(err)
     return new Response(JSON.stringify({ error: err.message }), {
@@ -176,6 +289,30 @@ serve(async (req) => {
     })
   }
 })
+
+function dedupeTargets(rows: any[]): Array<{ userId?: string; token: string }> {
+  const seen = new Set<string>()
+  const out: Array<{ userId?: string; token: string }> = []
+  for (const r of rows) {
+    const t = typeof r.fcm_token === 'string' ? r.fcm_token.trim() : ''
+    if (t.length > 10 && !seen.has(t)) {
+      seen.add(t)
+      out.push({ userId: r.user_id, token: t })
+    }
+  }
+  return out
+}
+
+function stringifyData(obj: any): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!obj || typeof obj !== 'object') return out
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined && v !== null) {
+      out[k] = String(v)
+    }
+  }
+  return out
+}
 
 async function getGoogleAccessToken(serviceAccount: any) {
   const jwt = await new jose.SignJWT({
@@ -201,7 +338,14 @@ async function getGoogleAccessToken(serviceAccount: any) {
   return data.access_token
 }
 
-async function sendFCM(projectId: string, accessToken: string, token: string, title: string, body: string, data: any) {
+async function sendFCM(
+  projectId: string,
+  accessToken: string,
+  token: string,
+  title: string,
+  body: string,
+  data: Record<string, string>
+) {
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
     {

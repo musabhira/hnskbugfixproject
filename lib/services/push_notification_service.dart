@@ -15,8 +15,7 @@ import 'package:pocket_mates_app/custom_code/services/in_app_notification_servic
 import 'package:pocket_mates_app/flutter_flow/nav/nav.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
-import 'package:pocket_mates_app/custom_code/widgets/tools_page.dart';
-import 'package:pocket_mates_app/custom_code/widgets/learning_60day/english_tasks_master_hub.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 
 class PushNotificationService {
   static final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
@@ -229,8 +228,7 @@ class PushNotificationService {
             isRobot: message.data['is_robot'] == 'true' ||
                 message.data['is_robot'] == true,
             onTap: () {
-              _handleNotificationPayload(
-                  message.data['type']?.toString() ?? 'chat');
+              _handleNotificationPayload(message.data);
             },
           );
         }
@@ -248,7 +246,7 @@ class PushNotificationService {
                 presentSound: true,
               ),
             ),
-            payload: message.data['type']?.toString() ?? 'chat',
+            payload: jsonEncode(message.data),
           );
         }
       });
@@ -257,7 +255,7 @@ class PushNotificationService {
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
         debugPrint(
             'PushNotificationService: App opened from notification: ${message.data}');
-        _handleNotificationPayload(message.data['type']?.toString());
+        _handleNotificationPayload(message.data);
       });
 
       // 11. Terminated tap listener (when app was closed and launched via notification tap)
@@ -265,7 +263,7 @@ class PushNotificationService {
         if (message != null) {
           debugPrint(
               'PushNotificationService: App opened from terminated via notification: ${message.data}');
-          _handleNotificationPayload(message.data['type']?.toString());
+          _handleNotificationPayload(message.data);
         }
       });
 
@@ -388,9 +386,49 @@ class PushNotificationService {
   }
 
   /// Centralized routing helper for notification taps
-  static void _handleNotificationPayload(String? payload) {
-    if (payload == null || payload.isEmpty) return;
+  static void _handleNotificationPayload(dynamic payloadOrData) {
+    if (payloadOrData == null) return;
     try {
+      Map<String, dynamic>? dataMap;
+      String? payloadStr;
+
+      if (payloadOrData is Map) {
+        dataMap = Map<String, dynamic>.from(payloadOrData);
+      } else if (payloadOrData is String) {
+        payloadStr = payloadOrData.trim();
+        if (payloadStr.isEmpty) return;
+        if (payloadStr.startsWith('{') && payloadStr.endsWith('}')) {
+          try {
+            final decoded = jsonDecode(payloadStr);
+            if (decoded is Map) {
+              dataMap = Map<String, dynamic>.from(decoded);
+            }
+          } catch (_) {}
+        }
+      }
+
+      if (dataMap != null) {
+        final type = dataMap['type']?.toString() ?? '';
+        final groupId = dataMap['group_id']?.toString() ?? '';
+        final groupName = dataMap['group_name']?.toString() ?? 'English Hub';
+        final senderId = dataMap['sender_id']?.toString() ?? '';
+
+        if (type == 'group_chat' && groupId.isNotEmpty) {
+          _navigateToGroupChat(groupId, groupName);
+          return;
+        }
+        if (type == 'chat' && senderId.isNotEmpty) {
+          _navigateToDirectChat(senderId);
+          return;
+        }
+        if (type.startsWith('mission') || type.startsWith('marketing_21day')) {
+          return;
+        }
+        payloadStr = type;
+      }
+
+      final payload = payloadStr ?? '';
+      if (payload.isEmpty) return;
       debugPrint('PushNotificationService: Routing for payload: $payload');
       String? targetUserId;
       if (payload.startsWith('chat_p:')) {
@@ -414,6 +452,27 @@ class PushNotificationService {
       }
     } catch (e) {
       debugPrint('PushNotificationService: Error handling payload: $e');
+    }
+  }
+
+  /// Safe navigation to a group chat (e.g. English Hub), retrying if context is not yet mounted
+  static void _navigateToGroupChat(String groupId, String groupName,
+      {int retryCount = 0}) {
+    final context = appNavigatorKey.currentContext;
+    if (context != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => WhatsAppGroupChat(
+            groupId: groupId,
+            groupName: groupName,
+            showBackButton: true,
+          ),
+        ),
+      );
+    } else if (retryCount < 10) {
+      Future.delayed(const Duration(milliseconds: 300), () {
+        _navigateToGroupChat(groupId, groupName, retryCount: retryCount + 1);
+      });
     }
   }
 
@@ -441,14 +500,23 @@ class PushNotificationService {
     }
   }
 
-  /// Save FCM token to user profile in Supabase
+  static DateTime? _lastTokenSyncAt;
+  static String? _lastSyncedToken;
+
+  /// Save FCM token to user profile in Supabase & local cache
   static Future<void> _saveTokenToSupabase(String token) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('pm_cached_fcm_token', token);
+
       final user = SupaFlow.client.auth.currentUser;
       if (user != null) {
         await SupaFlow.client
             .from('profile')
             .update({'fcm_token': token}).eq('user_id', user.id);
+        _lastSyncedToken = token;
+        _lastTokenSyncAt = DateTime.now();
+        await prefs.setString('pm_synced_fcm_token_${user.id}', token);
         debugPrint('PushNotificationService: FCM Token synced with Supabase.');
       }
     } catch (e) {
@@ -457,15 +525,49 @@ class PushNotificationService {
     }
   }
 
-  /// Public method to sync token whenever user logs in
-  static Future<void> syncCurrentUserToken() async {
+  /// Public method to sync token whenever user logs in or app resumes.
+  /// Handles token refresh & ensures Supabase `profile.fcm_token` is never stale.
+  static Future<void> syncCurrentUserToken({bool force = false}) async {
     if (kIsWeb) return;
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux)) {
+      return;
+    }
     try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null) {
-        await _saveTokenToSupabase(token);
+      final user = SupaFlow.client.auth.currentUser;
+      if (user == null) return;
+
+      if (!force &&
+          _lastTokenSyncAt != null &&
+          _lastSyncedToken != null &&
+          DateTime.now().difference(_lastTokenSyncAt!) <
+              const Duration(minutes: 10)) {
+        return;
       }
-      await FirebaseMessaging.instance.subscribeToTopic('all_users');
+
+      final fcm = FirebaseMessaging.instance;
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        String? apnsToken = await fcm.getAPNSToken();
+        if (apnsToken == null) {
+          await Future.delayed(const Duration(seconds: 2));
+          await fcm.getAPNSToken();
+        }
+      }
+
+      final token = await fcm.getToken();
+      if (token != null && token.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        final prev = prefs.getString('pm_synced_fcm_token_${user.id}');
+        if (force ||
+            prev != token ||
+            _lastTokenSyncAt == null ||
+            DateTime.now().difference(_lastTokenSyncAt!) >=
+                const Duration(hours: 6)) {
+          await _saveTokenToSupabase(token);
+        }
+      }
+      await fcm.subscribeToTopic('all_users');
     } catch (e) {
       debugPrint('PushNotificationService: Error syncing user token: $e');
     }
@@ -480,11 +582,13 @@ class PushNotificationService {
     String? receiverId,
     String? groupId,
     String? groupName,
+    bool isRobot = false,
   }) {
     if (kIsWeb) return;
 
-    // Do not dispatch push notifications for robots or system IDs
-    if (receiverId != null &&
+    // Only skip 1-on-1 local robot chats (not English Hub group chats!)
+    if (groupId == null &&
+        receiverId != null &&
         (receiverId.startsWith('robot_') || receiverId == 'the_president_ai')) {
       return;
     }
@@ -496,18 +600,31 @@ class PushNotificationService {
         if (receiverId != null && receiverId.isNotEmpty) {
           // 1-on-1 direct message
           payload['table'] = 'messages';
+          payload['sender_name'] = senderName;
           payload['record'] = {
             'sender_id': senderId,
             'receiver_id': receiverId,
             'message_text': messageText,
+            'sender_name': senderName,
           };
         } else if (groupId != null && groupId.isNotEmpty) {
-          // Group message
+          // Group message (including English Hub Human & Robot messages)
           payload['table'] = 'group_messages';
+          payload['is_robot'] = isRobot;
+          payload['sender_name'] = senderName;
+          if (groupName != null && groupName.isNotEmpty) {
+            payload['group_name'] = groupName;
+          }
           payload['record'] = {
-            'sender_id': senderId,
+            'sender_id': isRobot ? null : senderId,
             'group_id': groupId,
             'message_text': messageText,
+            'sender_name': senderName,
+            'metadata': {
+              if (isRobot) 'is_robot': true,
+              if (isRobot) 'robot_name': senderName,
+              'sender_name': senderName,
+            },
           };
         }
 
@@ -658,84 +775,62 @@ class PushNotificationService {
     );
   }
 
-  /// 🚀 Schedules 21-Day English Challenge local marketing reminders every 3-4 hours
-  /// (10:00 AM, 2:00 PM, 6:00 PM, 9:30 PM) on both Android & iOS.
-  static Future<void> schedule21DayMarketingLoop() async {
-    if (kIsWeb) return;
-    final slots = <({int id, int hour, int minute, String title, String body})>[
-      (
-        id: 9101,
-        hour: 10,
-        minute: 0,
-        title: '🚀 21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് സംസാരിക്കാം!',
-        body:
-            '21-Day Challenge: ഇന്നത്തെ 10 മിനിറ്റ് പ്രാക്ടീസും Secret Code-ഉം മിസ്സ് ആക്കരുത്!',
-      ),
-      (
-        id: 9102,
-        hour: 14,
-        minute: 0,
-        title: '🔐 ഇന്നത്തെ Secret Code Box തുറന്നോ?',
-        body:
-            'Unlock today\'s English Secret Key! 21 ദിവസം കൊണ്ട് പ്രോ ആകാൻ ഇപ്പോൾ തന്നെ കളിക്കൂ.',
-      ),
-      (
-        id: 9103,
-        hour: 18,
-        minute: 0,
-        title: '⚡ Evening English Boost (21-Day Pack)',
-        body:
-            'വേഗത്തിൽ ഇംഗ്ലീഷ് പഠിക്കാൻ 15 മിനിറ്റ് മാറ്റി വെക്കൂ — നിങ്ങളുടെ സ്കോർ ഉയർത്തൂ!',
-      ),
-      (
-        id: 9104,
-        hour: 21,
-        minute: 30,
-        title: '🏁 Day 21 Finish Line കാത്തിരിക്കുന്നു!',
-        body:
-            'ഉറങ്ങുന്നതിന് മുമ്പ് ഇന്നത്തെ ടാസ്ക് പൂർത്തിയാക്കി നിങ്ങളുടെ സ്ട്രീക്ക് സേഫ് ആക്കൂ! 🔥',
-      ),
-    ];
-
-    for (final s in slots) {
-      await scheduleDailyNotification(
-        id: s.id,
-        title: s.title,
-        body: s.body,
-        hour: s.hour,
-        minute: s.minute,
-        payload: 'marketing_21day_${s.id}',
-        isAlarm: false,
-      );
-    }
+  /// 🚀 Schedules 21-Day English Challenge local marketing reminders
+  /// using the active user's native language (NO Hindi) & pain-point marketing.
+  static Future<void> schedule21DayMarketingLoop({int currentDay = 1}) async {
+    await scheduleMultiSlotDailyReminders(currentDay: currentDay);
   }
 
   /// ⏰ Multi-Slot Dynamic Daily Reminders across 24 hours (every ~3.5-4h)
-  /// Adapts to the user's real [currentDay] & stage:
-  /// 1-21: 21-Day Challenge | 22-30: 30-Day Expert | 31-60: 60-Day Pro | 61-75: 75-Day High Expert | 76-90: 90-Day Master
+  /// Automatically uses the user's native language (Malayalam, Tamil, Kannada, Telugu, or English — NO Hindi).
+  /// Highlights their current level (Day X) & 21-Day countdown ("X Days Left") with emotional pain-point marketing.
   static Future<void> scheduleMultiSlotDailyReminders({
     required int currentDay,
   }) async {
     if (kIsWeb) return;
-
-    final String phaseTag;
-    final String phaseGoalMl;
-    if (currentDay <= 21) {
-      phaseTag = '21-Day English Challenge';
-      phaseGoalMl = '21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് സംസാരിക്കാം!';
-    } else if (currentDay <= 30) {
-      phaseTag = '30-Day Expert Level';
-      phaseGoalMl = '30 ദിവസത്തിൽ ഇംഗ്ലീഷ് Expert ആകൂ!';
-    } else if (currentDay <= 60) {
-      phaseTag = '60-Day Pro Fluency';
-      phaseGoalMl = '60 ദിവസത്തിൽ Career & Pro Fluency നേടൂ!';
-    } else if (currentDay <= 75) {
-      phaseTag = '75-Day High Expert';
-      phaseGoalMl = '75-Day High Expert ലെവലിലേക്ക് മുന്നേറൂ!';
-    } else {
-      phaseTag = '90-Day Master & Certificate';
-      phaseGoalMl = '90-Day Peak Master സർട്ടിഫിക്കറ്റ് സ്വന്തമാക്കൂ!';
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux)) {
+      return;
     }
+
+    await PocketLanguageService.init();
+
+    // Never show Hindi in automated local notifications; use user's selected native language or Malayalam/English.
+    final lang = PocketLanguageService.activeLanguageNotifier.value
+        .toLowerCase()
+        .trim();
+    final bool isMl = lang.contains('malayalam') || lang == 'ml';
+    final bool isTa = lang.contains('tamil') || lang == 'ta';
+    final bool isKn = lang.contains('kannada') || lang == 'kn';
+    final bool isTe = lang.contains('telugu') || lang == 'te';
+
+    final int safeDay = currentDay.clamp(1, 90);
+    final int daysLeft = (21 - safeDay + 1).clamp(1, 21);
+
+    String localizeMsg({
+      required String ml,
+      required String ta,
+      required String kn,
+      required String te,
+      required String en,
+    }) {
+      if (isMl) return ml;
+      if (isTa) return ta;
+      if (isKn) return kn;
+      if (isTe) return te;
+      return en;
+    }
+
+    final String levelLabel = safeDay <= 21
+        ? (daysLeft == 1
+            ? 'Day $safeDay/21 • Final Day'
+            : 'Day $safeDay/21 • $daysLeft Days Left')
+        : (safeDay <= 30
+            ? 'Day $safeDay • 30-Day Expert'
+            : safeDay <= 60
+                ? 'Day $safeDay • 60-Day Pro'
+                : 'Day $safeDay • 90-Day Master');
 
     final slots = <({
       int id,
@@ -749,44 +844,114 @@ class PushNotificationService {
         id: 9101,
         hour: 7,
         minute: 30,
-        title: '🌅 Day $currentDay Ready • $phaseTag',
-        body: 'Good morning! $phaseGoalMl Day $currentDay ഇപ്പോൾ തുടങ്ങൂ 🔥',
+        title: localizeMsg(
+          ml: '🔥 21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് • $levelLabel',
+          ta: '🔥 21 நாளில் ஆங்கிலம் • $levelLabel',
+          kn: '🔥 21 ದಿನಗಳಲ್ಲಿ ಇಂಗ್ಲಿಷ್ • $levelLabel',
+          te: '🔥 21 రోజుల్లో ఇంగ్లీష్ • $levelLabel',
+          en: '🔥 21-Day English Plan • $levelLabel',
+        ),
+        body: localizeMsg(
+          ml: safeDay <= 21
+              ? '21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് പഠിക്കാം! ഇനി $daysLeft ദിവസം ബാക്കി. പേടിയും മടിയും മാറ്റിവെച്ച് ഇപ്പോൾ 5 മിനിറ്റ് തുടങ്ങൂ — നിങ്ങളുടെ സ്വപ്ന ജോലി കാത്തിരിക്കുന്നു!'
+              : 'ഇംഗ്ലീഷ് അറിയാത്തതുകൊണ്ട് ഇനി അവസരങ്ങൾ നഷ്ടപ്പെടുത്തരുത്! Day $safeDay ഇപ്പോൾ തുടങ്ങൂ 🔥',
+          ta: safeDay <= 21
+              ? '21 நாளில் ஆங்கிலம் பேசலாம்! இன்னும் $daysLeft நாட்கள் மட்டுமே. தயக்கத்தை விட்டு இன்று 5 நிமிடம் பயிற்சி செய்யுங்கள்!'
+              : 'ஆங்கிலம் தெரியாததால் வாய்ப்புகளை இழக்காதீர்கள்! Day $safeDay இப்போது தொடங்குங்கள் 🔥',
+          kn: safeDay <= 21
+              ? '21 ದಿನಗಳಲ್ಲಿ ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡಿ! ಇನ್ನೂ $daysLeft ದಿನಗಳು ಬಾಕಿ ಇವೆ. ಭಯ ಬಿಟ್ಟು ಇಂದು 5 ನಿಮಿಷ ಅಭ್ಯಾಸ ಮಾಡಿ!'
+              : 'ಇಂಗ್ಲಿಷ್ ಬಾರದೆ ಅವಕಾಶಗಳನ್ನು ಕಳೆದುಕೊಳ್ಳಬೇಡಿ! Day $safeDay ಈಗಲೇ ಪ್ರಾರಂಭಿಸಿ 🔥',
+          te: safeDay <= 21
+              ? '21 రోజుల్లో ఇంగ్లీష్ మాట్లాడండి! ఇంకా $daysLeft రోజులు మాత్రమే ఉన్నాయి. భయం వదిలి ఈరోజు 5 నిమిషాలు ప్రాక్టీస్ చేయండి!'
+              : 'ఇంగ్లీష్ రాకపోవడం వల్ల అవకాశాలు కోల్పోకండి! Day $safeDay ఇప్పుడే ప్రారంభించండి 🔥',
+          en: safeDay <= 21
+              ? 'Speak English in 21 Days! $daysLeft days left ($levelLabel). Don\'t let hesitation cost you your dream career — take 5 mins right now!'
+              : 'Your fluency journey is waiting! Complete Day $safeDay now and protect your momentum 🔥',
+        ),
         isAlarm: true,
       ),
       (
         id: 9102,
         hour: 11,
         minute: 30,
-        title: '⚡ Day $currentDay • $phaseTag',
-        body:
-            '$phaseGoalMl ഇന്നത്തെ 5 മിനിറ്റ് പ്രാക്ടീസ് മിസ്സ് ആക്കരുത്!',
+        title: localizeMsg(
+          ml: '💼 ഇന്റർവ്യൂ & ഓഫീസ് പേടി മാറ്റാം • $levelLabel',
+          ta: '💼 நேர்காணல் பயம் போக்கலாம் • $levelLabel',
+          kn: '💼 ಇಂಟರ್ವ್ಯೂ ಭಯ ದೂರಮಾಡಿ • $levelLabel',
+          te: '💼 ఇంటర్వ్యూ భయం వదిలేయండి • $levelLabel',
+          en: '💼 Stop Losing Chances to Fear • $levelLabel',
+        ),
+        body: localizeMsg(
+          ml: safeDay <= 21
+              ? 'ഇംഗ്ലീഷ് സംസാരിക്കാൻ മടിയുള്ളതുകൊണ്ട് നല്ല അവസരങ്ങൾ നഷ്ടമാകുന്നുണ്ടോ? 21-Day Plan-ൽ ഇനി $daysLeft ദിവസം മാത്രം — Day $safeDay ഇപ്പോൾ പൂർത്തിയാക്കൂ!'
+              : 'മറ്റുള്ളവരുടെ മുന്നിൽ ആത്മവിശ്വാസത്തോടെ ഇംഗ്ലീഷ് സംസാരിക്കാൻ Day $safeDay ഇപ്പോൾ പ്രാക്ടീസ് ചെയ്യൂ 💪',
+          ta: 'ஆங்கிலம் பேசத் தயங்குவதால் நல்ல வாய்ப்புகளை இழக்கிறீர்களா? $daysLeft நாட்கள் மட்டுமே — Day $safeDay முடித்து நம்பிக்கையை வளர்த்துக்கொள்ளுங்கள்!',
+          kn: 'ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡಲು ಹಿಂಜರಿಯುವುದರಿಂದ ಒಳ್ಳೆಯ ಅವಕಾಶಗಳು ಕೈತಪ್ಪುತ್ತಿವೆಯೇ? $daysLeft ದಿನಗಳು ಬಾಕಿ — Day $safeDay ಈಗಲೇ ಮುಗಿಸಿ!',
+          te: 'ఇంగ్లీష్ మాట్లాడటానికి సంకోచించి మంచి అవకాశాలు కోల్పోతున్నారా? $daysLeft రోజులు మాత్రమే — Day $safeDay ఇప్పుడే పూర్తి చేయండి!',
+          en: 'Still staying quiet when it\'s your turn to speak? $daysLeft days left in your 21-day sprint — finish Day $safeDay today!',
+        ),
         isAlarm: false,
       ),
       (
         id: 9103,
         hour: 15,
         minute: 30,
-        title: '☕ Day $currentDay • Afternoon Spoken Boost',
-        body:
-            'വെറും 10 മിനിറ്റ് കൊണ്ട് Day $currentDay പൂർത്തിയാക്കി Day ${currentDay + 1}-ലേക്ക് അടുക്കൂ! 🎙️',
+        title: localizeMsg(
+          ml: '🎙️ 10 മിനിറ്റ് സ്പോക്കൺ ബൂസ്റ്റ് • $levelLabel',
+          ta: '🎙️ 10 நிமிட ஸ்போக்கன் பூஸ்ட் • $levelLabel',
+          kn: '🎙️ 10 ನಿಮಿಷ ಸ್ಪೋಕನ್ ಬೂಸ್ಟ್ • $levelLabel',
+          te: '🎙️ 10 నిమిషాల స్పోకెన్ బూస్ట్ • $levelLabel',
+          en: '🎙️ 10-Min Spoken Confidence • $levelLabel',
+        ),
+        body: localizeMsg(
+          ml: 'മറ്റുള്ളവരുടെ മുന്നിൽ പേടിയില്ലാതെ ഇംഗ്ലീഷ് സംസാരിക്കണ്ടേ? വെറും 10 മിനിറ്റ് കൊണ്ട് Day $safeDay കംപ്ലീറ്റ് ആക്കൂ — നാളത്തേക്ക് കാത്തിരിക്കരുത്!',
+          ta: 'மற்றவர்கள் முன் தயக்கமின்றி ஆங்கிலம் பேச வேண்டுமா? 10 நிமிடத்தில் Day $safeDay முடிக்கவும்!',
+          kn: 'ಇತರರ ಮುಂದೆ ಭಯವಿಲ್ಲದೆ ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡಬೇಕೇ? ಕೇವಲ 10 ನಿಮಿಷದಲ್ಲಿ Day $safeDay ಮುಗಿಸಿ!',
+          te: 'ఇతరుల ముందు భయం లేకుండా ఇంగ్లీష్ మాట్లాడాలనుకుంటున్నారా? కేవలం 10 నిమిషాల్లో Day $safeDay పూర్తి చేయండి!',
+          en: 'Speak without freezing up! Spend just 10 minutes on Day $safeDay right now and feel the difference 🎙️',
+        ),
         isAlarm: false,
       ),
       (
         id: 9104,
         hour: 19,
         minute: 30,
-        title: '🚀 $phaseTag (Day $currentDay)',
-        body:
-            'നിങ്ങളുടെ ഇന്നത്തെ ലെവൽ (Day $currentDay) പൂർത്തിയാക്കി സ്ട്രീക്ക് നിലനിർത്തൂ!',
+        title: localizeMsg(
+          ml: '⏳ ഇനി $daysLeft ദിവസം മാത്രം • Day $safeDay',
+          ta: '⏳ இன்னும் $daysLeft நாட்கள் மட்டுமே • Day $safeDay',
+          kn: '⏳ ಇನ್ನೂ $daysLeft ದಿನಗಳು ಮಾತ್ರ • Day $safeDay',
+          te: '⏳ ఇంకా $daysLeft రోజులు మాత్రమే • Day $safeDay',
+          en: '⏳ $daysLeft Days Left • Level: Day $safeDay',
+        ),
+        body: localizeMsg(
+          ml: safeDay <= 21
+              ? 'നിങ്ങളുടെ ഇന്നത്തെ ലെവൽ (Day $safeDay) ഇപ്പോഴും ബാക്കിയാണ്! 21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് നേടാനുള്ള അവസരം കൈവിടരുത് 🚀'
+              : 'നിങ്ങളുടെ Day $safeDay ലെവൽ പൂർത്തിയാക്കി സ്ട്രീക്ക് സുരക്ഷിതമാക്കൂ! 🚀',
+          ta: 'உங்கள் இன்றைய நிலை (Day $safeDay) இன்னும் முடியவில்லை! 21-Day இலக்கிலிருந்து பின்வாங்காதீர்கள் 🚀',
+          kn: 'ನಿಮ್ಮ ಇಂದಿನ ಹಂತ (Day $safeDay) ಇನ್ನೂ ಬಾಕಿ ಇದೆ! 21 ದಿನಗಳ ಗುರಿಯಿಂದ ಹಿಂದೆ ಸರಿಯಬೇಡಿ 🚀',
+          te: 'మీ ఈరోజు స్థాయి (Day $safeDay) ఇంకా పూర్తి కాలేదు! 21 రోజుల లక్ష్యం నుండి వెనుకడుగు వేయకండి 🚀',
+          en: 'Your Day $safeDay mission is still open! Stay locked in — $daysLeft days left to transform your English 🚀',
+        ),
         isAlarm: false,
       ),
       (
         id: 9105,
         hour: 22,
         minute: 0,
-        title: '🏁 Day $currentDay Night Check-In!',
-        body:
-            'ഉറങ്ങുന്നതിന് മുമ്പ് Day $currentDay കംപ്ലീറ്റ് ചെയ്ത് നാളെ Day ${currentDay + 1} അൺലോക്ക് ആക്കൂ! 🔥',
+        title: localizeMsg(
+          ml: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് Day $safeDay തീർക്കൂ!',
+          ta: '🏁 தூங்கும் முன் Day $safeDay முடியுங்கள்!',
+          kn: '🏁 ಮಲಗುವ ಮುನ್ನ Day $safeDay ಮುಗಿಸಿ!',
+          te: '🏁 నిద్రపోయే ముందు Day $safeDay పూర్తి చేయండి!',
+          en: '🏁 Finish Day $safeDay Before Sleep!',
+        ),
+        body: localizeMsg(
+          ml: 'ഇന്നത്തെ ദിവസം വെറുതെ കളയല്ലേ! Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും. 21 ദിവസം കൊണ്ട് നിങ്ങൾ മാറും! 🔥',
+          ta: 'இன்றைய நாளை வீணாக்காதீர்கள்! Day $safeDay முடித்தால் நாளை Day ${safeDay + 1} திறக்கும் 🔥',
+          kn: 'ಇಂದಿನ ದಿನವನ್ನು ವ್ಯರ್ಥ ಮಾಡಬೇಡಿ! Day $safeDay ಮುಗಿಸಿದರೆ ನಾಳೆ Day ${safeDay + 1} ತೆರೆಯುತ್ತದೆ 🔥',
+          te: 'ఈరోజును వృథా చేయకండి! Day $safeDay పూర్తి చేస్తే రేపు Day ${safeDay + 1} అన్‌లాక్ అవుతుంది 🔥',
+          en: 'Don\'t end today with regret! Finish Day $safeDay in 5 mins to unlock Day ${safeDay + 1} tomorrow 🔥',
+        ),
         isAlarm: false,
       ),
     ];
@@ -798,13 +963,13 @@ class PushNotificationService {
         body: s.body,
         hour: s.hour,
         minute: s.minute,
-        payload: 'mission_$currentDay',
+        payload: 'mission_$safeDay',
         isAlarm: s.isAlarm,
       );
     }
 
     debugPrint(
-        'PushNotificationService: Scheduled 5 multi-slot study reminders for Day $currentDay across 24h.');
+        'PushNotificationService: Scheduled 5 native ($lang) pain-point reminders for Day $safeDay ($daysLeft days left in 21-day plan).');
   }
 
   /// Cancel a specific notification
