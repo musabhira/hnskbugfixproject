@@ -517,14 +517,17 @@ class PocketFortressDefenseService {
     }
 
     final userScoreKey = 'user_pocket_score_$myId';
+    final migrationKey = 'pm_ps_4x_floor_synced_v1_$myId';
+    final bool needsUpdateMigration = !(prefs.getBool(migrationKey) ?? false);
     int? userScore = prefs.getInt(userScoreKey);
 
-    if (forceRefresh || userScore == null || userScore == 0) {
-      // Fetch user-specific score from Supabase
+    if (forceRefresh || userScore == null || userScore == 0 || needsUpdateMigration) {
+      int dbLearningDay = 1;
+      // Fetch user-specific score & learning_day from Supabase
       try {
         final profile = await SupaFlow.client
             .from('profile')
-            .select('pocket_score, xp, learning_points')
+            .select('pocket_score, xp, learning_points, learning_day, day')
             .eq('user_id', myId)
             .maybeSingle();
         if (profile != null) {
@@ -533,10 +536,34 @@ class PocketFortressDefenseService {
           final lp = (profile['learning_points'] as num?)?.toInt() ?? 0;
           final maxDb = math.max(ps, math.max(xp, lp));
           userScore = math.max(userScore ?? 0, maxDb);
+          dbLearningDay = ((profile['learning_day'] ?? profile['day']) as num?)?.toInt() ?? 1;
         }
       } catch (_) {}
 
       userScore ??= 0;
+
+      // One-time migration on first launch of the updated build:
+      // Ensures players who leveled up on the old 500/level build NEVER get downgraded
+      // when updating to the new 2,000/level scale!
+      if (needsUpdateMigration) {
+        final localDay = prefs.getInt('learning_day_$myId') ?? 1;
+        final lastDone = prefs.getInt('learning_last_completed_day_$myId') ?? 0;
+        final highestDay = math.max(dbLearningDay, math.max(localDay, lastDone > 0 ? lastDone + 1 : 1));
+        if (highestDay > 1) {
+          final floorScore = PocketScoreLevelEngine.getRequiredScoreForLevel(highestDay);
+          if (userScore < floorScore) {
+            userScore = floorScore;
+            try {
+              await SupaFlow.client
+                  .from('profile')
+                  .update({'pocket_score': userScore})
+                  .eq('user_id', myId);
+            } catch (_) {}
+          }
+        }
+        await prefs.setBool(migrationKey, true);
+      }
+
       await prefs.setInt(userScoreKey, userScore);
     }
 
