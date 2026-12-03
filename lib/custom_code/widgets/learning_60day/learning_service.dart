@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'dart:math' as math;
 import 'pocket_fortress_defense_service.dart';
+import 'pocket_score_level_engine.dart';
 import 'learning_models.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/services/push_notification_service.dart';
@@ -435,8 +436,16 @@ class Learning60DayService {
       await prefs.setBool('pocket_day_${userId}_${nextDay}_unlocked', true);
     }
 
-    // 3. Fetch progress & increment points
+    // 3. Fetch progress & increment points, ensuring score floor for nextDay so skips never block progression
     await PocketFortressDefenseService.awardPoints(earnedPoints);
+    final int currentScore =
+        await PocketFortressDefenseService.getUnifiedScore(userId, false);
+    final int requiredForNext =
+        PocketScoreLevelEngine.getRequiredScoreForLevel(nextDay);
+    if (currentScore < requiredForNext) {
+      await PocketFortressDefenseService.awardPoints(
+          requiredForNext - currentScore);
+    }
     var progress = await fetchProgress(userId);
     final newPoints = progress.totalPoints;
     final newStreak = progress.streakDays + 1;
