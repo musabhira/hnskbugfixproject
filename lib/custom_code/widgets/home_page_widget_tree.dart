@@ -8,6 +8,7 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citad
 import 'package:pocket_mates_app/flutter_flow/flutter_flow_util.dart';
 import 'package:pocket_mates_app/flutter_flow/flutter_flow_theme.dart';
 import '/custom_code/widgets/index.dart';
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:convert';
 import 'dart:async' as async;
@@ -141,6 +142,49 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
   int _searchProductsOffset = 0;
   bool _hasMoreProductsSearch = true;
   bool _isLoadingMoreProductsSearch = false;
+
+  // Auto-hide bottom navigation bar on scroll down (Home/Chat & Target tabs only)
+  final ValueNotifier<bool> _isBottomNavVisibleNotifier =
+      ValueNotifier<bool>(true);
+  Timer? _navScrollIdleTimer;
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    // Only auto-hide on Home/Chat (_currentIndex == 2) and Target (_currentIndex == 3)
+    if (_currentIndex != 2 && _currentIndex != 3) {
+      if (!_isBottomNavVisibleNotifier.value) {
+        _isBottomNavVisibleNotifier.value = true;
+      }
+      return false;
+    }
+    if (notification.metrics.axis != Axis.vertical) return false;
+
+    if (notification is ScrollUpdateNotification) {
+      final delta = notification.scrollDelta ?? 0.0;
+      if (delta > 2.5) {
+        if (_isBottomNavVisibleNotifier.value) {
+          _isBottomNavVisibleNotifier.value = false;
+        }
+      } else if (delta < -2.5) {
+        if (!_isBottomNavVisibleNotifier.value) {
+          _isBottomNavVisibleNotifier.value = true;
+        }
+      }
+      _navScrollIdleTimer?.cancel();
+      _navScrollIdleTimer = Timer(const Duration(milliseconds: 950), () {
+        if (mounted && !_isBottomNavVisibleNotifier.value) {
+          _isBottomNavVisibleNotifier.value = true;
+        }
+      });
+    } else if (notification is ScrollEndNotification) {
+      _navScrollIdleTimer?.cancel();
+      _navScrollIdleTimer = Timer(const Duration(milliseconds: 850), () {
+        if (mounted && !_isBottomNavVisibleNotifier.value) {
+          _isBottomNavVisibleNotifier.value = true;
+        }
+      });
+    }
+    return false;
+  }
 
   Future<void> _refreshPocketTalkPeers() async {
     final uid = _currentUserId ?? supabase.auth.currentUser?.id ?? '';
@@ -731,6 +775,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     _searchController.dispose();
     _vibesFilterNotifier.dispose();
     if (_searchDebounce?.isActive ?? false) _searchDebounce!.cancel();
+    _navScrollIdleTimer?.cancel();
+    _isBottomNavVisibleNotifier.dispose();
     super.dispose();
   }
 
@@ -1440,7 +1486,23 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
             ),
             material.Scaffold(
               backgroundColor: material.Colors.transparent,
-              bottomNavigationBar: _buildBottomNavigationBar(context),
+              bottomNavigationBar: ValueListenableBuilder<bool>(
+                valueListenable: _isBottomNavVisibleNotifier,
+                builder: (context, isVisible, child) {
+                  final show =
+                      (_currentIndex != 2 && _currentIndex != 3) || isVisible;
+                  return ClipRect(
+                    child: AnimatedAlign(
+                      alignment: Alignment.topCenter,
+                      heightFactor: show ? 1.0 : 0.0,
+                      duration: Duration(milliseconds: show ? 520 : 220),
+                      curve: Curves.easeOutCubic,
+                      child: child,
+                    ),
+                  );
+                },
+                child: _buildBottomNavigationBar(context),
+              ),
               floatingActionButton: _currentIndex == 2
                   ? material.Material(
                       color: const Color(0xFFFFFC00),
@@ -1507,8 +1569,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                       ),
                     )
                   : null,
-              body: material.ColoredBox(
-                color: material.Colors.transparent,
+              body: NotificationListener<ScrollNotification>(
+                onNotification: _handleScrollNotification,
+                child: material.ColoredBox(
+                  color: material.Colors.transparent,
                 child: _isLoading
                     ? Center(
                         child: material.CircularProgressIndicator(
@@ -1694,6 +1758,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                       ),
                                     ),
                                   ),
+                ),
               ),
             ),
             // 🔴 Instagram-Style Red Speech Bubble Tooltip pointing UP to Bell Icon (User Audio Directive & Screenshot)

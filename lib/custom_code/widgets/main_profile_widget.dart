@@ -2466,7 +2466,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
           _FirstVisitHouseUpgradeAnimator(
             currentDay: _getEffectiveDay(),
             isMe: isMe,
-            showAdminTestControls: isMe && _isAdminUser(),
+            showAdminTestControls: false,
             userId: isMe ? 'me' : (widget.userId ?? ''),
             streak: (_profileData?['daily_streak'] as num?)?.toInt() ?? 1,
             isDamaged: _fortressStatus?.isDamaged ?? false,

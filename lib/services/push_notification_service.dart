@@ -75,6 +75,72 @@ class PushNotificationService {
 
   static bool _isInitialized = false;
 
+  // Deduplication & anti-spam rate limiters for FCM & group chats
+  static final Map<String, DateTime> _recentFcmDedup = {};
+  static final Map<String, DateTime> _lastGroupFcmShownAt = {};
+  static final Map<String, DateTime> _recentOutboundPushDedup = {};
+  static final Map<String, DateTime> _lastOutboundGroupPushAt = {};
+
+  static void _pruneMap(Map<String, DateTime> map, Duration maxAge) {
+    if (map.length < 100) return;
+    final cutoff = DateTime.now().subtract(maxAge);
+    map.removeWhere((_, ts) => ts.isBefore(cutoff));
+  }
+
+  static bool _shouldSkipIncomingFcm(
+      RemoteMessage message, String title, String body) {
+    final now = DateTime.now();
+    _pruneMap(_recentFcmDedup, const Duration(minutes: 5));
+    _pruneMap(_lastGroupFcmShownAt, const Duration(minutes: 10));
+
+    final data = message.data;
+    final String? groupId = data['group_id']?.toString();
+    final String? senderId = data['sender_id']?.toString();
+    final String? chatId =
+        (groupId != null && groupId.isNotEmpty) ? groupId : senderId;
+
+    // 1. Skip if user is already viewing this exact chat/group
+    if (chatId != null &&
+        chatId.isNotEmpty &&
+        InAppNotificationService.currentActiveChatId == chatId) {
+      return true;
+    }
+
+    // 2. Deduplicate identical messageId or content within 30s
+    final String msgId =
+        message.messageId ?? data['record_id']?.toString() ?? '';
+    if (msgId.isNotEmpty) {
+      final prev = _recentFcmDedup['id:$msgId'];
+      if (prev != null && now.difference(prev) < const Duration(seconds: 30)) {
+        return true;
+      }
+      _recentFcmDedup['id:$msgId'] = now;
+    }
+
+    final String contentKey = 'c:${chatId ?? ''}|$title|$body';
+    final prevContent = _recentFcmDedup[contentKey];
+    if (prevContent != null &&
+        now.difference(prevContent) < const Duration(seconds: 30)) {
+      return true;
+    }
+    _recentFcmDedup[contentKey] = now;
+
+    // 3. Rate-limit group chats (English Hub, etc.) so burst messages never spam/hang
+    if (groupId != null && groupId.isNotEmpty) {
+      final bool isRobot =
+          data['is_robot'] == 'true' || data['is_robot'] == true;
+      final Duration cooldown =
+          isRobot ? const Duration(seconds: 180) : const Duration(seconds: 45);
+      final lastGroupAt = _lastGroupFcmShownAt[groupId];
+      if (lastGroupAt != null && now.difference(lastGroupAt) < cooldown) {
+        return true;
+      }
+      _lastGroupFcmShownAt[groupId] = now;
+    }
+
+    return false;
+  }
+
   /// Main initialization for Local Notifications and Firebase Cloud Messaging
   static Future<void> initialize() async {
     // Skip on unsupported desktop platforms
@@ -220,6 +286,12 @@ class PushNotificationService {
             message.data['message']?.toString() ??
             '';
 
+        if (_shouldSkipIncomingFcm(message, title, body)) {
+          debugPrint(
+              'PushNotificationService: Skipped duplicate/throttled foreground FCM.');
+          return;
+        }
+
         if (body.isNotEmpty) {
           InAppNotificationService.show(
             title: title,
@@ -233,9 +305,15 @@ class PushNotificationService {
           );
         }
 
-        if (notification != null && !kIsWeb) {
+        // Only show OS tray notification if not already shown by in-app banner,
+        // and use deterministic group/message ID so Android collapses instead of duplicating.
+        if (notification != null && !kIsWeb && body.isEmpty) {
+          final String? groupId = message.data['group_id']?.toString();
+          final int stableId = (groupId != null && groupId.isNotEmpty)
+              ? groupId.hashCode
+              : (message.messageId ?? '$title|$body').hashCode;
           _localNotificationsPlugin.show(
-            id: notification.hashCode,
+            id: stableId,
             title: notification.title,
             body: notification.body,
             notificationDetails: const NotificationDetails(
@@ -422,6 +500,10 @@ class PushNotificationService {
           return;
         }
         if (type.startsWith('mission') || type.startsWith('marketing_21day')) {
+          final ctx = appNavigatorKey.currentContext;
+          if (ctx != null) {
+            Navigator.of(ctx).popUntil((route) => route.isFirst);
+          }
           return;
         }
         payloadStr = type;
@@ -593,6 +675,32 @@ class PushNotificationService {
       return;
     }
 
+    // Deduplicate & rate-limit outbound pushes to prevent 2x duplicates and group spam
+    final now = DateTime.now();
+    _pruneMap(_recentOutboundPushDedup, const Duration(minutes: 5));
+    _pruneMap(_lastOutboundGroupPushAt, const Duration(minutes: 10));
+
+    final String targetKey = groupId ?? receiverId ?? '';
+    final String dedupKey = '$targetKey|$senderId|$messageText';
+    final prevSent = _recentOutboundPushDedup[dedupKey];
+    if (prevSent != null &&
+        now.difference(prevSent) < const Duration(seconds: 60)) {
+      return;
+    }
+    _recentOutboundPushDedup[dedupKey] = now;
+
+    if (groupId != null && groupId.isNotEmpty) {
+      final Duration groupCooldown = isRobot
+          ? const Duration(seconds: 180)
+          : const Duration(seconds: 45);
+      final lastGroupSent = _lastOutboundGroupPushAt[groupId];
+      if (lastGroupSent != null &&
+          now.difference(lastGroupSent) < groupCooldown) {
+        return;
+      }
+      _lastOutboundGroupPushAt[groupId] = now;
+    }
+
     Future.microtask(() async {
       try {
         final Map<String, dynamic> payload = {};
@@ -709,8 +817,9 @@ class PushNotificationService {
         minute,
       );
 
-      // If today's target time has already passed, schedule for tomorrow
-      if (scheduledDate.isBefore(now)) {
+      // If today's target time has already passed or is within 5 mins, schedule for tomorrow
+      // so app updates/launches never fire a burst of immediate alarms.
+      if (!scheduledDate.isAfter(now.add(const Duration(minutes: 5)))) {
         scheduledDate = scheduledDate.add(const Duration(days: 1));
       }
 
@@ -751,7 +860,7 @@ class PushNotificationService {
   /// so advancing to Day 10 replaces Day 1 cleanly.
   static Future<void> scheduleMorningMissionNotification({
     required int day,
-    int targetHour = 8,
+    int targetHour = 9,
     int targetMinute = 30,
   }) async {
     if (!kIsWeb) {
@@ -807,6 +916,23 @@ class PushNotificationService {
 
     final int safeDay = currentDay.clamp(1, 90);
     final int daysLeft = (21 - safeDay + 1).clamp(1, 21);
+
+    // Guard against re-scheduling the exact same 5 reminders multiple times on app update/launch
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final sig = '$safeDay|$lang';
+      final prevSig = prefs.getString('pm_last_reminder_sig');
+      final prevAtMs = prefs.getInt('pm_last_reminder_at') ?? 0;
+      final elapsed = DateTime.now().millisecondsSinceEpoch - prevAtMs;
+      if (prevSig == sig && elapsed < const Duration(hours: 12).inMilliseconds) {
+        debugPrint(
+            'PushNotificationService: Skipping duplicate reminder scheduling for ($sig).');
+        return;
+      }
+      await prefs.setString('pm_last_reminder_sig', sig);
+      await prefs.setInt(
+          'pm_last_reminder_at', DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
 
     String localizeMsg({
       required String ml,

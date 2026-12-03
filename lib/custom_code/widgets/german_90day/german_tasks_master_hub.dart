@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_share_earn_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/learning_models.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/learning_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
@@ -233,8 +234,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     with SingleTickerProviderStateMixin {
   final _supabase = SupaFlow.client;
   // Initialize with large offset so Flutter clamps to maxScrollExtent on frame 1 without flashing the summit top!
-  final ScrollController _scrollController =
-      ScrollController(initialScrollOffset: 999999.0);
+  final ScrollController _scrollController = ScrollController();
   late AnimationController _bobController;
 
   bool _isLoading = true;
@@ -274,10 +274,11 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   static const double _nodeSpacingY = 1080.0;
   static const double _expandedActiveGap = 0.0;
   static const double _topPadding =
-      480.0; // Summit apex spacing with Citadel Palace
-  static const double _bottomPadding = 590.0;
+      850.0; // Day 1 start after Feedback, Membership, Daily Update, Syllabus & Rules
+  static const double _bottomPadding =
+      480.0; // Summit apex spacing with Citadel Palace at bottom
   double get _ruleNodeY =>
-      _getNodeY(1) + 150.0; // Positioned below Day 1 at the bottom
+      _getNodeY(1) - 155.0; // Positioned above Day 1 at the top
   final Map<String, bool> _subStepFlags = {};
   final Set<int> _daysWithStepsCompleted = {};
 
@@ -594,12 +595,22 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
       // Instant initial positioning to current active day or Rules node without animated downward scroll
       // User Audio Directive: "keri varumbol thanne ... scroll cheythu adiyil pokunna feeling undu, athu venda. Starting thanne scrollingil ninnu thudangiyaal mathi... speed-il athu venda"
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!_hasInitiallyScrolled) {
+        if (!_hasInitiallyScrolled &&
+            _scrollController.hasClients &&
+            _scrollController.position.hasContentDimensions) {
           _hasInitiallyScrolled = true;
           if (!rulesAccepted) {
             _scrollToRule(animate: false);
           } else {
-            _scrollToDay(prog.currentDay, animate: false);
+            final bool houseDone = _isMasterAdmin ||
+                _isDayStepsCompleted(prog.currentDay) ||
+                (_subStepFlags['step_14'] == true);
+            final bool gateBreached = _isDayCompleted(prog.currentDay);
+            if (houseDone && !gateBreached) {
+              _scrollToGate(prog.currentDay, animate: false);
+            } else {
+              _scrollToDay(prog.currentDay, animate: false);
+            }
           }
         }
 
@@ -643,19 +654,18 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     return _getNodeXFractional(day.toDouble(), screenWidth);
   }
 
-  /// Inverted coordinate system:
-  /// Day 91 is at the summit apex (_topPadding = 480).
-  /// Day 1 is at the bottom.
-  /// Rules node is placed below Day 1 (_ruleNodeY).
+  /// Top-to-bottom coordinate system:
+  /// Day 1 is at the top (_topPadding = 850), after Feedback, Membership, Syllabus & Rules.
+  /// Day 91 is at the bottom finish line.
   double _getNodeY(int day) {
-    final int daysFromTop = _totalDays - day;
-    return _topPadding + (daysFromTop * _nodeSpacingY);
+    final int daysFromStart = day - 1;
+    return _topPadding + (daysFromStart * _nodeSpacingY);
   }
 
   double _getSubStepY(int activeDay, int stepNumber, {int totalSteps = 17}) {
     final denom = (totalSteps + 1).toDouble();
     final fraction = stepNumber / denom;
-    return _getNodeY(activeDay) -
+    return _getNodeY(activeDay) +
         (fraction * (_nodeSpacingY + _expandedActiveGap));
   }
 
@@ -683,7 +693,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     // Spaced along mountain trail at alternate gates (Day 1, 3, 5, 7, 9...)
     // so ads repeat persistently without overlapping houses
     if (day % 2 == 0) return false;
-    final adY = _getNodeY(day) - (_nodeSpacingY * 0.68);
+    final adY = _getNodeY(day) + (_nodeSpacingY * 0.68);
 
     // 🛡️ Hysteresis Culling Window (Anti-Wipeout & Anti-Flicker):
     // Enter buffer (1400px): Mounts smoothly ~1.5 screens before user arrives.
@@ -715,7 +725,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   void _scrollToRule({bool animate = false}) {
     if (!_scrollController.hasClients ||
         !_scrollController.position.hasContentDimensions) return;
-    final targetY = _ruleNodeY - 280.0;
+    const targetY = 0.0;
     final clampedY = targetY.clamp(
       0.0,
       _scrollController.position.maxScrollExtent,
@@ -734,7 +744,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   void _scrollToDay(int day, {bool animate = false}) {
     if (!_scrollController.hasClients ||
         !_scrollController.position.hasContentDimensions) return;
-    final targetY = _getNodeY(day) - 280.0;
+    final targetY = day <= 1 ? 0.0 : _getNodeY(day) - 280.0;
     final clampedY = targetY.clamp(
       0.0,
       _scrollController.position.maxScrollExtent,
@@ -754,7 +764,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   void _scrollToGate(int day, {bool animate = true}) {
     if (!_scrollController.hasClients ||
         !_scrollController.position.hasContentDimensions) return;
-    final gateY = _getNodeY(day) - (_nodeSpacingY * 0.36);
+    final gateY = _getNodeY(day) + (_nodeSpacingY * 0.36);
     final screenH = MediaQuery.of(context).size.height;
     final targetY = (gateY - (screenH * 0.45)).clamp(
       0.0,
@@ -812,12 +822,14 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
         final nextDay = day + 1;
         await prefs.setInt('pocket_learning_de_stage_$uid', nextDay);
         await prefs.setInt('learning_de_day_$uid', nextDay);
-        final stage = LearningMilestoneStage.getStageForDay(nextDay);
+        final int enDay = prefs.getInt('learning_day_$uid') ?? 1;
+        final int pscDay = prefs.getInt('learning_psc_day_$uid') ?? 1;
+        final int highestDay = math.max(nextDay, math.max(enDay, pscDay));
+        final stage = LearningMilestoneStage.getStageForDay(highestDay);
         try {
           await _supabase.from('profile').update({
-            'learning_day': nextDay,
+            'learning_day': highestDay,
             'learning_stage': stage.stageNumber,
-            'level': nextDay,
             'last_learning_date': now.toIso8601String(),
           }).eq('user_id', uid);
         } catch (_) {}
@@ -3145,7 +3157,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     final prog =
         _progress ?? UserLearningProgress(lastActiveDate: DateTime.now());
     final screenWidth = MediaQuery.of(context).size.width;
-    final totalMapHeight = _ruleNodeY + _bottomPadding;
+    final totalMapHeight = _getNodeY(_totalDays) + _bottomPadding;
     final targetActiveDay = _adminSelectedDay ?? prog.currentDay;
 
     return Scaffold(
@@ -3204,7 +3216,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                                 final scrollOffset =
                                     _scrollController.hasClients
                                         ? _scrollController.offset
-                                        : 999999.0;
+                                        : 0.0;
                                 final screenH =
                                     MediaQuery.of(context).size.height;
                                 final minY = scrollOffset;
@@ -3218,16 +3230,10 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                                         _buildRoadmapHouse(
                                             day, screenWidth, targetActiveDay),
 
-                                    // 🏰 Dedicated Home Visit Button (Spaced cleanly before the house)
+                                    // 🏰 Dedicated Home Visit Button (Minimal home icon before the house)
                                     for (int day = 1; day <= _totalDays; day++)
                                       if (_isDayInViewport(day, minY, maxY))
                                         _buildRoadmapHomeVisit(
-                                            day, screenWidth, targetActiveDay),
-
-                                    // 🌟 Prominent Resident Guardian Avatars (User Audio Directive: after Home Visit with generous space!)
-                                    for (int day = 1; day <= _totalDays; day++)
-                                      if (_isDayInViewport(day, minY, maxY))
-                                        _buildRoadmapResidentAvatar(
                                             day, screenWidth, targetActiveDay),
 
                                     // 🏰 Fortress Exam Gates & Stone Walls between Houses (User Audio Directive!)
@@ -3253,20 +3259,17 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                             ),
                           ),
 
-                          // 🌿 Grassy Ground Syllabus Notice (Above Day 1 on green ground)
-                          _buildGroundEnglishSyllabusNotice(screenWidth),
+                          // ⬇️ Pull-to-refresh Scroll Down Hint (hidden behind top HUD until pulled down)
+                          _buildScrollDownHint(screenWidth),
 
-                          // 💡 Grassy Ground Startup Feedback & Step Suggestion Box (Audio Directive)
+                          // 💡 Grassy Ground Startup Feedback & Step Suggestion Box (Top)
                           _buildGroundFeedbackBox(screenWidth),
 
-                          // 🏛️ Official Community & Club Membership Box (WhatsApp & Instagram)
+                          // 🏛️ Single Unified Minimal Card: Membership + Daily Update + Track
                           _buildGroundCommunityClubBox(screenWidth),
 
                           // Bouncing Animated Character Avatar at Current Level or Rules Node
                           _buildAnimatedAvatar(screenWidth, targetActiveDay),
-
-                          // 🎯 Unified Syllabus Track Pill (Top Z-Order so dropdown expands cleanly over ground cards)
-                          _buildSyllabusSelectorMenu(screenWidth),
                         ],
                       ),
                     ),
@@ -3370,52 +3373,92 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                         },
                       ),
                       const SizedBox(height: 6),
-                      InkWell(
-                        onTap: () {
-                          HapticFeedback.mediumImpact();
-                          _scrollToDay(targetActiveDay, animate: true);
-                          _navigateToMissionPage(targetActiveDay);
-                        },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 7),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFFC00),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.35),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                !_effectiveRulesAccepted
-                                    ? Icons.menu_book_rounded
-                                    : Icons.play_arrow_rounded,
-                                color: Colors.black,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                !_effectiveRulesAccepted
-                                    ? 'Rules 📜'
-                                    : 'Mission $targetActiveDay',
-                                style: GoogleFonts.outfit(
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
+                      Builder(builder: (context) {
+                        final bool atGate = _effectiveRulesAccepted &&
+                            (_isDayStepsCompleted(targetActiveDay) ||
+                                _subStepFlags['step_14'] == true) &&
+                            !_isDayCompleted(targetActiveDay);
+                        final bool waitingMidnight = _effectiveRulesAccepted &&
+                            !atGate &&
+                            _isDayWaitingForMidnight(targetActiveDay);
+                        final String focusLabel = !_effectiveRulesAccepted
+                            ? 'Rules 📜'
+                            : (atGate
+                                ? 'Gate $targetActiveDay'
+                                : (waitingMidnight
+                                    ? Learning60DayService
+                                        .formatRemainingCountdown(
+                                            _timeUntilMidnight)
+                                    : 'Mission $targetActiveDay'));
+                        final IconData focusIcon = !_effectiveRulesAccepted
+                            ? Icons.menu_book_rounded
+                            : (atGate
+                                ? Icons.shield_rounded
+                                : (waitingMidnight
+                                    ? Icons.hourglass_bottom_rounded
+                                    : Icons.my_location_rounded));
+
+                        return InkWell(
+                          onTap: () {
+                            HapticFeedback.mediumImpact();
+                            if (!_effectiveRulesAccepted) {
+                              _scrollToRule(animate: true);
+                            } else if (atGate) {
+                              _scrollToGate(targetActiveDay, animate: true);
+                            } else {
+                              _scrollToDay(targetActiveDay, animate: true);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: waitingMidnight
+                                  ? const Color(0xFF1E293B)
+                                  : (atGate
+                                      ? const Color(0xFFF59E0B)
+                                      : const Color(0xFFFFFC00)),
+                              borderRadius: BorderRadius.circular(12),
+                              border: waitingMidnight
+                                  ? Border.all(
+                                      color: const Color(0xFF38BDF8)
+                                          .withValues(alpha: 0.6))
+                                  : null,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.35),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  focusIcon,
+                                  color: waitingMidnight
+                                      ? const Color(0xFF38BDF8)
+                                      : Colors.black,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  focusLabel,
+                                  style: GoogleFonts.outfit(
+                                    color: waitingMidnight
+                                        ? Colors.white
+                                        : Colors.black,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                     ],
                   ),
                 ],
@@ -3540,10 +3583,10 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
           child: Stack(
             alignment: Alignment.topCenter,
             children: [
-              // Top milestone: Summit Citadel
+              // Top milestone: Valley House 1
               const Positioned(
                 top: 6,
-                child: Text('🏰', style: TextStyle(fontSize: 10)),
+                child: Text('🏡', style: TextStyle(fontSize: 10)),
               ),
               Positioned(
                 top: scrubberHeight * 0.33,
@@ -3567,17 +3610,17 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                   ),
                 ),
               ),
-              // Bottom milestone: Valley House 1
+              // Bottom milestone: Summit Citadel
               const Positioned(
                 bottom: 6,
-                child: Text('🏡', style: TextStyle(fontSize: 10)),
+                child: Text('🏰', style: TextStyle(fontSize: 10)),
               ),
 
               // Draggable Glowing Thumb with Live Day Badge (Rebuilt smoothly on scroll)
               AnimatedBuilder(
                 animation: _scrollController,
                 builder: (context, _) {
-                  double fraction = 1.0;
+                  double fraction = 0.0;
                   if (_scrollController.hasClients &&
                       _scrollController.position.hasContentDimensions &&
                       _scrollController.position.maxScrollExtent > 0) {
@@ -3585,9 +3628,9 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                             _scrollController.position.maxScrollExtent)
                         .clamp(0.0, 1.0);
                   }
-                  // Inverted map: offset 0 is Day 90 (summit), offset max is Day 1 (valley)
+                  // Top-to-bottom map: offset 0 is Day 1 (top), offset max is Day 90 (bottom)
                   final approximateDay =
-                      ((1.0 - fraction) * 89 + 1).round().clamp(1, 90);
+                      (fraction * 89 + 1).round().clamp(1, 90);
 
                   return Positioned(
                     top: (fraction * (scrubberHeight - 34))
@@ -4731,9 +4774,41 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     );
   }
 
-  /// 🚨 Consistency / Focus Loss Dialog (Audio Requirement!)
+  /// 🚨 Minimal Consistency / Focus Loss SnackBar
   void _showConsistencyLossDialog(ConsistencyCheckResult res) {
     HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: const Color(0xFF131722),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Colors.redAccent, width: 1.2),
+        ),
+        content: Row(
+          children: [
+            const Text('⚠️', style: TextStyle(fontSize: 16)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Consistency dropped: Day ${res.previousDay} → Day ${res.newDay}',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ignore: unused_element
+  void _unusedConsistencyDialogEnd(ConsistencyCheckResult res) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -4824,20 +4899,117 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   /// 📚 Minimal Syllabus Track Selector Menu directly above the Rules / Level 1 Node (User Audio Directive!)
   /// Displays "YOUR SYLLABUS" initially as generated during onboarding.
   /// Tapping opens the 6-track switcher without any bottomsheet.
+  /// 📚 Unified Syllabus & Track Box (Daily Update + German Master Track)
   Widget _buildSyllabusSelectorMenu(double screenWidth) {
     final x = screenWidth / 2;
-    // Positioned cleanly right above the Rules node (_ruleNodeY is 240, top of sphere is 203)
-    final y = _ruleNodeY - 54.0;
-    const pillWidth = 250.0;
+    const y = 412.0;
+    final boxWidth = (screenWidth * 0.90).clamp(280.0, 360.0);
+    final bool hasUpdate = _pendingUpdateStoreUrl != null;
 
     return Positioned(
-      left: x - (pillWidth / 2),
+      left: x - (boxWidth / 2),
       top: y,
-      width: pillWidth,
+      width: boxWidth,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFF34D399).withValues(alpha: 0.45),
+            width: 1.1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: hasUpdate
+                  ? () async {
+                      HapticFeedback.mediumImpact();
+                      final uri = Uri.tryParse(_pendingUpdateStoreUrl!);
+                      if (uri != null) {
+                        try {
+                          await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
+                        } catch (e) {
+                          debugPrint('Error launching store update URL: $e');
+                        }
+                      }
+                    }
+                  : null,
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: hasUpdate
+                      ? const Color(0xFFDC2626)
+                      : const Color(0xFF064E3B).withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(hasUpdate ? '🚀' : '🌱',
+                        style: const TextStyle(fontSize: 11)),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        hasUpdate
+                            ? 'Please update the new app'
+                            : 'Daily update German Master',
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: hasUpdate
+                              ? Colors.white
+                              : const Color(0xFFA7F3D0),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Center(
+              child: MasterTrackSelectorPill(
+                isGermanActive: true,
+                userId: widget.userId ?? _supabase.auth.currentUser?.id,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// ⬇️ Minimal Scroll Down Cue (visible when pulling down at top)
+  Widget _buildScrollDownHint(double screenWidth) {
+    final x = screenWidth / 2;
+    const hintWidth = 140.0;
+    return Positioned(
+      left: x - (hintWidth / 2),
+      top: 66.0,
+      width: hintWidth,
       child: Center(
-        child: MasterTrackSelectorPill(
-          isGermanActive: true,
-          userId: widget.userId ?? _supabase.auth.currentUser?.id,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.keyboard_arrow_down_rounded,
+                color: Colors.white54, size: 13),
+            const SizedBox(width: 2),
+            Text(
+              'Scroll down',
+              style: GoogleFonts.outfit(
+                color: Colors.white54,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -4987,7 +5159,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   /// 🌿 Grassy Ground Syllabus Notice (or Red New-Build Update Alert when available)
   Widget _buildGroundEnglishSyllabusNotice(double screenWidth) {
     final x = screenWidth / 2;
-    final y = _ruleNodeY + 64.0;
+    const y = 472.0;
     const pillWidth = 280.0;
     final bool hasUpdate = _pendingUpdateStoreUrl != null;
 
@@ -5067,14 +5239,14 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     );
   }
 
-  /// 📮 Postbox Feedback Box copied from Day 1 Step 20, planted at the very bottom of the Target Page
+  /// 📮 Postbox Feedback Box planted at the very top of the Target Page
   Widget _buildGroundFeedbackBox(double screenWidth) {
     final x = screenWidth / 2;
     const boxW = 220.0;
 
     return Positioned(
       left: x - (boxW / 2),
-      bottom: 0,
+      top: 96.0,
       width: boxW,
       height: 195,
       child: GestureDetector(
@@ -5094,206 +5266,207 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     );
   }
 
-  /// 🏛️ Official Community & Club Membership Box (WhatsApp & Instagram Community)
+  /// 🏛️ Single Unified Minimal Card: PocketMates Membership + Daily Update + German Track
   Widget _buildGroundCommunityClubBox(double screenWidth) {
     final x = screenWidth / 2;
-    final y = _ruleNodeY + 148.0;
+    const y = 298.0;
     final cardWidth = (screenWidth * 0.90).clamp(280.0, 360.0);
+    final bool hasUpdate = _pendingUpdateStoreUrl != null;
 
     return Positioned(
       left: x - (cardWidth / 2),
       top: y,
       width: cardWidth,
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color(0xFF38BDF8).withValues(alpha: 0.4),
-              width: 1.1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.14),
+            width: 1.0,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Header Tag
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('🏛️', style: TextStyle(fontSize: 13)),
-                  const SizedBox(width: 6),
-                  Text(
-                    'POKET MATES MEMBERSHIP',
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFF38BDF8),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Text(
-                'Join Community • Daily Updates',
-                textAlign: TextAlign.center,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.28),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Text(
+                'POKET MATES MEMBERSHIP',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.outfit(
                   color: Colors.white70,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
                 ),
               ),
-              const SizedBox(height: 8),
-
-              // Action Buttons Row (WhatsApp Community & Instagram)
-              Row(
-                children: [
-                  // 1. WhatsApp Community Button
-                  Expanded(
-                    child: InkWell(
-                      onTap: () async {
-                        HapticFeedback.mediumImpact();
-                        const waUrl =
-                            'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
-                        final uri = Uri.parse(waUrl);
-                        try {
-                          await launchUrl(uri,
-                              mode: LaunchMode.externalApplication);
-                        } catch (e) {
-                          debugPrint('Error launching WhatsApp: $e');
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 8, horizontal: 8),
-                        decoration: BoxDecoration(
-                          color:
-                              const Color(0xFF25D366).withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color:
-                                const Color(0xFF25D366).withValues(alpha: 0.6),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF25D366),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.chat_bubble_rounded,
+            ),
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () async {
+                      HapticFeedback.mediumImpact();
+                      const instaUrl =
+                          'https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr';
+                      final uri = Uri.parse(instaUrl);
+                      try {
+                        await launchUrl(uri,
+                            mode: LaunchMode.externalApplication);
+                      } catch (e) {
+                        debugPrint('Error launching Instagram: $e');
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 7, horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.camera_alt_rounded,
+                              color: Color(0xFFF472B6), size: 13),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'Insta',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
                                 color: Colors.white,
-                                size: 11,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'WhatsApp',
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.outfit(
-                                  color: const Color(0xFF6EE7B7),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-
-                  // 2. Instagram Profile Button
-                  Expanded(
-                    child: InkWell(
-                      onTap: () async {
-                        HapticFeedback.mediumImpact();
-                        const instaUrl =
-                            'https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr';
-                        final uri = Uri.parse(instaUrl);
-                        try {
-                          await launchUrl(uri,
-                              mode: LaunchMode.externalApplication);
-                        } catch (e) {
-                          debugPrint('Error launching Instagram: $e');
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 8, horizontal: 8),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              const Color(0xFF833AB4).withValues(alpha: 0.20),
-                              const Color(0xFFFD1D1D).withValues(alpha: 0.20),
-                              const Color(0xFFF77737).withValues(alpha: 0.20),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color:
-                                const Color(0xFFE1306C).withValues(alpha: 0.6),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFE1306C),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.camera_alt_rounded,
-                                color: Colors.white,
-                                size: 11,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      PocketShareEarnService.showShareAndEarnDialog(
+                        context,
+                        onRewarded: () {
+                          if (mounted) _loadData();
+                        },
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 7, horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.share_rounded,
+                              color: Color(0xFFFFFC00), size: 13),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'Share +400 PS',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFFFFFC00),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'Instagram',
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.outfit(
-                                  color: const Color(0xFFF9A8D4),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Divider(height: 1, color: Colors.white.withValues(alpha: 0.10)),
+            const SizedBox(height: 6),
+            Text(
+              'Select Syllabus',
+              style: GoogleFonts.outfit(
+                color: Colors.white54,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 5),
+            SizedBox(
+              width: double.infinity,
+              child: MasterTrackSelectorPill(
+                isGermanActive: true,
+                userId: widget.userId ?? _supabase.auth.currentUser?.id,
+              ),
+            ),
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: hasUpdate
+                  ? () async {
+                      HapticFeedback.mediumImpact();
+                      final uri = Uri.tryParse(_pendingUpdateStoreUrl!);
+                      if (uri != null) {
+                        try {
+                          await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
+                        } catch (e) {
+                          debugPrint('Error launching store update URL: $e');
+                        }
+                      }
+                    }
+                  : null,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: hasUpdate
+                      ? const Color(0xFFDC2626)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  hasUpdate
+                      ? '🚀 Please update the new app'
+                      : 'Daily update German Master',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: hasUpdate ? Colors.white : Colors.white54,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 9.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -6058,11 +6231,10 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     final nodeX = _getNodeX(day, screenWidth);
     final nodeY = _getNodeY(day);
 
-    final double btnWidth = 110.0;
+    final double btnWidth = 34.0;
     final double btnLeft =
         (nodeX - (btnWidth / 2.0)).clamp(12.0, screenWidth - btnWidth - 12.0);
-    // Placed cleanly between the level circle node (nodeY - 32) and the house (houseTop: nodeY - houseHeight - 88)
-    final double btnTop = nodeY - 70.0;
+    final double btnTop = nodeY - 64.0;
 
     return Positioned(
       left: btnLeft,
@@ -6079,41 +6251,22 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
           );
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          width: 34,
+          height: 28,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(14),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.35),
-              width: 1.0,
+              color: Colors.white.withValues(alpha: 0.20),
+              width: 0.8,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF6366F1).withValues(alpha: 0.35),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('🏡', style: TextStyle(fontSize: 11)),
-              const SizedBox(width: 4),
-              Text(
-                'HOME VISIT',
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ],
+          child: const Center(
+            child: Icon(
+              Icons.home_rounded,
+              color: Colors.white70,
+              size: 16,
+            ),
           ),
         ),
       ),
@@ -6541,7 +6694,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     final bool isAttackReady = !isCompleted && isCurrent && areHouseTasksDone;
 
     // Spaced along mountain trail between house day and house day + 1 (allowing ample room for Native Ad Card before House day+1)
-    final gateY = _getNodeY(day) - (_nodeSpacingY * 0.36);
+    final gateY = _getNodeY(day) + (_nodeSpacingY * 0.36);
     final gateX = _getNodeXFractional(day + 0.36, screenWidth);
 
     final double gateWidth = (screenWidth * 0.72).clamp(240.0, 280.0);
@@ -6864,7 +7017,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     if (day >= _totalDays) return const SizedBox.shrink();
 
     // Symmetrically placed on the trail between Gate (0.36) and next House (1.00)
-    final double adY = _getNodeY(day) - (_nodeSpacingY * 0.68);
+    final double adY = _getNodeY(day) + (_nodeSpacingY * 0.68);
     final double cardWidth = (screenWidth * 0.88).clamp(280.0, 340.0);
     final double cardLeft = (screenWidth - cardWidth) / 2;
 
@@ -8272,7 +8425,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     final List<Widget> widgets = [];
 
     // 🎯 Day Lesson & Topic Title Board (User Audio Directive: "veedu kazhinja udane oru title undavoolle athinte? Title-il oru board kodukkanam. Ithaanu innathe divasam padikkan ponennu paranjittu oru title board kodukkanam, valiya reethiyil ketto.")
-    final boardY = _getNodeY(activeDay) -
+    final boardY = _getNodeY(activeDay) +
         ((0.22 / 18.0) * (_nodeSpacingY + _expandedActiveGap));
     final boardX = _getSubStepX(activeDay, 0, screenWidth);
     widgets.add(
@@ -8286,7 +8439,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
 
     // 👑 Stage Character Evolution Node right before Step 1 (User Audio Directive!)
     // "Aa 1-mthe steppinu munne cheriya oru card ittittu, aa cardil tap cheythu kazhinju kazhinja aa avatar-ukal kaanum. 'Achieve - aa avatar achieve cheythu' ennullathu."
-    final avatarNodeY = _getNodeY(activeDay) -
+    final avatarNodeY = _getNodeY(activeDay) +
         ((0.45 / 18.0) * (_nodeSpacingY + _expandedActiveGap));
     final avatarNodeX = _getSubStepX(activeDay, 0, screenWidth);
     widgets.add(
@@ -8358,12 +8511,12 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
       if (!isGateBreached) {
         // 🚗 Stopped directly at Gate $activeDay awaiting fortress breach!
         targetX = _getNodeXFractional(activeDay + 0.36, screenWidth);
-        targetY = _getNodeY(activeDay) - (_nodeSpacingY * 0.36) + 40.0;
+        targetY = _getNodeY(activeDay) + (_nodeSpacingY * 0.36) - 40.0;
       } else {
         // 🎉 Gate breached! Vehicle moves past the Gate and Native Ad Card to the front of House ${activeDay + 1}!
         final nextDay = (activeDay + 1).clamp(1, _totalDays);
         targetX = _getNodeX(nextDay, screenWidth);
-        targetY = _getNodeY(nextDay) + 48.0;
+        targetY = _getNodeY(nextDay) - 48.0;
       }
     } else {
       targetX = _getSubStepX(activeDay, currentActiveStepIndex, screenWidth,
@@ -8554,7 +8707,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
 
       if (sittingAtGate) {
         x = _getNodeXFractional(effectiveAvatarDay + 0.36, screenWidth);
-        y = _getNodeY(effectiveAvatarDay) - (_nodeSpacingY * 0.36);
+        y = _getNodeY(effectiveAvatarDay) + (_nodeSpacingY * 0.36);
       } else {
         x = _getNodeX(effectiveAvatarDay, screenWidth);
         y = _getNodeY(effectiveAvatarDay);
@@ -8788,10 +8941,10 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
         ),
       ),
 
-      // Level 91 Sovereign Citadel Grand Master Trophy Pinnacle (Apex Summit Top)
+      // Level 91 Sovereign Citadel Grand Master Trophy Pinnacle (Bottom Finish Line)
       Positioned(
         left: (screenWidth / 2) - 85,
-        top: _getNodeY(91) - 160,
+        top: _getNodeY(91) + 160,
         child: Container(
           width: 170,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -9398,8 +9551,8 @@ class _AdventureMapRoadPainter extends CustomPainter {
   double _getNodeX(int day) => _getNodeXFractional(day.toDouble());
 
   double _getNodeY(int day) {
-    final int daysFromTop = totalDays - day;
-    return topPadding + (daysFromTop * nodeSpacingY);
+    final int daysFromStart = day - 1;
+    return topPadding + (daysFromStart * nodeSpacingY);
   }
 
   @override
@@ -9445,14 +9598,14 @@ class _AdventureMapRoadPainter extends CustomPainter {
       ..shader = const LinearGradient(
         colors: [
           Color(
-              0xFF4A0E18), // Top 0.0 - 0.12: Zone 5: Volcanic Magma Crimson & Citadel Apex
-          Color(0xFF1B386E), // 0.35: Zone 4: Sky Blue Cloud Realm
-          Color(0xFF26144A), // 0.58: Zone 3: Cyberpunk Electric Violet
-          Color(0xFF4A2B0F), // 0.80: Zone 2: Warm Desert Golden Amber
+              0xFF0F3822), // Top 0.0 - 0.12: Zone 1: Lush Forest Green (Day 1 starts here)
+          Color(0xFF4A2B0F), // 0.25: Zone 2: Warm Desert Golden Amber
+          Color(0xFF26144A), // 0.48: Zone 3: Cyberpunk Electric Violet
+          Color(0xFF1B386E), // 0.72: Zone 4: Sky Blue Cloud Realm
           Color(
-              0xFF0F3822), // Bottom 1.0: Zone 1: Lush Forest Green (Day 1 starts here)
+              0xFF4A0E18), // Bottom 1.0: Zone 5: Volcanic Magma Crimson & Citadel Apex
         ],
-        stops: [0.12, 0.35, 0.58, 0.80, 1.0],
+        stops: [0.08, 0.25, 0.48, 0.72, 0.94],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
       ).createShader(rect);

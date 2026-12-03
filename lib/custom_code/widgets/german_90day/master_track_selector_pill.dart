@@ -105,48 +105,46 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
               setState(() => _isExpanded = !_isExpanded);
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.62),
-                borderRadius: BorderRadius.circular(14),
+                color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: isDe
-                      ? const Color(0xFFFFCE00).withValues(alpha: 0.75)
-                      : Colors.white.withValues(alpha: 0.28),
-                  width: 1.1,
+                  color: const Color(0xFF10B981).withValues(alpha: 0.55),
+                  width: 1.2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(isPsc ? '🏆' : (isDe ? '🇩🇪' : '🎯'),
-                      style: const TextStyle(fontSize: 11.5)),
-                  const SizedBox(width: 5),
-                  Text(
-                    title,
-                    style: GoogleFonts.outfit(
-                      color: isDe
-                          ? const Color(0xFFFFCE00)
-                          : Colors.white.withValues(alpha: 0.95),
-                      fontWeight: FontWeight.w800,
-                      fontSize: 10.5,
-                      letterSpacing: 0.5,
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(isPsc ? '🏆' : (isDe ? '🇩🇪' : '🎯'),
+                            style: const TextStyle(fontSize: 12)),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 4),
                   Icon(
                     _isExpanded
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    color: isDe ? const Color(0xFFFFCE00) : Colors.white,
+                    color: const Color(0xFF34D399),
                     size: 16,
                   ),
                 ],

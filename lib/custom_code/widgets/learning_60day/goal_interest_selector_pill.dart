@@ -83,37 +83,47 @@ class _GoalInterestSelectorPillState extends State<GoalInterestSelectorPill> {
                   setState(() => _isExpanded = !_isExpanded);
                 },
                 child: Container(
+                  width: double.infinity,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.62),
-                    borderRadius: BorderRadius.circular(12),
+                    color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.65),
-                      width: 1.0,
+                      color: const Color(0xFF10B981).withValues(alpha: 0.55),
+                      width: 1.2,
                     ),
                   ),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(emoji, style: const TextStyle(fontSize: 11)),
-                      const SizedBox(width: 5),
-                      Text(
-                        label.toUpperCase(),
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFF6EE7B7),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 10.5,
-                          letterSpacing: 0.4,
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(emoji, style: const TextStyle(fontSize: 12)),
+                            const SizedBox(width: 7),
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 4),
                       Icon(
                         _isExpanded
                             ? Icons.keyboard_arrow_up_rounded
                             : Icons.keyboard_arrow_down_rounded,
-                        color: const Color(0xFF6EE7B7),
-                        size: 15,
+                        color: const Color(0xFF34D399),
+                        size: 16,
                       ),
                     ],
                   ),

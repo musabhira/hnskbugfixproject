@@ -1768,8 +1768,10 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
     const double houseLeft = (worldW - houseW) / 2;
     const double houseTop = groundY - 14.0 - houseH;
 
+    const Color skyFallback = Color(0xFF0284C7);
+
     return Scaffold(
-      backgroundColor: const Color(0xFF060911),
+      backgroundColor: skyFallback,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final w = constraints.maxWidth;
@@ -1796,22 +1798,19 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
             final double minTy = -((worldH * defaultScale) - h);
             final double safeMinTy = minTy < maxTy ? minTy : maxTy;
             final double targetTy =
-                ((h * 0.42) - (houseCenterY * defaultScale));
+                ((h * 0.44) - (houseCenterY * defaultScale));
             final double ty = targetTy.clamp(safeMinTy, maxTy);
 
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                final initialMatrix = Matrix4.identity();
-                initialMatrix.setEntry(0, 0, defaultScale);
-                initialMatrix.setEntry(1, 1, defaultScale);
-                initialMatrix.setEntry(0, 3, tx);
-                initialMatrix.setEntry(1, 3, ty);
-                _transformationController.value = initialMatrix;
-              }
-            });
+            final initialMatrix = Matrix4.identity();
+            initialMatrix.setEntry(0, 0, defaultScale);
+            initialMatrix.setEntry(1, 1, defaultScale);
+            initialMatrix.setEntry(0, 3, tx);
+            initialMatrix.setEntry(1, 3, ty);
+            _transformationController.value = initialMatrix;
           }
 
           return Stack(
+            clipBehavior: Clip.none,
             children: [
               // 1. Infinite Sky & Ocean Backdrop (100% full screen)
               Positioned.fill(
@@ -1881,97 +1880,118 @@ class _PlanetSamplePreviewPageState extends State<_PlanetSamplePreviewPage>
                   ),
                 ),
               ),
-              // 3. Minimal Top Bar
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: Colors.black.withValues(alpha: 0.55),
-                        child: IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                              color: Colors.white, size: 18),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Text(
-                          widget.colony.planetName,
-                          style: GoogleFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
+              // 3. Minimal Top Bar (Pinned cleanly at top)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: Colors.black.withValues(alpha: 0.55),
+                          child: IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white, size: 18),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Text(
+                            widget.colony.planetName,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
               // 4. Bottom CTAs: "Buy the Plot" & "Visit the Island"
               Positioned(
-                left: 16,
-                right: 16,
-                bottom: MediaQuery.of(context).padding.bottom + 18,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          widget.onBuyPlot();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(
+                      16, 18, 16, MediaQuery.of(context).padding.bottom + 14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.72),
+                        Colors.black.withValues(alpha: 0.90),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            widget.onBuyPlot();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF10B981),
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'Buy the Plot',
-                          style: GoogleFonts.outfit(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
+                          child: Text(
+                            'Buy the Plot',
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          widget.onVisitIsland();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFFC00),
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            widget.onVisitIsland();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFFC00),
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'Visit the Island',
-                          style: GoogleFonts.outfit(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
+                          child: Text(
+                            'Visit the Island',
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

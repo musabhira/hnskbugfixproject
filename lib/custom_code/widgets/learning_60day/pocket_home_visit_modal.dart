@@ -147,14 +147,15 @@ class _PocketHomeVisitModalState extends State<PocketHomeVisitModal>
     try {
       final supa = Supabase.instance.client;
       final filterExpr = widget.day == 1
-          ? 'learning_day.is.null,learning_day.eq.1,day.eq.1,level.eq.1'
-          : 'learning_day.eq.${widget.day},day.eq.${widget.day},level.eq.${widget.day}';
+          ? 'learning_day.is.null,learning_day.eq.1,learning_stage.eq.1'
+          : 'learning_day.eq.${widget.day},learning_stage.eq.${widget.day}';
       final res = await supa
           .from('profile')
           .select(
-              'user_id, display_name, name, photo_url, profile_image_url, learning_day, day, level, learning_points, pocket_score')
+              'user_id, display_name, name, photo_url, profile_image_url, learning_day, learning_stage, learning_points, pocket_score')
           .or(filterExpr)
-          .limit(60);
+          .order('learning_points', ascending: false)
+          .limit(150);
 
       for (final row in res) {
         final uId = row['user_id']?.toString() ?? '';
@@ -163,10 +164,11 @@ class _PocketHomeVisitModalState extends State<PocketHomeVisitModal>
             row['display_name']?.toString() ?? row['name']?.toString() ?? 'Adventurer';
         final pUrl = (row['photo_url'] ?? row['profile_image_url'])?.toString();
         final lDay = (row['learning_day'] as num?)?.toInt() ??
-            (row['day'] as num?)?.toInt() ??
-            (row['level'] as num?)?.toInt() ??
+            (row['learning_stage'] as num?)?.toInt() ??
             widget.day;
-        final lPts = (row['learning_points'] ?? row['pocket_score'] as num?)?.toInt() ?? (widget.day * 150);
+        final lPts = (row['learning_points'] as num?)?.toInt() ??
+            (row['pocket_score'] as num?)?.toInt() ??
+            (widget.day * 150);
         owners.add(
           HomeOwnerEntry(
             id: uId,
@@ -178,7 +180,9 @@ class _PocketHomeVisitModalState extends State<PocketHomeVisitModal>
           ),
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('PocketHomeVisitModal: Error loading real owners: $e');
+    }
 
     // Sort owners by house level descending, then score
     owners.sort((a, b) {
