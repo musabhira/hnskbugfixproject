@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -55,7 +56,7 @@ class PocketAudioLearningService {
       ValueNotifier<List<PocketAudioTrack>>(<PocketAudioTrack>[]);
 
   final FlutterTts _tts = FlutterTts();
-  final AudioPlayer _urlPlayer = AudioPlayer();
+  AudioPlayer? _urlPlayer;
   bool _initialized = false;
   int _playSessionToken = 0;
   DateTime? _rewardedPassExpiry;
@@ -249,16 +250,22 @@ class PocketAudioLearningService {
     ),
   ];
 
+  bool get _isMobilePlatform =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
 
-    try {
-      await _tts.awaitSpeakCompletion(true);
-      await _tts.setVolume(1.0);
-      await _tts.setPitch(1.0);
-    } catch (e) {
-      debugPrint('TTS init warning: $e');
+    if (_isMobilePlatform) {
+      _urlPlayer ??= AudioPlayer();
+      try {
+        await _tts.awaitSpeakCompletion(true);
+        await _tts.setVolume(1.0);
+        await _tts.setPitch(1.0);
+      } catch (e) {
+        debugPrint('TTS init warning: $e');
+      }
     }
 
     // Listen to native lock-screen / notification media buttons
@@ -378,8 +385,12 @@ class PocketAudioLearningService {
     _playSessionToken++;
     final token = _playSessionToken;
 
-    await _tts.stop();
-    await _urlPlayer.stop();
+    try {
+      await _tts.stop();
+    } catch (_) {}
+    try {
+      await _urlPlayer?.stop();
+    } catch (_) {}
 
     currentTrackNotifier.value = track;
     currentLineIndexNotifier.value = startLine;
@@ -387,12 +398,14 @@ class PocketAudioLearningService {
 
     await _updateNativeMediaNotification(track: track, isPlaying: true);
 
-    if (track.audioUrl != null && track.audioUrl!.isNotEmpty) {
+    if (track.audioUrl != null &&
+        track.audioUrl!.isNotEmpty &&
+        _urlPlayer != null) {
       try {
-        await _urlPlayer.setUrl(track.audioUrl!);
-        await _urlPlayer.setSpeed(playbackSpeedNotifier.value);
-        unawaited(_urlPlayer.play());
-        _urlPlayer.playerStateStream.listen((state) {
+        await _urlPlayer!.setUrl(track.audioUrl!);
+        await _urlPlayer!.setSpeed(playbackSpeedNotifier.value);
+        unawaited(_urlPlayer!.play());
+        _urlPlayer!.playerStateStream.listen((state) {
           if (token != _playSessionToken) return;
           if (state.processingState == ProcessingState.completed) {
             unawaited(playNext());
@@ -441,8 +454,12 @@ class PocketAudioLearningService {
   Future<void> pause() async {
     _playSessionToken++;
     isPlayingNotifier.value = false;
-    await _tts.stop();
-    await _urlPlayer.pause();
+    try {
+      await _tts.stop();
+    } catch (_) {}
+    try {
+      await _urlPlayer?.pause();
+    } catch (_) {}
     final track = currentTrackNotifier.value;
     if (track != null) {
       await _updateNativeMediaNotification(track: track, isPlaying: false);
@@ -452,10 +469,12 @@ class PocketAudioLearningService {
   Future<void> resume() async {
     final track = currentTrackNotifier.value;
     if (track == null) return;
-    if (track.audioUrl != null && track.audioUrl!.isNotEmpty) {
+    if (track.audioUrl != null &&
+        track.audioUrl!.isNotEmpty &&
+        _urlPlayer != null) {
       isPlayingNotifier.value = true;
       await _updateNativeMediaNotification(track: track, isPlaying: true);
-      await _urlPlayer.play();
+      await _urlPlayer!.play();
       return;
     }
     await playTrack(
@@ -475,8 +494,8 @@ class PocketAudioLearningService {
 
   Future<void> setSpeed(double speed) async {
     playbackSpeedNotifier.value = speed;
-    if (_urlPlayer.playing) {
-      await _urlPlayer.setSpeed(speed);
+    if (_urlPlayer?.playing == true) {
+      await _urlPlayer!.setSpeed(speed);
     } else if (isPlayingNotifier.value && currentTrackNotifier.value != null) {
       await playTrack(
         currentTrackNotifier.value!,
@@ -517,8 +536,12 @@ class PocketAudioLearningService {
     isPlayingNotifier.value = false;
     currentTrackNotifier.value = null;
     currentLineIndexNotifier.value = 0;
-    await _tts.stop();
-    await _urlPlayer.stop();
+    try {
+      await _tts.stop();
+    } catch (_) {}
+    try {
+      await _urlPlayer?.stop();
+    } catch (_) {}
     try {
       await _mediaChannel.invokeMethod('stopMediaNotification');
     } catch (_) {}

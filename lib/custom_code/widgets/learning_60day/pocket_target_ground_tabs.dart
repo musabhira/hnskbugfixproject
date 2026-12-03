@@ -72,12 +72,16 @@ class PocketTargetGroundTabBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: activeTab == 2
             ? const Color(0xFF181818).withValues(alpha: 0.96)
-            : const Color(0xFF0A1410).withValues(alpha: 0.92),
+            : activeTab == 1
+                ? const Color(0xFF0F172A).withValues(alpha: 0.96)
+                : const Color(0xFF0A1410).withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: activeTab == 2
               ? const Color(0xFF1DB954).withValues(alpha: 0.65)
-              : const Color(0xFF34D399).withValues(alpha: 0.50),
+              : activeTab == 1
+                  ? const Color(0xFF38BDF8).withValues(alpha: 0.65)
+                  : const Color(0xFF34D399).withValues(alpha: 0.50),
           width: 1.2,
         ),
         boxShadow: [
@@ -92,7 +96,7 @@ class PocketTargetGroundTabBar extends StatelessWidget {
         children: [
           tabBtn(0, '🗺️ Roadmap', const Color(0xFFFFFC00), Colors.black),
           const SizedBox(width: 3),
-          tabBtn(1, '📰 Current Affairs', const Color(0xFF10B981), Colors.black),
+          tabBtn(1, '📰 Current Affairs', const Color(0xFF38BDF8), Colors.black),
           const SizedBox(width: 3),
           tabBtn(2, '🎧 Hearing', const Color(0xFF1DB954), Colors.black),
         ],
@@ -336,10 +340,14 @@ class _PocketGroundCurrentAffairsCardsState
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B141F).withValues(alpha: 0.95),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF162238), Color(0xFF0E1726)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: const Color(0xFF34D399).withValues(alpha: 0.55),
+                color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
                 width: 1.2,
               ),
               boxShadow: [

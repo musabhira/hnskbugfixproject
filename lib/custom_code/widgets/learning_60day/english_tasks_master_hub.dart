@@ -3282,7 +3282,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       height: _groundSectionTab == 0 ? totalMapHeight : 2850.0,
                       child: Stack(
                         children: [
-                          // Background Biomes & Curved Trail Road (or Spotify Dark Atmosphere for Hearing tab)
+                          // Background Biomes & Curved Trail Road (or Newsroom Navy / Spotify Dark Atmosphere)
                           Positioned.fill(
                             child: _groundSectionTab == 2
                                 ? Container(
@@ -3298,7 +3298,21 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                                       ),
                                     ),
                                   )
-                                : CustomPaint(
+                                : _groundSectionTab == 1
+                                    ? Container(
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Color(0xFF0B132B),
+                                              Color(0xFF1C2541),
+                                              Color(0xFF0A0F1A),
+                                            ],
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                          ),
+                                        ),
+                                      )
+                                    : CustomPaint(
                                     painter: _AdventureMapRoadPainter(
                                       totalDays: _totalDays,
                                       currentDay: targetActiveDay,
