@@ -708,9 +708,13 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
     'Mastering Constitution & Kerala History! 📚',
   ];
 
+  late final Future<bool> _isVipFuture;
+  bool _hasPreloadedReelAd = false;
+
   @override
   void initState() {
     super.initState();
+    _isVipFuture = PocketAdMobService.instance.isUserVip();
     _userNativeLanguage = PocketLanguageService.currentLanguage;
     PocketLanguageService.activeLanguageNotifier
         .addListener(_onGlobalLanguageChanged);
@@ -2541,14 +2545,17 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
   /// 📢 Native Ad Reel Slide styled like an aesthetic full-screen sponsor reel (Instagram Reels standard)
   Widget _buildNativeAdReelSlide(int index) {
     return FutureBuilder<bool>(
-      future: PocketAdMobService.instance.isUserVip(),
+      future: _isVipFuture,
       builder: (context, snapshot) {
         if (snapshot.data == true) {
           return const SizedBox.shrink(); // 100% ad-free for VIPs
         }
-        // ⚡ Preload next reel ad in background for upcoming reels
-        PocketAdPreloadManager.instance
-            .preloadForPlacement(PocketAdPlacement.reels);
+        // ⚡ Preload next reel ad once instead of every rebuild
+        if (!_hasPreloadedReelAd) {
+          _hasPreloadedReelAd = true;
+          PocketAdPreloadManager.instance
+              .preloadForPlacement(PocketAdPlacement.reels);
+        }
 
         final topPadding = MediaQuery.of(context).padding.top;
         final bottomPadding = MediaQuery.of(context).padding.bottom;

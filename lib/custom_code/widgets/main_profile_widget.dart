@@ -299,10 +299,16 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
     return fg;
   }
 
+  late final Future<List<CitadelFightChallenge>> _citadelChallengesFuture;
+
   @override
   void initState() {
     super.initState();
     _incomingMateRequest = widget.incomingMateRequest;
+    final challengeUid =
+        widget.userId ?? SupaFlow.client.auth.currentUser?.id ?? '';
+    _citadelChallengesFuture =
+        PocketCitadelFightService.getAllChallenges(challengeUid);
     // 4 clean Instagram-style tabs: Cards, Thoughts, Citadel, Companions (Audio Directive)
     _profileTabController = material.TabController(length: 4, vsync: this);
     _profileTabController.addListener(() {
@@ -378,14 +384,25 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
       if (lastValidated == null) return;
 
       const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec'
       ];
       final prevIdx = now.month == 1 ? 11 : now.month - 2;
       final prevYear = now.month == 1 ? now.year - 1 : now.year;
       final monthLabel = '${months[prevIdx]} $prevYear';
 
-      final updated = List<({int rank, String monthLabel})>.from(_lifetimeRankBadges);
+      final updated =
+          List<({int rank, String monthLabel})>.from(_lifetimeRankBadges);
       final alreadyExists = updated.any((b) => b.monthLabel == monthLabel);
       if (!alreadyExists) {
         updated.add((rank: rank, monthLabel: monthLabel));
@@ -4139,7 +4156,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
     final currentUserId =
         widget.userId ?? SupaFlow.client.auth.currentUser?.id ?? '';
     return FutureBuilder<List<CitadelFightChallenge>>(
-      future: PocketCitadelFightService.getAllChallenges(currentUserId),
+      future: _citadelChallengesFuture,
       builder: (context, snapshot) {
         final challenges = snapshot.data ?? [];
         final pendingForMe = challenges
