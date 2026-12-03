@@ -20157,9 +20157,11 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
 
     for (final fb in skipItems) {
       String stepLabel = (fb.suggestedStep ?? '').trim();
-      final stepMatch = RegExp(r'Step\s+\d+\s*\(([^)]+)\)').firstMatch(fb.message);
+      final stepMatch =
+          RegExp(r'Step\s+\d+\s*\(([^)]+)\)').firstMatch(fb.feedbackText);
       if (stepMatch != null) {
-        final fullMatch = RegExp(r'(Step\s+\d+)\s*\(([^)]+)\)').firstMatch(fb.message);
+        final fullMatch =
+            RegExp(r'(Step\s+\d+)\s*\(([^)]+)\)').firstMatch(fb.feedbackText);
         if (fullMatch != null) {
           stepLabel = '${fullMatch.group(1)}: ${fullMatch.group(2)}';
         }
@@ -20168,7 +20170,8 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
       }
       stepCounts[stepLabel] = (stepCounts[stepLabel] ?? 0) + 1;
 
-      final reasonMatch = RegExp(r'reason=([a-zA-Z0-9_]+)').firstMatch(fb.message);
+      final reasonMatch =
+          RegExp(r'reason=([a-zA-Z0-9_]+)').firstMatch(fb.feedbackText);
       final reason = reasonMatch?.group(1) ?? 'other';
       stepReasons.putIfAbsent(stepLabel, () => {});
       stepReasons[stepLabel]![reason] = (stepReasons[stepLabel]![reason] ?? 0) + 1;
