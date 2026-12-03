@@ -1130,7 +1130,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         try {
           final prof = await SupaFlow.client
               .from('profile')
-              .select('learning_day, day, stage, level, pocket_score')
+              .select('learning_day, learning_stage, pocket_score')
               .or('user_id.eq.$myId,id.eq.$myId')
               .maybeSingle();
           if (prof != null) {
@@ -1299,9 +1299,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
             .select('pocket_score, xp')
             .or('user_id.eq.${widget.neighbor.id},id.eq.${widget.neighbor.id}')
             .maybeSingle();
-        if (pRes != null &&
-            pRes['pocket_score'] != null &&
-            (pRes['pocket_score'] as num).toInt() > 0) {
+        if (pRes != null && pRes['pocket_score'] != null) {
           defenderScore = (pRes['pocket_score'] as num).toInt();
         } else {
           final res = await SupaFlow.client

@@ -679,6 +679,38 @@ class _PocketKidsProfilePageState extends State<PocketKidsProfilePage>
                               ),
                             ],
                           ),
+                          if (PocketKidsService.canExitToAdultAccount) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 32,
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF38BDF8),
+                                  side: BorderSide(
+                                    color: const Color(0xFF38BDF8)
+                                        .withValues(alpha: 0.45),
+                                    width: 1.0,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10),
+                                ),
+                                onPressed: _openSettings,
+                                icon: const Icon(Icons.swap_horiz_rounded,
+                                    size: 15),
+                                label: Text(
+                                  'Parent Switch',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

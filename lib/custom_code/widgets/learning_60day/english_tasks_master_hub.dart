@@ -748,10 +748,10 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// Day 91 is at the bottom finish line.
   double _getNodeY(int day) {
     final int daysFromStart = day - 1;
-    final double milestoneGaps = (day > 21 ? 45.0 : 0.0) +
-        (day > 30 ? 45.0 : 0.0) +
-        (day > 60 ? 45.0 : 0.0) +
-        (day > 75 ? 45.0 : 0.0);
+    final double milestoneGaps = (day > 21 ? 380.0 : 0.0) +
+        (day > 30 ? 380.0 : 0.0) +
+        (day > 60 ? 380.0 : 0.0) +
+        (day > 75 ? 380.0 : 0.0);
     return _topPadding + (daysFromStart * _nodeSpacingY) + milestoneGaps;
   }
 
@@ -3946,28 +3946,36 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   const SizedBox(width: 6),
                 ],
 
-                // Minimal Day Badge
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFD700).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: const Color(0xFFFFD700).withValues(alpha: 0.4),
-                        width: 0.8),
-                  ),
-                  child: Text(
-                    _isMasterAdmin && _adminSelectedDay != null
-                        ? 'Day $_adminSelectedDay'
-                        : 'Day ${prog.currentDay}',
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFFFFD700),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w900,
+                // Minimal Day + Phase Badge (updates dynamically as user advances 21 -> 30 -> 60 -> 90)
+                Builder(builder: (context) {
+                  final d = _isMasterAdmin && _adminSelectedDay != null
+                      ? _adminSelectedDay!
+                      : prog.currentDay;
+                  final phaseLabel = d <= 21
+                      ? '21-Day'
+                      : (d <= 30
+                          ? '30-Day Expert'
+                          : (d <= 60 ? '60-Day Pro' : '90-Day Master'));
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3.5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                          color: const Color(0xFFFFD700).withValues(alpha: 0.4),
+                          width: 0.8),
                     ),
-                  ),
-                ),
+                    child: Text(
+                      'Day $d • $phaseLabel',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFD700),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  );
+                }),
                 const SizedBox(width: 8),
 
                 // 🪙 Pocket Score (PS) & 🏆 Trophies Capsule (Audio Directive: Show PS, Coins, and Trophies count)
@@ -6305,8 +6313,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     if (milestoneDay >= _totalDays) {
       midY = yA + 60.0;
     } else {
-      final yB = _getNodeY(milestoneDay + 1);
-      midY = ((yA + yB) / 2.0) - 110.0;
+      midY = yA + (_nodeSpacingY * 0.44);
     }
     final isAchieved = currentDay > milestoneDay || _isMasterAdmin;
     final nextMilestone = milestoneDay == 21
@@ -6342,15 +6349,21 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
             : (milestoneDay == 60
                 ? 0.78
                 : (milestoneDay == 75 ? 0.88 : 0.98)));
-    final double speakingPct = milestoneDay >= 90
-        ? 1.0
-        : (baseMin + stepBoost + v1 * 0.01).clamp(0.40, 0.96);
-    final double vocabPct = milestoneDay >= 90
-        ? 1.0
-        : (baseMin + 0.03 + stepBoost + v2 * 0.01).clamp(0.42, 0.97);
-    final double grammarPct = milestoneDay >= 90
-        ? 0.99
-        : (baseMin - 0.02 + stepBoost + v3 * 0.01).clamp(0.38, 0.95);
+    final double speakingPct = !isAchieved
+        ? 0.0
+        : (milestoneDay >= 90
+            ? 1.0
+            : (baseMin + stepBoost + v1 * 0.01).clamp(0.40, 0.96));
+    final double vocabPct = !isAchieved
+        ? 0.0
+        : (milestoneDay >= 90
+            ? 1.0
+            : (baseMin + 0.03 + stepBoost + v2 * 0.01).clamp(0.42, 0.97));
+    final double grammarPct = !isAchieved
+        ? 0.0
+        : (milestoneDay >= 90
+            ? 0.99
+            : (baseMin - 0.02 + stepBoost + v3 * 0.01).clamp(0.38, 0.95));
     final achievementTier = MilestoneAchievementTier.forDay(milestoneDay);
 
     final String nextSyllabusBrief = milestoneDay == 21
@@ -10367,10 +10380,10 @@ class _AdventureMapRoadPainter extends CustomPainter {
 
   double _getNodeY(int day) {
     final int daysFromStart = day - 1;
-    final double milestoneGaps = (day > 21 ? 45.0 : 0.0) +
-        (day > 30 ? 45.0 : 0.0) +
-        (day > 60 ? 45.0 : 0.0) +
-        (day > 75 ? 45.0 : 0.0);
+    final double milestoneGaps = (day > 21 ? 380.0 : 0.0) +
+        (day > 30 ? 380.0 : 0.0) +
+        (day > 60 ? 380.0 : 0.0) +
+        (day > 75 ? 380.0 : 0.0);
     return topPadding + (daysFromStart * nodeSpacingY) + milestoneGaps;
   }
 
