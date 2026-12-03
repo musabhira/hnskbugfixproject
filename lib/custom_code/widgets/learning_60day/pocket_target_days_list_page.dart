@@ -5,7 +5,6 @@ import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart'
 import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_ad_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
-import 'package:pocket_mates_app/custom_code/widgets/learning_60day/english_curriculum_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_syllabus_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_90day_curriculum_data.dart';
@@ -50,8 +49,8 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
     _scrollController = ScrollController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients && widget.currentDay > 2) {
-        final approxOffset =
-            ((widget.currentDay - 2) * 136.0).clamp(0.0, _scrollController.position.maxScrollExtent);
+        final approxOffset = ((widget.currentDay - 2) * 136.0)
+            .clamp(0.0, _scrollController.position.maxScrollExtent);
         _scrollController.animateTo(
           approxOffset,
           duration: const Duration(milliseconds: 350),
@@ -95,7 +94,10 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
 
   String? _daySubBadge(int day) {
     if (widget.trackMode == 'german') {
-      return PocketGerman90DayMasterData.phaseForDay(day).split('·').first.trim();
+      return PocketGerman90DayMasterData.phaseForDay(day)
+          .split('·')
+          .first
+          .trim();
     }
     if (widget.trackMode == 'psc') {
       if (day <= 21) return '21-Day Foundation Sprint';
@@ -156,16 +158,21 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
             ),
             const SizedBox(height: 12),
             if (widget.trackMode == 'german') ...[
-              _syllabusRow('Days 1–15', 'Phase 1 · A1 Foundations (Alphabet, Basics)'),
+              _syllabusRow(
+                  'Days 1–15', 'Phase 1 · A1 Foundations (Alphabet, Basics)'),
               _syllabusRow('Days 16–30', 'Phase 2 · A1+ Daily Life & Verbs'),
               _syllabusRow('Days 31–45', 'Phase 3 · A2 Elementary Mastery'),
               _syllabusRow('Days 46–70', 'Phase 4 · B1 Independent Fluency'),
               _syllabusRow('Days 71–90', 'Phase 5 · B2 Grandmaster Oratory'),
             ] else ...[
-              _syllabusRow('Days 1–21', 'Core Foundation + 21 Secret Memory Codes'),
-              _syllabusRow('Days 22–45', 'Statement Traps + Kerala & Constitution PYQs'),
-              _syllabusRow('Days 46–75', 'Maths Shortcuts + Science & Current Affairs'),
-              _syllabusRow('Days 76–90', 'Full OMR Rank-Maker Gate Exams (80% Pass)'),
+              _syllabusRow(
+                  'Days 1–21', 'Core Foundation + 21 Secret Memory Codes'),
+              _syllabusRow(
+                  'Days 22–45', 'Statement Traps + Kerala & Constitution PYQs'),
+              _syllabusRow(
+                  'Days 46–75', 'Maths Shortcuts + Science & Current Affairs'),
+              _syllabusRow(
+                  'Days 76–90', 'Full OMR Rank-Maker Gate Exams (80% Pass)'),
             ],
           ],
         ),
@@ -433,7 +440,8 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                                     ? _accentColor.withValues(
                                                         alpha: 0.7)
                                                     : const Color(0xFF243047)),
-                                            width: unlocked && !done ? 1.4 : 1.0,
+                                            width:
+                                                unlocked && !done ? 1.4 : 1.0,
                                           ),
                                         ),
                                         child: Row(
@@ -676,6 +684,7 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
 
   Widget _buildListMilestoneBreak(
       BuildContext context, int milestoneDay, bool isAchieved) {
+    final tier = MilestoneAchievementTier.forDay(milestoneDay);
     final int nextMilestone = milestoneDay == 21
         ? 30
         : (milestoneDay == 30
@@ -706,11 +715,12 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
             ),
           ),
           const SizedBox(height: 10),
-          Pocket21DaySecretKeyBox(
-            day: milestoneDay,
+          PocketMilestoneAchievementCard(
+            tier: tier,
             isUnlocked: isAchieved,
             onTap: () {
               if (!isAchieved && widget.onMilestoneExamTap != null) {
+                Navigator.pop(context);
                 widget.onMilestoneExamTap!(milestoneDay);
               }
             },
