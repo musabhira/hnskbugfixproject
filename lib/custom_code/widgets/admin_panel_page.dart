@@ -21769,6 +21769,9 @@ class _AdminWeeklyPscTabState extends State<_AdminWeeklyPscTab> {
     'English',
     'Maths',
     'GK & Current Affairs',
+    'English Weekly News',
+    'Trending English Vocab',
+    'Speaking & Phrases',
   ];
 
   @override

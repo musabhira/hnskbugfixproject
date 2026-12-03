@@ -41,25 +41,6 @@ import AVFoundation
           result(FlutterMethodNotImplemented)
         }
       }
-
-      let widgetChannel = FlutterMethodChannel(
-        name: "com.poketmates.app/home_widget",
-        binaryMessenger: controller.binaryMessenger
-      )
-      widgetChannel.setMethodCallHandler { call, result in
-        if call.method == "saveWidgetPayload",
-           let args = call.arguments as? [String: Any] {
-          let defaults = UserDefaults(suiteName: "group.com.poketmates.app") ?? UserDefaults.standard
-          defaults.set(args["title"] as? String ?? "", forKey: "pm_widget_title")
-          defaults.set(args["subtitle"] as? String ?? "", forKey: "pm_widget_subtitle")
-          defaults.set(args["badge"] as? String ?? "", forKey: "pm_widget_badge")
-          defaults.set(args["itemsJson"] as? String ?? "[]", forKey: "pm_widget_items_json")
-          defaults.synchronize()
-          result(true)
-        } else {
-          result(FlutterMethodNotImplemented)
-        }
-      }
     }
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -92,7 +73,7 @@ import AVFoundation
   private func updateNowPlaying(title: String, artist: String, isPlaying: Bool) {
     try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.allowBluetooth, .allowBluetoothA2DP])
     try? AVAudioSession.sharedInstance().setActive(true)
-    var info: [String: Any] = [
+    let info: [String: Any] = [
       MPMediaItemPropertyTitle: title,
       MPMediaItemPropertyArtist: artist,
       MPMediaItemPropertyAlbumTitle: "PoketMates Played",

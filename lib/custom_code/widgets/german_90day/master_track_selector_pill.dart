@@ -255,50 +255,51 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                     ),
                   ),
                 ),
-                if (isPsc) ...[
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        PocketPscWeeklyUpdatesPage.open(context);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 7),
-                        decoration: BoxDecoration(
+                const SizedBox(width: 6),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      PocketPscWeeklyUpdatesPage.open(
+                        context,
+                        isEnglishMode: !isPsc,
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color:
+                            const Color(0xFF0F172A).withValues(alpha: 0.90),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
                           color:
-                              const Color(0xFF0F172A).withValues(alpha: 0.90),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color:
-                                const Color(0xFF10B981).withValues(alpha: 0.65),
-                            width: 1.1,
-                          ),
+                              const Color(0xFF10B981).withValues(alpha: 0.65),
+                          width: 1.1,
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text('📰', style: TextStyle(fontSize: 12)),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                'Weekly PSC',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.outfit(
-                                  color: const Color(0xFF6EE7B7),
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 11,
-                                ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text('📰', style: TextStyle(fontSize: 12)),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              isPsc ? 'Weekly PSC' : 'Weekly News',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFF6EE7B7),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ],

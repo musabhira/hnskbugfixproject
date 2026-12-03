@@ -135,6 +135,35 @@ class _PocketWidgetLibraryPageState extends State<PocketWidgetLibraryPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
+                  if (Platform.isIOS)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color:
+                              const Color(0xFF38BDF8).withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('📱', style: TextStyle(fontSize: 18)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Android Home Screen Widget is live now! iOS Home Screen Widget support is coming soon in a future update.',
+                              style: GoogleFonts.inter(
+                                color: const Color(0xFFBAE6FD),
+                                fontSize: 11.5,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   _buildLiveWidgetPreview(),
                   const SizedBox(height: 20),
                   Text(

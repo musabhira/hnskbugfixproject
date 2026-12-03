@@ -8,7 +8,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart'
 class PocketPscWeeklyUpdateItem {
   final String id;
   final String weekLabel;
-  final String subject; // 'Malayalam' | 'English' | 'Maths' | 'GK & Current Affairs'
+  final String subject;
   final String title;
   final String summary;
 
@@ -22,11 +22,23 @@ class PocketPscWeeklyUpdateItem {
 }
 
 class PocketPscWeeklyUpdatesPage extends StatefulWidget {
-  const PocketPscWeeklyUpdatesPage({super.key});
+  final bool isEnglishMode;
 
-  static Future<void> open(BuildContext context) {
+  const PocketPscWeeklyUpdatesPage({
+    super.key,
+    this.isEnglishMode = false,
+  });
+
+  static Future<void> open(
+    BuildContext context, {
+    bool isEnglishMode = false,
+  }) {
     return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PocketPscWeeklyUpdatesPage()),
+      MaterialPageRoute(
+        builder: (_) => PocketPscWeeklyUpdatesPage(
+          isEnglishMode: isEnglishMode,
+        ),
+      ),
     );
   }
 
@@ -43,15 +55,22 @@ class _PocketPscWeeklyUpdatesPageState
   BannerAd? _bannerAd;
   bool _isBannerLoaded = false;
 
-  static const List<String> _subjects = [
-    'All',
-    'Malayalam',
-    'English',
-    'Maths',
-    'GK & Current Affairs',
-  ];
+  List<String> get _subjects => widget.isEnglishMode
+      ? const [
+          'All',
+          'English Weekly News',
+          'Trending English Vocab',
+          'Speaking & Phrases',
+        ]
+      : const [
+          'All',
+          'Malayalam',
+          'English',
+          'Maths',
+          'GK & Current Affairs',
+        ];
 
-  static const List<PocketPscWeeklyUpdateItem> _starterItems = [
+  static const List<PocketPscWeeklyUpdateItem> _starterPscItems = [
     PocketPscWeeklyUpdateItem(
       id: 'starter_math_1',
       weekLabel: 'This Week • Maths Focus',
@@ -94,6 +113,50 @@ class _PocketPscWeeklyUpdatesPageState
     ),
   ];
 
+  static const List<PocketPscWeeklyUpdateItem> _starterEnglishItems = [
+    PocketPscWeeklyUpdateItem(
+      id: 'en_news_1',
+      weekLabel: 'This Week • English News',
+      subject: 'English Weekly News',
+      title: 'AI & Global Workplaces: 3 Words You Hear Everywhere',
+      summary:
+          '• Upskill — പുതിയ കഴിവുകൾ പഠിക്കുക ("Companies want staff to upskill in AI.")\n'
+          '• Hybrid work — ഓഫീസിലും വീട്ടിലും മാറി ജോലി ചെയ്യുന്ന രീതി\n'
+          '• Burnout — അമിത ജോലിഭാരം മൂലമുള്ള ക്ഷീണം ("Take breaks to avoid burnout.")',
+    ),
+    PocketPscWeeklyUpdateItem(
+      id: 'en_vocab_1',
+      weekLabel: 'This Week • Trending Words',
+      subject: 'Trending English Vocab',
+      title: '5 Modern English Words Used in Daily Conversations',
+      summary:
+          '• Low-key — രഹസ്യമായി / ലളിതമായി ("I am low-key excited for the trip.")\n'
+          '• Game-changer — വലിയ മാറ്റം കൊണ്ടുവരുന്ന കാര്യം\n'
+          '• Heads-up — മുൻകൂട്ടി അറിയിപ്പ് ("Just a quick heads-up before the meeting.")\n'
+          '• On the same page — ഒരേ അഭിപ്രായത്തിൽ / ധാരണയിൽ.',
+    ),
+    PocketPscWeeklyUpdateItem(
+      id: 'en_speak_1',
+      weekLabel: 'This Week • Speaking Tip',
+      subject: 'Speaking & Phrases',
+      title: 'Polite Alternatives to "I Don\'t Understand"',
+      summary:
+          '• "Could you run that by me one more time?" (ഒന്നുകൂടി പറയാമോ?)\n'
+          '• "Just to clarify, did you mean...?" (ഉറപ്പിക്കാൻ വേണ്ടി ചോദിക്കട്ടെ...)\n'
+          '• "I didn\'t quite catch that." (അത് വ്യക്തമായില്ല.)',
+    ),
+    PocketPscWeeklyUpdateItem(
+      id: 'en_news_2',
+      weekLabel: 'This Week • Tech & Career',
+      subject: 'English Weekly News',
+      title: 'Short English News Reading Practice',
+      summary:
+          '• Headline: "Remote learning apps see huge growth among young professionals."\n'
+          '• Key Phrase: "Hands-on experience" — പ്രായോഗിക പരിചയം.\n'
+          '• Try saying aloud: "I am looking for hands-on experience in this field."',
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -126,32 +189,41 @@ class _PocketPscWeeklyUpdatesPageState
   }
 
   Future<void> _loadUpdates() async {
+    final starters =
+        widget.isEnglishMode ? _starterEnglishItems : _starterPscItems;
     try {
       final res = await Supabase.instance.client
           .from('psc_weekly_updates')
           .select()
           .order('published_at', ascending: false)
           .limit(30);
-      final fetched = (res as List).map((raw) {
-        final m = Map<String, dynamic>.from(raw as Map);
-        return PocketPscWeeklyUpdateItem(
-          id: m['id']?.toString() ?? '',
-          weekLabel: m['week_label']?.toString() ?? 'Latest Week',
-          subject: m['category']?.toString() ?? 'GK & Current Affairs',
-          title: m['title']?.toString() ?? '',
-          summary: m['summary']?.toString() ?? '',
-        );
-      }).toList();
+      final fetched = (res as List)
+          .map((raw) {
+            final m = Map<String, dynamic>.from(raw as Map);
+            return PocketPscWeeklyUpdateItem(
+              id: m['id']?.toString() ?? '',
+              weekLabel: m['week_label']?.toString() ?? 'Latest Week',
+              subject: m['category']?.toString() ?? 'GK & Current Affairs',
+              title: m['title']?.toString() ?? '',
+              summary: m['summary']?.toString() ?? '',
+            );
+          })
+          .where((item) => widget.isEnglishMode
+              ? _subjects.contains(item.subject)
+              : !_starterEnglishItems
+                  .any((e) => e.subject == item.subject) ||
+                  item.subject == 'English')
+          .toList();
       if (mounted) {
         setState(() {
-          _items = [...fetched, ..._starterItems];
+          _items = [...fetched, ...starters];
           _loading = false;
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _items = _starterItems;
+          _items = starters;
           _loading = false;
         });
       }
@@ -175,7 +247,9 @@ class _PocketPscWeeklyUpdatesPageState
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'PSC Weekly & Core Subjects',
+          widget.isEnglishMode
+              ? 'Weekly English News & Updates'
+              : 'PSC Weekly & Core Subjects',
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.w900,
