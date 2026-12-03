@@ -732,8 +732,8 @@ class PocketAudioLearningService {
       final qaPairs = (topic['qa'] as List<List<String>>);
       final lines = <String>[];
       for (final pair in qaPairs) {
-        lines.add('Question: ${pair[0]}');
-        lines.add('Answer: ${pair[1]}');
+        lines.add('Question, ${pair[0]}');
+        lines.add('Answer, ${pair[1]}');
       }
       final num = i + 6;
       list.add(
@@ -793,7 +793,7 @@ class PocketAudioLearningService {
             subtitle: '$category • Weekly Audio Update',
             category: 'PSC GK & Weekly',
             trackGroup: 'psc',
-            languageCode: 'ml-IN',
+            languageCode: 'en-IN',
             durationLabel: 'Weekly',
             isFreePreview: false,
             audioUrl: (audioUrl != null && audioUrl.isNotEmpty) ? audioUrl : null,
@@ -911,7 +911,12 @@ class PocketAudioLearningService {
         }
         currentLineIndexNotifier.value = i;
         final cleanLine = linesToSpeak[i]
-            .replaceAll(RegExp(r'\.{2,}|_+|[•*#]+'), ' ')
+            .replaceAll(RegExp(r'[\u0D00-\u0D7F]+'), ' ')
+            .replaceAllMapped(
+              RegExp(r'(\d+)\.(\d+)'),
+              (m) => '${m.group(1)} point ${m.group(2)}',
+            )
+            .replaceAll(RegExp(r'[.:;—–"()\[\]•*#!?]+'), ' ')
             .replaceAll(RegExp(r'\s+'), ' ')
             .trim();
         if (cleanLine.isNotEmpty) {
