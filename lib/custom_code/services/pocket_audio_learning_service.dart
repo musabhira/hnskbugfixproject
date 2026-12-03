@@ -7,7 +7,6 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
-import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_90day_curriculum_data.dart';
 
 class PocketAudioTrack {
   final String id;
@@ -370,95 +369,102 @@ class PocketAudioLearningService {
       ],
     ),
 
-    // ── PSC AUDIO LIBRARY (MALAYALAM + ENGLISH + MATHS + GK) ─────────────────
+    // ── PSC AUDIO LIBRARY (100% Indian English en-IN • Question → Answer) ─────
     PocketAudioTrack(
-      id: 'psc_ml_1',
-      title: 'മലയാളം: സന്ധിയും സമാസവും (Quick Audio Revision)',
-      subtitle: 'PSC മലയാളം വ്യാകരണം — കേട്ടു പഠിക്കാം',
-      category: 'PSC മലയാളം',
+      id: 'psc_qa_renaissance_1',
+      title: 'PSC Q&A 1: Kerala Renaissance Leaders & Years',
+      subtitle: 'Question → Answer • Indian English (works on iOS & Android)',
+      category: 'PSC Q&A Audio',
       trackGroup: 'psc',
-      languageCode: 'ml-IN',
+      languageCode: 'en-IN',
       durationLabel: '4 min',
       isFreePreview: true,
       scriptLines: [
-        'പോക്കറ്റ് മേറ്റ്സ് പിഎസ്‌സി ഓഡിയോ ക്ലാസ്സിലേക്ക് സ്വാഗതം. ഇന്ന് മലയാളം വ്യാകരണത്തിലെ പ്രധാന ഭാഗമായ സന്ധി ശ്രദ്ധിക്കാം.',
-        'രണ്ട് വർണ്ണങ്ങൾ തമ്മിൽ ചേരുമ്പോൾ ഉണ്ടാകുന്ന മാറ്റമാണ് സന്ധി. മലയാളത്തിൽ പ്രധാനമായും നാല് സന്ധികൾ ഉണ്ട്: ലോപസന്ധി, ആഗമസന്ധി, ആദേശസന്ധി, ദ്വിത്വസന്ധി.',
-        'ഒന്ന്: ലോപസന്ധി. ഒരു വർണ്ണം ലോപിച്ചു പോകുന്നത്. ഉദാഹരണം: തണുപ്പ് അധികം ഉണ്ട് എന്നത് തണുപ്പുണ്ട് എന്നാകുന്നു.',
-        'രണ്ട്: ആഗമസന്ധി. പുതിയ ഒരു വർണ്ണം ഇടയ്ക്ക് വന്നു ചേരുന്നത്. ഉദാഹരണം: തിരു അധികം ഓണം, തിരുവോണം. ഇവിടെ വ എന്ന വർണ്ണം ആഗമിച്ചു.',
-        'മൂന്ന്: ആദേശസന്ധി. ഒരു വർണ്ണത്തിന് പകരം മറ്റൊരു വർണ്ണം വരുന്നത്. ഉദാഹരണം: വിൺ അധികം തലം, വിണ്ടലം.',
-        'നാല്: ദ്വിത്വസന്ധി. ഒരു വ്യഞ്ജനം ഇരട്ടിക്കുന്നത്. ഉദാഹരണം: പച്ച അധികം കല്ല്, പച്ചക്കല്ല്.',
+        'Question: In which year was the S N D P Yogam founded by Sree Narayana Guru? Answer: 1903.',
+        'Question: Who founded the Sadhujana Paripalana Sangham in 1907? Answer: Ayyankali.',
+        'Question: Who started the Atmavidya Sangham? Answer: Vagbhatananda.',
+        'Question: Who founded the Samatwa Samajam in 1836? Answer: Vaikunda Swamikal.',
+        'Question: Who led the famous Villuvandi Yatra in 1893? Answer: Ayyankali.',
+        'Question: Who organized the Misrabhojanam inter-dining at Cherai in 1917? Answer: Sahodaran Ayyappan.',
+        'Question: Who established the Advaita Ashram at Aluva in 1913? Answer: Sree Narayana Guru.',
+        'Question: Who is known as the Father of Kerala Renaissance? Answer: Sree Narayana Guru.',
       ],
     ),
     PocketAudioTrack(
-      id: 'psc_ml_2',
-      title: 'മലയാളം: പ്രധാന കവികളും തൂലികാനാമങ്ങളും',
-      subtitle: 'ആവർത്തിച്ചു ചോദിക്കുന്ന PSC ചോദ്യങ്ങൾ',
-      category: 'PSC മലയാളം',
+      id: 'psc_qa_constitution_1',
+      title: 'PSC Q&A 2: Indian Constitution — Key Articles',
+      subtitle: 'Question → Answer • High-yield LDC & LGS Articles',
+      category: 'PSC Q&A Audio',
       trackGroup: 'psc',
-      languageCode: 'ml-IN',
+      languageCode: 'en-IN',
       durationLabel: '4 min',
       isFreePreview: true,
       scriptLines: [
-        'പിഎസ്‌സി മലയാളം സാഹിത്യത്തിലെ പ്രധാന തൂലികാനാമങ്ങൾ ശ്രദ്ധിക്കാം.',
-        'സഞ്ജയൻ എന്ന തൂലികാനാമത്തിൽ അറിയപ്പെടുന്നത് എം ആർ നായർ ആണ്.',
-        'ഉറൂബ് എന്നത് പി സി കുട്ടികൃഷ്ണന്റെ തൂലികാനാമമാണ്.',
-        'വിലാസിനി എന്നറിയപ്പെടുന്നത് എം കെ മേനോൻ ആണ്.',
-        'മാധവിക്കുട്ടി എന്നത് കമല സുരയ്യയുടെ തൂലികാനാമമാണ്. ആമി എന്ന പേരിലും അറിയപ്പെടുന്നു.',
-        'കേരള കാളിദാസൻ എന്നറിയപ്പെടുന്നത് കേരളവർമ്മ വലിയകോയിത്തമ്പുരാൻ ആണ്.',
-        'കേരള പാണിനി എന്നറിയപ്പെടുന്നത് എ ആർ രാജരാജവർമ്മ ആണ്.',
+        'Question: Which Article did Doctor B R Ambedkar call the Heart and Soul of the Indian Constitution? Answer: Article 32, Right to Constitutional Remedies.',
+        'Question: Which Article abolishes untouchability in India? Answer: Article 17.',
+        'Question: Which Article guarantees Right to Education as a Fundamental Right? Answer: Article 21 A, added by the 86th Amendment.',
+        'Question: From which country did India borrow Fundamental Rights? Answer: United States of America.',
+        'Question: From which country did India borrow Directive Principles of State Policy? Answer: Ireland.',
+        'Question: Which Amendment added the words Socialist, Secular, and Integrity to the Preamble? Answer: 42nd Amendment in 1976.',
+        'Question: Which Article deals with Equality before Law? Answer: Article 14.',
+        'Question: Which Article empowers the President to declare National Emergency? Answer: Article 352.',
       ],
     ),
     PocketAudioTrack(
-      id: 'psc_en_1',
-      title: 'PSC English: Prepositions & Phrasal Verbs',
-      subtitle: 'LDC / LGS പരീക്ഷകളിൽ സ്ഥിരമായി വരുന്നവ',
+      id: 'psc_qa_english_1',
+      title: 'PSC Q&A 3: English Prepositions & Phrasal Verbs',
+      subtitle: 'Question → Answer • Repeated PSC English Rules',
       category: 'PSC English',
       trackGroup: 'psc',
       languageCode: 'en-IN',
       durationLabel: '4 min',
       isFreePreview: false,
       scriptLines: [
-        'Welcome to PSC English Audio Capsule. Listen carefully to these high-frequency preposition rules.',
-        'Rule one: Prefer is always followed by TO, never THAN. Example: I prefer tea to coffee.',
-        'Rule two: Senior, Junior, Superior, and Inferior are followed by TO. Example: He is senior to me.',
-        'Rule three: Congratulate is followed by ON. Example: She congratulated me on my success.',
-        'Rule four: Phrasal verb Put off means postpone. Put out means extinguish a fire.',
-        'Rule five: Call off means cancel. Example: The match was called off due to rain.',
+        'Question: Which preposition follows the word Prefer? Answer: To. Example: I prefer tea to coffee.',
+        'Question: Which preposition follows Senior, Junior, Superior, and Inferior? Answer: To. Example: He is senior to me.',
+        'Question: Which preposition follows Congratulate? Answer: On. Example: She congratulated me on my success.',
+        'Question: What is the meaning of the phrasal verb Call Off? Answer: Cancel.',
+        'Question: What is the meaning of Put Off? Answer: Postpone.',
+        'Question: What is the meaning of Put Out? Answer: Extinguish a fire.',
+        'Question: Which preposition follows Accused? Answer: Of. Example: He was accused of theft.',
+        'Question: Which preposition follows Abide? Answer: By. Example: We must abide by the rules.',
       ],
     ),
     PocketAudioTrack(
-      id: 'psc_maths_1',
-      title: 'PSC Maths: Percentage & Time-Work Mental Tricks',
-      subtitle: 'പേനയും പേപ്പറും ഇല്ലാതെ കേട്ടു പഠിക്കാവുന്ന ഷോർട്ട്കട്ടുകൾ',
+      id: 'psc_qa_maths_1',
+      title: 'PSC Q&A 4: Maths & Mental Ability Shortcuts',
+      subtitle: 'Question → Answer • Fast oral calculation tricks',
       category: 'PSC Maths',
       trackGroup: 'psc',
       languageCode: 'en-IN',
       durationLabel: '4 min',
       isFreePreview: false,
       scriptLines: [
-        'Let us revise three fast PSC Maths mental shortcuts you can remember while listening.',
-        'Shortcut one: Percentage swap rule. X percent of Y is always equal to Y percent of X. So 24 percent of 50 is the same as 50 percent of 24, which is 12!',
-        'Shortcut two: Time and Work two-person formula. If A finishes a work in X days and B in Y days, together they take X times Y divided by X plus Y days.',
-        'Example: A takes 10 days, B takes 15 days. 10 times 15 is 150, divided by 10 plus 15 which is 25. Answer is 6 days!',
-        'Shortcut three: Average of consecutive odd numbers starting from 1 is always equal to the count of numbers. Average of first 15 odd numbers is simply 15.',
+        'Question: What is 24 percent of 50 using the swap trick? Answer: 50 percent of 24, which is 12.',
+        'Question: If A finishes a work in 10 days and B in 15 days, how many days do they take together? Answer: 10 times 15 divided by 25, which equals 6 days.',
+        'Question: If an item is sold at 10 percent profit and another at 10 percent loss for the same selling price, what is the net result? Answer: Always 1 percent loss.',
+        'Question: What is the average of the first 15 consecutive odd numbers? Answer: 15.',
+        'Question: What is the sum of angles inside any triangle? Answer: 180 degrees.',
+        'Question: To convert speed from kilometres per hour to metres per second, what fraction do we multiply by? Answer: 5 by 18.',
       ],
     ),
     PocketAudioTrack(
-      id: 'psc_gk_1',
-      title: 'കേരള നവോത്ഥാനവും ഭരണഘടനയും (Top PSC Facts)',
-      subtitle: 'LGS / LDC / Degree Prelims Rapid Audio',
-      category: 'PSC GK & Weekly',
+      id: 'psc_qa_kerala_geo_1',
+      title: 'PSC Q&A 5: Kerala Rivers, Lakes & National Parks',
+      subtitle: 'Question → Answer • Kerala Geography Essentials',
+      category: 'PSC Q&A Audio',
       trackGroup: 'psc',
-      languageCode: 'ml-IN',
-      durationLabel: '5 min',
+      languageCode: 'en-IN',
+      durationLabel: '4 min',
       isFreePreview: false,
       scriptLines: [
-        'ഇന്ത്യൻ ഭരണഘടനയിലെ പ്രധാന ആർട്ടിക്കിളുകളും കേരള നവോത്ഥാന വസ്തുതകളും ശ്രദ്ധിക്കാം.',
-        'ഭരണഘടനയുടെ ആത്മാവ് എന്ന് ഡോക്ടർ ബി ആർ അംബേദ്കർ വിശേഷിപ്പിച്ചത് ആർട്ടിക്കിൾ 32 ആണ്.',
-        'അയിത്തം നിരോധിക്കുന്ന ഭരണഘടനാ അനുച്ഛേദം ആർട്ടിക്കിൾ 17 ആണ്.',
-        'വിദ്യാഭ്യാസ അവകാശം മൗലികാവകാശമാക്കിയത് 86-ാം ഭേദഗതിയിലൂടെ ആർട്ടിക്കിൾ 21 എ പ്രകാരമാണ്.',
-        'സാധുജന പരിപാലന സംഘം സ്ഥാപിച്ചത് അയ്യങ്കാളി 1907-ലാണ്.',
-        'ആത്മവിദ്യാസംഘം സ്ഥാപിച്ചത് വാഗ്ഭടാനന്ദൻ ആണ്.',
+        'Question: Which is the longest river in Kerala? Answer: Periyar, with a length of 244 kilometres.',
+        'Question: Which is the second longest river in Kerala? Answer: Bharathapuzha, also called Nila.',
+        'Question: Which is the largest freshwater lake in Kerala? Answer: Sasthamkotta Lake in Kollam district.',
+        'Question: Which is the longest lake in Kerala? Answer: Vembanad Lake.',
+        'Question: Which is the highest peak in Kerala? Answer: Anamudi in Idukki district, 2695 metres high.',
+        'Question: Where is Silent Valley National Park located? Answer: Palakkad district.',
+        'Question: Which National Park is famous for the Nilgiri Tahr? Answer: Eravikulam National Park.',
       ],
     ),
   ];
@@ -560,42 +566,187 @@ class PocketAudioLearningService {
     if (_cachedPscCurriculumTracks != null) {
       return _cachedPscCurriculumTracks!;
     }
-    final List<PocketAudioTrack> list = [];
-    for (int day = 1; day <= 25; day++) {
-      final topicTitle = Psc90DayCurriculumData.getDayTitle(day);
-      final storyItems =
-          Psc90DayCurriculumData.getItemsForStep(day, PscStepMode.conceptStory);
-      final pyqItems =
-          Psc90DayCurriculumData.getItemsForStep(day, PscStepMode.pyqAudio);
-      final mathsItems =
-          Psc90DayCurriculumData.getItemsForStep(day, PscStepMode.mathsSprint);
+    const List<Map<String, dynamic>> pscEnglishTopics = [
+      {
+        'title': 'Kerala History & Travancore Rulers',
+        'cat': 'PSC Q&A Audio',
+        'qa': [
+          ['Who issued the Kundara Proclamation on 11 January 1809?', 'Velu Thampi Dalawa.'],
+          ['Who issued the Temple Entry Proclamation on 12 November 1936?', 'Sree Chithira Thirunal Balarama Varma.'],
+          ['Which Dewan signed the Temple Entry Proclamation?', 'Sir C P Ramaswami Iyer.'],
+          ['Which treaty in 1792 handed Malabar to the British?', 'Treaty of Seringapatam.'],
+          ['Who was the volunteer captain of the Guruvayur Satyagraha?', 'A K Gopalan.'],
+        ],
+      },
+      {
+        'title': 'Indian National Movement & Freedom Struggle',
+        'cat': 'PSC Q&A Audio',
+        'qa': [
+          ['In which year was the Indian National Congress founded?', '1885 in Bombay.'],
+          ['Who was the first President of the Indian National Congress?', 'Womesh Chandra Bonnerjee.'],
+          ['Who gave the slogan Do or Die during the Quit India Movement?', 'Mahatma Gandhi in 1942.'],
+          ['In which year did the Jallianwala Bagh massacre take place?', '13 April 1919.'],
+          ['Who founded the Forward Bloc in 1939?', 'Subhas Chandra Bose.'],
+        ],
+      },
+      {
+        'title': 'General Science: Human Body & Vitamins',
+        'cat': 'PSC Science',
+        'qa': [
+          ['Which organ produces bile in the human body?', 'Liver.'],
+          ['Where is bile stored before digestion?', 'Gall bladder.'],
+          ['Deficiency of Vitamin C causes which disease?', 'Scurvy.'],
+          ['Deficiency of Vitamin D causes which condition in children?', 'Rickets.'],
+          ['What is the normal pH value of human blood?', '7.4.'],
+        ],
+      },
+      {
+        'title': 'Physics & Chemistry Basics for PSC',
+        'cat': 'PSC Science',
+        'qa': [
+          ['What is the speed of light in vacuum?', 'Three lakh kilometres per second.'],
+          ['Which gas is known as Laughing Gas?', 'Nitrous oxide.'],
+          ['Which metal is liquid at room temperature?', 'Mercury.'],
+          ['What is the SI unit of Electric Current?', 'Ampere.'],
+          ['Which acid is found in lemon and citrus fruits?', 'Citric acid.'],
+        ],
+      },
+      {
+        'title': 'Space & ISRO Missions',
+        'cat': 'PSC Science',
+        'qa': [
+          ['Where is the headquarters of ISRO located?', 'Bengaluru.'],
+          ['In which year was ISRO established?', '1969.'],
+          ['Who is known as the Father of the Indian Space Program?', 'Doctor Vikram Sarabhai.'],
+          ['What was the name of the Chandrayaan 3 lander?', 'Vikram, and the rover was Pragyan.'],
+          ['What is the name of India’s solar mission?', 'Aditya L1.'],
+        ],
+      },
+      {
+        'title': 'PSC English: One-Word Substitutions & Idioms',
+        'cat': 'PSC English',
+        'qa': [
+          ['What is a person who knows many languages called?', 'Polyglot.'],
+          ['What is a government by the people called?', 'Democracy.'],
+          ['What does the idiom Once in a blue moon mean?', 'Very rarely.'],
+          ['What does the idiom Spill the beans mean?', 'Reveal a secret.'],
+          ['What is the study of birds called?', 'Ornithology.'],
+        ],
+      },
+      {
+        'title': 'PSC English: Passive Voice & Question Tags',
+        'cat': 'PSC English',
+        'qa': [
+          ['What is the question tag for I am late?', 'Aren’t I?'],
+          ['What is the question tag for Let us go?', 'Shall we?'],
+          ['What is the question tag for Everyone is ready?', 'Aren’t they?'],
+          ['Does Hardly or Seldom take a positive or negative question tag?', 'Positive tag, because they are negative words.'],
+        ],
+      },
+      {
+        'title': 'PSC Maths: Profit, Loss & Simple Interest',
+        'cat': 'PSC Maths',
+        'qa': [
+          ['What is the formula for Simple Interest?', 'Principal times Rate times Time divided by 100.'],
+          ['If Cost Price is 500 and Selling Price is 600, what is the profit percentage?', '20 percent.'],
+          ['At what simple interest rate does money double in 10 years?', '10 percent per annum.'],
+          ['What is the square root of 625?', '25.'],
+        ],
+      },
+      {
+        'title': 'PSC Maths: Trains, Speed & Time',
+        'cat': 'PSC Maths',
+        'qa': [
+          ['What is 72 kilometres per hour in metres per second?', '20 metres per second.'],
+          ['What is 15 metres per second in kilometres per hour?', '54 kilometres per hour.'],
+          ['When two trains move in opposite directions, how do we find relative speed?', 'Add their speeds.'],
+          ['When two trains move in the same direction, how do we find relative speed?', 'Subtract their speeds.'],
+        ],
+      },
+      {
+        'title': 'Indian Geography: Rivers, Passes & Peaks',
+        'cat': 'PSC Q&A Audio',
+        'qa': [
+          ['Which is the longest river flowing entirely within India?', 'Godavari, also known as Dakshin Ganga.'],
+          ['Which river is known as the Sorrow of Bihar?', 'Kosi river.'],
+          ['Which is the highest mountain peak in India?', 'Kanchenjunga.'],
+          ['Which pass connects Palakkad in Kerala to Coimbatore?', 'Palakkad Gap.'],
+        ],
+      },
+      {
+        'title': 'Parliament, President & Panchayati Raj',
+        'cat': 'PSC Q&A Audio',
+        'qa': [
+          ['Who is the ex-officio Chairman of the Rajya Sabha?', 'The Vice President of India.'],
+          ['Which Constitutional Amendment introduced Panchayati Raj?', '73rd Amendment in 1992.'],
+          ['What is the minimum age to become President of India?', '35 years.'],
+          ['What is the minimum age to vote in India?', '18 years, lowered by the 61st Amendment.'],
+        ],
+      },
+      {
+        'title': 'Malayalam Literature & Pen Names (English Q&A)',
+        'cat': 'PSC Q&A Audio',
+        'qa': [
+          ['Who is known by the pen name Uroob?', 'P C Kuttikrishnan.'],
+          ['Who is known by the pen name Sanjayan?', 'M R Nair.'],
+          ['Who is known as Kerala Panini?', 'A R Rajaraja Varma.'],
+          ['Who won the first Jnanpith Award in India?', 'G Sankara Kurup in 1965 for Odakkuzhal.'],
+          ['Who is known by the pen name Madhavikutty?', 'Kamala Surayya.'],
+        ],
+      },
+      {
+        'title': 'Computer & IT Basics for PSC Exams',
+        'cat': 'PSC Science',
+        'qa': [
+          ['What does C P U stand for?', 'Central Processing Unit.'],
+          ['How many bits make one byte?', '8 bits.'],
+          ['What does H T T P stand for?', 'Hypertext Transfer Protocol.'],
+          ['Which memory is volatile and loses data when power is off?', 'RAM, Random Access Memory.'],
+        ],
+      },
+      {
+        'title': 'Kerala Districts, Dams & Wildlife Sanctuaries',
+        'cat': 'PSC Q&A Audio',
+        'qa': [
+          ['Which is the largest district in Kerala by area?', 'Idukki, followed by Palakkad.'],
+          ['Which is the smallest district in Kerala by area?', 'Alappuzha.'],
+          ['Which is the largest arch dam in Asia located in Kerala?', 'Idukki Arch Dam across the Periyar river.'],
+          ['Where is the Thattekad Bird Sanctuary located?', 'Ernakulam district, named after Salim Ali.'],
+        ],
+      },
+      {
+        'title': 'World Organizations & Headquarters',
+        'cat': 'PSC Q&A Audio',
+        'qa': [
+          ['Where is the headquarters of the United Nations located?', 'New York.'],
+          ['Where is the headquarters of the World Health Organization?', 'Geneva, Switzerland.'],
+          ['Where is the International Court of Justice located?', 'The Hague, Netherlands.'],
+          ['Where is UNESCO headquartered?', 'Paris, France.'],
+        ],
+      },
+    ];
 
+    final List<PocketAudioTrack> list = [];
+    for (int i = 0; i < 25; i++) {
+      final topic = pscEnglishTopics[i % pscEnglishTopics.length];
+      final qaPairs = (topic['qa'] as List<List<String>>);
       final lines = <String>[];
-      final enLines = <String>[];
-      for (final item in [...storyItems, ...pyqItems, ...mathsItems]) {
-        if (item.prompt.trim().isNotEmpty && item.answer.trim().isNotEmpty) {
-          lines.add('ചോദ്യം: ${item.prompt.trim()}');
-          lines.add('ഉത്തരം: ${item.answer.trim()}.');
-          enLines.add('Question on ${item.title}: ${item.prompt.trim()}');
-          enLines.add('Answer: ${item.answer.trim()}.');
-        }
+      for (final pair in qaPairs) {
+        lines.add('Question: ${pair[0]}');
+        lines.add('Answer: ${pair[1]}');
       }
-      if (lines.isEmpty) continue;
+      final num = i + 6;
       list.add(
         PocketAudioTrack(
-          id: 'psc_cur_$day',
-          title: 'PSC Q&A $day: $topicTitle',
-          subtitle: 'ചോദ്യം & ഉത്തരം (Question → Answer Audio)',
-          category: day % 3 == 0 ? 'PSC Maths' : 'PSC Q&A Audio',
+          id: 'psc_en_qa_$num',
+          title: 'PSC Q&A $num: ${topic['title']}',
+          subtitle: 'Question → Answer • Indian English',
+          category: topic['cat'] as String,
           trackGroup: 'psc',
-          languageCode: 'ml-IN',
+          languageCode: 'en-IN',
           durationLabel: '4 min',
           isFreePreview: false,
           scriptLines: lines,
-          fallbackEnglishLines: [
-            'PSC Revision Capsule $day: $topicTitle.',
-            ...enLines.map((e) => e.replaceAll(RegExp(r'[\u0D00-\u0D7F]+'), '').trim()).where((e) => e.length > 6),
-          ],
         ),
       );
     }
