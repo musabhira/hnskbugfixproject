@@ -466,9 +466,29 @@ class PoketCosmosAllocationService {
             : colony.planetName.split(' ').last)
         : islandEmojis[(safeWave + colony.planetId) % islandEmojis.length];
 
-    // 6. Slots & Occupancy (25 plots per island) — real count only (no dummy 12%)
+    // 6. Slots & Occupancy (25 plots per island) — exact wave & user count allocation
     final int slots = maxPlotsPerIsland; // 25
-    final int effectiveFilled = filledSlots ?? 0;
+    int effectiveFilled;
+    if (filledSlots != null) {
+      effectiveFilled = filledSlots.clamp(0, slots);
+    } else if (safeWave < currentWave) {
+      effectiveFilled = slots; // Prior waves are 100% full (25/25)
+    } else {
+      final int knownUsers = math.max(
+        instance._allRegisteredProfiles.length,
+        instance._cachedTotalUserCount,
+      );
+      if (knownUsers > 0) {
+        final int startPlot = calculateGlobalPlotNumber(
+          wave: safeWave,
+          planetCode: colony.code,
+          localPlotNumber: 1,
+        );
+        effectiveFilled = (knownUsers - startPlot + 1).clamp(0, slots);
+      } else {
+        effectiveFilled = 0;
+      }
+    }
 
     final int islandId = colony.planetId * 10000 + safeWave;
 
@@ -567,13 +587,14 @@ class PoketCosmosAllocationService {
     required int localPlotNumber,
     int? totalOccupiedInWave,
   }) {
+    final int knownUsers = math.max(
+      instance._allRegisteredProfiles.length,
+      instance._cachedTotalUserCount,
+    );
     final int occupied = totalOccupiedInWave ??
         (wave == 1
             ? waveCapacity
-            : math.max(
-                0,
-                instance._allRegisteredProfiles.length -
-                    ((wave - 1) * waveCapacity)));
+            : math.max(0, knownUsers - ((wave - 1) * waveCapacity)));
     final double occupancyRatio = (occupied / waveCapacity).clamp(0.0, 1.0);
 
     // Dynamic market curve (Scaled 4x to match upgraded Pocket Score economy):
@@ -1864,12 +1885,15 @@ class PoketCosmosAllocationService {
   // =========================================================================
 
   /// Gets the currently active Wave Index (calculated from total users + remote admin override)
+  int _cachedTotalUserCount = 0;
+
   Future<int> getActiveWaveIndex() async {
     int userBasedWave = 1;
     try {
       final count =
           await SupaFlow.client.from('profile').count(CountOption.exact);
       if (count > 0) {
+        _cachedTotalUserCount = count;
         userBasedWave = ((count - 1) ~/ waveCapacity) + 1;
       }
     } catch (_) {}
