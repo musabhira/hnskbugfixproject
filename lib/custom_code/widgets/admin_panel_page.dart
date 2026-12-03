@@ -34,6 +34,7 @@ import 'package:pocket_mates_app/custom_code/services/app_store_review_service.d
 import 'package:pocket_mates_app/custom_code/services/pocket_release_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master_certificate_dialog.dart';
@@ -136,6 +137,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   final AudioPlayer _feedbackAudioPlayer = AudioPlayer();
   String? _playingFeedbackId;
   final Set<String> _selectedFeedbackIds = {};
+  String _secretCodeTrackFilter = 'english'; // 'english' | 'psc'
+  String _secretCodeSearchQuery = '';
 
   // E-Learning State
   List<Map<String, dynamic>> allCourses = [];
@@ -288,7 +291,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 25, vsync: this);
+    _tabController = TabController(length: 26, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1346,6 +1349,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.quiz_rounded, size: 16),
                         text: 'PSC Bank 📚'),
+                    Tab(
+                        icon: Icon(Icons.vpn_key_rounded, size: 16),
+                        text: 'Secret Codes 🔐'),
                   ],
                 ),
               ),
@@ -1381,6 +1387,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const AdminSentenceMarketingStudioTab(),
           const AdminDesignPostersTab(),
           const AdminPscBankTab(),
+          _buildSecretCodesAdminTab(),
         ],
       ),
     ),
@@ -21030,6 +21037,229 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 🔐 Dedicated Admin Tab showing ALL 21 English Secret Codes + ALL 21 PSC Memory Codes
+  Widget _buildSecretCodesAdminTab() {
+    final isEnglish = _secretCodeTrackFilter == 'english';
+    final query = _secretCodeSearchQuery.trim().toLowerCase();
+
+    final englishItems = Pocket21DaySecretKeysVault.allKeys.where((k) {
+      if (query.isEmpty) return true;
+      return k.code.toLowerCase().contains(query) ||
+          k.topic.toLowerCase().contains(query) ||
+          k.breakdown.toLowerCase().contains(query) ||
+          'day ${k.day}'.contains(query);
+    }).toList();
+
+    final pscItems = Psc21DayMemoryCodes.allCodes.where((k) {
+      if (query.isEmpty) return true;
+      return k.code.toLowerCase().contains(query) ||
+          k.topic.toLowerCase().contains(query) ||
+          k.breakdown.toLowerCase().contains(query) ||
+          'day ${k.day}'.contains(query);
+    }).toList();
+
+    return Container(
+      color: const Color(0xFF0A0F14),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text('🔐', style: TextStyle(fontSize: 20)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'All 21-Day Secret Codes (${isEnglish ? englishItems.length : pscItems.length})',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFFD700),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: const Text('🇬🇧 English (21)'),
+                      selected: isEnglish,
+                      selectedColor: const Color(0xFFFFFC00),
+                      labelStyle: GoogleFonts.outfit(
+                        color: isEnglish ? Colors.black : Colors.white70,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                      ),
+                      backgroundColor: const Color(0xFF151E2E),
+                      onSelected: (_) =>
+                          setState(() => _secretCodeTrackFilter = 'english'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('🏛️ PSC (21)'),
+                      selected: !isEnglish,
+                      selectedColor: const Color(0xFFF59E0B),
+                      labelStyle: GoogleFonts.outfit(
+                        color: !isEnglish ? Colors.black : Colors.white70,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                      ),
+                      backgroundColor: const Color(0xFF151E2E),
+                      onSelected: (_) =>
+                          setState(() => _secretCodeTrackFilter = 'psc'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  onChanged: (val) =>
+                      setState(() => _secretCodeSearchQuery = val),
+                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: 'Search by Day, Secret Code (e.g. H.S.I.), or Topic...',
+                    hintStyle:
+                        GoogleFonts.outfit(color: Colors.white38, fontSize: 12),
+                    prefixIcon: const Icon(Icons.search_rounded,
+                        color: Color(0xFFFFD700), size: 18),
+                    filled: true,
+                    fillColor: const Color(0xFF151E2E),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white12),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              itemCount: isEnglish ? englishItems.length : pscItems.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, idx) {
+                final int day =
+                    isEnglish ? englishItems[idx].day : pscItems[idx].day;
+                final String code =
+                    isEnglish ? englishItems[idx].code : pscItems[idx].code;
+                final String topic =
+                    isEnglish ? englishItems[idx].topic : pscItems[idx].topic;
+                final String breakdown = isEnglish
+                    ? englishItems[idx].breakdown
+                    : pscItems[idx].breakdown;
+                final String example = isEnglish
+                    ? englishItems[idx].exampleEn
+                    : pscItems[idx].exampleMl;
+                final String tip =
+                    isEnglish ? englishItems[idx].tipMl : pscItems[idx].tipMl;
+                final Color accent =
+                    isEnglish ? englishItems[idx].color : pscItems[idx].color;
+
+                return Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF151E2E),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: accent.withValues(alpha: 0.55),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                  color: accent.withValues(alpha: 0.7)),
+                            ),
+                            child: Text(
+                              'Day $day • $code',
+                              style: GoogleFonts.outfit(
+                                color: accent,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(
+                                  text: 'Day $day ($code): $topic\n$breakdown\n$example'));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Copied Day $day Secret Code!'),
+                                  duration: const Duration(seconds: 1),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.copy_rounded,
+                                color: Colors.white54, size: 17),
+                            tooltip: 'Copy Secret Code',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        topic,
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        breakdown,
+                        style: GoogleFonts.inter(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Example: $example',
+                        style: GoogleFonts.inter(
+                          color: const Color(0xFF7DD3FC),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (tip.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '💡 $tip',
+                          style: GoogleFonts.inter(
+                            color: const Color(0xFFA7F3D0),
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
