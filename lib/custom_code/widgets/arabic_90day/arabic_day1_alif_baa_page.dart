@@ -123,7 +123,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
-          'ðŸ‡¸ðŸ‡¦ Day 1: Alif-Baa (28 Letters)',
+          '🇸🇦 Day 1: Alif-Baa (28 Letters)',
           style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         bottom: TabBar(
@@ -222,7 +222,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                           ],
                         ),
                         Text(
-                          '${current.nameMl} â€¢ Sound: ${current.sound}',
+                          '${current.nameMl} • Sound: ${current.sound}',
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12.5,
@@ -240,8 +240,8 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                           ),
                           child: Text(
                             current.connectsNext
-                                ? 'ðŸ”— Connects both sides'
-                                : 'âš ï¸ Non-connector (à´µà´²à´¤àµ à´®à´¾à´¤àµà´°à´‚ à´šàµ‡à´°àµà´‚)',
+                                ? '🔗 Connects both sides'
+                                : '⚠️ Non-connector (വലത് മാത്രം ചേരും)',
                             style: GoogleFonts.outfit(
                               color: current.connectsNext
                                   ? emerald
@@ -283,7 +283,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${current.exampleTranslit} â€” ${current.exampleMeaningMl}',
+                        '${current.exampleTranslit} — ${current.exampleMeaningMl}',
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 12.5,
@@ -401,7 +401,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
       padding: const EdgeInsets.all(14),
       children: [
         Text(
-          'ðŸŽµ Harakat (à´¸àµà´µà´°à´šà´¿à´¹àµà´¨à´™àµà´™àµ¾)',
+          '🎵 Harakat (സ്വരചിഹ്നങ്ങൾ)',
           style: GoogleFonts.outfit(
             color: gold,
             fontWeight: FontWeight.w800,
@@ -446,7 +446,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${h.nameEn} (${h.exampleSound}) â€¢ ${h.nameMl}',
+                              '${h.nameEn} (${h.exampleSound}) • ${h.nameMl}',
                               style: GoogleFonts.outfit(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
@@ -472,7 +472,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
             )),
         const SizedBox(height: 14),
         Text(
-          'ðŸ”¢ Numbers 1â€“20 (Ù¡ â€“ Ù¢Ù )',
+          '🔢 Numbers 1–20 (١ – ٢٠)',
           style: GoogleFonts.outfit(
             color: gold,
             fontWeight: FontWeight.w800,
@@ -529,7 +529,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                             ),
                           ),
                           Text(
-                            '${n.translit} â€¢ ${n.meaningMl}',
+                            '${n.translit} • ${n.meaningMl}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -557,7 +557,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            'Score: $_gameScore â€¢ Round ${_gameRound + 1}',
+            'Score: $_gameScore • Round ${_gameRound + 1}',
             style: GoogleFonts.outfit(
               color: gold,
               fontWeight: FontWeight.w800,
@@ -584,7 +584,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           ),
           const SizedBox(height: 10),
           Text(
-            'à´¶à´°à´¿à´¯à´¾à´¯ à´…à´±à´¬à´¿ à´…à´•àµà´·à´°à´‚ à´¤à´¿à´°à´žàµà´žàµ†à´Ÿàµà´•àµà´•àµà´• (${_targetLetter?.nameMl ?? ''})',
+            'ശരിയായ അറബി അക്ഷരം തിരഞ്ഞെടുക്കുക (${_targetLetter?.nameMl ?? ''})',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white70,
@@ -612,10 +612,10 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                   setState(() {
                     if (ok) {
                       _gameScore += 10;
-                      _gameFeedback = 'âœ… à´¶à´°à´¿! ${opt.nameEn} (${opt.nameAr})';
+                      _gameFeedback = '✅ ശരി! ${opt.nameEn} (${opt.nameAr})';
                     } else {
                       _gameFeedback =
-                          'âŒ à´¤àµ†à´±àµà´±àµ! à´¶à´°à´¿: ${target.letter} (${target.nameEn})';
+                          '❌ തെറ്റ്! ശരി: ${target.letter} (${target.nameEn})';
                     }
                   });
                   _speak(target.nameAr);
@@ -695,7 +695,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                     ),
                   ),
                   Text(
-                    'à´µà´²à´¤àµà´¤àµà´¨à´¿à´¨àµà´¨àµ à´‡à´Ÿà´¤àµà´¤àµ‹à´Ÿàµà´Ÿàµ à´µà´°à´¯àµà´•àµà´•àµà´•',
+                    'വലത്തുനിന്ന് ഇടത്തോട്ട് വരയ്ക്കുക',
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 11.5,

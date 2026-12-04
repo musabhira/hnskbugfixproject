@@ -78,7 +78,7 @@ import '../german_90day/games/german_mini_speech_practice_page.dart';
 import '../german_90day/games/german_spoken_avatar_simulator_page.dart';
 import '../german_90day/games/german_day_concept_chat_page.dart';
 
-/// ðŸ”ï¸ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
+/// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
 ///
 /// Features (Matches PocketOpenWorldGame fidelity exactly):
 /// 1. 100% Sunny Daytime / Light Mode:
@@ -260,7 +260,7 @@ class _ArabicDayOpenWorldAdventurePageState
     super.dispose();
   }
 
-  /// â›°ï¸ Rolling Hills Mountain Ascent Spline (Natural terrain with peaks & valleys)
+  /// ⛰️ Rolling Hills Mountain Ascent Spline (Natural terrain with peaks & valleys)
   static double getGroundY(double x) {
     final progress = (x / _worldWidth).clamp(0.0, 1.0);
     // General elevation climb from valley (left ~ 1120) to summit ridge (right ~ 520)
@@ -580,7 +580,7 @@ class _ArabicDayOpenWorldAdventurePageState
               'learning_ar_day_${uid}_${widget.day}_steps_date', todayStr);
         }
 
-        // ðŸš€ User Audio Requirement: As soon as Day D learning missions are completed,
+        // 🚀 User Audio Requirement: As soon as Day D learning missions are completed,
         // user has mastered Day D! Upgrade their level & learning_day in Supabase profile immediately:
         final nextDay = widget.day + 1;
         await prefs.setInt('pocket_learning_user_stage_$uid', nextDay);
@@ -618,13 +618,13 @@ class _ArabicDayOpenWorldAdventurePageState
         SnackBar(
           content: Row(
             children: [
-              const Text('ðŸª™', style: TextStyle(fontSize: 18)),
+              const Text('🪙', style: TextStyle(fontSize: 18)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   stepIndex == _totalSteps
                       ? PocketLanguageService.getAppPhrase('day_mastered')
-                      : 'Step $stepIndex / $_totalSteps Done! +$pointsAwarded PS ðŸª™ Driving forward ðŸš€',
+                      : 'Step $stepIndex / $_totalSteps Done! +$pointsAwarded PS 🪙 Driving forward 🚀',
                   style: GoogleFonts.outfit(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -643,9 +643,9 @@ class _ArabicDayOpenWorldAdventurePageState
       if (stepIndex < _totalSteps) {
         _driveToStep(stepIndex + 1, openActivityOnArrival: false);
 
-        // ðŸŽ¯ Strategic Transition Ads:
+        // 🎯 Strategic Transition Ads:
         // 1. Interstitial Ad after completing configured learning step frequency (default every 6 steps)
-        // âš ï¸ NOTE: Exclude Step 19 â€” Step 19 (House / Guest Citadel Attack Quest) already contains its own dedicated in-activity raid interstitial ad (PocketAdPlacement.attack).
+        // ⚠️ NOTE: Exclude Step 19 — Step 19 (House / Guest Citadel Attack Quest) already contains its own dedicated in-activity raid interstitial ad (PocketAdPlacement.attack).
         // Excluded from the generic modulo-6 rule to prevent duplicate ads on activity exit and step completion.
         if (stepIndex > 0 &&
             stepIndex != 19 &&
@@ -736,32 +736,32 @@ class _ArabicDayOpenWorldAdventurePageState
                     ),
                   ),
 
-                  // ðŸ¡ START: House 1 (Day $day Estate on valley floor)
+                  // 🏡 START: House 1 (Day $day Estate on valley floor)
                   _buildStartHouse(widget.day),
 
-                  // ðŸŽ¯ TODAY'S TOPIC / LESSON BILLBOARD (User Audio Directive: Right after house, big title board before Step 1!)
+                  // 🎯 TODAY'S TOPIC / LESSON BILLBOARD (User Audio Directive: Right after house, big title board before Step 1!)
                   _buildDayTopicBillboard(widget.day),
 
-                  // ðŸª§ Roadside Highway Advertising Billboards (3 Native Ads on 2 steel poles grounded to roadside)
+                  // 🪧 Roadside Highway Advertising Billboards (3 Native Ads on 2 steel poles grounded to roadside)
                   for (final afterStep in const [3, 9, 15])
                     if (afterStep !=
                         Arabic90DaySecretCodes.secretCodeStepForDay(widget.day))
                       _buildRoadsideBillboardAd(afterStep),
 
-                  // ðŸ” Arabic 90-Day Secret Code Box (Days 1â€“21 A1 + Days 22â€“90 A2/B1/B2)
+                  // 🔐 Arabic 90-Day Secret Code Box (Days 1–21 A1 + Days 22–90 A2/B1/B2)
                   _buildArabicSecretCodeBox(widget.day),
 
-                  // ðŸ“® Large Flame Red Feedback Letter Box before Summit House
+                  // 📮 Large Flame Red Feedback Letter Box before Summit House
                   _buildFlameFeedbackLetterBox(widget.day),
 
-                  // ðŸ¡ SUMMIT: House 2 (Day ${day + 1} Estate on mountain summit)
+                  // 🏡 SUMMIT: House 2 (Day ${day + 1} Estate on mountain summit)
                   _buildSummitHouse(widget.day + 1, _isGateExamPassed),
 
                   // Stepping Ledges along the Rolling Mountain Highway
                   for (int s = 1; s <= _totalSteps; s++)
                     _buildMountainStepNode(s),
 
-                  // ðŸŽï¸ Player's Sports Buggy Driving Along the Rolling Slope
+                  // 🏎️ Player's Sports Buggy Driving Along the Rolling Slope
                   _buildSportsBuggyWidget(),
                 ],
               ),
@@ -814,7 +814,7 @@ class _ArabicDayOpenWorldAdventurePageState
                   ),
                   child: Row(
                     children: [
-                      Text(_isGateExamPassed ? 'ðŸ†' : 'ðŸ”’',
+                      Text(_isGateExamPassed ? '🏆' : '🔒',
                           style: const TextStyle(fontSize: 28)),
                       const SizedBox(width: 12),
                       Expanded(
@@ -835,7 +835,7 @@ class _ArabicDayOpenWorldAdventurePageState
                             ),
                             Text(
                               _isGateExamPassed
-                                  ? 'Gate ${widget.day} Passed â€¢ House ${widget.day + 1} Unlocked ðŸŽ‰'
+                                  ? 'Gate ${widget.day} Passed • House ${widget.day + 1} Unlocked 🎉'
                                   : 'Pass the Spoken Gate ${widget.day} Exam to unlock House ${widget.day + 1}!',
                               style: GoogleFonts.inter(
                                 color: const Color(0xFFFEF08A),
@@ -886,7 +886,7 @@ class _ArabicDayOpenWorldAdventurePageState
                           }
                         },
                         child: Text(
-                          'ENTER GATE âž”',
+                          'ENTER GATE ➔',
                           style: GoogleFonts.outfit(
                               fontWeight: FontWeight.w900, fontSize: 13),
                         ),
@@ -901,7 +901,7 @@ class _ArabicDayOpenWorldAdventurePageState
     );
   }
 
-  /// ðŸŽï¸ Sports Buggy Widget with Animated Wheels, Avatar, Tilt, and Level Tag
+  /// 🏎️ Sports Buggy Widget with Animated Wheels, Avatar, Tilt, and Level Tag
   Widget _buildSportsBuggyWidget() {
     final groundY = getGroundY(_playerX);
     final slope = getGroundSlope(_playerX);
@@ -931,7 +931,7 @@ class _ArabicDayOpenWorldAdventurePageState
                 ],
               ),
               child: Text(
-                'YOU â€¢ STEP $_currentLedgeStep ðŸ”¥',
+                'YOU • STEP $_currentLedgeStep 🔥',
                 style: GoogleFonts.outfit(
                   color: const Color(0xFFFFFC00),
                   fontSize: 8.5,
@@ -968,7 +968,7 @@ class _ArabicDayOpenWorldAdventurePageState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // â—€ï¸ Back Button
+              // ◀️ Back Button
               GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
@@ -995,7 +995,7 @@ class _ArabicDayOpenWorldAdventurePageState
 
               const Spacer(),
 
-              // ðŸ”Š Page-only Background Music Toggle
+              // 🔊 Page-only Background Music Toggle
               GestureDetector(
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -1031,7 +1031,7 @@ class _ArabicDayOpenWorldAdventurePageState
               ),
               const SizedBox(width: 8),
 
-              // ðŸ“ Minimal Focus Button (Re-centers on vehicle / active step)
+              // 📍 Minimal Focus Button (Re-centers on vehicle / active step)
               GestureDetector(
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -1076,7 +1076,7 @@ class _ArabicDayOpenWorldAdventurePageState
     );
   }
 
-  /// ðŸŽï¸ Bottom Horizontal Fast Scroller / Slider Bar
+  /// 🏎️ Bottom Horizontal Fast Scroller / Slider Bar
   ///
   /// User Audio Directive:
   /// Smooth horizontal scrubber allowing users to drag from end to end and quickly
@@ -1152,7 +1152,7 @@ class _ArabicDayOpenWorldAdventurePageState
                           HapticFeedback.selectionClick();
                           _scrubToFraction(0.0, animate: true);
                         },
-                        child: const Text('ðŸ¡', style: TextStyle(fontSize: 14)),
+                        child: const Text('🏡', style: TextStyle(fontSize: 14)),
                       ),
                     ),
 
@@ -1169,7 +1169,7 @@ class _ArabicDayOpenWorldAdventurePageState
                           _scrubToFraction(1.0, animate: true);
                         },
                         child: Text(
-                          _isGateExamPassed ? 'ðŸ°' : 'ðŸ”’',
+                          _isGateExamPassed ? '🏰' : '🔒',
                           style: const TextStyle(fontSize: 14),
                         ),
                       ),
@@ -1215,7 +1215,7 @@ class _ArabicDayOpenWorldAdventurePageState
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Text('ðŸŽï¸',
+                                  const Text('🏎️',
                                       style: TextStyle(fontSize: 11)),
                                   const SizedBox(width: 3),
                                   Text(
@@ -1292,7 +1292,7 @@ class _ArabicDayOpenWorldAdventurePageState
     );
   }
 
-  /// ðŸª§ Roadside Highway Advertising Billboard (Native Ad matching Target Page width on 2 steel poles)
+  /// 🪧 Roadside Highway Advertising Billboard (Native Ad matching Target Page width on 2 steel poles)
   Widget _buildRoadsideBillboardAd(int afterStep) {
     if (PocketAdMobService.instance.isUserVipSync()) {
       return const SizedBox.shrink();
@@ -1350,7 +1350,7 @@ class _ArabicDayOpenWorldAdventurePageState
     );
   }
 
-  /// ðŸ” Large 3D Mailbox-style Arabic Secret Code Box (Days 1â€“90)
+  /// 🔐 Large 3D Mailbox-style Arabic Secret Code Box (Days 1–90)
   Widget _buildArabicSecretCodeBox(int day) {
     final secretStep = Arabic90DaySecretCodes.secretCodeStepForDay(day);
     final posA = getStepPosition(secretStep, totalSteps: _totalSteps);
@@ -1380,7 +1380,7 @@ class _ArabicDayOpenWorldAdventurePageState
                 backgroundColor: const Color(0xFF161B2A),
                 duration: const Duration(seconds: 3),
                 content: Text(
-                  'ðŸ”’ Complete Step $secretStep to unlock Arabic Secret Code $day!',
+                  '🔒 Complete Step $secretStep to unlock Arabic Secret Code $day!',
                   style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
                 ),
               ),
@@ -1460,7 +1460,7 @@ class _ArabicDayOpenWorldAdventurePageState
                   const SizedBox(height: 5),
                   Text(
                     isUnlocked
-                        ? 'Arabic Secret Code â€¢ Tap to Train!'
+                        ? 'Arabic Secret Code • Tap to Train!'
                         : 'Reach Step $secretStep to Unlock',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
@@ -1543,7 +1543,7 @@ class _ArabicDayOpenWorldAdventurePageState
                       Border.all(color: const Color(0xFF10B981), width: 1.2),
                 ),
                 child: Text(
-                  'ðŸ  START: DAY $day ($estateTitle)',
+                  '🏠 START: DAY $day ($estateTitle)',
                   style: GoogleFonts.outfit(
                     color: const Color(0xFF10B981),
                     fontSize: 10,
@@ -1552,7 +1552,7 @@ class _ArabicDayOpenWorldAdventurePageState
                 ),
               ),
               const SizedBox(width: 8),
-              // ðŸ›¡ï¸ House Defense Signboard Button (User Audio Directive!)
+              // 🛡️ House Defense Signboard Button (User Audio Directive!)
               GestureDetector(
                 onTap: () async {
                   HapticFeedback.mediumImpact();
@@ -1586,7 +1586,7 @@ class _ArabicDayOpenWorldAdventurePageState
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('ðŸ›¡ï¸', style: TextStyle(fontSize: 11)),
+                      const Text('🛡️', style: TextStyle(fontSize: 11)),
                       const SizedBox(width: 4),
                       Text(
                         'House Defense Shield',
@@ -1621,12 +1621,12 @@ class _ArabicDayOpenWorldAdventurePageState
     );
   }
 
-  /// ðŸŽ¯ Futuristic High-Visibility Day Topic Billboard right after House 1 (User Audio Directive!)
-  /// "Day 1 à´¨àµà´±àµ† Today Lesson à´Žà´¨àµà´¨àµ à´ªà´±à´žàµà´žà´¿à´Ÿàµà´Ÿàµ à´’à´°àµ à´¸à´¾à´§à´¨à´®àµà´£àµà´Ÿàµ. à´…à´¤àµ à´•àµà´±à´šàµà´šàµ gap à´‡à´Ÿàµà´Ÿàµ à´µàµ†à´•àµà´•à´£à´‚.
-  ///  à´† ground open world à´¨àµà´±àµ† ground à´•àµà´±à´šàµà´šàµà´•àµ‚à´Ÿà´¿ width à´•àµ‚à´Ÿàµà´Ÿà´¿ à´•à´´à´¿à´žàµà´žà´¾àµ½ Today Lesson à´Žà´¨àµà´¨àµà´³àµà´³à´¤àµ
-  ///  correct place à´šàµ†à´¯àµà´¯à´¾àµ» à´ªà´±àµà´±àµà´‚. Correct à´…à´¤àµ à´¤à´¿à´°à´¿à´šàµà´šàµ place à´šàµ†à´¯àµà´¯àµ‡à´£àµà´Ÿà´¿ à´µà´°àµà´‚ à´•à´¾à´°à´£à´‚ à´…à´¤àµ à´‡à´™àµà´™à´¨àµ†
-  ///  hump à´ªàµ‹à´²àµ† à´ªàµ‹à´•àµà´¨àµà´¨àµà´£àµà´Ÿàµ. à´Žà´¨àµà´¨à´¿à´Ÿàµà´Ÿàµ à´…à´¤à´¿à´¨àµà´±àµ† à´…à´Ÿà´¿à´¯à´¿àµ½ just futuristic à´†à´¯à´¿à´Ÿàµà´Ÿàµ à´•àµŠà´Ÿàµà´¤àµà´¤àµ‹.
-  ///  à´…à´¤à´¿à´¨àµà´¶àµ‡à´·à´‚ à´‡à´¤àµ stack à´†à´¯à´¿ à´•à´¿à´Ÿà´•àµà´•àµà´¨àµà´¨à´¤àµ step 1."
+  /// 🎯 Futuristic High-Visibility Day Topic Billboard right after House 1 (User Audio Directive!)
+  /// "Day 1 ന്റെ Today Lesson എന്ന് പറഞ്ഞിട്ട് ഒരു സാധനമുണ്ട്. അത് കുറച്ചു gap ഇട്ട് വെക്കണം.
+  ///  ആ ground open world ന്റെ ground കുറച്ചുകൂടി width കൂട്ടി കഴിഞ്ഞാൽ Today Lesson എന്നുള്ളത്
+  ///  correct place ചെയ്യാൻ പറ്റും. Correct അത് തിരിച്ച് place ചെയ്യേണ്ടി വരും കാരണം അത് ഇങ്ങനെ
+  ///  hump പോലെ പോകുന്നുണ്ട്. എന്നിട്ട് അതിന്റെ അടിയിൽ just futuristic ആയിട്ട് കൊടുത്തോ.
+  ///  അതിനുശേഷം ഇത് stack ആയി കിടക്കുന്നത് step 1."
   Widget _buildDayTopicBillboard(int day) {
     const boardWidth = 240.0;
     const boardHeight = 155.0;
@@ -1831,7 +1831,7 @@ class _ArabicDayOpenWorldAdventurePageState
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('ðŸŽ¯', style: TextStyle(fontSize: 10)),
+                              const Text('🎯', style: TextStyle(fontSize: 10)),
                               const SizedBox(width: 4),
                               Text(
                                 'TODAY\'S LESSON',
@@ -1911,7 +1911,7 @@ class _ArabicDayOpenWorldAdventurePageState
                       ),
                       child: Row(
                         children: [
-                          const Text('âš¡', style: TextStyle(fontSize: 11)),
+                          const Text('⚡', style: TextStyle(fontSize: 11)),
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
@@ -1935,13 +1935,13 @@ class _ArabicDayOpenWorldAdventurePageState
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Tap for Details â„¹ï¸',
+                          'Tap for Details ℹ️',
                           style: GoogleFonts.inter(
                               color: Colors.white54, fontSize: 9),
                         ),
                         Row(
                           children: [
-                            const Text('ðŸ‘‰', style: TextStyle(fontSize: 9)),
+                            const Text('👉', style: TextStyle(fontSize: 9)),
                             const SizedBox(width: 3),
                             Text(
                               'Step 1 Ahead',
@@ -2017,7 +2017,7 @@ class _ArabicDayOpenWorldAdventurePageState
                       color: const Color(0xFFFFD700).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text('ðŸŽ¯', style: TextStyle(fontSize: 24)),
+                    child: const Text('🎯', style: TextStyle(fontSize: 24)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2097,7 +2097,7 @@ class _ArabicDayOpenWorldAdventurePageState
                   ),
                   child: Row(
                     children: [
-                      const Text('ðŸ’¡', style: TextStyle(fontSize: 20)),
+                      const Text('💡', style: TextStyle(fontSize: 20)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -2115,7 +2115,7 @@ class _ArabicDayOpenWorldAdventurePageState
                 ),
               ],
               const SizedBox(height: 12),
-              // ðŸ“¢ Curriculum Sheet AdMob placement per Master Monetization Plan
+              // 📢 Curriculum Sheet AdMob placement per Master Monetization Plan
               const PocketBannerAdWidget(
                 margin: EdgeInsets.symmetric(vertical: 4),
               ),
@@ -2135,7 +2135,7 @@ class _ArabicDayOpenWorldAdventurePageState
                     _driveToStep(1);
                   },
                   icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                  label: Text('START STEP 1 NOW âž”',
+                  label: Text('START STEP 1 NOW ➔',
                       style: GoogleFonts.outfit(
                           fontWeight: FontWeight.bold, fontSize: 14)),
                 ),
@@ -2296,8 +2296,8 @@ class _ArabicDayOpenWorldAdventurePageState
                   const SizedBox(width: 5),
                   Text(
                     isGatePassed
-                        ? 'âœ¨ GATE ${widget.day}: UNLOCKED (60%+ PASSED)'
-                        : 'ðŸ”’ GATE ${widget.day}: SPOKEN EXAM',
+                        ? '✨ GATE ${widget.day}: UNLOCKED (60%+ PASSED)'
+                        : '🔒 GATE ${widget.day}: SPOKEN EXAM',
                     style: GoogleFonts.outfit(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -2364,7 +2364,7 @@ class _ArabicDayOpenWorldAdventurePageState
                       const SizedBox(height: 3),
                       Text(
                         isGatePassed
-                            ? 'GATE ${widget.day} PASSED ðŸ›¡ï¸'
+                            ? 'GATE ${widget.day} PASSED 🛡️'
                             : 'GATE ${widget.day}: TAP TO SPEAK',
                         style: GoogleFonts.outfit(
                           color: isGatePassed
@@ -2486,7 +2486,7 @@ class _ArabicDayOpenWorldAdventurePageState
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(isPassed ? 'ðŸ†' : 'ðŸ”’',
+                      Text(isPassed ? '🏆' : '🔒',
                           style: const TextStyle(fontSize: 48)),
                       const SizedBox(height: 12),
                       Text(
@@ -2503,8 +2503,8 @@ class _ArabicDayOpenWorldAdventurePageState
                       const SizedBox(height: 8),
                       Text(
                         isPassed
-                            ? 'Score: $correctCount / ${questions.length} ($scorePct%) â€¢ PASSED (60%+)'
-                            : 'Score: $correctCount / ${questions.length} ($scorePct%) â€¢ NEED 60% (4/6)',
+                            ? 'Score: $correctCount / ${questions.length} ($scorePct%) • PASSED (60%+)'
+                            : 'Score: $correctCount / ${questions.length} ($scorePct%) • NEED 60% (4/6)',
                         style: GoogleFonts.inter(
                           color: isPassed
                               ? const Color(0xFF34D399)
@@ -2527,7 +2527,7 @@ class _ArabicDayOpenWorldAdventurePageState
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('ðŸŒŸ', style: TextStyle(fontSize: 20)),
+                              const Text('🌟', style: TextStyle(fontSize: 20)),
                               const SizedBox(width: 8),
                               Text(
                                 '+100 POCKET SCORE AWARDED!',
@@ -2556,7 +2556,7 @@ class _ArabicDayOpenWorldAdventurePageState
                         ),
                       ],
                       const SizedBox(height: 14),
-                      // ðŸš€ Dual-Network Preloaded Minimal Native Ad inside Gate Conquered Alert Dialog (AdMob & Meta Ads)
+                      // 🚀 Dual-Network Preloaded Minimal Native Ad inside Gate Conquered Alert Dialog (AdMob & Meta Ads)
                       (widget.day % 2 == 1)
                           ? const PocketMetaNativeBannerWidget()
                           : const PocketNativeAdCard(
@@ -2595,8 +2595,8 @@ class _ArabicDayOpenWorldAdventurePageState
                           },
                           child: Text(
                             isPassed
-                                ? 'VIEW DAY ${widget.day} REVIEW & PERFORMANCE CARD ðŸ†'
-                                : 'RETRY EXAM ðŸ”„',
+                                ? 'VIEW DAY ${widget.day} REVIEW & PERFORMANCE CARD 🏆'
+                                : 'RETRY EXAM 🔄',
                             style: GoogleFonts.outfit(
                                 fontWeight: FontWeight.bold, fontSize: 13.5),
                           ),
@@ -2626,10 +2626,10 @@ class _ArabicDayOpenWorldAdventurePageState
               if (liveTranscript.trim().isEmpty) {
                 setModalState(() {
                   feedbackMessage = PocketLanguageService.localize(
-                    en: 'âš ï¸ Please tap the microphone and speak aloud first!',
-                    ml: 'âš ï¸ à´¦à´¯à´µà´¾à´¯à´¿ à´®àµˆà´•àµà´•à´¿àµ½ à´Ÿà´¾à´ªàµà´ªàµ à´šàµ†à´¯àµà´¤àµ à´‰à´šàµà´šà´¤àµà´¤à´¿àµ½ à´ªà´±à´¯àµà´•!',
-                    ta: 'âš ï¸ à®¤à®¯à®µà¯à®šà¯†à®¯à¯à®¤à¯ à®®à¯à®¤à®²à®¿à®²à¯ à®®à¯ˆà®•à¯à®•à¯ˆ à®¤à®Ÿà¯à®Ÿà®¿ à®ªà¯‡à®šà®µà¯à®®à¯!',
-                    hi: 'âš ï¸ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤ªà¤¹à¤²à¥‡ à¤®à¤¾à¤‡à¤• à¤¦à¤¬à¤¾à¤•à¤° à¤¬à¥‹à¤²à¥‡à¤‚!',
+                    en: '⚠️ Please tap the microphone and speak aloud first!',
+                    ml: '⚠️ ദയവായി മൈക്കിൽ ടാപ്പ് ചെയ്ത് ഉച്ചത്തിൽ പറയുക!',
+                    ta: '⚠️ தயவுசெய்து முதலில் மைக்கை தட்டி பேசவும்!',
+                    hi: '⚠️ कृपया पहले माइक दबाकर बोलें!',
                   );
                 });
                 return;
@@ -2656,10 +2656,10 @@ class _ArabicDayOpenWorldAdventurePageState
                   isCurrentCorrect = true;
                   correctCount++;
                   feedbackMessage = PocketLanguageService.localize(
-                    en: 'âœ… Correctly spoken! Great job!',
-                    ml: 'âœ… à´•àµƒà´¤àµà´¯à´®à´¾à´¯à´¿ à´‰à´šàµà´šà´°à´¿à´šàµà´šàµ! à´…à´­à´¿à´¨à´¨àµà´¦à´¨à´™àµà´™àµ¾!',
-                    ta: 'âœ… à®šà®°à®¿à®¯à®¾à®•à®ªà¯ à®ªà¯‡à®šà®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯! à®…à®°à¯à®®à¯ˆ!',
-                    hi: 'âœ… à¤¸à¤¹à¥€ à¤¬à¥‹à¤²à¤¾ à¤—à¤¯à¤¾! à¤¬à¤¹à¥à¤¤ à¤¬à¤¢à¤¼à¤¿à¤¯à¤¾!',
+                    en: '✅ Correctly spoken! Great job!',
+                    ml: '✅ കൃത്യമായി ഉച്ചരിച്ചു! അഭിനന്ദനങ്ങൾ!',
+                    ta: '✅ சரியாகப் பேசப்பட்டது! அருமை!',
+                    hi: '✅ सही बोला गया! बहुत बढ़िया!',
                   );
                 });
                 try {
@@ -2683,10 +2683,10 @@ class _ArabicDayOpenWorldAdventurePageState
                   liveEvalResult = eval;
                   isCurrentCorrect = false;
                   feedbackMessage = PocketLanguageService.localize(
-                    en: 'âŒ Try again! Expected: "$targetText"',
-                    ml: 'âŒ à´µàµ€à´£àµà´Ÿàµà´‚ à´¶àµà´°à´®à´¿à´•àµà´•àµ‚! à´ªà´±à´¯àµ‡à´£àµà´Ÿà´¤àµ: "$targetText"',
-                    ta: 'âŒ à®®à¯€à®£à¯à®Ÿà¯à®®à¯ à®®à¯à®¯à®±à¯à®šà®¿à®•à¯à®•à®µà¯à®®à¯! à®Žà®¤à®¿à®°à¯à®ªà®¾à®°à¯à®•à¯à®•à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯: "$targetText"',
-                    hi: 'âŒ à¤ªà¥à¤¨à¤ƒ à¤ªà¥à¤°à¤¯à¤¾à¤¸ à¤•à¤°à¥‡à¤‚! à¤…à¤ªà¥‡à¤•à¥à¤·à¤¿à¤¤: "$targetText"',
+                    en: '❌ Try again! Expected: "$targetText"',
+                    ml: '❌ വീണ്ടും ശ്രമിക്കൂ! പറയേണ്ടത്: "$targetText"',
+                    ta: '❌ மீண்டும் முயற்சிக்கவும்! எதிர்பார்க்கப்பட்டது: "$targetText"',
+                    hi: '❌ पुनः प्रयास करें! अपेक्षित: "$targetText"',
                   );
                 });
                 try {
@@ -2724,7 +2724,7 @@ class _ArabicDayOpenWorldAdventurePageState
                             border: Border.all(color: Colors.white12),
                           ),
                           child: Text(
-                            'ðŸŽ™ï¸ GATE ${widget.day} SPOKEN EXAM: ${currentIdx + 1} / ${questions.length}',
+                            '🎙️ GATE ${widget.day} SPOKEN EXAM: ${currentIdx + 1} / ${questions.length}',
                             style: GoogleFonts.outfit(
                               color: const Color(0xFFFFD700),
                               fontWeight: FontWeight.bold,
@@ -2806,9 +2806,9 @@ class _ArabicDayOpenWorldAdventurePageState
                                 Text(
                                   PocketLanguageService.localize(
                                     en: 'SPEAK THIS ALOUD:',
-                                    ml: 'à´‡à´¤àµ à´‰à´šàµà´šà´¤àµà´¤à´¿àµ½ à´ªà´±à´¯àµà´•:',
-                                    ta: 'à®‡à®¤à¯ˆ à®šà®¤à¯à®¤à®®à®¾à®•à®ªà¯ à®ªà¯‡à®šà¯à®™à¯à®•à®³à¯:',
-                                    hi: 'à¤‡à¤¸à¥‡ à¤œà¥‹à¤° à¤¸à¥‡ à¤¬à¥‹à¤²à¥‡à¤‚:',
+                                    ml: 'ഇത് ഉച്ചത്തിൽ പറയുക:',
+                                    ta: 'இதை சத்தமாகப் பேசுங்கள்:',
+                                    hi: 'इसे जोर से बोलें:',
                                   ),
                                   style: GoogleFonts.outfit(
                                     color: Colors.white60,
@@ -3007,7 +3007,7 @@ class _ArabicDayOpenWorldAdventurePageState
                           ),
                         ),
                         const SizedBox(width: 12),
-                        // ðŸš€ User Audio Directive: Prominent SEND button to verify and proceed!
+                        // 🚀 User Audio Directive: Prominent SEND button to verify and proceed!
                         Expanded(
                           child: SizedBox(
                             height: 52,
@@ -3031,12 +3031,12 @@ class _ArabicDayOpenWorldAdventurePageState
                               ),
                               label: Text(
                                 isCurrentCorrect == true
-                                    ? 'VERIFIED âœ“'
+                                    ? 'VERIFIED ✓'
                                     : PocketLanguageService.localize(
-                                        en: 'SEND & VERIFY âž”',
-                                        ml: 'à´‰à´¤àµà´¤à´°à´‚ à´…à´¯à´•àµà´•àµà´• âž”',
-                                        ta: 'à®…à®©à¯à®ªà¯à®ªà®¿ à®šà®°à®¿à®ªà®¾à®°à¯à®•à¯à®•à®µà¯à®®à¯ âž”',
-                                        hi: 'à¤­à¥‡à¤œà¥‡à¤‚ à¤”à¤° à¤œà¤¾à¤‚à¤šà¥‡à¤‚ âž”',
+                                        en: 'SEND & VERIFY ➔',
+                                        ml: 'ഉത്തരം അയക്കുക ➔',
+                                        ta: 'அனுப்பி சரிபார்க்கவும் ➔',
+                                        hi: 'भेजें और जांचें ➔',
                                       ),
                                 style: GoogleFonts.outfit(
                                   fontWeight: FontWeight.w900,
@@ -3091,7 +3091,7 @@ class _ArabicDayOpenWorldAdventurePageState
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'ðŸ”’ Complete all $_totalSteps steps first to unlock Gate ${widget.day}!',
+                  '🔒 Complete all $_totalSteps steps first to unlock Gate ${widget.day}!',
                   style: GoogleFonts.outfit(
                       color: Colors.white, fontWeight: FontWeight.bold),
                 ),
@@ -3124,7 +3124,7 @@ class _ArabicDayOpenWorldAdventurePageState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ðŸŽ¯ Bouncing Green Down-Arrow Indicator when House or Gate is ready!
+            // 🎯 Bouncing Green Down-Arrow Indicator when House or Gate is ready!
             if (isUnlocked || readyForGate)
               Center(
                 child: AnimatedBuilder(
@@ -3168,11 +3168,11 @@ class _ArabicDayOpenWorldAdventurePageState
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(readyForGate ? 'âš”ï¸' : 'ðŸ‘‡',
+                            Text(readyForGate ? '⚔️' : '👇',
                                 style: const TextStyle(fontSize: 14)),
                             const SizedBox(width: 5),
                             Text(
-                              'ENTER GATE âž”',
+                              'ENTER GATE ➔',
                               style: GoogleFonts.outfit(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,
@@ -3200,8 +3200,8 @@ class _ArabicDayOpenWorldAdventurePageState
               ),
               child: Text(
                 isUnlocked
-                    ? 'ðŸ‘‘ SUMMIT REACHED: DAY $targetDay UNLOCKED!'
-                    : 'ðŸ”’ SUMMIT DESTINATION: DAY $targetDay ($estateTitle)',
+                    ? '👑 SUMMIT REACHED: DAY $targetDay UNLOCKED!'
+                    : '🔒 SUMMIT DESTINATION: DAY $targetDay ($estateTitle)',
                 style: GoogleFonts.outfit(
                   color: isUnlocked ? const Color(0xFFFFD700) : Colors.white60,
                   fontSize: 10,
@@ -3265,8 +3265,8 @@ class _ArabicDayOpenWorldAdventurePageState
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
-          // 1. ðŸ”¥ Animated Prominent Green Arrow hovering ABOVE node (User Audio Directive!)
-          // Swaying back and forth ("à´‡à´™àµà´™à´¨àµ† à´‡à´™àµà´™à´¨àµ† à´†à´Ÿà´¿à´•àµà´•àµŠà´£àµà´Ÿà´¿à´°à´¿à´•àµà´•àµà´•") with gentle bounce and green glow
+          // 1. 🔥 Animated Prominent Green Arrow hovering ABOVE node (User Audio Directive!)
+          // Swaying back and forth ("ഇങ്ങനെ ഇങ്ങനെ ആടിക്കൊണ്ടിരിക്കുക") with gentle bounce and green glow
           if (isCurrent)
             Positioned(
               top: -44.0,
@@ -3374,14 +3374,14 @@ class _ArabicDayOpenWorldAdventurePageState
                         Expanded(
                           child: Text(
                             (stepIndex == _totalSteps)
-                                ? 'ðŸ”’ Pass the Gate ${widget.day} Spoken Exam on the summit to unlock the Day ${widget.day} Performance Review!'
+                                ? '🔒 Pass the Gate ${widget.day} Spoken Exam on the summit to unlock the Day ${widget.day} Performance Review!'
                                 : PocketLanguageService.localize(
-                                    en: 'ðŸ”’ Complete Step ${stepIndex - 1} first to unlock Step $stepIndex!',
-                                    ml: 'ðŸ”’ Step ${stepIndex - 1} à´ªàµ‚àµ¼à´¤àµà´¤à´¿à´¯à´¾à´•àµà´•à´¿à´¯ à´¶àµ‡à´·à´‚ à´®à´¾à´¤àµà´°à´®àµ‡ Step $stepIndex à´…àµºà´²àµ‹à´•àµà´•àµ à´šàµ†à´¯àµà´¯à´¾à´¨à´¾à´•àµ‚!',
-                                    hi: 'ðŸ”’ Step $stepIndex à¤…à¤¨à¤²à¥‰à¤• à¤•à¤°à¤¨à¥‡ à¤•à¥‡ à¤²à¤¿à¤ à¤ªà¤¹à¤²à¥‡ Step ${stepIndex - 1} à¤ªà¥‚à¤°à¤¾ à¤•à¤°à¥‡à¤‚!',
-                                    ta: 'ðŸ”’ Step $stepIndex à® à®¤à®¿à®±à®•à¯à®• à®®à¯à®¤à®²à®¿à®²à¯ Step ${stepIndex - 1} à® à®®à¯à®Ÿà®¿à®•à¯à®•à®µà¯à®®à¯!',
-                                    te: 'ðŸ”’ Step $stepIndex à°…à°¨à±â€Œà°²à°¾à°•à± à°šà±‡à°¯à°¡à°¾à°¨à°¿à°•à°¿ à°®à±à°‚à°¦à±à°—à°¾ Step ${stepIndex - 1} à°ªà±‚à°°à±à°¤à°¿ à°šà±‡à°¯à°‚à°¡à°¿!',
-                                    kn: 'ðŸ”’ Step $stepIndex à²…à²¨à³â€Œà²²à²¾à²•à³ à²®à²¾à²¡à²²à³ à²®à³Šà²¦à²²à³ Step ${stepIndex - 1} à²ªà³‚à²°à³à²£à²—à³Šà²³à²¿à²¸à²¿!',
+                                    en: '🔒 Complete Step ${stepIndex - 1} first to unlock Step $stepIndex!',
+                                    ml: '🔒 Step ${stepIndex - 1} പൂർത്തിയാക്കിയ ശേഷം മാത്രമേ Step $stepIndex അൺലോക്ക് ചെയ്യാനാകൂ!',
+                                    hi: '🔒 Step $stepIndex अनलॉक करने के लिए पहले Step ${stepIndex - 1} पूरा करें!',
+                                    ta: '🔒 Step $stepIndex ஐ திறக்க முதலில் Step ${stepIndex - 1} ஐ முடிக்கவும்!',
+                                    te: '🔒 Step $stepIndex అన్‌లాక్ చేయడానికి ముందుగా Step ${stepIndex - 1} పూర్తి చేయండి!',
+                                    kn: '🔒 Step $stepIndex ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಮೊದಲು Step ${stepIndex - 1} ಪೂರ್ಣಗೊಳಿಸಿ!',
                                   ),
                             style: GoogleFonts.outfit(
                               color: Colors.white,
@@ -3401,7 +3401,7 @@ class _ArabicDayOpenWorldAdventurePageState
               }
               // Immediately reposition buggy smoothly
               _driveToStep(stepIndex, openActivityOnArrival: false);
-              // Immediately launch activity on tap (User Audio Directive: "à´Ÿà´¾à´ªàµà´ªàµ à´šàµ†à´¯àµà´¯àµà´®àµà´ªàµ‹àµ¾ à´¤à´¨àµà´¨àµ† à´ªàµ‡à´œàµ à´µà´°à´£à´‚")
+              // Immediately launch activity on tap (User Audio Directive: "ടാപ്പ് ചെയ്യുമ്പോൾ തന്നെ പേജ് വരണം")
               _launchStepActivity(stepIndex);
             },
             child: Column(
@@ -3581,7 +3581,7 @@ class _ArabicDayOpenWorldAdventurePageState
                   ),
                 ),
 
-                // â­ 3-STAR LEVEL DISPLAY (User Audio Directive: "Tick-um athinte adiyil avinte 3 star-um koode build cheythaal better aavum alle?")
+                // ⭐ 3-STAR LEVEL DISPLAY (User Audio Directive: "Tick-um athinte adiyil avinte 3 star-um koode build cheythaal better aavum alle?")
                 const SizedBox(height: 3),
                 Container(
                   padding:
@@ -3644,61 +3644,61 @@ class _ArabicDayOpenWorldAdventurePageState
     if (widget.day == 2) {
       switch (s) {
         case 1:
-          return const _StepInfo('Arabic Numbers 1â€“10 (Einsâ€“Zehn)', 'ðŸ”¢', Color(0xFFFFCE00));
+          return const _StepInfo('Arabic Numbers 1–10 (Eins–Zehn)', '🔢', Color(0xFFFFCE00));
         case 2:
-          return const _StepInfo('Arabic Numbers 11â€“20 (Elfâ€“Zwanzig)', 'ðŸ”¢', Color(0xFF00E5FF));
+          return const _StepInfo('Arabic Numbers 11–20 (Elf–Zwanzig)', '🔢', Color(0xFF00E5FF));
         case 3:
-          return const _StepInfo('Number Balloon Pop (1â€“20)', 'ðŸŽˆ', Color(0xFF38BDF8));
+          return const _StepInfo('Number Balloon Pop (1–20)', '🎈', Color(0xFF38BDF8));
         case 4:
-          return const _StepInfo('Number Spelling & Typing', 'âŒ¨ï¸', Color(0xFF10B981));
+          return const _StepInfo('Number Spelling & Typing', '⌨️', Color(0xFF10B981));
         case 5:
-          return const _StepInfo('Pronouns (ich, du, wir)', 'ðŸ—£ï¸', Color(0xFFF59E0B));
+          return const _StepInfo('Pronouns (ich, du, wir)', '🗣️', Color(0xFFF59E0B));
         case 6:
-          return const _StepInfo('Write Numbers 1â€“10 (Trace)', 'âœï¸', Color(0xFF06B6D4), isNew: true);
+          return const _StepInfo('Write Numbers 1–10 (Trace)', '✍️', Color(0xFF06B6D4), isNew: true);
         case 7:
-          return const _StepInfo('Everyday Objects Drive', 'ðŸš—', Color(0xFF38BDF8));
+          return const _StepInfo('Everyday Objects Drive', '🚗', Color(0xFF38BDF8));
         case 8:
-          return const _StepInfo('Article Gender Lab (der/die/das)', 'âš–ï¸', Color(0xFFFFCE00));
+          return const _StepInfo('Article Gender Lab (der/die/das)', '⚖️', Color(0xFFFFCE00));
         case 9:
-          return const _StepInfo('Deutsch Lesesaal: Tag 2', 'ðŸ“–', Color(0xFF10B981));
+          return const _StepInfo('Deutsch Lesesaal: Tag 2', '📖', Color(0xFF10B981));
         case 10:
-          return const _StepInfo('Verb sein (ich bin, du bist)', 'â³', Color(0xFFFF9100));
+          return const _StepInfo('Verb sein (ich bin, du bist)', '⏳', Color(0xFFFF9100));
         case 11:
-          return const _StepInfo('Verb haben (ich habe, du hast)', 'ðŸ’¬', Color(0xFF38BDF8));
+          return const _StepInfo('Verb haben (ich habe, du hast)', '💬', Color(0xFF38BDF8));
         case 12:
-          return const _StepInfo('2â€“3 Word Sentence Builder', 'ðŸ§©', Color(0xFFFFD700));
+          return const _StepInfo('2–3 Word Sentence Builder', '🧩', Color(0xFFFFD700));
         case 13:
-          return const _StepInfo('Pattern Phrase (Mein Name ist...)', 'ðŸ§±', Color(0xFFEC4899));
+          return const _StepInfo('Pattern Phrase (Mein Name ist...)', '🧱', Color(0xFFEC4899));
         case 14:
-          return const _StepInfo('Simple Negation (nicht / kein)', 'ðŸ”„', Color(0xFF60A5FA));
+          return const _StepInfo('Simple Negation (nicht / kein)', '🔄', Color(0xFF60A5FA));
         case 15:
-          return const _StepInfo('Quick Chat Reply (Deutsch)', 'ðŸ’¬', Color(0xFF00E676));
+          return const _StepInfo('Quick Chat Reply (Deutsch)', '💬', Color(0xFF00E676));
         case 16:
-          return const _StepInfo('Polite Phrases (Bitte, Danke)', 'ðŸ™', Color(0xFF06B6D4));
+          return const _StepInfo('Polite Phrases (Bitte, Danke)', '🙏', Color(0xFF06B6D4));
         case 17:
-          return const _StepInfo('Simple Questions (Wie heiÃŸt du?)', 'â“', Color(0xFFA855F7));
+          return const _StepInfo('Simple Questions (Wie heißt du?)', '❓', Color(0xFFA855F7));
         case 18:
-          return const _StepInfo('Spoken Arabic Avatar Chat', 'ðŸŽ™ï¸', Color(0xFFE11D48));
+          return const _StepInfo('Spoken Arabic Avatar Chat', '🎙️', Color(0xFFE11D48));
         case 19:
-          return const _StepInfo('Burg-Quest: Deutsch Tag 2', 'âš”ï¸', Color(0xFFEF4444));
+          return const _StepInfo('Burg-Quest: Deutsch Tag 2', '⚔️', Color(0xFFEF4444));
         case 20:
-          return const _StepInfo('Day 2 Final Mastery & Gate Prep', 'ðŸ†', Color(0xFFD95D39));
+          return const _StepInfo('Day 2 Final Mastery & Gate Prep', '🏆', Color(0xFFD95D39));
       }
     }
     switch (s) {
       case 1:
         return _StepInfo(
           widget.day == 1
-              ? 'Aâ€“Z + Ã„, Ã–, Ãœ, ÃŸ'
+              ? 'A–Z + Ä, Ö, Ü, ß'
               : GermanLocalizationHelper.pick(
                   en: 'Arabic Concept & Avatar Chat',
-                  ml: 'à´œàµ¼à´®àµ» à´†à´¶à´¯à´µàµà´‚ à´šà´¾à´±àµà´±àµà´‚',
-                  ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®•à®°à¯à®¤à¯à®¤à¯ & à®‰à®°à¯ˆà®¯à®¾à®Ÿà®²à¯',
-                  hi: 'à¤œà¤°à¥à¤®à¤¨ à¤•à¥‰à¤¨à¥à¤¸à¥‡à¤ªà¥à¤Ÿ à¤”à¤° à¤šà¥ˆà¤Ÿ',
-                  kn: 'à²œà²°à³à²®à²¨à³ à²ªà²°à²¿à²•à²²à³à²ªà²¨à³† à²®à²¤à³à²¤à³ à²šà²¾à²Ÿà³',
-                  te: 'à°œà°°à±à°®à°¨à± à°•à°¾à°¨à±à°¸à±†à°ªà±à°Ÿà± & à°šà°¾à°Ÿà±',
+                  ml: 'ജർമൻ ആശയവും ചാറ്റും',
+                  ta: 'ஜெர்மன் கருத்து & உரையாடல்',
+                  hi: 'जर्मन कॉन्सेप्ट और चैट',
+                  kn: 'ಜರ್ಮನ್ ಪರಿಕಲ್ಪನೆ ಮತ್ತು ಚಾಟ್',
+                  te: 'జర్మన్ కాన్సెప్ట్ & చాట్',
                 ),
-          'ðŸ”¤',
+          '🔤',
           const Color(0xFFFFCE00),
         );
       case 2:
@@ -3707,26 +3707,26 @@ class _ArabicDayOpenWorldAdventurePageState
               ? 'Arabic Alphabet Balloon Pop'
               : GermanLocalizationHelper.pick(
                   en: 'Arabic Sentence Builder',
-                  ml: 'à´œàµ¼à´®àµ» à´µà´¾à´•àµà´¯ à´¨à´¿àµ¼à´®àµà´®à´¾à´£à´‚',
-                  ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®µà®¾à®•à¯à®•à®¿à®¯ à®‰à®°à¯à®µà®¾à®•à¯à®•à®®à¯',
-                  hi: 'à¤œà¤°à¥à¤®à¤¨ à¤µà¤¾à¤•à¥à¤¯ à¤¨à¤¿à¤°à¥à¤®à¤¾à¤£',
-                  kn: 'à²œà²°à³à²®à²¨à³ à²µà²¾à²•à³à²¯ à²°à²šà²¨à³†',
-                  te: 'à°œà°°à±à°®à°¨à± à°µà°¾à°•à±à°¯ à°¨à°¿à°°à±à°®à°¾à°£à°‚',
+                  ml: 'ജർമൻ വാക്യ നിർമ്മാണം',
+                  ta: 'ஜெர்மன் வாக்கிய உருவாக்கம்',
+                  hi: 'जर्मन वाक्य निर्माण',
+                  kn: 'ಜರ್ಮನ್ ವಾಕ್ಯ ರಚನೆ',
+                  te: 'జర్మన్ వాక్య నిర్మాణం',
                 ),
-          widget.day == 1 ? 'ðŸŽˆ' : 'ðŸ§©',
+          widget.day == 1 ? '🎈' : '🧩',
           const Color(0xFF00E5FF),
         );
       case 3:
         return _StepInfo(
           GermanLocalizationHelper.pick(
             en: 'Umlaut & Spelling Master',
-            ml: 'à´…à´•àµà´·à´°à´¶àµà´¦àµà´§à´¿à´¯àµà´‚ à´‰à´‚à´²àµ—à´Ÿàµà´Ÿàµà´‚ (Ã„, Ã–, Ãœ, ÃŸ)',
-            ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®Žà®´à¯à®¤à¯à®¤à¯à®ªà¯à®ªà®¿à®´à¯ˆ (Ã„, Ã–, Ãœ, ÃŸ)',
-            hi: 'à¤œà¤°à¥à¤®à¤¨ à¤µà¤°à¥à¤¤à¤¨à¥€ à¤”à¤° à¤‰à¤®à¤²à¤¾à¤‰à¤Ÿ (Ã„, Ã–, Ãœ, ÃŸ)',
-            kn: 'à²œà²°à³à²®à²¨à³ à²•à²¾à²—à³à²£à²¿à²¤ (Ã„, Ã–, Ãœ, ÃŸ)',
-            te: 'à°œà°°à±à°®à°¨à± à°¸à±à°ªà±†à°²à±à°²à°¿à°‚à°—à± (Ã„, Ã–, Ãœ, ÃŸ)',
+            ml: 'അക്ഷരശുദ്ധിയും ഉംലൗട്ടും (Ä, Ö, Ü, ß)',
+            ta: 'ஜெர்மன் எழுத்துப்பிழை (Ä, Ö, Ü, ß)',
+            hi: 'जर्मन वर्तनी और उमलाउट (Ä, Ö, Ü, ß)',
+            kn: 'ಜರ್ಮನ್ ಕಾಗುಣಿತ (Ä, Ö, Ü, ß)',
+            te: 'జర్మన్ స్పెల్లింగ్ (Ä, Ö, Ü, ß)',
           ),
-          'âœï¸',
+          '✍️',
           const Color(0xFF38BDF8),
         );
       case 4:
@@ -3734,89 +3734,89 @@ class _ArabicDayOpenWorldAdventurePageState
           widget.day == 1
               ? GermanLocalizationHelper.pick(
                   en: '20 Everyday Arabic Words',
-                  ml: '20 à´¨à´¿à´¤àµà´¯à´œàµ€à´µà´¿à´¤ à´œàµ¼à´®àµ» à´µà´¾à´•àµà´•àµà´•àµ¾',
-                  ta: '20 à®…à®©à¯à®±à®¾à®Ÿ à®œà¯†à®°à¯à®®à®©à¯ à®šà¯Šà®±à¯à®•à®³à¯',
-                  hi: '20 à¤°à¥‹à¤œà¤¼à¤®à¤°à¥à¤°à¤¾ à¤•à¥‡ à¤œà¤°à¥à¤®à¤¨ à¤¶à¤¬à¥à¤¦',
-                  kn: '20 à²¦à³ˆà²¨à²‚à²¦à²¿à²¨ à²œà²°à³à²®à²¨à³ à²ªà²¦à²—à²³à³',
-                  te: '20 à°°à±‹à°œà±à°µà°¾à°°à±€ à°œà°°à±à°®à°¨à± à°ªà°¦à°¾à°²à±',
+                  ml: '20 നിത്യജീവിത ജർമൻ വാക്കുകൾ',
+                  ta: '20 அன்றாட ஜெர்மன் சொற்கள்',
+                  hi: '20 रोज़मर्रा के जर्मन शब्द',
+                  kn: '20 ದೈನಂದಿನ ಜರ್ಮನ್ ಪದಗಳು',
+                  te: '20 రోజువారీ జర్మన్ పదాలు',
                 )
               : GermanLocalizationHelper.pick(
                   en: 'Spoken Arabic Chat',
-                  ml: 'à´œàµ¼à´®àµ» à´¸à´‚à´¸à´¾à´° à´ªà´°à´¿à´¶àµ€à´²à´¨à´‚',
-                  ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®ªà¯‡à®šà¯à®šà¯à®ªà¯ à®ªà®¯à®¿à®±à¯à®šà®¿',
-                  hi: 'à¤œà¤°à¥à¤®à¤¨ à¤¬à¥‹à¤²à¤šà¤¾à¤² à¤šà¥ˆà¤Ÿ',
-                  kn: 'à²œà²°à³à²®à²¨à³ à²®à²¾à²¤à³à²•à²¤à³† à²…à²­à³à²¯à²¾à²¸',
-                  te: 'à°œà°°à±à°®à°¨à± à°¸à±à°ªà±€à°•à°¿à°‚à°—à± à°šà°¾à°Ÿà±',
+                  ml: 'ജർമൻ സംസാര പരിശീലനം',
+                  ta: 'ஜெர்மன் பேச்சுப் பயிற்சி',
+                  hi: 'जर्मन बोलचाल चैट',
+                  kn: 'ಜರ್ಮನ್ ಮಾತುಕತೆ ಅಭ್ಯಾಸ',
+                  te: 'జర్మన్ స్పీకింగ్ చాట్',
                 ),
-          'ðŸ“š',
+          '📚',
           const Color(0xFF10B981),
         );
       case 5:
         return _StepInfo(
           widget.day == 1
-              ? 'Aâ€“ÃŸ Wortsuche'
+              ? 'A–ß Wortsuche'
               : GermanLocalizationHelper.pick(
                   en: 'Deutsch Reading Room',
-                  ml: 'à´œàµ¼à´®àµ» à´µà´¾à´¯à´¨ à´®àµà´±à´¿',
-                  ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®µà®¾à®šà®¿à®ªà¯à®ªà¯ à®…à®±à¯ˆ',
-                  hi: 'à¤œà¤°à¥à¤®à¤¨ à¤ªà¤ à¤¨ à¤•à¤•à¥à¤·',
-                  kn: 'à²œà²°à³à²®à²¨à³ à²“à²¦à³à²µ à²•à³Šà² à²¡à²¿',
-                  te: 'à°œà°°à±à°®à°¨à± à°°à±€à°¡à°¿à°‚à°—à± à°°à±‚à°®à±',
+                  ml: 'ജർമൻ വായന മുറി',
+                  ta: 'ஜெர்மன் வாசிப்பு அறை',
+                  hi: 'जर्मन पठन कक्ष',
+                  kn: 'ಜರ್ಮನ್ ಓದುವ ಕೊಠಡಿ',
+                  te: 'జర్మన్ రీడింగ్ రూమ్',
                 ),
-          'ðŸ”',
+          '🔍',
           const Color(0xFFF59E0B),
         );
       case 6:
         return _StepInfo(
           widget.day == 1
-              ? 'Write Arabic Aâ€“M (Trace)'
+              ? 'Write Arabic A–M (Trace)'
               : GermanLocalizationHelper.pick(
                   en: 'Alltags-Redewendungen',
-                  ml: 'à´œàµ¼à´®àµ» à´¨à´¿à´¤àµà´¯àµ‹à´ªà´¯àµ‹à´— à´ªàµà´°à´¯àµ‹à´—à´™àµà´™àµ¾',
-                  ta: 'à®…à®©à¯à®±à®¾à®Ÿ à®œà¯†à®°à¯à®®à®©à¯ à®šà¯Šà®±à¯à®±à¯Šà®Ÿà®°à¯à®•à®³à¯',
-                  hi: 'à¤°à¥‹à¤œà¤¼à¤®à¤°à¥à¤°à¤¾ à¤•à¥‡ à¤œà¤°à¥à¤®à¤¨ à¤®à¥à¤¹à¤¾à¤µà¤°à¥‡',
-                  kn: 'à²¦à³ˆà²¨à²‚à²¦à²¿à²¨ à²œà²°à³à²®à²¨à³ à²¨à³à²¡à²¿à²—à²Ÿà³à²Ÿà³à²—à²³à³',
-                  te: 'à°°à±‹à°œà±à°µà°¾à°°à±€ à°œà°°à±à°®à°¨à± à°ªà°¦à°¬à°‚à°§à°¾à°²à±',
+                  ml: 'ജർമൻ നിത്യോപയോഗ പ്രയോഗങ്ങൾ',
+                  ta: 'அன்றாட ஜெர்மன் சொற்றொடர்கள்',
+                  hi: 'रोज़मर्रा के जर्मन मुहावरे',
+                  kn: 'ದೈನಂದಿನ ಜರ್ಮನ್ ನುಡಿಗಟ್ಟುಗಳು',
+                  te: 'రోజువారీ జర్మన్ పదబంధాలు',
                 ),
-          widget.day == 1 ? 'âœï¸' : 'ðŸ’¬',
+          widget.day == 1 ? '✍️' : '💬',
           const Color(0xFF06B6D4),
           isNew: true,
         );
       case 7:
         return _StepInfo(
-          widget.day == 1 ? 'Write Arabic Nâ€“Z (Trace)' : 'der / die / das Labor',
-          widget.day == 1 ? 'âœï¸' : 'âš–ï¸',
+          widget.day == 1 ? 'Write Arabic N–Z (Trace)' : 'der / die / das Labor',
+          widget.day == 1 ? '✍️' : '⚖️',
           const Color(0xFF38BDF8),
         );
       case 10:
         return const _StepInfo(
-            'der / die / das Labor', 'âš–ï¸', Color(0xFF38BDF8));
+            'der / die / das Labor', '⚖️', Color(0xFF38BDF8));
       case 8:
         return _StepInfo(
           widget.day == 1
-              ? 'Write Ã„, Ã–, Ãœ, ÃŸ (Trace)'
+              ? 'Write Ä, Ö, Ü, ß (Trace)'
               : GermanLocalizationHelper.pick(
                   en: 'Deutsch Lesesaal',
-                  ml: 'à´œàµ¼à´®àµ» à´µà´¾à´¯à´¨à´¶à´¾à´²',
-                  ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®µà®¾à®šà®¿à®ªà¯à®ªà¯',
-                  hi: 'à¤œà¤°à¥à¤®à¤¨ à¤ªà¤ à¤¨',
-                  kn: 'à²œà²°à³à²®à²¨à³ à²“à²¦à³',
-                  te: 'à°œà°°à±à°®à°¨à± à°°à±€à°¡à°¿à°‚à°—à±',
+                  ml: 'ജർമൻ വായനശാല',
+                  ta: 'ஜெர்மன் வாசிப்பு',
+                  hi: 'जर्मन पठन',
+                  kn: 'ಜರ್ಮನ್ ಓದು',
+                  te: 'జర్మన్ రీడింగ్',
                 ),
-          widget.day == 1 ? 'âœï¸' : 'ðŸ“–',
+          widget.day == 1 ? '✍️' : '📖',
           const Color(0xFFFFCE00),
         );
       case 11:
         return _StepInfo(
           GermanLocalizationHelper.pick(
             en: 'Deutsch Lesesaal',
-            ml: 'à´œàµ¼à´®àµ» à´µà´¾à´¯à´¨à´¶à´¾à´²',
-            ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®µà®¾à®šà®¿à®ªà¯à®ªà¯',
-            hi: 'à¤œà¤°à¥à¤®à¤¨ à¤ªà¤ à¤¨',
-            kn: 'à²œà²°à³à²®à²¨à³ à²“à²¦à³',
-            te: 'à°œà°°à±à°®à°¨à± à°°à±€à°¡à°¿à°‚à°—à±',
+            ml: 'ജർമൻ വായനശാല',
+            ta: 'ஜெர்மன் வாசிப்பு',
+            hi: 'जर्मन पठन',
+            kn: 'ಜರ್ಮನ್ ಓದು',
+            te: 'జర్మన్ రీడింగ్',
           ),
-          'ðŸ“–',
+          '📖',
           const Color(0xFFFFCE00),
         );
       case 9:
@@ -3825,31 +3825,31 @@ class _ArabicDayOpenWorldAdventurePageState
               ? '2-Word Pairing (Mein Buch)'
               : GermanLocalizationHelper.pick(
                   en: 'Satzmuster-Baukasten',
-                  ml: 'à´œàµ¼à´®àµ» à´µà´¾à´•àµà´¯ à´˜à´Ÿà´¨',
-                  ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®µà®¾à®•à¯à®•à®¿à®¯ à®µà®Ÿà®¿à®µà®®à¯',
-                  hi: 'à¤œà¤°à¥à¤®à¤¨ à¤µà¤¾à¤•à¥à¤¯ à¤ªà¥ˆà¤Ÿà¤°à¥à¤¨',
-                  kn: 'à²œà²°à³à²®à²¨à³ à²µà²¾à²•à³à²¯ à²®à²¾à²¦à²°à²¿',
-                  te: 'à°œà°°à±à°®à°¨à± à°µà°¾à°•à±à°¯ à°¨à°®à±‚à°¨à°¾',
+                  ml: 'ജർമൻ വാക്യ ഘടന',
+                  ta: 'ஜெர்மன் வாக்கிய வடிவம்',
+                  hi: 'जर्मन वाक्य पैटर्न',
+                  kn: 'ಜರ್ಮನ್ ವಾಕ್ಯ ಮಾದರಿ',
+                  te: 'జర్మన్ వాక్య నమూనా',
                 ),
-          'ðŸ§©',
+          '🧩',
           const Color(0xFF10B981),
         );
       case 12:
         return const _StepInfo(
-            'Umlaut-Detektiv (Ã„, Ã–, Ãœ, ÃŸ)', 'ðŸ”', Color(0xFFFFD700));
+            'Umlaut-Detektiv (Ä, Ö, Ü, ß)', '🔍', Color(0xFFFFD700));
       case 13:
         return _StepInfo(
           widget.day == 1
               ? GermanLocalizationHelper.pick(
                   en: 'Spoken Arabic Dialogue',
-                  ml: 'à´œàµ¼à´®àµ» à´¸à´‚à´­à´¾à´·à´£ à´ªà´°à´¿à´¶àµ€à´²à´¨à´‚',
-                  ta: 'à®œà¯†à®°à¯à®®à®©à¯ à®‰à®°à¯ˆà®¯à®¾à®Ÿà®²à¯ à®ªà®¯à®¿à®±à¯à®šà®¿',
-                  hi: 'à¤œà¤°à¥à¤®à¤¨ à¤¸à¤‚à¤µà¤¾à¤¦ à¤…à¤­à¥à¤¯à¤¾à¤¸',
-                  kn: 'à²œà²°à³à²®à²¨à³ à²¸à²‚à²­à²¾à²·à²£à³† à²…à²­à³à²¯à²¾à²¸',
-                  te: 'à°œà°°à±à°®à°¨à± à°¸à°‚à°­à°¾à°·à°£ à°…à°­à±à°¯à°¾à°¸à°‚',
+                  ml: 'ജർമൻ സംഭാഷണ പരിശീലനം',
+                  ta: 'ஜெர்மன் உரையாடல் பயிற்சி',
+                  hi: 'जर्मन संवाद अभ्यास',
+                  kn: 'ಜರ್ಮನ್ ಸಂಭಾಷಣೆ ಅಭ್ಯಾಸ',
+                  te: 'జర్మన్ సంభాషణ అభ్యాసం',
                 )
               : 'Deutsch Sprech-Simulator',
-          'ðŸŽ™ï¸',
+          '🎙️',
           const Color(0xFFEC4899),
         );
       case 14:
@@ -3857,21 +3857,21 @@ class _ArabicDayOpenWorldAdventurePageState
           widget.day == 1
               ? 'Deutsch Lesesaal: Tag 1'
               : 'Deutsch-Wortschatz Fahrt',
-          'ðŸ“–',
+          '📖',
           const Color(0xFF60A5FA),
         );
       case 15:
         return const _StepInfo(
-            'Zeitformen-Spiel (Deutsch)', 'â³', Color(0xFFFF9100));
+            'Zeitformen-Spiel (Deutsch)', '⏳', Color(0xFFFF9100));
       case 16:
         return const _StepInfo(
-            'Chat-Antworten (Deutsch)', 'ðŸ’¬', Color(0xFF00E676));
+            'Chat-Antworten (Deutsch)', '💬', Color(0xFF00E676));
       case 17:
         return _StepInfo(
           widget.day == 1
               ? 'Spoken Arabic (Guten Morgen!)'
               : 'nicht / kein Verneinung',
-          widget.day == 1 ? 'ðŸ—£ï¸' : 'ðŸ”„',
+          widget.day == 1 ? '🗣️' : '🔄',
           const Color(0xFFA855F7),
         );
       case 18:
@@ -3879,17 +3879,17 @@ class _ArabicDayOpenWorldAdventurePageState
           widget.day == 1
               ? 'Spoken Arabic Chat (Hallo!)'
               : 'Kurze Rede (Deutsch)',
-          'ðŸŽ™ï¸',
+          '🎙️',
           const Color(0xFFE11D48),
         );
       case 19:
-        return _StepInfo('Burg-Quest: Deutsch Tag ${widget.day}', 'âš”ï¸',
+        return _StepInfo('Burg-Quest: Deutsch Tag ${widget.day}', '⚔️',
             const Color(0xFFEF4444));
       case 20:
-        return _StepInfo('Satzmuster & Tag-${widget.day}-Test', 'ðŸ§©',
+        return _StepInfo('Satzmuster & Tag-${widget.day}-Test', '🧩',
             const Color(0xFFD95D39));
       default:
-        return const _StepInfo('Deutsch Ãœbung', 'â­', Colors.white);
+        return const _StepInfo('Deutsch Übung', '⭐', Colors.white);
     }
   }
 
@@ -4456,7 +4456,7 @@ class _StepInfo {
   const _StepInfo(this.title, this.icon, this.color, {this.isNew = false});
 }
 
-/// ðŸŽ¨ 100% Daytime / Light Mode Open World Mountain & Living Ocean Painter
+/// 🎨 100% Daytime / Light Mode Open World Mountain & Living Ocean Painter
 class _DayOpenWorldMountainPainter extends CustomPainter {
   final double gameTime;
   final List<CruisingBoat> boats;
@@ -4694,7 +4694,7 @@ class _DayOpenWorldMountainPainter extends CustomPainter {
       true;
 }
 
-/// ðŸŽï¸ Red & Gold Sports Buggy Painter with Spinning Rims & Driver Avatar
+/// 🏎️ Red & Gold Sports Buggy Painter with Spinning Rims & Driver Avatar
 class _SportsBuggyPainter extends CustomPainter {
   final double wheelAngle;
   final VectorAvatarPainter avatarPainter;
@@ -4821,7 +4821,7 @@ class _SportsBuggyPainter extends CustomPainter {
       oldDelegate.wheelAngle != wheelAngle;
 }
 
-/// ðŸ“® Flame-powered Red Feedback Letter Box floating in the Open World
+/// 📮 Flame-powered Red Feedback Letter Box floating in the Open World
 class PocketFlameFeedbackLetterBoxGame extends FlameGame {
   @override
   Color backgroundColor() => Colors.transparent;
