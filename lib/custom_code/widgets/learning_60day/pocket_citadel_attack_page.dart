@@ -1681,7 +1681,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     if (val != null) setDialogState(() => selectedReason = val);
                   },
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 5),
                 Text(
                   'The President and Supreme Court investigate fake questions. Fraudulent traps result in Citadel Demolition and Score Penalties.',
                   style: GoogleFonts.inter(color: Colors.white38, fontSize: 10),
@@ -4059,7 +4059,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 5),
                             Text(
                               'Complete and pass Levels 1–19 to unlock the President Challenge. Once you have passed Level 19, you can challenge the President.',
                               style: GoogleFonts.inter(
@@ -4098,7 +4098,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 5),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: LinearProgressIndicator(
@@ -4466,7 +4466,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
             ],
           ),
         );
@@ -5275,7 +5275,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                               color: Colors.white70, fontSize: 12),
                         ),
                         if (mediaUrl != null && mediaUrl.isNotEmpty) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 5),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(10),
                             child: Image.network(
@@ -6102,7 +6102,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -6123,7 +6123,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -7054,7 +7054,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     ),
                   ],
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
               Builder(
                 builder: (context) {
                   final cachedPlot = PoketCosmosAllocationService.instance
@@ -7104,6 +7104,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 7.5),
+                            alignment: Alignment.center,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [Color(0xFF0F766E), Color(0xFF065F46)],
@@ -7116,21 +7117,14 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                                 width: 1.2,
                               ),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text('📍', style: TextStyle(fontSize: 12)),
-                                const SizedBox(width: 5),
-                                Text(
-                                  'PLOT',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.7,
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              'PLOT',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.7,
+                              ),
                             ),
                           ),
                         ),
@@ -7146,13 +7140,14 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                               MaterialPageRoute(
                                 builder: (_) => PoketCosmosNavigatorPage(
                                   initialPlanetCode: resolvedPlanetCode,
-                                  initialScreen: 1,
+                                  initialScreen: 0,
                                 ),
                               ),
                             );
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 7.5),
+                            alignment: Alignment.center,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [Color(0xFF1D4ED8), Color(0xFF1E3A8A)],
@@ -7165,21 +7160,14 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                                 width: 1.2,
                               ),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text('🏝️', style: TextStyle(fontSize: 12)),
-                                const SizedBox(width: 5),
-                                Text(
-                                  'ISLANDS',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.7,
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              'PLANET',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.7,
+                              ),
                             ),
                           ),
                         ),
@@ -8928,7 +8916,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     );
                   },
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 5),
                 // 🎮 Interactive Game Header Badge
                 Builder(
                   builder: (_) {
@@ -9239,7 +9227,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 5),
 
                           // Word Bank Chips
                           Wrap(

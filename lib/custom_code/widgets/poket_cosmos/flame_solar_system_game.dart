@@ -295,7 +295,20 @@ class FlameSolarSystemGame extends FlameGame with TapCallbacks {
         satOrbitPaint,
       );
 
+      final isSatSel = sat.toPlanet().id == selectedPlanet?.id;
+
       // Satellite Sphere with 3D Shading
+      if (isSatSel) {
+        final satGlowPaint = Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFFFFD700).withValues(alpha: 0.65),
+              sat.glowColor.withValues(alpha: 0.0),
+            ],
+          ).createShader(Rect.fromCircle(center: satPos, radius: sat.radius * 3.0));
+        canvas.drawCircle(satPos, sat.radius * 3.0, satGlowPaint);
+      }
+
       final satPaint = Paint()
         ..shader = RadialGradient(
           center: const Alignment(-0.35, -0.35),
@@ -307,15 +320,23 @@ class FlameSolarSystemGame extends FlameGame with TapCallbacks {
         ).createShader(Rect.fromCircle(center: satPos, radius: sat.radius));
       canvas.drawCircle(satPos, sat.radius, satPaint);
 
+      if (isSatSel) {
+        final satSelRing = Paint()
+          ..color = const Color(0xFFFFD700)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6;
+        canvas.drawCircle(satPos, sat.radius + 3.2, satSelRing);
+      }
+
       // Mini Moon Label (e.g. "The Moon 🌕" or "Europa 🧊")
       final satLabel = TextPainter(
         text: TextSpan(
           text: sat.name,
-          style: const TextStyle(
-            color: Colors.white70,
+          style: TextStyle(
+            color: isSatSel ? const Color(0xFFFFD700) : Colors.white70,
             fontSize: 7.2,
             fontWeight: FontWeight.bold,
-            shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+            shadows: const [Shadow(color: Colors.black, blurRadius: 4)],
           ),
         ),
         textDirection: TextDirection.ltr,

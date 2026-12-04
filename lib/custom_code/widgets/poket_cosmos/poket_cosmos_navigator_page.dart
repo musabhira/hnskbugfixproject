@@ -157,6 +157,13 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
         _activeScreen = widget.initialScreen;
         _currentIslandIndex = 0;
         _loadIslandPlots(matched.countryMaps.first);
+        if (widget.initialScreen == 0) {
+          _focusedOrbitPlanet = matched;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _focusAndZoomOrbitPlanet(matched!);
+          });
+        }
       } else {
         _loadIslandPlots(_planets.first.countryMaps.first);
       }
@@ -792,6 +799,172 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
     _aerialMapZoomController.value = Matrix4.identity();
   }
 
+  void _focusAndZoomOrbitPlanet(PoketPlanet target) {
+    final isMoon = !_planets.any((p) => p.id == target.id);
+    final double scale = isMoon ? 1.8 : 1.45;
+    final size = MediaQuery.of(context).size;
+    final double tx = size.width / 2 - 650.0 * scale;
+    final double ty = size.height / 2 - 650.0 * scale;
+    setState(() {
+      _hubMode = 0;
+      _focusedOrbitPlanet = target;
+      _orbitGame?.focusOnPlanet(target);
+      _orbitInteractiveController.value = Matrix4.identity()
+        ..translateByDouble(tx, ty, 0.0, 1.0)
+        ..scaleByDouble(scale, scale, 1.0, 1.0);
+    });
+  }
+
+  List<PoketPlanet> _all15Worlds() {
+    final List<PoketPlanet> worlds = [];
+    for (final p in _planets) {
+      worlds.add(p);
+      for (final sat in p.satellites) {
+        worlds.add(sat.toPlanet());
+      }
+    }
+    return worlds;
+  }
+
+  void _showAllWorldsPickerSheet() {
+    final worlds = _all15Worlds();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF111622),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.72,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Cosmos Worlds (${worlds.length})',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded,
+                            color: Colors.white60, size: 20),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(color: Colors.white10, height: 1),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+                    itemCount: worlds.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (_, idx) {
+                      final w = worlds[idx];
+                      final isMoon = !_planets.any((p) => p.id == w.id);
+                      final isFocused = _focusedOrbitPlanet?.id == w.id;
+                      return Material(
+                        color: isFocused
+                            ? const Color(0xFFFFD700).withValues(alpha: 0.12)
+                            : const Color(0xFF182032),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.pop(ctx);
+                            _focusAndZoomOrbitPlanet(w);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isFocused
+                                    ? const Color(0xFFFFD700)
+                                    : Colors.white10,
+                                width: isFocused ? 1.3 : 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                PlanetSphereIconWidget(
+                                  name: w.name,
+                                  primaryColor: w.primaryColor,
+                                  glowColor: w.glowColor,
+                                  size: 34,
+                                  isMoon: isMoon,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    w.name,
+                                    style: GoogleFonts.outfit(
+                                      color: isFocused
+                                          ? const Color(0xFFFFD700)
+                                          : Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (isMoon)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      'Moon',
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.white70,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _zoomOrbit(double factor) {
     final currentScale = _orbitInteractiveController.value.getMaxScaleOnAxis();
     final newScale = (currentScale * factor).clamp(0.4, 3.2);
@@ -889,29 +1062,23 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildHeaderIconTab(
-                        icon: Icons.public_rounded,
-                        tooltip: 'Solar System 🪐',
-                        isSelected: _hubMode == 0,
-                        onTap: () => setState(() => _hubMode = 0),
-                      ),
-                      _buildHeaderIconTab(
-                        icon: Icons.format_list_bulleted_rounded,
-                        tooltip: 'Planets Directory 📋',
-                        isSelected: _hubMode == 1,
-                        onTap: () => setState(() => _hubMode = 1),
-                      ),
-                    ],
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    _showAllWorldsPickerSheet();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: const Icon(
+                      Icons.menu_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
                 ),
               ],
@@ -966,27 +1133,21 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
                         ),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('🏝️', style: TextStyle(fontSize: 11)),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Island Visit',
-                            style: GoogleFonts.outfit(
-                              color: Colors.black,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'ISLANDS',
+                        style: GoogleFonts.outfit(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 11.5,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ),
@@ -1072,10 +1233,7 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
       followSelectedPlanet: _focusedOrbitPlanet != null,
       onPlanetSelected: (planet) {
         HapticFeedback.selectionClick();
-        setState(() {
-          _focusedOrbitPlanet = planet;
-          _orbitGame?.focusOnPlanet(planet);
-        });
+        _focusAndZoomOrbitPlanet(planet);
       },
     );
     return InteractiveViewer(
@@ -1745,9 +1903,9 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
                                 },
                                 icon: Text(isOwn ? '🛡️' : '⚔️',
                                     style: const TextStyle(fontSize: 14)),
-                                label: Text(
-                                  isOwn ? 'Mock Attack' : 'Attack',
-                                  style: const TextStyle(
+                                label: const Text(
+                                  'Attack',
+                                  style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12),
                                 ),
@@ -2824,30 +2982,6 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
         onPressed: onTap,
         constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
         padding: EdgeInsets.zero,
-      ),
-    );
-  }
-
-  Widget _buildHeaderIconTab({
-    required IconData icon,
-    required String tooltip,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFD700) : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Icon(
-          icon,
-          size: 17,
-          color: isSelected ? Colors.black : Colors.white60,
-        ),
       ),
     );
   }
