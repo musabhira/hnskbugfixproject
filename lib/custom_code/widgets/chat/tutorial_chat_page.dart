@@ -145,20 +145,28 @@ class TutorialChatPage extends StatefulWidget {
   State<TutorialChatPage> createState() => _TutorialChatPageState();
 }
 
-class _TutorialChatPageState extends State<TutorialChatPage> {
+class _TutorialChatPageState extends State<TutorialChatPage>
+    with SingleTickerProviderStateMixin {
   bool _loading = true;
   List<TutorialVideoItem> _items = const [];
+  List<TutorialVideoItem> _allItems = const [];
   String? _playingItemId;
   YoutubePlayerController? _inlineYtController;
+  late final TabController _tabCtrl;
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
+    _tabCtrl = TabController(length: 2, vsync: this);
     _load();
   }
 
   @override
   void dispose() {
+    _tabCtrl.dispose();
+    _searchCtrl.dispose();
     _inlineYtController?.dispose();
     super.dispose();
   }
@@ -186,10 +194,14 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
   }
 
   Future<void> _load() async {
-    final list = await PocketTutorialService.fetchTutorials(adminAll: false);
+    final results = await Future.wait([
+      PocketTutorialService.fetchTutorials(adminAll: false),
+      PocketTutorialService.fetchTutorials(adminAll: true),
+    ]);
     if (!mounted) return;
     setState(() {
-      _items = list.reversed.toList(); // Oldest top -> newest bottom like WhatsApp
+      _items = results[0].reversed.toList(); // Oldest top -> newest bottom
+      _allItems = results[1]; // Latest first for Search grid
       _loading = false;
     });
   }
@@ -247,47 +259,201 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
+        bottom: TabBar(
+          controller: _tabCtrl,
+          indicatorColor: const Color(0xFF10B981),
+          indicatorWeight: 2.5,
+          labelColor: const Color(0xFF34D399),
+          unselectedLabelColor: Colors.white60,
+          labelStyle: GoogleFonts.outfit(
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+          ),
+          tabs: const [
+            Tab(text: 'Tutorials'),
+            Tab(text: 'Search'),
+          ],
+        ),
       ),
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(color: Color(0xFF10B981)),
             )
-          : _items.isEmpty
+          : TabBarView(
+              controller: _tabCtrl,
+              children: [
+                _items.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('🎬', style: TextStyle(fontSize: 48)),
+                              const SizedBox(height: 12),
+                              Text(
+                                'No tutorial videos yet',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
+                        itemCount: _items.length,
+                        itemBuilder: (context, i) => _buildBubble(_items[i]),
+                      ),
+                _buildSearchGridTab(),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildSearchGridTab() {
+    final q = _searchQuery.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? _allItems
+        : _allItems
+            .where((t) =>
+                t.title.toLowerCase().contains(q) ||
+                t.category.toLowerCase().contains(q) ||
+                t.version.toLowerCase().contains(q))
+            .toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+          child: TextField(
+            controller: _searchCtrl,
+            onChanged: (v) => setState(() => _searchQuery = v),
+            style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
+            decoration: InputDecoration(
+              hintText: 'Search all tutorials (English, PSC, Arabic...)',
+              hintStyle: const TextStyle(color: Colors.white54, fontSize: 13),
+              prefixIcon:
+                  const Icon(Icons.search_rounded, color: Color(0xFF34D399)),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded,
+                          color: Colors.white54, size: 18),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: const Color(0xFF1F2C34),
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: filtered.isEmpty
               ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('🎬', style: TextStyle(fontSize: 48)),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No tutorial videos yet',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.outfit(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'New YouTube tutorials posted for your category or Public will appear right here as chat messages.',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
-                            color: Colors.white60,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: Text(
+                    'No matching tutorials found',
+                    style: GoogleFonts.outfit(
+                        color: Colors.white54, fontSize: 14),
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
-                  itemCount: _items.length,
-                  itemBuilder: (context, i) => _buildBubble(_items[i]),
+              : GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.92,
+                  ),
+                  itemCount: filtered.length,
+                  itemBuilder: (context, idx) {
+                    final item = filtered[idx];
+                    return GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        TutorialYoutubePlayerPage.open(context, item: item);
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1F2C34),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFF10B981)
+                                .withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(13)),
+                              child: AspectRatio(
+                                aspectRatio: 16 / 9,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (item.thumbnailUrl.isNotEmpty)
+                                      CachedNetworkImage(
+                                        imageUrl: item.thumbnailUrl,
+                                        fit: BoxFit.cover,
+                                      )
+                                    else
+                                      Container(color: Colors.black54),
+                                    Center(
+                                      child: Container(
+                                        width: 38,
+                                        height: 26,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFF0000),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(
+                                            Icons.play_arrow_rounded,
+                                            color: Colors.white,
+                                            size: 20),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Text(
+                                  item.title,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                    height: 1.25,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
+        ),
+      ],
     );
   }
 
@@ -315,32 +481,6 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    item.categoryLabel,
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFF34D399),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  timeStr,
-                  style: GoogleFonts.inter(color: Colors.white38, fontSize: 10),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
             // Embedded YouTube Video Frame (plays inline right inside the chat bubble on tap!)
             if (_playingItemId == item.id && _inlineYtController != null)
               ClipRRect(
@@ -454,23 +594,26 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              item.title,
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 14.5,
-                height: 1.3,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Tap video to watch inside PoketMates',
-              style: GoogleFonts.inter(
-                color: const Color(0xFF34D399),
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(
+                    item.title,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  timeStr,
+                  style: GoogleFonts.inter(color: Colors.white38, fontSize: 10),
+                ),
+              ],
             ),
           ],
         ),

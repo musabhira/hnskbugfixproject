@@ -11,6 +11,7 @@ class TutorialVideoItem {
   final String youtubeUrl;
   final String videoId;
   final String category; // 'all' | 'english' | 'psc' | 'german' | 'arabic'
+  final String version; // e.g. '1.0.378' or 'v1.0'
   final DateTime createdAt;
 
   const TutorialVideoItem({
@@ -19,6 +20,7 @@ class TutorialVideoItem {
     required this.youtubeUrl,
     required this.videoId,
     required this.category,
+    this.version = '',
     required this.createdAt,
   });
 
@@ -46,6 +48,7 @@ class TutorialVideoItem {
         'youtube_url': youtubeUrl,
         'video_id': videoId,
         'category': category,
+        'version': version,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -60,6 +63,7 @@ class TutorialVideoItem {
       youtubeUrl: url,
       videoId: vid,
       category: (m['category'] ?? 'all').toString().toLowerCase(),
+      version: (m['version'] ?? '').toString(),
       createdAt: DateTime.tryParse((m['created_at'] ?? '').toString()) ??
           DateTime.now(),
     );
@@ -170,6 +174,7 @@ class PocketTutorialService {
     required String title,
     required String youtubeUrl,
     required String category,
+    String version = '',
   }) async {
     final videoId = extractYoutubeVideoId(youtubeUrl);
     if (videoId.isEmpty) return false;
@@ -181,6 +186,7 @@ class PocketTutorialService {
       youtubeUrl: youtubeUrl.trim(),
       videoId: videoId,
       category: category.toLowerCase().trim(),
+      version: version.trim(),
       createdAt: now,
     );
 

@@ -22080,6 +22080,7 @@ class _AdminTutorialManagerTab extends StatefulWidget {
 class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
   final TextEditingController _titleCtrl = TextEditingController();
   final TextEditingController _urlCtrl = TextEditingController();
+  final TextEditingController _versionCtrl = TextEditingController();
   String _selectedCategory = 'all';
   bool _isPublishing = false;
   bool _isLoading = true;
@@ -22129,12 +22130,14 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
       title: title,
       youtubeUrl: url,
       category: _selectedCategory,
+      version: _versionCtrl.text.trim(),
     );
     if (!mounted) return;
     setState(() => _isPublishing = false);
     if (ok) {
       _titleCtrl.clear();
       _urlCtrl.clear();
+      _versionCtrl.clear();
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -22150,6 +22153,7 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
   void dispose() {
     _titleCtrl.dispose();
     _urlCtrl.dispose();
+    _versionCtrl.dispose();
     super.dispose();
   }
 
@@ -22229,6 +22233,21 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
                   style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
                   decoration: InputDecoration(
                     labelText: 'YouTube Video URL (watch / youtu.be / shorts)',
+                    labelStyle: const TextStyle(color: Colors.white60),
+                    filled: true,
+                    fillColor: const Color(0xFF0B1120),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _versionCtrl,
+                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    labelText: 'App Version (e.g. 1.0.378)',
                     labelStyle: const TextStyle(color: Colors.white60),
                     filled: true,
                     fillColor: const Color(0xFF0B1120),
@@ -22322,13 +22341,42 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              t.categoryLabel,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF34D399),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
+                            Row(
+                              children: [
+                                Text(
+                                  t.categoryLabel,
+                                  style: GoogleFonts.outfit(
+                                    color: const Color(0xFF34D399),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                if (t.version.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF38BDF8)
+                                          .withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: const Color(0xFF38BDF8)
+                                            .withValues(alpha: 0.45),
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'v${t.version}',
+                                      style: GoogleFonts.outfit(
+                                        color: const Color(0xFF38BDF8),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                             Text(
                               t.title,
