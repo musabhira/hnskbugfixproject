@@ -7057,18 +7057,26 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
               const SizedBox(height: 8),
               Builder(
                 builder: (context) {
-                  final pinStr = _resolvedCosmosPin ?? widget.neighbor.cosmosPin ?? '';
+                  final cachedPlot = PoketCosmosAllocationService.instance
+                      .getCachedUserPlot(widget.neighbor.id);
+                  final pinStr = cachedPlot?.postalPinCode ??
+                      widget.neighbor.cosmosPin ??
+                      '';
                   final pinMatch = RegExp(r'PKT-W(\d+)-([A-Z]+)-I\d+-P(\d+)')
                       .allMatches(pinStr)
                       .lastOrNull;
-                  final resolvedPlanetCode = _resolvedColony?.code ??
-                      pinMatch?.group(2) ??
+                  final resolvedPlanetCode = pinMatch?.group(2) ??
                       widget.neighbor.planetCode ??
-                      'EP';
+                      (cachedPlot != null
+                          ? PoketCosmosAllocationService.instance
+                              .getColonyByPlanetName(cachedPlot.planetName)
+                              .code
+                          : 'EP');
                   final resolvedWave = pinMatch != null
                       ? (int.tryParse(pinMatch.group(1) ?? '1') ?? 1)
                       : 1;
                   final resolvedPlot = widget.neighbor.plotNumber ??
+                      cachedPlot?.plotNumber ??
                       (pinMatch != null
                           ? (int.tryParse(pinMatch.group(3) ?? '1') ?? 1)
                           : 1);
