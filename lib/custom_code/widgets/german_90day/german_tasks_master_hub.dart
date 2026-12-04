@@ -36,7 +36,8 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_pract
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_ground_tabs.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fluency_gym_detail_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_level_exam_dialog.dart';
-import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_alphabet_phonics_game_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_day1_alphabet_chat_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/games/german_alphabet_balloon_sky_game_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_opposite_words_game_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/zero_foundation_curriculum_db.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_mission_curriculum_registry.dart';
@@ -971,9 +972,19 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
 
   // --- 17 DEDICATED IN-PATH SUB-STEP LAUNCHERS ---
 
-  // 1: Interactive Teacher Game (Replaced static theory page!)
+  // 1: Day 1 German Alphabet (A–Z + Ä, Ö, Ü, ß); Days 2+ Interactive Teacher Game
   Future<void> _launchStep1_Theory(int day) async {
     HapticFeedback.lightImpact();
+    if (day == 1) {
+      await GermanDay1AlphabetChatPage.show(
+        context,
+        userId: widget.userId ?? _supabase.auth.currentUser?.id,
+        onStepFinished: (_) async {
+          await _onSubStepFinished(day, 1);
+        },
+      );
+      return;
+    }
     await PocketInteractiveTeacherGameModal.show(
       context,
       day: day,
@@ -1149,36 +1160,14 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
       return;
     }
 
-    List<AlphabetPhonicItem> phonicsList = [];
-    try {
-      if (level == LearnerLevel.zero) {
-        final zeroPlan = ZeroFoundationCurriculumDB.getDayPlan(day);
-        if (zeroPlan.phonicsDrills.isNotEmpty) {
-          phonicsList = zeroPlan.phonicsDrills;
-        }
-      }
-      if (phonicsList.isEmpty) {
-        phonicsList = PocketMissionCurriculumRegistry.getAlphabetPhonics(day);
-      }
-    } catch (_) {}
-
-    if (phonicsList.isNotEmpty) {
-      final res = await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => PocketAlphabetPhonicsGamePage(
-            day: day,
-            selectedLanguage: 'Malayalam',
-            phonicsList: phonicsList,
-          ),
-        ),
-      );
-      if (res == true) {
+    // 🇩🇪 Day 1: German 30-Letter Alphabet Balloon Game (no English A for Apple!)
+    await GermanAlphabetBalloonSkyGamePage.show(
+      context,
+      userId: widget.userId ?? _supabase.auth.currentUser?.id,
+      onCompleted: () async {
         await _onSubStepFinished(day, 3);
-      }
-    } else {
-      await _onSubStepFinished(day, 3);
-    }
+      },
+    );
   }
 
   // 4: Fluency Gym
