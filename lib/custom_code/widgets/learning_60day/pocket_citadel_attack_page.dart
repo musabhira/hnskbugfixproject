@@ -5732,30 +5732,6 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                 ),
                 const SizedBox(width: 5),
 
-                // 🗺️ Citizen Island Plot Map Button (Direct jump to their home island plot)
-                Tooltip(
-                  message: "View Citizen's Island Plot 🗺️",
-                  child: InkWell(
-                    onTap: _navigateToDefenderPlotOnIsland,
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: const Color(0xFF38BDF8), width: 1.2),
-                      ),
-                      child: const Center(
-                        child: Icon(Icons.map_rounded,
-                            color: Color(0xFF38BDF8), size: 16),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 5),
-
                 // 🛡️ Settings Button for own profile, OR Safety & Options Menu Button for other defenders
                 if (widget.neighbor.isMe || widget.isDefenseMode)
                   Tooltip(
@@ -7062,8 +7038,12 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
               const SizedBox(height: 5),
               Builder(
                 builder: (context) {
-                  final cachedPlot = PoketCosmosAllocationService.instance
-                      .getCachedUserPlot(widget.neighbor.id);
+                  final cachedPlot = (widget.neighbor.isMe
+                          ? PoketCosmosAllocationService
+                              .instance.currentBirthPlot
+                          : null) ??
+                      PoketCosmosAllocationService.instance
+                          .getCachedUserPlot(widget.neighbor.id);
                   final pinStr = cachedPlot?.postalPinCode ??
                       widget.neighbor.cosmosPin ??
                       '';
@@ -7071,12 +7051,13 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                       .allMatches(pinStr)
                       .lastOrNull;
                   final resolvedPlanetCode = pinMatch?.group(2) ??
-                      widget.neighbor.planetCode ??
                       (cachedPlot != null
                           ? PoketCosmosAllocationService.instance
                               .getColonyByPlanetName(cachedPlot.planetName)
                               .code
-                          : 'EP');
+                          : null) ??
+                      widget.neighbor.planetCode ??
+                      'EP';
                   final resolvedWave = pinMatch != null
                       ? (int.tryParse(pinMatch.group(1) ?? '1') ?? 1)
                       : 1;
@@ -8072,84 +8053,24 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                accent.withValues(alpha: 0.22),
-                const Color(0xFF0F172A),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.70),
-              width: 1.3,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: 0.18),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
+            color: accent,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.black, width: 3),
+            boxShadow: const [
+              BoxShadow(color: Colors.black, offset: Offset(5, 5)),
             ],
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: accent.withValues(alpha: 0.5)),
-                ),
-                child: Center(
-                  child: Text(emoji, style: const TextStyle(fontSize: 20)),
-                ),
+          child: Center(
+            child: Text(
+              '${title.toUpperCase()} $emoji',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.outfit(
+                color: Colors.black,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.5,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: Colors.white70,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'RAID ➔',
-                  style: GoogleFonts.outfit(
-                    color: Colors.black,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -8157,97 +8078,71 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
 
     final selectedAttackMode = await showDialog<String>(
       context: context,
+      barrierColor: Colors.black54,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1A1F38), Color(0xFF0A0F1A)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: const Color(0xFF5E35B1),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: const Color(0xFFFFD700).withValues(alpha: 0.75),
-              width: 1.6,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFFFD700).withValues(alpha: 0.22),
-                blurRadius: 24,
-                spreadRadius: 2,
-              ),
+            border: Border.all(color: Colors.black, width: 3),
+            boxShadow: const [
+              BoxShadow(color: Colors.black, offset: Offset(8, 8)),
             ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.6)),
-                ),
-                child: Text(
-                  '⚔️ CITADEL BATTLE ARENA',
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFFFCA5A5),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
+              const Text('⚔️', style: TextStyle(fontSize: 54)),
               Text(
-                'Choose Attack Mode',
+                'CHOOSE ATTACK MODE',
+                textAlign: TextAlign.center,
                 style: GoogleFonts.outfit(
                   color: Colors.white,
-                  fontSize: 19,
+                  fontSize: 22,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
-                'Raid ${widget.neighbor.name} • Level ${widget.neighbor.day}',
+                'Raid ${widget.neighbor.name} · Level ${widget.neighbor.day}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF94A3B8),
-                  fontSize: 12,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFFFFF59D),
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               buildBattleOption(
                 dialogCtx: ctx,
                 modeKey: 'english',
                 emoji: '🇬🇧',
                 title: 'English Attack',
                 subtitle: 'Spoken & Grammar Battle',
-                accent: const Color(0xFFFFFC00),
+                accent: const Color(0xFF69F0AE),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               buildBattleOption(
                 dialogCtx: ctx,
                 modeKey: 'german',
                 emoji: '🇩🇪',
                 title: 'German Attack',
                 subtitle: 'A1–B2 Vocabulary Siege',
-                accent: const Color(0xFF10B981),
+                accent: const Color(0xFFFFD600),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               buildBattleOption(
                 dialogCtx: ctx,
                 modeKey: 'psc',
                 emoji: '📚',
                 title: 'PSC Attack',
                 subtitle: 'Kerala PSC & GK Blitz',
-                accent: const Color(0xFF38BDF8),
+                accent: const Color(0xFF40C4FF),
               ),
             ],
           ),

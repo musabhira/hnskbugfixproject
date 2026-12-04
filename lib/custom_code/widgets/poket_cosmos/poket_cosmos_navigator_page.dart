@@ -15,7 +15,6 @@ import 'island_aerial_view.dart';
 import 'planet_sphere_icon_widget.dart';
 import '../../services/pocket_game_audio_service.dart';
 import '../../services/poket_cosmos_allocation_service.dart';
-import '../../services/pocket_island_group_service.dart';
 
 /// 🌌 Poket Cosmos Explorer:
 /// - Screen 0: Fullscreen Solar System & Scientific Moons (compact 3D tilt bend button & iOS back).
@@ -230,6 +229,26 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
           }
           if (updated != null) {
             _selectedPlanet = updated;
+          }
+        }
+        if (_focusedOrbitPlanet != null) {
+          for (final p in _planets) {
+            if (p.id == _focusedOrbitPlanet!.id) {
+              _focusedOrbitPlanet = p;
+              _orbitGame?.focusOnPlanet(p);
+              break;
+            }
+            bool foundSat = false;
+            for (final sat in p.satellites) {
+              if (sat.id == _focusedOrbitPlanet!.id) {
+                final sp = sat.toPlanet();
+                _focusedOrbitPlanet = sp;
+                _orbitGame?.focusOnPlanet(sp);
+                foundSat = true;
+                break;
+              }
+            }
+            if (foundSat) break;
           }
         }
       });
@@ -1807,62 +1826,7 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
                           ),
                         ),
                       ),
-                      // 💬 Island Neighbors Group Chat Button (Only visible on user's own island per privacy requirement)
-                      Builder(
-                        builder: (context) {
-                          final myId =
-                              SupaFlow.client.auth.currentUser?.id ?? '';
-                          final bool isOwn =
-                              _currentIslandPlots.any((p) => p.userId == myId);
-                          if (!isOwn) return const SizedBox.shrink();
-
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: SizedBox(
-                              height: 38,
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF38BDF8),
-                                  side: const BorderSide(
-                                    color: Color(0xFF38BDF8),
-                                    width: 1.2,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                onPressed: () {
-                                  HapticFeedback.lightImpact();
-                                  final colony = PoketCosmosAllocationService
-                                      .instance
-                                      .getColonyByPlanetName(
-                                          _selectedPlanet?.name ?? island.name);
-                                  PocketIslandGroupService.instance
-                                      .openIslandGroupChat(
-                                    context,
-                                    planetCode: colony.code,
-                                    planetName: colony.planetName,
-                                    wave: island.wave,
-                                    islandName: island.name,
-                                  );
-                                },
-                                icon: const Text('💬',
-                                    style: TextStyle(fontSize: 13)),
-                                label: const Text(
-                                  'Neighbors',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Expanded(
                         flex: 4,
                         child: Builder(

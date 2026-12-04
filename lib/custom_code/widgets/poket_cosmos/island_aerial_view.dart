@@ -3382,6 +3382,41 @@ class IslandAerialPainter extends CustomPainter {
 
         canvas.restore();
 
+        // 🏷️ Minimal straight username label next to house at peak zoom
+        if (zoomScale >= 2.2 && citizenPlot.userName.trim().isNotEmpty) {
+          final rawName = citizenPlot.userName.trim();
+          final shortName =
+              rawName.length > 11 ? '${rawName.substring(0, 10)}..' : rawName;
+          final nameTp = TextPainter(
+            text: TextSpan(
+              text: shortName,
+              style: TextStyle(
+                color: isSel ? const Color(0xFFFFD700) : Colors.white,
+                fontSize: 3.1,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.1,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final labelRect = Rect.fromCenter(
+            center: housePos + const Offset(0, 14.5),
+            width: nameTp.width + 4.0,
+            height: nameTp.height + 1.8,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(labelRect, const Radius.circular(1.8)),
+            Paint()..color = Colors.black.withValues(alpha: 0.62),
+          );
+          nameTp.paint(
+            canvas,
+            Offset(
+              labelRect.left + 2.0,
+              labelRect.top + 0.9,
+            ),
+          );
+        }
+
         // 🌟 Minimal Green Tick (Checkmark) Badge indicating plot is claimed/bought!
         final tickCenter = housePos + const Offset(15.0, -15.0);
         const tickR = 5.8;
