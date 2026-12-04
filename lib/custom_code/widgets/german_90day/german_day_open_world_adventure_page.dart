@@ -62,6 +62,7 @@ import 'german_localization_helper.dart';
 import 'german_pattern_phrase_builder_page.dart';
 import 'german_reading_room_page.dart';
 import 'curriculum_data/pocket_german_90day_master_data.dart';
+import 'curriculum_data/german_90day_secret_codes.dart';
 import 'games/german_sentence_builder_game.dart';
 import 'games/german_essential_spelling_game_page.dart';
 import 'games/german_useful_phrases_game_page.dart';
@@ -740,7 +741,12 @@ class _GermanDayOpenWorldAdventurePageState
 
                   // 🪧 Roadside Highway Advertising Billboards (3 Native Ads on 2 steel poles grounded to roadside)
                   for (final afterStep in const [3, 9, 15])
-                    _buildRoadsideBillboardAd(afterStep),
+                    if (afterStep !=
+                        German90DaySecretCodes.secretCodeStepForDay(widget.day))
+                      _buildRoadsideBillboardAd(afterStep),
+
+                  // 🔐 German 90-Day Secret Code Box (Days 1–21 A1 + Days 22–90 A2/B1/B2)
+                  _buildGermanSecretCodeBox(widget.day),
 
                   // 📮 Large Flame Red Feedback Letter Box before Summit House
                   _buildFlameFeedbackLetterBox(widget.day),
@@ -1336,6 +1342,144 @@ class _GermanDayOpenWorldAdventurePageState
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// 🔐 Large 3D Mailbox-style German Secret Code Box (Days 1–90)
+  Widget _buildGermanSecretCodeBox(int day) {
+    final secretStep = German90DaySecretCodes.secretCodeStepForDay(day);
+    final posA = getStepPosition(secretStep, totalSteps: _totalSteps);
+    final posB = getStepPosition(
+        (secretStep + 1).clamp(1, _totalSteps), totalSteps: _totalSteps);
+    final midX = (posA.dx + posB.dx) / 2;
+    final groundY = getGroundY(midX);
+
+    final isTargetStepDone = _subStepFlags['step_$secretStep'] ?? false;
+    final isVip = PocketAdMobService.instance.isUserVipSync();
+    final isUnlocked = isTargetStepDone || isVip;
+    const boxW = 192.0;
+
+    return Positioned(
+      left: midX - (boxW / 2),
+      bottom: _worldHeight - groundY - 6.0,
+      width: boxW,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.mediumImpact();
+          if (isUnlocked) {
+            GermanSecretCodeFullScreenPage.open(context, day: day);
+          } else {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: const Color(0xFF161B2A),
+                duration: const Duration(seconds: 3),
+                content: Text(
+                  '🔒 Complete Step $secretStep to unlock German Secret Code $day!',
+                  style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+                ),
+              ),
+            );
+          }
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: boxW,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isUnlocked
+                      ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
+                      : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(36),
+                  bottom: Radius.circular(12),
+                ),
+                border: Border.all(
+                  color: isUnlocked ? const Color(0xFFFFD700) : Colors.white,
+                  width: 2.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 6,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: isUnlocked
+                          ? const Color(0xFFFFD700)
+                          : Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isUnlocked
+                            ? Icons.lock_open_rounded
+                            : Icons.lock_rounded,
+                        color: isUnlocked
+                            ? const Color(0xFFFFD700)
+                            : Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'SECRET CODE $day',
+                        style: GoogleFonts.outfit(
+                          color: isUnlocked
+                              ? const Color(0xFFFFD700)
+                              : Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    isUnlocked
+                        ? 'German Secret Code • Tap to Train!'
+                        : 'Reach Step $secretStep to Unlock',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 11,
+              height: 54,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF94A3B8), Color(0xFF475569)],
+                ),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ],
         ),
       ),
     );
