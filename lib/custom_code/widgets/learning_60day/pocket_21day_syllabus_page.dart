@@ -3,9 +3,227 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day_open_world_adventure_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 
-/// 📄 Clean PDF-Style 21-Day English Syllabus & Secret Code Location Guide
-/// Shows ONLY the topics covered in Days 1..21 + which step hides each Secret Code,
-/// plus Premium VIP benefits (No Ads + All 21 Secret Codes Unlocked Immediately).
+/// Milestone phase entry for Expert Learning (Days 22–90)
+class ExpertLearningPhase {
+  final String dayRange;
+  final String milestoneTag;
+  final String title;
+  final String outcome;
+  final String secretNote;
+
+  const ExpertLearningPhase({
+    required this.dayRange,
+    required this.milestoneTag,
+    required this.title,
+    required this.outcome,
+    required this.secretNote,
+  });
+}
+
+/// Reusable Finishing Point Banner + PDF-Style Expert Learning Card (Days 22–90)
+class Expert90DaySyllabusPdfCard extends StatelessWidget {
+  final String finishHeadline;
+  final String finishSubMl;
+  final String trackTitle;
+  final List<ExpertLearningPhase> phases;
+
+  const Expert90DaySyllabusPdfCard({
+    super.key,
+    required this.finishHeadline,
+    required this.finishSubMl,
+    required this.trackTitle,
+    required this.phases,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        // 🎉 21-Day Finishing Point Banner
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF065F46), Color(0xFF047857)],
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF34D399),
+              width: 1.4,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text('🏁', style: TextStyle(fontSize: 20)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      finishHeadline,
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFD700),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                finishSubMl,
+                style: GoogleFonts.notoSansMalayalam(
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // 📄 Expert Learning Card (Days 22–90: 30, 60, 75, 90)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF312E81),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'EXPERT LEARNING • DAYS 22–90',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFD700),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Day 30 • 60 • 75 • 90',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF4338CA),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '$trackTitle — Expert Learning (Days 22–90)',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF0F172A),
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '21 ദിവസത്തിന് ശേഷം Day 30, 60, 75, 90 എന്നിങ്ങനെ പ്രൊഫഷണൽ ലെവലിലേക്ക് ഉയർത്തുന്ന സമ്പൂർണ്ണ എക്സ്പെർട്ട് സിലബസ്.',
+                style: GoogleFonts.notoSansMalayalam(
+                  color: const Color(0xFF475569),
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+              const Divider(height: 22, color: Color(0xFFCBD5E1)),
+              ...phases.map((p) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF4338CA),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                p.dayRange,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '🏆 ${p.milestoneTag} • ${p.secretNote}',
+                                style: GoogleFonts.outfit(
+                                  color: const Color(0xFF047857),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          p.title,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF0F172A),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '✓ ${p.outcome}',
+                          style: GoogleFonts.inter(
+                            color: const Color(0xFF475569),
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 📄 Clean PDF-Style 90-Day English Syllabus & Secret Code Location Guide
+/// Shows Phase 1 (Days 1..21) + Finishing Point + Phase 2 Expert Learning (Days 22..90),
+/// plus Premium VIP benefits (No Ads + All Secret Codes Unlocked Immediately).
 class Pocket21DaySyllabusPage extends StatelessWidget {
   const Pocket21DaySyllabusPage({super.key});
 
@@ -125,6 +343,49 @@ class Pocket21DaySyllabusPage extends StatelessWidget {
     ),
   ];
 
+  static const List<ExpertLearningPhase> _expertPhases = [
+    ExpertLearningPhase(
+      dayRange: 'DAYS 22–30',
+      milestoneTag: 'Day 30 Milestone',
+      title: 'Intermediate Fluency, Conditionals & Real-Life Storytelling',
+      outcome:
+          'Master If-clauses, Modals (Might/Would/Could Have) & smooth past-to-present narration',
+      secretNote: 'A2→B1 Bridge',
+    ),
+    ExpertLearningPhase(
+      dayRange: 'DAYS 31–45',
+      milestoneTag: 'Day 45 Checkpoint',
+      title: 'Workplace English, Emails, Presentations & Phrasal Verbs',
+      outcome:
+          'Lead meetings, handle client calls & use 150+ high-frequency phrasal verbs naturally',
+      secretNote: 'Pro Workplace Pack',
+    ),
+    ExpertLearningPhase(
+      dayRange: 'DAYS 46–60',
+      milestoneTag: 'Day 60 Milestone',
+      title: 'Debate, Persuasion, Idioms & Complex Sentence Connectors',
+      outcome:
+          'Express opinions clearly with Although, Despite, However & native idioms',
+      secretNote: 'B2 Upper-Intermediate',
+    ),
+    ExpertLearningPhase(
+      dayRange: 'DAYS 61–75',
+      milestoneTag: 'Day 75 Milestone',
+      title: 'Executive Communication, IELTS/Interview Drills & Rapid Thinking',
+      outcome:
+          'Answer unexpected questions fluently without translating in your head',
+      secretNote: 'Zero-Hesitation Fluency',
+    ),
+    ExpertLearningPhase(
+      dayRange: 'DAYS 76–90',
+      milestoneTag: 'Day 90 Mastery',
+      title: 'C1 Peak Mastery, Public Speaking & Citadel Grand Finale',
+      outcome:
+          'Full 90-Day English Mastery Certificate & President Citadel Victory',
+      secretNote: '90-Day Grand Certificate',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -134,7 +395,7 @@ class Pocket21DaySyllabusPage extends StatelessWidget {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          '📄 21-Day Syllabus & Secret Map',
+          '📄 90-Day Syllabus & Secret Map',
           style: GoogleFonts.outfit(
             color: const Color(0xFFFFD700),
             fontWeight: FontWeight.w900,
@@ -182,7 +443,7 @@ class Pocket21DaySyllabusPage extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      '21 Days • 21 Secret Codes',
+                      'Days 1–21 + Expert 22–90',
                       style: GoogleFonts.outfit(
                         color: const Color(0xFF047857),
                         fontSize: 11.5,
@@ -279,6 +540,14 @@ class Pocket21DaySyllabusPage extends StatelessWidget {
                 }),
               ],
             ),
+          ),
+
+          const Expert90DaySyllabusPdfCard(
+            finishHeadline: 'You Have Learned English! (21-Day Core Complete)',
+            finishSubMl:
+                'അഭിനന്ദനങ്ങൾ! 21 ദിവസം കൊണ്ട് നിങ്ങൾ അടിസ്ഥാന ഇംഗ്ലീഷ് പഠിച്ചു കഴിഞ്ഞു. ഇനി നിങ്ങളുടെ സംസാരശേഷി പ്രൊഫഷണൽ ലെവലിലേക്ക് ഉയർത്താനുള്ള Expert Learning (Days 22–90) ഘട്ടമാണ്!',
+            trackTitle: 'English',
+            phases: _expertPhases,
           ),
 
           const SizedBox(height: 18),

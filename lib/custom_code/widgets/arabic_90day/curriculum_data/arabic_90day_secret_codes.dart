@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_syllabus_page.dart';
 import 'arabic_90day_curriculum_data.dart';
 
 class ArabicSecretCodeEntry {
@@ -475,6 +476,240 @@ class _ArabicSecretCodeFullScreenPageState
                 }),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 📄 PDF-Style 90-Day Arabic Syllabus & Secret Map (Days 1–21 + Finishing Point + Expert 22–90)
+class Arabic90DaySyllabusPage extends StatefulWidget {
+  const Arabic90DaySyllabusPage({super.key});
+
+  static Future<void> open(BuildContext context) {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const Arabic90DaySyllabusPage(),
+      ),
+    );
+  }
+
+  @override
+  State<Arabic90DaySyllabusPage> createState() =>
+      _Arabic90DaySyllabusPageState();
+}
+
+class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
+  bool _ready = Arabic90DayCurriculumData.isLoaded;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_ready) {
+      Arabic90DaySecretCodes.ensureLoaded().then((_) {
+        if (mounted) setState(() => _ready = true);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0A0F1D),
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF10B981)),
+        ),
+      );
+    }
+
+    final days1To21 = List.generate(
+      21,
+      (i) => Arabic90DaySecretCodes.getForDay(i + 1),
+    );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A0F1D),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0F1629),
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text(
+          '📄 90-Day Arabic Syllabus & Secret Map',
+          style: GoogleFonts.outfit(
+            color: const Color(0xFFFFD700),
+            fontWeight: FontWeight.w900,
+            fontSize: 15.5,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'ARABIC PDF SYLLABUS',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFFD700),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Days 1–21 + Expert 22–90',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFF047857),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'What You Will Master in 21 Days (A1)',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF0F172A),
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'ആദ്യ 21 ദിവസം കൊണ്ട് അലിഫ്-ബാഅ് (28 അക്ഷരങ്ങൾ), ഹറക്കത്തുകൾ, ഫഅല (فَعَلَ) 6 രൂപങ്ങൾ, അ-ത-യ-ന വർത്തമാനകാലം & 21 Secret Codes പഠിക്കാം.',
+                  style: GoogleFonts.notoSansMalayalam(
+                    color: const Color(0xFF475569),
+                    fontSize: 12,
+                  ),
+                ),
+                const Divider(height: 22, color: Color(0xFFCBD5E1)),
+                ...days1To21.map((item) => Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF047857),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'DAY ${item.day}',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '🔐 ${item.corePatternAr}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansArabic(
+                                    color: const Color(0xFF047857),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            '${item.titleEn} — ${item.titleMl}',
+                            style: GoogleFonts.notoSansMalayalam(
+                              color: const Color(0xFF0F172A),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )),
+              ],
+            ),
+          ),
+          const Expert90DaySyllabusPdfCard(
+            finishHeadline:
+                'You Have Learned Arabic Basics! (21-Day Survival Complete)',
+            finishSubMl:
+                'അഭിനന്ദനങ്ങൾ! 21 ദിവസം കൊണ്ട് നിങ്ങൾ അലിഫ്-ബാഅ്, ഫഅല (فَعَلَ), അടിസ്ഥാന അറബിക് സംഭാഷണം എന്നിവ പഠിച്ചു കഴിഞ്ഞു. ഇനി A2 മുതൽ B2 വരെയുള്ള Expert Learning (Days 22–90) ഘട്ടമാണ്!',
+            trackTitle: 'Arabic',
+            phases: [
+              ExpertLearningPhase(
+                dayRange: 'DAYS 22–30',
+                milestoneTag: 'Day 30 Milestone',
+                title: 'A2 Core: Idafa (الْإِضَافَةُ), أَفْعَلُ & 3-Letter Root Engine',
+                outcome:
+                    'Master possessive chains, comparatives & build 10+ words from any 3-letter root',
+                secretNote: 'Root Engine Mastery',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 31–45',
+                milestoneTag: 'Day 45 Checkpoint',
+                title: 'A2+ Past State (كَانَ), Office, Travel & Hotel Dialogues',
+                outcome:
+                    'Speak smoothly about past schedules, meetings & travel situations in Arabic',
+                secretNote: 'Workplace Fluency',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 46–60',
+                milestoneTag: 'Day 60 Milestone',
+                title: 'B1 Fluency: Connectors (لِأَنَّ / لَكِنَّ / إِذَا) & Gulf Dialect',
+                outcome:
+                    'Bridge Modern Standard Arabic (MSA) with everyday Gulf Khaleeji spoken Arabic',
+                secretNote: 'Gulf + MSA Bridge',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 61–75',
+                milestoneTag: 'Day 75 Milestone',
+                title: 'B1+ / B2 Bridge: Active Participle (فَاعِل) & Rapid Listening',
+                outcome:
+                    'Understand fast native speech & respond naturally using فَاعِل shortcuts',
+                secretNote: 'Zero-Hesitation Arabic',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 76–90',
+                milestoneTag: 'Day 90 Mastery',
+                title: 'B2 Expert Arabic Mastery & 90-Day Grand Finale',
+                outcome:
+                    'Complete 90-Day Arabic Mastery Certificate & President Citadel Victory',
+                secretNote: '90-Day Arabic Certificate',
+              ),
+            ],
           ),
         ],
       ),

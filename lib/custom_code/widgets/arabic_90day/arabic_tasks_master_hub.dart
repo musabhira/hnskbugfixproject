@@ -267,6 +267,42 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage> {
             ),
             const SizedBox(height: 12),
 
+            // 📄 90-Day Syllabus & Secret Map Button
+            InkWell(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                Arabic90DaySyllabusPage.open(context);
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0C1A15),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: emerald.withValues(alpha: 0.5)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.menu_book_rounded, color: emerald, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '📄 90-Day Syllabus & Secret Map (Days 1–21 + Expert 22–90)',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: emerald, size: 20),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // 90-Day Horizontal Selector
             SizedBox(
               height: 44,

@@ -23,6 +23,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_connectivity_guard_
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_ad_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_90day_secret_codes.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
@@ -5042,6 +5043,49 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                 userId: widget.userId ?? _supabase.auth.currentUser?.id,
               ),
             ),
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                German90DaySyllabusPage.open(context);
+              },
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF34D399).withValues(alpha: 0.5),
+                    width: 1.1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.menu_book_rounded,
+                            color: Color(0xFF34D399), size: 14),
+                        const SizedBox(width: 7),
+                        Text(
+                          'Syllabus & Secret (90-Day)',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: Color(0xFF34D399), size: 16),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -5487,6 +5531,49 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
               child: MasterTrackSelectorPill(
                 isGermanActive: true,
                 userId: widget.userId ?? _supabase.auth.currentUser?.id,
+              ),
+            ),
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                German90DaySyllabusPage.open(context);
+              },
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF34D399).withValues(alpha: 0.5),
+                    width: 1.1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.menu_book_rounded,
+                            color: Color(0xFF34D399), size: 14),
+                        const SizedBox(width: 7),
+                        Text(
+                          'Syllabus & Secret (90-Day)',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: Color(0xFF34D399), size: 16),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 6),

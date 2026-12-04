@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_syllabus_page.dart';
 
 class GermanSecretCodeItem {
   final int day;
@@ -666,6 +667,223 @@ class _GermanSecretCodeFullScreenPageState
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 📄 PDF-Style 90-Day German Syllabus & Secret Map (Days 1–21 + Finishing Point + Expert 22–90)
+class German90DaySyllabusPage extends StatelessWidget {
+  const German90DaySyllabusPage({super.key});
+
+  static Future<void> open(BuildContext context) {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const German90DaySyllabusPage(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days1To21 = List.generate(
+      21,
+      (i) => German90DaySecretCodes.getForDay(i + 1),
+    );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A0F1D),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0F1629),
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text(
+          '📄 90-Day German Syllabus & Secret Map',
+          style: GoogleFonts.outfit(
+            color: const Color(0xFFFFD700),
+            fontWeight: FontWeight.w900,
+            fontSize: 15.5,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'GERMAN PDF SYLLABUS',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFFD700),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Days 1–21 + Expert 22–90',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFF047857),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'What You Will Master in 21 Days (A1)',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF0F172A),
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'ആദ്യ 21 ദിവസം കൊണ്ട് ജർമൻ അക്ഷരങ്ങൾ, വാക്കുകൾ, അടിസ്ഥാന വ്യാകരണം & Secret Codes പഠിക്കാം.',
+                  style: GoogleFonts.notoSansMalayalam(
+                    color: const Color(0xFF475569),
+                    fontSize: 12,
+                  ),
+                ),
+                const Divider(height: 22, color: Color(0xFFCBD5E1)),
+                ...days1To21.map((item) {
+                  final secretStep =
+                      German90DaySecretCodes.secretCodeStepForDay(item.day);
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1D4ED8),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'DAY ${item.day}',
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '🔐 ${item.code} → After Step $secretStep',
+                                style: GoogleFonts.outfit(
+                                  color: const Color(0xFF047857),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          item.title,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF0F172A),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.formulaMl,
+                          style: GoogleFonts.notoSansMalayalam(
+                            color: const Color(0xFF475569),
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          const Expert90DaySyllabusPdfCard(
+            finishHeadline:
+                'You Have Learned German A1! (21-Day Survival Complete)',
+            finishSubMl:
+                'അഭിനന്ദനങ്ങൾ! 21 ദിവസം കൊണ്ട് നിങ്ങൾ ജർമൻ A1 ബേസിക്സ് പഠിച്ചു കഴിഞ്ഞു. ഇനി Goethe A2 മുതൽ B2 വരെയുള്ള Expert Learning (Days 22–90) ഘട്ടമാണ്!',
+            trackTitle: 'German',
+            phases: [
+              ExpertLearningPhase(
+                dayRange: 'DAYS 22–30',
+                milestoneTag: 'Day 30 Milestone',
+                title: 'A2 Core: Perfekt Past Tense, Nebensatz (weil/dass) & Cases',
+                outcome:
+                    'Master haben/sein past forms, Akkusativ/Dativ pronouns & subordinate word order',
+                secretNote: 'A2 Foundation',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 31–45',
+                milestoneTag: 'Day 45 Checkpoint',
+                title: 'A2+ Workplace, Healthcare, Wohnung & Reflexive Verbs',
+                outcome:
+                    'Handle German hospital/nursing, apartment hunting & office conversations confidently',
+                secretNote: 'Germany Career Pack',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 46–60',
+                milestoneTag: 'Day 60 Milestone',
+                title: 'B1 Fluency: Konjunktiv II, Passiv & Relativsätze',
+                outcome:
+                    'Speak politely with würde/könnte/hätte & connect ideas with relative clauses',
+                secretNote: 'Goethe B1 Readiness',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 61–75',
+                milestoneTag: 'Day 75 Milestone',
+                title: 'B1+ / B2 Bridge: Präteritum, Genitiv & Presentation Skills',
+                outcome:
+                    'Read German news, express arguments & pass B1/B2 speaking simulations',
+                secretNote: 'B2 Fluency Booster',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 76–90',
+                milestoneTag: 'Day 90 Mastery',
+                title: 'B2 Expert Mastery & 90-Day German Grand Finale',
+                outcome:
+                    'Complete 90-Day German Mastery Certificate & Citadel Victory',
+                secretNote: '90-Day German Certificate',
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

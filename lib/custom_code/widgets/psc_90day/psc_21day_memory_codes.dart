@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_syllabus_page.dart';
 
 class PscMemoryCodeItem {
   final int day;
@@ -644,7 +645,7 @@ class PocketPsc21DaySyllabusPage extends StatelessWidget {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          '📄 21-Day PSC Syllabus & Secret Map',
+          '📄 90-Day PSC Syllabus & Secret Map',
           style: GoogleFonts.outfit(
             color: const Color(0xFFFFD700),
             fontWeight: FontWeight.w900,
@@ -684,7 +685,7 @@ class PocketPsc21DaySyllabusPage extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      '21 Days • 21 Memory Codes',
+                      'Days 1–21 + Expert 22–90',
                       style: GoogleFonts.outfit(
                         color: const Color(0xFF047857),
                         fontSize: 11.5,
@@ -771,6 +772,55 @@ class PocketPsc21DaySyllabusPage extends StatelessWidget {
                 }),
               ],
             ),
+          ),
+          const Expert90DaySyllabusPdfCard(
+            finishHeadline:
+                'You Have Mastered PSC Core! (21-Day Crash Plan Complete)',
+            finishSubMl:
+                'അഭിനന്ദനങ്ങൾ! 21 ദിവസം കൊണ്ട് പിഎസ്‌സി കോർ സിലബസ് പഠിച്ചു കഴിഞ്ഞു. ഇനി റാങ്ക് ലിസ്റ്റിൽ ഒന്നാമതെത്താനുള്ള Expert Learning & PYQ Mastery (Days 22–90) ഘട്ടമാണ്!',
+            trackTitle: 'Kerala PSC',
+            phases: [
+              ExpertLearningPhase(
+                dayRange: 'DAYS 22–30',
+                milestoneTag: 'Day 30 Milestone',
+                title: 'Kerala Renaissance, History & SCERT Foundation',
+                outcome:
+                    'Master Navodhanam leaders, Travancore/Cochin milestones & SCERT 5–10 core chapters',
+                secretNote: '200+ PYQ Drills',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 31–45',
+                milestoneTag: 'Day 45 Checkpoint',
+                title: 'Indian Constitution, Articles, Amendments & Governance',
+                outcome:
+                    'Remember Fundamental Rights, Schedules, Panchayati Raj & Supreme Court judgements',
+                secretNote: 'Polity Memory Vault',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 46–60',
+                milestoneTag: 'Day 60 Milestone',
+                title: 'Geography, Science, IT & Malayalam/English Grammar Speed',
+                outcome:
+                    'Solve Maths shortcuts, Physics/Biology facts & Malayalam grammar in under 20s',
+                secretNote: 'Speed Rank Booster',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 61–75',
+                milestoneTag: 'Day 75 Milestone',
+                title: 'LDC / LGS / Degree Level Previous Year Question Marathons',
+                outcome:
+                    'Attempt full-length statement-based PSC questions & eliminate negative marks',
+                secretNote: 'Rank-Maker PYQs',
+              ),
+              ExpertLearningPhase(
+                dayRange: 'DAYS 76–90',
+                milestoneTag: 'Day 90 Mastery',
+                title: 'Current Affairs, Full Mock Tests & Top-Rank Grand Finale',
+                outcome:
+                    'Complete 90-Day PSC Mastery Certificate & Top Rank Readiness',
+                secretNote: '90-Day Rank Certificate',
+              ),
+            ],
           ),
           const SizedBox(height: 18),
           Container(
