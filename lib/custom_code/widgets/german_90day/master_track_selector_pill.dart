@@ -122,7 +122,14 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(isPsc ? '🏆' : (isDe ? '🇩🇪' : '🎯'),
+                        Text(
+                            isPsc
+                                ? '🏆'
+                                : (isDe
+                                    ? '🇩🇪'
+                                    : (PocketLearningTrackService.isArabic
+                                        ? '🇸🇦'
+                                        : '🎯')),
                             style: const TextStyle(fontSize: 12)),
                         const SizedBox(width: 7),
                         Flexible(
@@ -256,7 +263,10 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                                     kn: 'ಜರ್ಮನ್ ಟ್ರ್ಯಾಕ್‌ಗೆ ಬದಲಾಗುತ್ತಿದೆ...',
                                     te: 'జర్మన్ ట్రాక్‌కు మారుతోంది...',
                                   )
-                                : 'Switching to English Track...',
+                                : (_pendingTrack ==
+                                        PocketLearningTrackService.trackArabic
+                                    ? 'അറബിക് ട്രാക്കിലേക്ക് മാറുന്നു...'
+                                    : 'Switching to English Track...'),
                             textAlign: TextAlign.center,
                             style: GoogleFonts.outfit(
                               color: const Color(0xFFFFCE00),
@@ -286,6 +296,12 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                           flag: '🏆',
                           label: 'PSC Master Track',
                           value: PocketLearningTrackService.trackPsc,
+                        ),
+                        const SizedBox(height: 6),
+                        _trackOption(
+                          flag: '🇸🇦',
+                          label: 'Arabic Master Track',
+                          value: PocketLearningTrackService.trackArabic,
                         ),
                         const SizedBox(height: 10),
                         SizedBox(

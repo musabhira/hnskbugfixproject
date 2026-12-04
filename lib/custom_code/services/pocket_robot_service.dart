@@ -18,6 +18,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_spoken_dialogue_cat
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_90day_curriculum_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
@@ -1006,6 +1007,9 @@ class PocketRobotService {
     if (PocketLearningTrackService.isGerman) {
       return '${_kRobotVibesStoreKey}_german';
     }
+    if (PocketLearningTrackService.isArabic) {
+      return '${_kRobotVibesStoreKey}_arabic';
+    }
     return _kRobotVibesStoreKey;
   }
 
@@ -1032,7 +1036,8 @@ class PocketRobotService {
 
       if (matches.isEmpty &&
           (PocketLearningTrackService.isPsc ||
-              PocketLearningTrackService.isGerman)) {
+              PocketLearningTrackService.isGerman ||
+              PocketLearningTrackService.isArabic)) {
         final generated = await generateRobotVibe(robotId: robotId);
         matches = [generated];
       }
@@ -1306,6 +1311,45 @@ class PocketRobotService {
             'malayalam_note': v.phonetic,
             'speaker_a_name': robot.name,
             'speaker_b_name': 'Meaning 🇩🇪',
+            'hide_caption': true,
+          },
+        };
+      }
+    }
+
+    // 🇸🇦 ARABIC TRACK OVERRIDE: Robots teach Arabic Vocab, فَعَلَ & Spoken Arabic
+    if (preferredCaption == null && PocketLearningTrackService.isArabic) {
+      final dayPick = (dynLvl > 0 ? dynLvl : (rand.nextInt(90) + 1)).clamp(1, 90);
+      final vocab = Arabic90DayCurriculumData.getVocabForDay(dayPick);
+      if (vocab.isNotEmpty) {
+        final v = vocab[rand.nextInt(vocab.length)];
+        final meaning = v.meaningMl.isNotEmpty
+            ? '${v.meaningMl} (${v.meaningEn})'
+            : v.meaningEn;
+        final caption = '🇸🇦 Arabic (Day $dayPick):\n${v.wordAr} — $meaning';
+        return {
+          'id': 'vibe_ar_${robot.id}_${now.millisecondsSinceEpoch}_${rand.nextInt(999)}',
+          'media_type': 'spoken_dialogue',
+          'media_url': '',
+          'caption': caption,
+          'created_at': now.toIso8601String(),
+          'expires_at': now.add(const Duration(hours: 12)).toIso8601String(),
+          'profile_id': robot.id,
+          'is_active': true,
+          'is_robot': true,
+          'metadata': {
+            'source': 'robot_arabic_vibe',
+            'is_shared_vibe': true,
+            'item_type': 'spoken_dialogue',
+            'tag': 'ARABIC • DAY $dayPick',
+            'level': dayPick,
+            'gradient_colors': [0xFF064E3B, 0xFF047857],
+            'dialogue_question': '🇸🇦 ${v.wordAr}\n"${v.exampleAr}"',
+            'dialogue_answer': meaning,
+            'dialogue_alternatives': [v.meaningEn],
+            'malayalam_note': '${v.translit} • ${v.exampleMl}',
+            'speaker_a_name': robot.name,
+            'speaker_b_name': 'Meaning 🇸🇦',
             'hide_caption': true,
           },
         };

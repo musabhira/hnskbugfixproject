@@ -33,6 +33,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_language_service.da
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_90day_curriculum_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 
 // ------------------------------- THEME ---------------------------------------
 const _kBg = Color(0xFF0B111E);
@@ -62,6 +63,7 @@ String _gameTitle(_GameType t) {
     case _GameType.vocab:
       if (PocketLearningTrackService.isPsc) return 'PSC SPEED DUEL';
       if (PocketLearningTrackService.isGerman) return 'GERMAN VOCAB DUEL';
+      if (PocketLearningTrackService.isArabic) return 'ARABIC SPEED DUEL';
       return 'VOCAB DEFUSAL';
     case _GameType.tense:
       return 'TENSE TIMELINE';
@@ -271,6 +273,44 @@ List<_Q> _buildQuestions(int count, int seed) {
         type: _GameType.vocab,
         prompt: promptText,
         sub: '🇩🇪 Pick the German word',
+        options: choices,
+        answerIndex: choices.indexOf(word),
+        answer: word,
+        par: 6.0,
+      ));
+    }
+    if (out.isNotEmpty) {
+      return out.take(count).toList();
+    }
+  }
+
+  if (PocketLearningTrackService.isArabic) {
+    final vocabPool = <ArabicVocabItem>[];
+    final usedWords = <String>{};
+    for (int d = 1; d <= 90; d++) {
+      vocabPool.addAll(Arabic90DayCurriculumData.getVocabForDay(d));
+    }
+    final allWords = vocabPool
+        .map((v) => v.wordAr)
+        .where((w) => w.isNotEmpty)
+        .toSet()
+        .toList();
+    vocabPool.shuffle(r);
+    for (final v in vocabPool) {
+      if (out.length >= count) break;
+      final word = v.wordAr;
+      if (word.isEmpty || usedWords.contains(word)) continue;
+      usedWords.add(word);
+      final distractors = allWords.where((w) => w != word).toList()..shuffle(r);
+      if (distractors.length < 3) continue;
+      final choices = [word, ...distractors.take(3)]..shuffle(r);
+      final promptText = v.meaningMl.isNotEmpty
+          ? '${v.meaningMl} (${v.meaningEn})'
+          : v.meaningEn;
+      out.add(_Q(
+        type: _GameType.vocab,
+        prompt: promptText,
+        sub: '🇸🇦 Pick the Arabic word',
         options: choices,
         answerIndex: choices.indexOf(word),
         answer: word,

@@ -1311,6 +1311,9 @@ class PocketPresidentService {
     if (PocketLearningTrackService.isPsc) {
       vocabTip =
           '🏛️ President\'s Kerala PSC Daily Tip 👑\n\nArticle 32 (ഭരണഘടനാപരമായ പ്രതിവിധികൾക്കുള്ള അവകാശം) — ഡോ. ബി.ആർ. അംബേദ്കർ "ഭരണഘടനയുടെ ഹൃദയവും ആത്മാവും" എന്ന് വിശേഷിപ്പിച്ചു!\nDaily Tip: മലയാളം, ഇംഗ്ലീഷ്, മാത്‍സ്, ജികെ എന്നിവ ദിവസവും 20 മിനിറ്റ് വീതം റിവൈസ് ചെയ്യുക. 🚀';
+    } else if (PocketLearningTrackService.isArabic) {
+      vocabTip =
+          '🇸🇦 President\'s Arabic Daily Tip 👑\n\nفَعَلَ • فَعَلَا • فَعَلُوا | فَعَلَتْ • فَعَلَتَا • فَعَلْنَ\nഈ 6 Past Tense താളങ്ങളും أ-ت-ي-ن Present Prefix-ഉം അറിഞ്ഞാൽ നിങ്ങൾക്ക് അറബിയിൽ സ്വന്തമായി വാചകങ്ങൾ നിർമ്മിക്കാം! 🚀';
     } else if (lang.contains('hindi')) {
       vocabTip =
           '🌟 President\'s Spoken English Tip 🏛️\n\nWord: "Persevere" (डटे रहना / लगातार प्रयास करना)\nMeaning: Keep going despite challenges.\nExample: "If you persevere with daily Poket Talk pacts, fluency comes naturally!" 👑';

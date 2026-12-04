@@ -31,6 +31,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_language_service.da
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_tasks_master_hub.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_tasks_master_hub.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/arabic_tasks_master_hub.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_exam_selector_sheet.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_global_rank_list_view.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -1406,7 +1407,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
             ? PscTasksMasterHubPage(userId: uid)
             : (PocketLearningTrackService.isGerman
                 ? GermanTasksMasterHubPage(userId: uid)
-                : EnglishTasksMasterHubPage(userId: uid));
+                : (PocketLearningTrackService.isArabic
+                    ? ArabicTasksMasterHubPage(userId: uid)
+                    : EnglishTasksMasterHubPage(userId: uid)));
         break;
       case '1-on-1 English Match':
       case 'Stage Match':
@@ -1612,6 +1615,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                               .trackGerman;
                                       final isPsc = track ==
                                           PocketLearningTrackService.trackPsc;
+                                      final isAr = track ==
+                                          PocketLearningTrackService
+                                              .trackArabic;
                                       return AnimatedSwitcher(
                                         duration:
                                             const Duration(milliseconds: 450),
@@ -1639,11 +1645,17 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                                         'german_master_hub'),
                                                     userId: uid,
                                                   )
-                                                : EnglishTasksMasterHubPage(
-                                                    key: const ValueKey(
-                                                        'english_master_hub'),
-                                                    userId: uid,
-                                                  ),
+                                                : isAr
+                                                    ? ArabicTasksMasterHubPage(
+                                                        key: const ValueKey(
+                                                            'arabic_master_hub'),
+                                                        userId: uid,
+                                                      )
+                                                    : EnglishTasksMasterHubPage(
+                                                        key: const ValueKey(
+                                                            'english_master_hub'),
+                                                        userId: uid,
+                                                      ),
                                       );
                                     },
                                   )

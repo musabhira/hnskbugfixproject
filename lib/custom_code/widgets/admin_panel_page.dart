@@ -35,6 +35,8 @@ import 'package:pocket_mates_app/custom_code/services/pocket_release_service.dar
 import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_90day_secret_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_secret_codes.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master_certificate_dialog.dart';
@@ -21244,24 +21246,88 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
 
   /// 🔐 Dedicated Admin Tab showing ALL 21 English Secret Codes + ALL 21 PSC Memory Codes
   Widget _buildSecretCodesAdminTab() {
-    final isEnglish = _secretCodeTrackFilter == 'english';
+    final filter = _secretCodeTrackFilter;
     final query = _secretCodeSearchQuery.trim().toLowerCase();
 
-    final englishItems = Pocket21DaySecretKeysVault.allKeys.where((k) {
-      if (query.isEmpty) return true;
-      return k.code.toLowerCase().contains(query) ||
-          k.topic.toLowerCase().contains(query) ||
-          k.breakdown.toLowerCase().contains(query) ||
-          'day ${k.day}'.contains(query);
-    }).toList();
+    final List<({int day, String code, String topic, String breakdown, String example, String tip, Color color})>
+        filteredItems = [];
 
-    final pscItems = Psc21DayMemoryCodes.allCodes.where((k) {
-      if (query.isEmpty) return true;
-      return k.code.toLowerCase().contains(query) ||
-          k.topic.toLowerCase().contains(query) ||
-          k.breakdown.toLowerCase().contains(query) ||
-          'day ${k.day}'.contains(query);
-    }).toList();
+    if (filter == 'english') {
+      for (final k in Pocket21DaySecretKeysVault.allKeys) {
+        if (query.isEmpty ||
+            k.code.toLowerCase().contains(query) ||
+            k.topic.toLowerCase().contains(query) ||
+            k.breakdown.toLowerCase().contains(query) ||
+            'day ${k.day}'.contains(query)) {
+          filteredItems.add((
+            day: k.day,
+            code: k.code,
+            topic: k.topic,
+            breakdown: k.breakdown,
+            example: k.exampleEn,
+            tip: k.tipMl,
+            color: k.color,
+          ));
+        }
+      }
+    } else if (filter == 'psc') {
+      for (final k in Psc21DayMemoryCodes.allCodes) {
+        if (query.isEmpty ||
+            k.code.toLowerCase().contains(query) ||
+            k.topic.toLowerCase().contains(query) ||
+            k.breakdown.toLowerCase().contains(query) ||
+            'day ${k.day}'.contains(query)) {
+          filteredItems.add((
+            day: k.day,
+            code: k.code,
+            topic: k.topic,
+            breakdown: k.breakdown,
+            example: k.exampleMl,
+            tip: k.tipMl,
+            color: k.color,
+          ));
+        }
+      }
+    } else if (filter == 'german') {
+      for (int d = 1; d <= 90; d++) {
+        final g = German90DaySecretCodes.getForDay(d);
+        if (query.isEmpty ||
+            g.code.toLowerCase().contains(query) ||
+            g.title.toLowerCase().contains(query) ||
+            g.formulaMl.toLowerCase().contains(query) ||
+            'day ${g.day}'.contains(query)) {
+          filteredItems.add((
+            day: g.day,
+            code: '${g.code} (${g.levelTag})',
+            topic: g.title,
+            breakdown: g.formulaMl,
+            example: '${g.exampleDe} — ${g.exampleMeaning}',
+            tip: g.quizPrompt,
+            color: const Color(0xFF38BDF8),
+          ));
+        }
+      }
+    } else {
+      for (int d = 1; d <= 90; d++) {
+        final a = Arabic90DaySecretCodes.getForDay(d);
+        if (query.isEmpty ||
+            a.corePatternAr.toLowerCase().contains(query) ||
+            a.titleEn.toLowerCase().contains(query) ||
+            a.titleMl.toLowerCase().contains(query) ||
+            a.memoryHookMl.toLowerCase().contains(query) ||
+            'day ${a.day}'.contains(query)) {
+          filteredItems.add((
+            day: a.day,
+            code: '${a.cefr} • ${a.secretTitleAr}',
+            topic: '${a.titleEn} (${a.titleMl})',
+            breakdown: a.memoryHookMl,
+            example: '${a.corePatternAr} — ${a.meaningMl}',
+            tip: a.translit,
+            color: const Color(0xFF10B981),
+          ));
+        }
+      }
+    }
 
     return Container(
       color: const Color(0xFF0A0F14),
@@ -21278,7 +21344,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'All 21-Day Secret Codes (${isEnglish ? englishItems.length : pscItems.length})',
+                        'Secret Codes (${filteredItems.length})',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFFFFD700),
                           fontSize: 16,
@@ -21286,34 +21352,74 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                         ),
                       ),
                     ),
-                    ChoiceChip(
-                      label: const Text('🇬🇧 English (21)'),
-                      selected: isEnglish,
-                      selectedColor: const Color(0xFFFFFC00),
-                      labelStyle: GoogleFonts.outfit(
-                        color: isEnglish ? Colors.black : Colors.white70,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                      ),
-                      backgroundColor: const Color(0xFF151E2E),
-                      onSelected: (_) =>
-                          setState(() => _secretCodeTrackFilter = 'english'),
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: const Text('🏛️ PSC (21)'),
-                      selected: !isEnglish,
-                      selectedColor: const Color(0xFFF59E0B),
-                      labelStyle: GoogleFonts.outfit(
-                        color: !isEnglish ? Colors.black : Colors.white70,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                      ),
-                      backgroundColor: const Color(0xFF151E2E),
-                      onSelected: (_) =>
-                          setState(() => _secretCodeTrackFilter = 'psc'),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('🇬🇧 English (21)'),
+                        selected: filter == 'english',
+                        selectedColor: const Color(0xFFFFFC00),
+                        labelStyle: GoogleFonts.outfit(
+                          color: filter == 'english'
+                              ? Colors.black
+                              : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                        backgroundColor: const Color(0xFF151E2E),
+                        onSelected: (_) =>
+                            setState(() => _secretCodeTrackFilter = 'english'),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: const Text('🏛️ PSC (21)'),
+                        selected: filter == 'psc',
+                        selectedColor: const Color(0xFFF59E0B),
+                        labelStyle: GoogleFonts.outfit(
+                          color: filter == 'psc' ? Colors.black : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                        backgroundColor: const Color(0xFF151E2E),
+                        onSelected: (_) =>
+                            setState(() => _secretCodeTrackFilter = 'psc'),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: const Text('🇩🇪 German (90)'),
+                        selected: filter == 'german',
+                        selectedColor: const Color(0xFF38BDF8),
+                        labelStyle: GoogleFonts.outfit(
+                          color:
+                              filter == 'german' ? Colors.black : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                        backgroundColor: const Color(0xFF151E2E),
+                        onSelected: (_) =>
+                            setState(() => _secretCodeTrackFilter = 'german'),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: const Text('🇸🇦 Arabic (90)'),
+                        selected: filter == 'arabic',
+                        selectedColor: const Color(0xFF10B981),
+                        labelStyle: GoogleFonts.outfit(
+                          color:
+                              filter == 'arabic' ? Colors.black : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                        backgroundColor: const Color(0xFF151E2E),
+                        onSelected: (_) =>
+                            setState(() => _secretCodeTrackFilter = 'arabic'),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -21346,25 +21452,17 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              itemCount: isEnglish ? englishItems.length : pscItems.length,
+              itemCount: filteredItems.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, idx) {
-                final int day =
-                    isEnglish ? englishItems[idx].day : pscItems[idx].day;
-                final String code =
-                    isEnglish ? englishItems[idx].code : pscItems[idx].code;
-                final String topic =
-                    isEnglish ? englishItems[idx].topic : pscItems[idx].topic;
-                final String breakdown = isEnglish
-                    ? englishItems[idx].breakdown
-                    : pscItems[idx].breakdown;
-                final String example = isEnglish
-                    ? englishItems[idx].exampleEn
-                    : pscItems[idx].exampleMl;
-                final String tip =
-                    isEnglish ? englishItems[idx].tipMl : pscItems[idx].tipMl;
-                final Color accent =
-                    isEnglish ? englishItems[idx].color : pscItems[idx].color;
+                final item = filteredItems[idx];
+                final int day = item.day;
+                final String code = item.code;
+                final String topic = item.topic;
+                final String breakdown = item.breakdown;
+                final String example = item.example;
+                final String tip = item.tip;
+                final Color accent = item.color;
 
                 return Container(
                   padding: const EdgeInsets.all(14),
