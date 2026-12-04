@@ -2432,7 +2432,8 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
       );
     }
 
-    final Widget fullAvatarWidget = (!isGroup && !isPresAvatar && size >= 50)
+    final Widget fullAvatarWidget =
+        (!isGroup && !isPresAvatar && !isTutAvatar && size >= 50)
         ? Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.center,
@@ -7290,14 +7291,13 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
       final vid = (status['video_id'] ?? '').toString();
       final ytUrl = (status['youtube_url'] ?? '').toString();
       final title = (status['caption'] ?? 'Tutorial Video').toString();
-      final catLabel = (status['category_label'] ?? '🎓 Tutorial').toString();
       final thumb = (status['media_url'] ?? '').toString();
       content = Container(
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF071A14), Color(0xFF0B0F1A)],
+            colors: [Color(0xFF0A0F1D), Color(0xFF0B141A)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -7307,24 +7307,6 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF34D399)),
-                ),
-                child: Text(
-                  '🎓 OFFICIAL TUTORIAL • $catLabel',
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFF34D399),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
               GestureDetector(
                 onTap: () {
                   if (!_isPaused) _togglePause();
@@ -7382,15 +7364,6 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Tap video to watch inside PoketMates',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF34D399),
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

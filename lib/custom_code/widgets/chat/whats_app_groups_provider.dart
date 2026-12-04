@@ -935,7 +935,7 @@ class Conversations extends _$Conversations {
           unreadCount: (tutInfo['unread_count'] as num?)?.toInt() ?? 0,
           isGroup: false,
           isOnline: true,
-          isPinned: true,
+          isPinned: pinnedIds.contains(PocketTutorialService.tutorialId),
           hasStatus: hasStatus,
           hasUnwatchedStatus: hasUnwatchedStatus,
           statusData: hasStatus ? tutVibes : null,
