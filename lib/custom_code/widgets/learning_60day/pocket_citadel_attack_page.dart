@@ -28,6 +28,7 @@ import 'painters/citadel_scenic_landscape_painter.dart';
 export 'painters/citadel_scenic_landscape_painter.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_resident_island_view.dart';
+import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_navigator_page.dart';
 
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
@@ -7053,6 +7054,129 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     ),
                   ],
                 ),
+              const SizedBox(height: 8),
+              Builder(
+                builder: (context) {
+                  final pinStr = _resolvedCosmosPin ?? widget.neighbor.cosmosPin ?? '';
+                  final pinMatch = RegExp(r'PKT-W(\d+)-([A-Z]+)-I\d+-P(\d+)')
+                      .allMatches(pinStr)
+                      .lastOrNull;
+                  final resolvedPlanetCode = _resolvedColony?.code ??
+                      pinMatch?.group(2) ??
+                      widget.neighbor.planetCode ??
+                      'EP';
+                  final resolvedWave = pinMatch != null
+                      ? (int.tryParse(pinMatch.group(1) ?? '1') ?? 1)
+                      : 1;
+                  final resolvedPlot = widget.neighbor.plotNumber ??
+                      (pinMatch != null
+                          ? (int.tryParse(pinMatch.group(3) ?? '1') ?? 1)
+                          : 1);
+
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PoketCosmosResidentIslandView(
+                                  targetPlanetCode: resolvedPlanetCode,
+                                  targetPlotNumber: resolvedPlot,
+                                  targetWave: resolvedWave,
+                                  userId: widget.neighbor.id,
+                                  userName: widget.neighbor.name,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 7.5),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF0F766E), Color(0xFF065F46)],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: const Color(0xFF34D399),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('📍', style: TextStyle(fontSize: 12)),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'PLOT',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.7,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PoketCosmosNavigatorPage(
+                                  initialPlanetCode: resolvedPlanetCode,
+                                  initialScreen: 1,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 7.5),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF1D4ED8), Color(0xFF1E3A8A)],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: const Color(0xFF60A5FA),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('🏝️', style: TextStyle(fontSize: 12)),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'ISLANDS',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.7,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ],
           ),
         ),
