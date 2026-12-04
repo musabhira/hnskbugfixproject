@@ -98,7 +98,7 @@ class PocketTargetGroundTabBar extends StatelessWidget {
         children: [
           tabBtn(0, '🗺️ Roadmap', const Color(0xFFFFFC00), Colors.black),
           const SizedBox(width: 3),
-          tabBtn(1, '📰 Current Affairs', const Color(0xFF38BDF8), Colors.black),
+          tabBtn(1, '📰 Current', const Color(0xFF38BDF8), Colors.black),
           const SizedBox(width: 3),
           tabBtn(2, '🎧 Hearing', const Color(0xFF1DB954), Colors.black),
         ],
@@ -110,10 +110,12 @@ class PocketTargetGroundTabBar extends StatelessWidget {
 /// 10 Weekly Current Affairs News Cards rendered directly on the grassy green Target ground
 class PocketGroundCurrentAffairsCards extends StatefulWidget {
   final bool isPsc;
+  final String? trackMode; // 'english' | 'psc' | 'arabic' | 'german'
 
   const PocketGroundCurrentAffairsCards({
     super.key,
     required this.isPsc,
+    this.trackMode,
   });
 
   @override
@@ -124,6 +126,75 @@ class PocketGroundCurrentAffairsCards extends StatefulWidget {
 class _PocketGroundCurrentAffairsCardsState
     extends State<PocketGroundCurrentAffairsCards> {
   List<PocketCurrentAffairNewsCard> _dynamicItems = [];
+
+  static const List<PocketCurrentAffairNewsCard> _arabicNews10 = [
+    PocketCurrentAffairNewsCard(
+      tag: 'ARABIC • CULTURE & LANGUAGE',
+      dateLabel: 'This Week',
+      headline: 'اليوم العالمي للغة العربية وتعزيز التعليم الرقمي',
+      body:
+          'توسّع منصات تعليم اللغة العربية التفاعلية في الخليج والشرق الأوسط لدعم المهارات العملية والمحادثة اليومية.',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'GULF • INNOVATION',
+      dateLabel: 'This Week',
+      headline: 'مشاريع المدن الذكية والطاقة النظيفة في دول الخليج',
+      body:
+          'إطلاق مبادرات جديدة للطاقة الشمسية والنقل الذكي ترفع الحاجة إلى التواصل باللغة العربية في بيئات العمل.',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'ARABIC • VOCABULARY',
+      dateLabel: 'This Week',
+      headline: 'أهم عبارات الترحيب والضيافة العربية (أهلاً وسهلاً)',
+      body:
+          'تعرف على أسلوب التحية والرد اللبق في المجالس والاجتماعات الرسمية باللغة العربية الفصحى واللهجة الخليجية.',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'TRAVEL • MIDDLE EAST',
+      dateLabel: 'This Week',
+      headline: 'الربط الجوي والسياحي الجديد بين الهند ودول الخليج',
+      body:
+          'زيادة الرحلات السياحية والتجارية تجعل إتقان مفردات المطار والفندق باللغة العربية ميزة قوية للمسافرين.',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'LITERATURE • HERITAGE',
+      dateLabel: 'This Week',
+      headline: 'معارض الكتاب العربية الدولية تشهد إقبالاً قياسياً',
+      body:
+          'ازدياد الاهتمام بالكتب الصوتية والقصص القصيرة باللغة العربية لتسريع الاستيعاب السمعي والنطق السليم.',
+    ),
+  ];
+
+  static const List<PocketCurrentAffairNewsCard> _germanNews10 = [
+    PocketCurrentAffairNewsCard(
+      tag: 'GERMANY • CAREERS',
+      dateLabel: 'This Week',
+      headline: 'Fachkräfteeinwanderung: Chancen für Deutschlernende',
+      body:
+          'Deutschland erweitert Programme für Pflege, IT und Ingenieurwesen — gute Deutschkenntnisse (A1–B2) öffnen neue Türen.',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'DACH • MOBILITY',
+      dateLabel: 'This Week',
+      headline: 'Deutschlandticket & Grüner Bahnverkehr in Europa',
+      body:
+          'Immer mehr Reisende nutzen moderne Regionalzüge und digitale Fahrpläne im gesamten deutschsprachigen Raum.',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'LANGUAGE • ALLTAG',
+      dateLabel: 'This Week',
+      headline: 'Höfliche Alltagsphrasen im Büro und Café',
+      body:
+          'Mit klaren Ausdrücken wie „Ich hätte gern…“ und „Entschuldigung“ meistern Lernende echte Gespräche sicher.',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'SCIENCE • INNOVATION',
+      dateLabel: 'This Week',
+      headline: 'Erneuerbare Energien und KI-Forschung in München & Berlin',
+      body:
+          'Deutsche Universitäten und Startups investieren stark in nachhaltige Technologien und internationale Talente.',
+    ),
+  ];
 
   static const List<PocketCurrentAffairNewsCard> _keralaPscNews10 = [
     PocketCurrentAffairNewsCard(
@@ -271,10 +342,15 @@ class _PocketGroundCurrentAffairsCardsState
     ),
   ];
 
+  String get _effectiveTrack =>
+      widget.trackMode ?? (widget.isPsc ? 'psc' : 'english');
+
   @override
   void initState() {
     super.initState();
-    _loadDynamic();
+    if (_effectiveTrack == 'psc') {
+      _loadDynamic();
+    }
   }
 
   Future<void> _loadDynamic() async {
@@ -301,8 +377,23 @@ class _PocketGroundCurrentAffairsCardsState
 
   @override
   Widget build(BuildContext context) {
-    final base = widget.isPsc ? _keralaPscNews10 : _englishNews10;
-    final cards = [..._dynamicItems, ...base].take(10).toList();
+    final List<PocketCurrentAffairNewsCard> base;
+    switch (_effectiveTrack) {
+      case 'psc':
+        base = _keralaPscNews10;
+        break;
+      case 'arabic':
+        base = _arabicNews10;
+        break;
+      case 'german':
+        base = _germanNews10;
+        break;
+      default:
+        base = _englishNews10;
+    }
+    final cards = _effectiveTrack == 'psc'
+        ? [..._dynamicItems, ...base].take(10).toList()
+        : base.take(10).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,10 +520,12 @@ class _PocketGroundCurrentAffairsCardsState
 /// Now Playing Hero Card, Speed Toggle, Category Pills & Track List.
 class PocketGroundHearingSection extends StatefulWidget {
   final bool isPsc;
+  final String? trackMode; // 'english' | 'psc' | 'arabic' | 'german'
 
   const PocketGroundHearingSection({
     super.key,
     required this.isPsc,
+    this.trackMode,
   });
 
   @override
@@ -501,8 +594,9 @@ class _PocketGroundHearingSectionState
 
   @override
   Widget build(BuildContext context) {
+    final effectiveTrack = widget.trackMode ?? (widget.isPsc ? 'psc' : 'english');
     final allTracks = _audio.getAllTracks(
-      trackGroup: widget.isPsc ? 'psc' : 'english',
+      trackGroup: effectiveTrack,
     );
     final categories = <String>[
       'All',

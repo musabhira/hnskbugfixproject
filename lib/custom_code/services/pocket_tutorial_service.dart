@@ -109,6 +109,7 @@ class PocketTutorialService {
     bool adminAll = false,
   }) async {
     final List<TutorialVideoItem> items = [];
+    bool fetchedFromServer = false;
 
     try {
       final res = await SupaFlow.client
@@ -120,6 +121,7 @@ class PocketTutorialService {
           .order('created_at', ascending: false)
           .limit(100);
 
+      fetchedFromServer = true;
       for (final row in res) {
         final rawInfo = row['additional_info']?.toString() ?? '';
         if (rawInfo.isNotEmpty) {
@@ -132,18 +134,16 @@ class PocketTutorialService {
         }
       }
 
-      if (items.isNotEmpty) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          _cacheKey,
-          jsonEncode(items.map((e) => e.toJson()).toList()),
-        );
-      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _cacheKey,
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
     } catch (e) {
       debugPrint('PocketTutorialService fetch error: $e');
     }
 
-    if (items.isEmpty) {
+    if (!fetchedFromServer && items.isEmpty) {
       try {
         final prefs = await SharedPreferences.getInstance();
         final cached = prefs.getString(_cacheKey);

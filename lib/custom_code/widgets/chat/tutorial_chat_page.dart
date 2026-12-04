@@ -148,11 +148,41 @@ class TutorialChatPage extends StatefulWidget {
 class _TutorialChatPageState extends State<TutorialChatPage> {
   bool _loading = true;
   List<TutorialVideoItem> _items = const [];
+  String? _playingItemId;
+  YoutubePlayerController? _inlineYtController;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _inlineYtController?.dispose();
+    super.dispose();
+  }
+
+  void _playInline(TutorialVideoItem item) {
+    final vid = item.videoId.isNotEmpty
+        ? item.videoId
+        : (YoutubePlayer.convertUrlToId(item.youtubeUrl) ?? '');
+    if (vid.isEmpty) {
+      TutorialYoutubePlayerPage.open(context, item: item);
+      return;
+    }
+    _inlineYtController?.dispose();
+    _inlineYtController = YoutubePlayerController(
+      initialVideoId: vid,
+      flags: const YoutubePlayerFlags(
+        autoPlay: true,
+        mute: false,
+        enableCaption: true,
+      ),
+    );
+    setState(() {
+      _playingItemId = item.id;
+    });
   }
 
   Future<void> _load() async {
@@ -311,13 +341,65 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
               ],
             ),
             const SizedBox(height: 8),
-            // Embedded YouTube Video Frame Preview
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                TutorialYoutubePlayerPage.open(context, item: item);
-              },
-              child: ClipRRect(
+            // Embedded YouTube Video Frame (plays inline right inside the chat bubble on tap!)
+            if (_playingItemId == item.id && _inlineYtController != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    YoutubePlayer(
+                      controller: _inlineYtController!,
+                      showVideoProgressIndicator: true,
+                      progressIndicatorColor: const Color(0xFF10B981),
+                      progressColors: const ProgressBarColors(
+                        playedColor: Color(0xFF10B981),
+                        handleColor: Color(0xFF34D399),
+                      ),
+                    ),
+                    Container(
+                      color: const Color(0xFF111B21),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton.icon(
+                            onPressed: () {
+                              _inlineYtController?.pause();
+                              TutorialYoutubePlayerPage.open(context,
+                                  item: item);
+                            },
+                            icon: const Icon(Icons.fullscreen_rounded,
+                                color: Color(0xFF34D399), size: 16),
+                            label: Text(
+                              'Fullscreen',
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFF34D399),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _playInline(item);
+                },
+                child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,

@@ -5561,11 +5561,13 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
           ),
           if (_groundSectionTab == 1) ...[
             const SizedBox(height: 12),
-            const PocketGroundCurrentAffairsCards(isPsc: false),
+            const PocketGroundCurrentAffairsCards(
+                isPsc: false, trackMode: 'arabic'),
           ],
           if (_groundSectionTab == 2) ...[
             const SizedBox(height: 12),
-            const PocketGroundHearingSection(isPsc: false),
+            const PocketGroundHearingSection(
+                isPsc: false, trackMode: 'arabic'),
           ],
         ],
       ),

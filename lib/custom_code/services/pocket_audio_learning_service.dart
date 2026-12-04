@@ -65,6 +65,88 @@ class PocketAudioLearningService {
   List<PocketAudioTrack> _activePlaylist = builtInTracks;
 
   static const List<PocketAudioTrack> builtInTracks = [
+    // ── ARABIC HEARING LIBRARY (ar-SA) ──
+    PocketAudioTrack(
+      id: 'ar_hearing_1',
+      title: 'Arabic Hearing 1: التحيات اليومية (Daily Greetings)',
+      subtitle: 'Essential Arabic greetings & polite expressions',
+      category: 'Arabic Basics',
+      trackGroup: 'arabic',
+      languageCode: 'ar-SA',
+      durationLabel: '3 min',
+      isFreePreview: true,
+      scriptLines: [
+        'أهلاً وسهلاً بكم في الدرس الأول للاستماع باللغة العربية.',
+        'السَّلامُ عَلَيْكُمْ. وَعَلَيْكُمُ السَّلامُ وَرَحْمَةُ اللَّهِ.',
+        'صَباحُ الخَيْرِ. صَباحُ النُّورِ.',
+        'كَيْفَ حالُكَ اليَوْمَ؟ أَنا بِخَيْرٍ، الحَمْدُ لِلَّهِ.',
+        'مَا اسْمُكَ؟ اسْمِي عُمَرُ، تَشَرَّفْتُ بِمَعْرِفَتِكَ.',
+        'شُكْراً جَزِيلاً لَكَ. عَفْواً، أَهْلاً بِكَ دائِماً.',
+      ],
+      fallbackEnglishLines: [
+        'Ahlan wa sahlan. As-salamu alaykum.',
+        'Sabah al-khair. Kayfa haluka al-yawm?',
+        'Ana bi-khair, alhamdulillah. Shukran jazilan.',
+      ],
+    ),
+    PocketAudioTrack(
+      id: 'ar_hearing_2',
+      title: 'Arabic Hearing 2: في المقهى والسوق (Cafe & Market)',
+      subtitle: 'Ordering coffee, asking prices & polite requests',
+      category: 'Arabic Conversation',
+      trackGroup: 'arabic',
+      languageCode: 'ar-SA',
+      durationLabel: '3 min',
+      isFreePreview: true,
+      scriptLines: [
+        'مَرْحَباً، أُرِيدُ قَهْوَةً عَرَبِيَّةً مِنْ فَضْلِكَ.',
+        'بِكُلِّ سُرُورٍ، هَلْ تُرِيدُهَا مَعَ السُّكَّرِ أَمْ بِدُونِهِ؟',
+        'بِدُونِ سُكَّرٍ، وَكَأْسَ ماءٍ بارِدٍ أَيْضاً.',
+        'كَمْ حِسابُ القَهْوَةِ؟ عَشَرَةُ رِيالاتٍ فَقَطْ.',
+        'تَفَضَّلْ، وَجَزاكَ اللَّهُ خَيْراً. مَعَ السَّلامَةِ.',
+      ],
+      fallbackEnglishLines: [
+        'Marhaban, uridu qahwatan arabiyyatan min fadlik.',
+        'Kam hisab al-qahwa? Asharatu riyalat.',
+        'Shukran, ma as-salamah.',
+      ],
+    ),
+
+    // ── GERMAN HEARING LIBRARY (de-DE) ──
+    PocketAudioTrack(
+      id: 'de_hearing_1',
+      title: 'German Hearing 1: Guten Tag! (Daily Greetings)',
+      subtitle: 'Clear German greetings & self-introduction',
+      category: 'German Basics',
+      trackGroup: 'german',
+      languageCode: 'de-DE',
+      durationLabel: '3 min',
+      isFreePreview: true,
+      scriptLines: [
+        'Willkommen bei PoketMates Deutsch Hören.',
+        'Guten Morgen! Wie geht es Ihnen heute?',
+        'Mir geht es sehr gut, danke. Und Ihnen?',
+        'Ich heiße Anna und komme aus München.',
+        'Freut mich sehr, Sie kennenzulernen! Bis bald.',
+      ],
+    ),
+    PocketAudioTrack(
+      id: 'de_hearing_2',
+      title: 'German Hearing 2: Im Café (Ordering & Travel)',
+      subtitle: 'Polite German conversation at a café',
+      category: 'German Conversation',
+      trackGroup: 'german',
+      languageCode: 'de-DE',
+      durationLabel: '3 min',
+      isFreePreview: true,
+      scriptLines: [
+        'Hallo! Ich hätte gern einen Kaffee mit Milch, bitte.',
+        'Sehr gern. Möchten Sie auch ein Stück Kuchen?',
+        'Ja, bitte ein Stück Apfelkuchen. Was kostet das zusammen?',
+        'Das macht sechs Euro fünfzig. Vielen Dank und schönen Tag!',
+      ],
+    ),
+
     // ── ENGLISH AUDIO LIBRARY (Indian English en-IN • Stories & Two-Person Dialogues) ──
     PocketAudioTrack(
       id: 'en_story_twist_1',

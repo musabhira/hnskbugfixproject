@@ -5558,11 +5558,13 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
           ),
           if (_groundSectionTab == 1) ...[
             const SizedBox(height: 12),
-            const PocketGroundCurrentAffairsCards(isPsc: false),
+            const PocketGroundCurrentAffairsCards(
+                isPsc: false, trackMode: 'german'),
           ],
           if (_groundSectionTab == 2) ...[
             const SizedBox(height: 12),
-            const PocketGroundHearingSection(isPsc: false),
+            const PocketGroundHearingSection(
+                isPsc: false, trackMode: 'german'),
           ],
         ],
       ),
