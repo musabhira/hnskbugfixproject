@@ -30,6 +30,9 @@ import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart'
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_90day_curriculum_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
 
 // ------------------------------- THEME ---------------------------------------
 const _kBg = Color(0xFF0B111E);
@@ -57,6 +60,8 @@ String _gameTitle(_GameType t) {
     case _GameType.train:
       return 'WORD TRAIN';
     case _GameType.vocab:
+      if (PocketLearningTrackService.isPsc) return 'PSC SPEED DUEL';
+      if (PocketLearningTrackService.isGerman) return 'GERMAN VOCAB DUEL';
       return 'VOCAB DEFUSAL';
     case _GameType.tense:
       return 'TENSE TIMELINE';
@@ -189,6 +194,94 @@ class _Res {
 List<_Q> _buildQuestions(int count, int seed) {
   final r = math.Random(seed);
   final out = <_Q>[];
+
+  // 🏛️ PSC TRACK DUEL: 100% Kerala PSC Questions
+  if (PocketLearningTrackService.isPsc) {
+    final usedPrompts = <String>{};
+    final modes = [
+      PscStepMode.conceptStory,
+      PscStepMode.wordBankBuilder,
+      PscStepMode.statementFixer,
+      PscStepMode.mathsSprint,
+      PscStepMode.pyqAudio,
+    ];
+    final pool = <PscFactItem>[];
+    for (int d = 1; d <= 90; d++) {
+      for (final m in modes) {
+        for (final item in Psc90DayCurriculumData.getItemsForStep(d, m)) {
+          if (item.prompt.trim().isNotEmpty &&
+              item.answer.trim().isNotEmpty &&
+              item.options.length >= 2) {
+            pool.add(item);
+          }
+        }
+      }
+    }
+    pool.shuffle(r);
+    for (final item in pool) {
+      if (out.length >= count) break;
+      if (usedPrompts.contains(item.prompt)) continue;
+      usedPrompts.add(item.prompt);
+      final opts = <String>{item.answer, ...item.options}.toList()..shuffle(r);
+      final ansIdx = opts.indexOf(item.answer);
+      if (ansIdx < 0) continue;
+      out.add(_Q(
+        type: _GameType.vocab,
+        prompt: item.prompt,
+        sub: '🏛️ Kerala PSC • ${item.title}',
+        options: opts.take(4).toList(),
+        answerIndex: ansIdx,
+        answer: item.answer,
+        par: 7.0,
+      ));
+    }
+    if (out.isNotEmpty) {
+      while (out.length < count) {
+        out.add(out[out.length % out.length]);
+      }
+      return out.take(count).toList();
+    }
+  }
+
+  // 🇩🇪 GERMAN TRACK DUEL: 100% German Vocab Questions
+  if (PocketLearningTrackService.isGerman) {
+    final usedWords = <String>{};
+    final vocabPool = <dynamic>[];
+    for (int d = 1; d <= 90; d++) {
+      vocabPool.addAll(PocketGerman90DayMasterData.getVocabForDay(d));
+    }
+    final allWords = vocabPool
+        .map((v) => v.word.toString())
+        .where((w) => w.isNotEmpty)
+        .toSet()
+        .toList();
+    vocabPool.shuffle(r);
+    for (final v in vocabPool) {
+      if (out.length >= count) break;
+      final word = v.word.toString();
+      if (word.isEmpty || usedWords.contains(word)) continue;
+      usedWords.add(word);
+      final distractors = allWords.where((w) => w != word).toList()..shuffle(r);
+      if (distractors.length < 3) continue;
+      final choices = [word, ...distractors.take(3)]..shuffle(r);
+      final promptText = v.malayalamMeaning.toString().isNotEmpty
+          ? '${v.malayalamMeaning} (${v.definition})'
+          : v.definition.toString();
+      out.add(_Q(
+        type: _GameType.vocab,
+        prompt: promptText,
+        sub: '🇩🇪 Pick the German word',
+        options: choices,
+        answerIndex: choices.indexOf(word),
+        answer: word,
+        par: 6.0,
+      ));
+    }
+    if (out.isNotEmpty) {
+      return out.take(count).toList();
+    }
+  }
+
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   final vocabPool = Day1VocabBankData.words300;
 

@@ -17,6 +17,9 @@ import 'package:pocket_mates_app/custom_code/services/pocket_kids_avatar_system.
 import 'package:pocket_mates_app/custom_code/services/pocket_spoken_dialogue_catalog.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_90day_curriculum_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/services/push_notification_service.dart';
 
@@ -998,34 +1001,53 @@ class PocketRobotService {
   // -------------------------------------------------------------
   static const String _kRobotVibesStoreKey = 'robot_active_vibes_store';
 
-  /// Get active (non-expired) vibes for a specific robot
+  static String get _trackVibesStoreKey {
+    if (PocketLearningTrackService.isPsc) return '${_kRobotVibesStoreKey}_psc';
+    if (PocketLearningTrackService.isGerman) {
+      return '${_kRobotVibesStoreKey}_german';
+    }
+    return _kRobotVibesStoreKey;
+  }
+
+  /// Get active (non-expired) vibes for a specific robot (track-aware: PSC / German / English)
   static Future<List<Map<String, dynamic>>> getActiveRobotVibes(
       String robotId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_kRobotVibesStoreKey);
-      if (raw == null || raw.isEmpty) return [];
-
-      final List<dynamic> list = jsonDecode(raw);
+      final key = _trackVibesStoreKey;
+      final raw = prefs.getString(key);
       final now = DateTime.now();
+      List<Map<String, dynamic>> matches = [];
 
-      return list.whereType<Map<String, dynamic>>().where((v) {
-        if (v['profile_id'] != robotId) return false;
-        final expStr = v['expires_at']?.toString();
-        if (expStr == null) return true;
-        final exp = DateTime.tryParse(expStr);
-        return exp != null && exp.isAfter(now);
-      }).toList();
+      if (raw != null && raw.isNotEmpty) {
+        final List<dynamic> list = jsonDecode(raw);
+        matches = list.whereType<Map<String, dynamic>>().where((v) {
+          if (v['profile_id'] != robotId) return false;
+          final expStr = v['expires_at']?.toString();
+          if (expStr == null) return true;
+          final exp = DateTime.tryParse(expStr);
+          return exp != null && exp.isAfter(now);
+        }).toList();
+      }
+
+      if (matches.isEmpty &&
+          (PocketLearningTrackService.isPsc ||
+              PocketLearningTrackService.isGerman)) {
+        final generated = await generateRobotVibe(robotId: robotId);
+        matches = [generated];
+      }
+      return matches;
     } catch (e) {
       return [];
     }
   }
 
-  /// Get all active (non-expired) robot vibes across all robots (dynamically replenished)
+  /// Get all active (non-expired) robot vibes across all robots (dynamically replenished per track)
   static Future<List<Map<String, dynamic>>> getAllActiveRobotVibes() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_kRobotVibesStoreKey);
+      final key = _trackVibesStoreKey;
+      final raw = prefs.getString(key);
       List<Map<String, dynamic>> activeList = [];
       final now = DateTime.now();
 
@@ -1054,7 +1076,7 @@ class PocketRobotService {
           final vibe = await generateRobotVibe(robotId: r.id);
           activeList.add(vibe);
         }
-        await prefs.setString(_kRobotVibesStoreKey, jsonEncode(activeList));
+        await prefs.setString(key, jsonEncode(activeList));
       }
 
       return activeList;
@@ -1204,6 +1226,92 @@ class PocketRobotService {
     final now = DateTime.now();
 
     final rand = math.Random();
+    // 🏛️ PSC TRACK OVERRIDE: Robots teach 100% Kerala PSC Questions & Facts
+    if (preferredCaption == null && PocketLearningTrackService.isPsc) {
+      final modes = [
+        PscStepMode.conceptStory,
+        PscStepMode.wordBankBuilder,
+        PscStepMode.statementFixer,
+        PscStepMode.mathsSprint,
+        PscStepMode.pyqAudio,
+      ];
+      final dayPick = (dynLvl > 0 ? dynLvl : (rand.nextInt(90) + 1)).clamp(1, 90);
+      final items = Psc90DayCurriculumData.getItemsForStep(
+        dayPick,
+        modes[rand.nextInt(modes.length)],
+      );
+      if (items.isNotEmpty) {
+        final item = items[rand.nextInt(items.length)];
+        final caption =
+            '🏛️ Kerala PSC (Day $dayPick):\n${item.prompt}\n\n✅ ${item.answer}';
+        return {
+          'id': 'vibe_psc_${robot.id}_${now.millisecondsSinceEpoch}_${rand.nextInt(999)}',
+          'media_type': 'spoken_dialogue',
+          'media_url': '',
+          'caption': caption,
+          'created_at': now.toIso8601String(),
+          'expires_at': now.add(const Duration(hours: 12)).toIso8601String(),
+          'profile_id': robot.id,
+          'is_active': true,
+          'is_robot': true,
+          'metadata': {
+            'source': 'robot_psc_vibe',
+            'is_shared_vibe': true,
+            'item_type': 'spoken_dialogue',
+            'tag': 'KERALA PSC • ${item.title}',
+            'level': dayPick,
+            'gradient_colors': [0xFF064E3B, 0xFF0F766E],
+            'dialogue_question': item.prompt,
+            'dialogue_answer': item.answer,
+            'dialogue_alternatives': item.options,
+            'malayalam_note': item.factMl,
+            'speaker_a_name': robot.name,
+            'speaker_b_name': 'Answer 🏆',
+            'hide_caption': true,
+          },
+        };
+      }
+    }
+
+    // 🇩🇪 GERMAN TRACK OVERRIDE: Robots teach German Vocabulary & Sentences
+    if (preferredCaption == null && PocketLearningTrackService.isGerman) {
+      final dayPick = (dynLvl > 0 ? dynLvl : (rand.nextInt(90) + 1)).clamp(1, 90);
+      final vocab = PocketGerman90DayMasterData.getVocabForDay(dayPick);
+      if (vocab.isNotEmpty) {
+        final v = vocab[rand.nextInt(vocab.length)];
+        final meaning = v.malayalamMeaning.isNotEmpty
+            ? '${v.malayalamMeaning} (${v.definition})'
+            : v.definition;
+        final caption = '🇩🇪 German (Day $dayPick):\n${v.word} — $meaning';
+        return {
+          'id': 'vibe_de_${robot.id}_${now.millisecondsSinceEpoch}_${rand.nextInt(999)}',
+          'media_type': 'spoken_dialogue',
+          'media_url': '',
+          'caption': caption,
+          'created_at': now.toIso8601String(),
+          'expires_at': now.add(const Duration(hours: 12)).toIso8601String(),
+          'profile_id': robot.id,
+          'is_active': true,
+          'is_robot': true,
+          'metadata': {
+            'source': 'robot_german_vibe',
+            'is_shared_vibe': true,
+            'item_type': 'spoken_dialogue',
+            'tag': 'GERMAN • DAY $dayPick',
+            'level': dayPick,
+            'gradient_colors': [0xFF1E1B4B, 0xFF312E81],
+            'dialogue_question': '🇩🇪 ${v.word}\n"${v.exampleSentence}"',
+            'dialogue_answer': meaning,
+            'dialogue_alternatives': [v.definition],
+            'malayalam_note': v.phonetic,
+            'speaker_a_name': robot.name,
+            'speaker_b_name': 'Meaning 🇩🇪',
+            'hide_caption': true,
+          },
+        };
+      }
+    }
+
     // 0..6 (70%): Spoken English Dialogues (Q&A Chat Bubbles) & Preposition Rules
     // 7: Vocabulary Word of the Day (from 90-day progressive curriculum)
     // 8: English Learning Tool & Study Hack

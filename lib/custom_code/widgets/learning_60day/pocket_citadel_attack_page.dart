@@ -6340,9 +6340,14 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   ],
                 ),
               ),
-              const SizedBox(height: 3),
-              // Action Buttons Row:
-              if (isProtectedActive)
+              const SizedBox(height: 5),
+              IntrinsicWidth(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Action Buttons Row:
+                    if (isProtectedActive)
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.mediumImpact();
@@ -7082,10 +7087,8 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           : 1);
 
                   return Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
-                        width: 116,
+                      Expanded(
                         child: GestureDetector(
                           onTap: () {
                             HapticFeedback.lightImpact();
@@ -7130,8 +7133,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      SizedBox(
-                        width: 116,
+                      Expanded(
                         child: GestureDetector(
                           onTap: () {
                             HapticFeedback.lightImpact();
@@ -7175,6 +7177,9 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     ],
                   );
                 },
+              ),
+                  ],
+                ),
               ),
             ],
           ),
