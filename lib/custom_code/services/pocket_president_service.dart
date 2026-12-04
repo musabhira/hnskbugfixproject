@@ -16,6 +16,8 @@ import 'package:pocket_mates_app/services/push_notification_service.dart';
 import 'package:pocket_mates_app/custom_code/services/in_app_notification_service.dart';
 import 'package:pocket_mates_app/flutter_flow/nav/nav.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/president/president_top10_vibe_cards.dart';
 
 /// 🏛️ Official President of Pocket World & Pocket Mates Service
 /// Handles the official Presidential Desk, user inquiries, 24-hour protection alerts,
@@ -1202,6 +1204,39 @@ class PocketPresidentService {
     return vibe;
   }
 
+  static String todayDateKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  static String? _cachedTop10DateKey;
+  static List<PresidentTop10Entry> _cachedTop10Entries = const [];
+
+  /// Fetch today's Top 10 Global Rank users for President's Daily Vibes & Homes Feed
+  static Future<List<PresidentTop10Entry>> getDailyGlobalTop10Entries() async {
+    final key = todayDateKey();
+    if (_cachedTop10DateKey == key && _cachedTop10Entries.isNotEmpty) {
+      return _cachedTop10Entries;
+    }
+    try {
+      final ranked = await PocketRankingService.fetchGlobalLeaderboard(
+        limit: 10,
+      );
+      final entries = <PresidentTop10Entry>[];
+      for (int i = 0; i < ranked.length && i < 10; i++) {
+        entries.add(PresidentTop10Entry.fromRankedUser(ranked[i], i + 1));
+      }
+      if (entries.isNotEmpty) {
+        _cachedTop10DateKey = key;
+        _cachedTop10Entries = entries;
+      }
+      return entries;
+    } catch (e) {
+      debugPrint('Error fetching daily Top 10 for President Vibes: $e');
+      return _cachedTop10Entries;
+    }
+  }
+
   /// Retrieve active (non-expired) President Vibes
   static Future<List<Map<String, dynamic>>> getActivePresidentVibes() async {
     final List<Map<String, dynamic>> allVibes = [];
@@ -1381,6 +1416,78 @@ class PocketPresidentService {
         }
       }
     } catch (_) {}
+
+    // 🏆 President's Daily Global Rank Top 10 Vibes (Graph + Minimal Profile Cards)
+    try {
+      final top10 = await getDailyGlobalTop10Entries();
+      if (top10.isNotEmpty) {
+        final todayKey = todayDateKey();
+        final top10Raw = top10.map((e) => e.toMap()).toList();
+        final now = DateTime.now();
+        final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
+        final presProfileMap = {
+          'id': presidentId,
+          'name': presidentName,
+          'profile_image_url': presidentAvatarUrl,
+          'is_president': true,
+          'golden_tick': true,
+        };
+
+        final graphId = 'pres_daily_top10_graph_$todayKey';
+        final profilesId = 'pres_daily_top_profiles_$todayKey';
+
+        final profilesVibe = {
+          'id': profilesId,
+          'user_id': presidentId,
+          'profile_id': presidentId,
+          'media_type': 'global_rank_top_profiles',
+          'media_url': '',
+          'caption': "Today's Global Rank Top 5 Leaders 👑",
+          'duration': 15,
+          'created_at': now.toIso8601String(),
+          'expires_at': endOfDay.toIso8601String(),
+          'is_active': true,
+          'views_count': 412,
+          'metadata': {
+            'is_president': true,
+            'hide_caption': true,
+            'date_key': todayKey,
+            'top10': top10Raw,
+          },
+          'profile': presProfileMap,
+        };
+
+        final graphVibe = {
+          'id': graphId,
+          'user_id': presidentId,
+          'profile_id': presidentId,
+          'media_type': 'global_rank_top10_graph',
+          'media_url': '',
+          'caption': "Today's Global Rank Top 10 🏆",
+          'duration': 15,
+          'created_at': now.toIso8601String(),
+          'expires_at': endOfDay.toIso8601String(),
+          'is_active': true,
+          'views_count': 528,
+          'metadata': {
+            'is_president': true,
+            'hide_caption': true,
+            'date_key': todayKey,
+            'top10': top10Raw,
+          },
+          'profile': presProfileMap,
+        };
+
+        if (!allVibes.any((v) => v['id'] == profilesId)) {
+          allVibes.insert(0, profilesVibe);
+        }
+        if (!allVibes.any((v) => v['id'] == graphId)) {
+          allVibes.insert(0, graphVibe);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error adding President Daily Top 10 Vibes: $e');
+    }
 
     if (allVibes.isEmpty) {
       return [

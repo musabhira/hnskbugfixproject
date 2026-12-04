@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/widgets/poster_designer/template_ga
 import 'package:pocket_mates_app/custom_code/widgets/poki_games_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/nearby_users_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chess_game_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/president/president_top10_vibe_cards.dart';
 import 'package:pocket_mates_app/custom_code/widgets/thread_feed_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/courses_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/story/snapchat_story_creator_page.dart';
@@ -1691,6 +1692,37 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
                         color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (mediaType == 'global_rank_top10_graph' ||
+                mediaType == 'global_rank_top_profiles')
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF0A0D14), Color(0xFF1E1B12)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.leaderboard_rounded,
+                        color: Color(0xFFFFD700), size: 22),
+                    const SizedBox(height: 6),
+                    Text(
+                      mediaType == 'global_rank_top10_graph'
+                          ? "TODAY'S GLOBAL\nRANK TOP 10"
+                          : 'GLOBAL RANK\nTOP LEADERS',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ],
@@ -5066,6 +5098,8 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
                 currentStatus['media_type'] != 'spoken_dialogue' &&
                 currentStatus['media_type'] != 'preposition_rule' &&
                 currentStatus['media_type'] != 'citadel_fortress' &&
+                currentStatus['media_type'] != 'global_rank_top10_graph' &&
+                currentStatus['media_type'] != 'global_rank_top_profiles' &&
                 currentStatus['metadata']?['item_type'] != 'spoken_dialogue' &&
                 currentStatus['metadata']?['item_type'] != 'preposition_rule' &&
                 currentStatus['metadata']?['item_type'] != 'home_showcase' &&
@@ -7169,6 +7203,40 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
               ),
           ],
         ),
+      );
+    } else if (status['media_type'] == 'global_rank_top10_graph') {
+      final metadata =
+          status['metadata'] is Map ? status['metadata'] as Map : {};
+      final entries = PresidentTop10Entry.parseList(metadata['top10']);
+      content = PresidentTop10GraphCard(
+        entries: entries,
+        onUserTap: (entry) {
+          if (entry.userId.isEmpty) return;
+          if (!_isPaused) _togglePause();
+          PocketCitadelAttackPage.openForUser(
+            context,
+            userId: entry.userId,
+          ).then((_) {
+            if (mounted && _isPaused) _togglePause();
+          });
+        },
+      );
+    } else if (status['media_type'] == 'global_rank_top_profiles') {
+      final metadata =
+          status['metadata'] is Map ? status['metadata'] as Map : {};
+      final entries = PresidentTop10Entry.parseList(metadata['top10']);
+      content = PresidentTopProfilesCard(
+        entries: entries,
+        onUserTap: (entry) {
+          if (entry.userId.isEmpty) return;
+          if (!_isPaused) _togglePause();
+          PocketCitadelAttackPage.openForUser(
+            context,
+            userId: entry.userId,
+          ).then((_) {
+            if (mounted && _isPaused) _togglePause();
+          });
+        },
       );
     } else if (status['media_type'] == 'image') {
       content = CachedNetworkImage(

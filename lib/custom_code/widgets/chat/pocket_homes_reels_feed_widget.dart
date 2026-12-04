@@ -29,6 +29,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../learning_60day/pocket_world_street_page.dart';
 import '../../services/pocket_president_service.dart';
 import '../../services/pocket_president_poster_service.dart';
+import '../president/president_top10_vibe_cards.dart';
 import 'pocket_feed_vibe_share_sheet.dart';
 import 'pocket_reels_game_engine.dart';
 import 'pocket_reels_content_engine.dart';
@@ -45,6 +46,7 @@ enum ReelItemType {
   speakChallenge,
   vocabCard,
   presidentPoster,
+  presidentTop10,
   ad
 }
 
@@ -124,6 +126,7 @@ class ReelFeedItem {
   final ReelSpeakChallengeCard? speakChallengeCard;
   final ReelVocabCard? vocabCard;
   final PresidentEducationalPoster? presidentPoster;
+  final List<PresidentTop10Entry>? presidentTop10Entries;
 
   const ReelFeedItem.home(this.neighbor)
       : type = ReelItemType.home,
@@ -133,7 +136,8 @@ class ReelFeedItem {
         interviewCard = null,
         speakChallengeCard = null,
         vocabCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 
   const ReelFeedItem.game(this.gameCard)
       : type = ReelItemType.game,
@@ -143,7 +147,8 @@ class ReelFeedItem {
         interviewCard = null,
         speakChallengeCard = null,
         vocabCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 
   const ReelFeedItem.vibe(this.vibeCard)
       : type = ReelItemType.vibe,
@@ -153,7 +158,8 @@ class ReelFeedItem {
         interviewCard = null,
         speakChallengeCard = null,
         vocabCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 
   const ReelFeedItem.story(this.storyCard)
       : type = ReelItemType.story,
@@ -163,7 +169,8 @@ class ReelFeedItem {
         interviewCard = null,
         speakChallengeCard = null,
         vocabCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 
   const ReelFeedItem.interview(this.interviewCard)
       : type = ReelItemType.interview,
@@ -173,7 +180,8 @@ class ReelFeedItem {
         storyCard = null,
         speakChallengeCard = null,
         vocabCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 
   const ReelFeedItem.speakChallenge(this.speakChallengeCard)
       : type = ReelItemType.speakChallenge,
@@ -183,7 +191,8 @@ class ReelFeedItem {
         storyCard = null,
         interviewCard = null,
         vocabCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 
   const ReelFeedItem.vocab(this.vocabCard)
       : type = ReelItemType.vocabCard,
@@ -193,7 +202,8 @@ class ReelFeedItem {
         storyCard = null,
         interviewCard = null,
         speakChallengeCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 
   const ReelFeedItem.presidentPoster(this.presidentPoster)
       : type = ReelItemType.presidentPoster,
@@ -203,7 +213,19 @@ class ReelFeedItem {
         storyCard = null,
         interviewCard = null,
         speakChallengeCard = null,
-        vocabCard = null;
+        vocabCard = null,
+        presidentTop10Entries = null;
+
+  const ReelFeedItem.presidentTop10(this.presidentTop10Entries)
+      : type = ReelItemType.presidentTop10,
+        neighbor = null,
+        gameCard = null,
+        vibeCard = null,
+        storyCard = null,
+        interviewCard = null,
+        speakChallengeCard = null,
+        vocabCard = null,
+        presidentPoster = null;
 
   const ReelFeedItem.ad()
       : type = ReelItemType.ad,
@@ -214,7 +236,8 @@ class ReelFeedItem {
         interviewCard = null,
         speakChallengeCard = null,
         vocabCard = null,
-        presidentPoster = null;
+        presidentPoster = null,
+        presidentTop10Entries = null;
 }
 
 /// 🪐 Multi-Planetary & Island Atmosphere Engine for Homes Reels Feed
@@ -1782,6 +1805,25 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
       }
     }
 
+    // 🏆 President's Daily Global Rank Top 10 Card: First in Homes once per day
+    if (widget.initialHouseId == null) {
+      try {
+        final uid = _supabase.auth.currentUser?.id ?? '';
+        final prefs = await SharedPreferences.getInstance();
+        final todayKey = PocketPresidentService.todayDateKey();
+        final seenKey = 'pres_homes_top10_seen_$uid';
+        if (prefs.getString(seenKey) != todayKey) {
+          final top10 =
+              await PocketPresidentService.getDailyGlobalTop10Entries();
+          if (top10.isNotEmpty) {
+            combinedFeed.insert(0, ReelFeedItem.presidentTop10(top10));
+          }
+        }
+      } catch (e) {
+        debugPrint('Error injecting President Top 10 in Homes: $e');
+      }
+    }
+
     if (mounted) {
       setState(() {
         _feedItems = combinedFeed;
@@ -2448,6 +2490,10 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                 } else if (item.type == ReelItemType.presidentPoster &&
                     item.presidentPoster != null) {
                   return _buildPresidentPosterSlide(item.presidentPoster!, index);
+                } else if (item.type == ReelItemType.presidentTop10 &&
+                    item.presidentTop10Entries != null) {
+                  return _buildPresidentTop10HomesSlide(
+                      item.presidentTop10Entries!, index);
                 } else if (item.type == ReelItemType.ad) {
                   return _buildNativeAdReelSlide(index);
                 }
@@ -6040,6 +6086,72 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
           ),
         ],
       ),
+    );
+  }
+
+  /// 🏆 President's Daily Global Rank Top 10 Slide in Homes (Shown first once per day)
+  Widget _buildPresidentTop10HomesSlide(
+      List<PresidentTop10Entry> entries, int index) {
+    final uid = _supabase.auth.currentUser?.id ?? '';
+    final todayKey = PocketPresidentService.todayDateKey();
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setString('pres_homes_top10_seen_$uid', todayKey);
+    });
+
+    return Stack(
+      children: [
+        PresidentTop10GraphCard(
+          entries: entries,
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.of(context).padding.top + 56,
+            16,
+            MediaQuery.of(context).padding.bottom + 76,
+          ),
+          onUserTap: (entry) {
+            if (entry.userId.isEmpty) return;
+            PocketCitadelAttackPage.openForUser(
+              context,
+              userId: entry.userId,
+            );
+          },
+        ),
+        Positioned(
+          bottom: MediaQuery.of(context).padding.bottom + 24,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: GestureDetector(
+              onTap: _scrollToNextReel,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Swipe up for Homes',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.keyboard_arrow_up_rounded,
+                        color: Color(0xFFFFD700), size: 16),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
