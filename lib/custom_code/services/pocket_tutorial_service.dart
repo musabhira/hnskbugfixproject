@@ -78,7 +78,7 @@ class PocketTutorialService {
   static const String tutorialAvatarUrl =
       'https://cdn-icons-png.flaticon.com/512/3135/3135755.png';
   static const String _cacheKey = 'pm_official_tutorials_cache_v1';
-  static const String _contentType = 'official_tutorial';
+  static const String _contentType = 'course';
 
   static bool isTutorialId(String? id) =>
       id != null && id.trim() == tutorialId;
@@ -115,6 +115,8 @@ class PocketTutorialService {
           .from('reports')
           .select('id, content_id, description, additional_info, created_at')
           .eq('content_type', _contentType)
+          .like('content_id', 'tut_%')
+          .neq('status', 'dismissed')
           .order('created_at', ascending: false)
           .limit(100);
 
@@ -188,9 +190,10 @@ class PocketTutorialService {
         if (uid != null && uid.isNotEmpty) 'reporter_id': uid,
         'content_type': _contentType,
         'content_id': item.id,
+        'report_type': 'other',
         'description': item.title,
         'additional_info': jsonEncode(item.toJson()),
-        'status': 'published',
+        'status': 'resolved',
         'created_at': now.toIso8601String(),
       });
     } catch (e) {
@@ -217,7 +220,7 @@ class PocketTutorialService {
     try {
       await SupaFlow.client
           .from('reports')
-          .delete()
+          .update({'status': 'dismissed'})
           .eq('content_type', _contentType)
           .eq('content_id', id);
     } catch (e) {

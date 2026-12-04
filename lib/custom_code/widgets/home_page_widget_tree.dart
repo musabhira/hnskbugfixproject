@@ -5752,6 +5752,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
 
                       activeFiltered = activeFiltered.where((c) {
                         if (PocketPresidentService.isPresidentId(c.id) ||
+                            PocketTutorialService.isTutorialId(c.id) ||
                             c.isGroup ||
                             c.isTool ||
                             c.isNotification ||
