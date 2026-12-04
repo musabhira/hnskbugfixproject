@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
-import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_localization_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_exam_selector_sheet.dart';
 
 /// 🎯 Expandable Master Track Selector Pill with Dropdown Arrow & Save Button
@@ -87,23 +86,22 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
   @override
   Widget build(BuildContext context) {
     final isPsc = PocketLearningTrackService.isPsc;
-    final isDe = !isPsc && widget.isGermanActive;
+    final isAr = PocketLearningTrackService.isArabic;
+    final isDe = !isPsc && !isAr && widget.isGermanActive;
     final title = isPsc
         ? 'PSC MASTER TRACK'
-        : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK');
+        : (isAr
+            ? 'ARABIC MASTER TRACK'
+            : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK'));
 
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _isExpanded = !_isExpanded);
-            },
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            _openTrackSelectorDialog();
+          },
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -217,61 +215,115 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
               },
             ),
           ],
-          if (_isExpanded) ...[
-            const SizedBox(height: 6),
-            Container(
-              width: 230,
-              padding: const EdgeInsets.all(10),
+        ],
+    );
+  }
+
+  Future<void> _openTrackSelectorDialog() async {
+    _pendingTrack = PocketLearningTrackService.currentTrack;
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Widget option({
+            required String flag,
+            required String label,
+            required String value,
+          }) {
+            final selected = _pendingTrack == value;
+            return GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setDialogState(() => _pendingTrack = value);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? const Color(0xFFFFCE00).withValues(alpha: 0.18)
+                      : Colors.white.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color:
+                        selected ? const Color(0xFFFFCE00) : Colors.white12,
+                    width: selected ? 1.5 : 0.9,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Text(flag, style: const TextStyle(fontSize: 18)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: GoogleFonts.outfit(
+                          color: selected
+                              ? const Color(0xFFFFCE00)
+                              : Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      selected
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      color: selected
+                          ? const Color(0xFFFFCE00)
+                          : Colors.white38,
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Container(
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.96),
-                borderRadius: BorderRadius.circular(16),
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: const Color(0xFFFFCE00).withValues(alpha: 0.55),
-                  width: 1.2,
+                  color: const Color(0xFFFFCE00).withValues(alpha: 0.65),
+                  width: 1.4,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
+                    color: Colors.black.withValues(alpha: 0.6),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
                   ),
                 ],
               ),
               child: _isSwitching
                   ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const SizedBox(
-                            width: 24,
-                            height: 24,
+                            width: 28,
+                            height: 28,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
+                              strokeWidth: 2.6,
                               color: Color(0xFFFFCE00),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           Text(
-                            _pendingTrack ==
-                                    PocketLearningTrackService.trackGerman
-                                ? GermanLocalizationHelper.pick(
-                                    en: 'Switching to German Track...',
-                                    ml: 'ജർമൻ ട്രാക്കിലേക്ക് മാറുന്നു...',
-                                    ta: 'ஜெர்மன் வழிக்கு மாறுகிறது...',
-                                    hi: 'जर्मन ट्रैक पर स्विच हो रहा है...',
-                                    kn: 'ಜರ್ಮನ್ ಟ್ರ್ಯಾಕ್‌ಗೆ ಬದಲಾಗುತ್ತಿದೆ...',
-                                    te: 'జర్మన్ ట్రాక్‌కు మారుతోంది...',
-                                  )
-                                : (_pendingTrack ==
-                                        PocketLearningTrackService.trackArabic
-                                    ? 'അറബിക് ട്രാക്കിലേക്ക് മാറുന്നു...'
-                                    : 'Switching to English Track...'),
-                            textAlign: TextAlign.center,
+                            'Switching Track...',
                             style: GoogleFonts.outfit(
                               color: const Color(0xFFFFCE00),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
                             ),
                           ),
                         ],
@@ -279,56 +331,64 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                     )
                   : Column(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _trackOption(
+                        Text(
+                          '🎯 Choose Master Track',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        option(
                           flag: '🇬🇧',
                           label: 'English Master Track',
                           value: PocketLearningTrackService.trackEnglish,
                         ),
-                        const SizedBox(height: 6),
-                        _trackOption(
+                        const SizedBox(height: 8),
+                        option(
                           flag: '🇩🇪',
                           label: 'German Master Track',
                           value: PocketLearningTrackService.trackGerman,
                         ),
-                        const SizedBox(height: 6),
-                        _trackOption(
+                        const SizedBox(height: 8),
+                        option(
                           flag: '🏆',
                           label: 'PSC Master Track',
                           value: PocketLearningTrackService.trackPsc,
                         ),
-                        const SizedBox(height: 6),
-                        _trackOption(
+                        const SizedBox(height: 8),
+                        option(
                           flag: '🇸🇦',
                           label: 'Arabic Master Track',
                           value: PocketLearningTrackService.trackArabic,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 14),
                         SizedBox(
-                          width: double.infinity,
-                          height: 34,
+                          height: 42,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFFFCE00),
                               foregroundColor: Colors.black,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              padding: EdgeInsets.zero,
                             ),
-                            onPressed: _handleSave,
+                            onPressed: () async {
+                              setDialogState(() => _isSwitching = true);
+                              await _handleSave();
+                              if (dialogCtx.mounted) {
+                                Navigator.of(dialogCtx).pop();
+                              }
+                            },
                             child: Text(
-                              GermanLocalizationHelper.pick(
-                                en: 'Save',
-                                ml: 'സേവ് (Save)',
-                                ta: 'சேமி (Save)',
-                                hi: 'सहेजें (Save)',
-                                kn: 'ಉಳಿಸಿ (Save)',
-                                te: 'సేవ్ (Save)',
-                              ),
+                              'Save',
                               style: GoogleFonts.outfit(
                                 fontWeight: FontWeight.w900,
-                                fontSize: 12,
+                                fontSize: 14.5,
                               ),
                             ),
                           ),
@@ -336,59 +396,8 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                       ],
                     ),
             ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _trackOption({
-    required String flag,
-    required String label,
-    required String value,
-  }) {
-    final selected = _pendingTrack == value;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _pendingTrack = value);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected
-              ? const Color(0xFFFFCE00).withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? const Color(0xFFFFCE00) : Colors.white12,
-            width: selected ? 1.3 : 0.8,
-          ),
-        ),
-        child: Row(
-          children: [
-            Text(flag, style: const TextStyle(fontSize: 15)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.outfit(
-                  color: selected ? const Color(0xFFFFCE00) : Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11.5,
-                ),
-              ),
-            ),
-            Icon(
-              selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: selected ? const Color(0xFFFFCE00) : Colors.white38,
-              size: 16,
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

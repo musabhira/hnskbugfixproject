@@ -1,3 +1,4 @@
+﻿import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -49,7 +50,7 @@ class ArabicSecretCodeEntry {
       day: day,
       cefr: cefr,
       titleEn: overrideDay != null ? 'Day $day: $tEn' : tEn,
-      titleMl: overrideDay != null ? 'ദിവസം $day: $tMl' : tMl,
+      titleMl: overrideDay != null ? 'à´¦à´¿à´µà´¸à´‚ $day: $tMl' : tMl,
       secretTitleAr: (m['sAr'] ?? '').toString(),
       memoryHookMl: (m['hook'] ?? '').toString(),
       corePatternAr: (m['pat'] ?? '').toString(),
@@ -70,6 +71,11 @@ class ArabicSecretCodeEntry {
 
 class Arabic90DaySecretCodes {
   Arabic90DaySecretCodes._();
+
+  static int secretCodeStepForDay(int day) {
+    const spots = <int>[10, 7, 14, 5, 13, 17, 9, 12, 6, 15, 8, 16, 11];
+    return spots[(day - 1) % spots.length];
+  }
 
   static Future<void> ensureLoaded() =>
       Arabic90DayCurriculumData.ensureLoaded();
@@ -95,15 +101,15 @@ class Arabic90DaySecretCodes {
       day: d,
       cefr: 'A1',
       titleEn: 'Day $d Arabic Secret Code',
-      titleMl: 'ദിവസം $d അറബിക് സീക്രട്ട് കോഡ്',
-      secretTitleAr: 'سِرُّ الْعَرَبِيَّةِ',
-      memoryHookMl: 'അറബിക് പാറ്റേൺ ലോഡ് ചെയ്യുന്നു...',
-      corePatternAr: 'فَعَلَ • أ-ت-ي-ن',
-      translit: 'Fa‘ala • A-Ta-Ya-Na',
-      meaningMl: 'അറബിക് ബേസിക്സ്',
+      titleMl: 'à´¦à´¿à´µà´¸à´‚ $d à´…à´±à´¬à´¿à´•àµ à´¸àµ€à´•àµà´°à´Ÿàµà´Ÿàµ à´•àµ‹à´¡àµ',
+      secretTitleAr: 'Ø³ÙØ±ÙÙ‘ Ø§Ù„Ù’Ø¹ÙŽØ±ÙŽØ¨ÙÙŠÙŽÙ‘Ø©Ù',
+      memoryHookMl: 'à´…à´±à´¬à´¿à´•àµ à´ªà´¾à´±àµà´±àµ‡àµº à´²àµ‹à´¡àµ à´šàµ†à´¯àµà´¯àµà´¨àµà´¨àµ...',
+      corePatternAr: 'ÙÙŽØ¹ÙŽÙ„ÙŽ â€¢ Ø£-Øª-ÙŠ-Ù†',
+      translit: 'Faâ€˜ala â€¢ A-Ta-Ya-Na',
+      meaningMl: 'à´…à´±à´¬à´¿à´•àµ à´¬àµ‡à´¸à´¿à´•àµà´¸àµ',
       examples: const [],
       quickQuizQuestionMl: 'Arabic Secret Code Check',
-      quickQuizOptions: const ['فَعَلَ'],
+      quickQuizOptions: const ['ÙÙŽØ¹ÙŽÙ„ÙŽ'],
       quickQuizCorrectIndex: 0,
     );
   }
@@ -112,6 +118,14 @@ class Arabic90DaySecretCodes {
 class ArabicSecretCodeFullScreenPage extends StatefulWidget {
   final int day;
   const ArabicSecretCodeFullScreenPage({super.key, required this.day});
+
+  static Future<void> open(BuildContext context, {required int day}) {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ArabicSecretCodeFullScreenPage(day: day),
+      ),
+    );
+  }
 
   @override
   State<ArabicSecretCodeFullScreenPage> createState() =>
@@ -137,9 +151,21 @@ class _ArabicSecretCodeFullScreenPageState
 
   Future<void> _initTts() async {
     try {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        await _tts.setSharedInstance(true);
+        await _tts.setIosAudioCategory(
+          IosTextToSpeechAudioCategory.playback,
+          [
+            IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+            IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+            IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+          ],
+        );
+      }
       await _tts.setLanguage('ar-SA');
       await _tts.setSpeechRate(0.45);
       await _tts.setPitch(1.0);
+      await _tts.setVolume(1.0);
     } catch (_) {}
   }
 
@@ -179,7 +205,7 @@ class _ArabicSecretCodeFullScreenPageState
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
-          '🇸🇦 Secret Code • Day ${code.day} (${code.cefr})',
+          'ðŸ‡¸ðŸ‡¦ Secret Code â€¢ Day ${code.day} (${code.cefr})',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.w800,
             fontSize: 16,
@@ -214,7 +240,7 @@ class _ArabicSecretCodeFullScreenPageState
                         border: Border.all(color: gold.withValues(alpha: 0.5)),
                       ),
                       child: Text(
-                        'DAY ${code.day} • ${code.cefr}',
+                        'DAY ${code.day} â€¢ ${code.cefr}',
                         style: GoogleFonts.outfit(
                           color: gold,
                           fontWeight: FontWeight.w900,
@@ -234,7 +260,7 @@ class _ArabicSecretCodeFullScreenPageState
                   textDirection: TextDirection.rtl,
                   child: Text(
                     code.secretTitleAr,
-                    style: GoogleFonts.notoSansArabic(
+                    style: TextStyle(
                       color: gold,
                       fontWeight: FontWeight.w800,
                       fontSize: 20,
@@ -253,7 +279,7 @@ class _ArabicSecretCodeFullScreenPageState
                 const SizedBox(height: 4),
                 Text(
                   code.titleMl,
-                  style: GoogleFonts.notoSansMalayalam(
+                  style: TextStyle(
                     color: Colors.white70,
                     fontSize: 13.5,
                   ),
@@ -274,7 +300,7 @@ class _ArabicSecretCodeFullScreenPageState
                         child: Text(
                           code.corePatternAr,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.notoSansArabic(
+                          style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
                             fontSize: 18,
@@ -295,7 +321,7 @@ class _ArabicSecretCodeFullScreenPageState
                       Text(
                         code.meaningMl,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.notoSansMalayalam(
+                        style: TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
                         ),
@@ -318,7 +344,7 @@ class _ArabicSecretCodeFullScreenPageState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🧠 Memory Hook (മലയാളത്തിൽ എളുപ്പവഴി)',
+                  'ðŸ§  Memory Hook (à´®à´²à´¯à´¾à´³à´¤àµà´¤à´¿àµ½ à´Žà´³àµà´ªàµà´ªà´µà´´à´¿)',
                   style: GoogleFonts.outfit(
                     color: gold,
                     fontWeight: FontWeight.w800,
@@ -328,7 +354,7 @@ class _ArabicSecretCodeFullScreenPageState
                 const SizedBox(height: 8),
                 Text(
                   code.memoryHookMl,
-                  style: GoogleFonts.notoSansMalayalam(
+                  style: TextStyle(
                     color: Colors.white,
                     fontSize: 13.5,
                     height: 1.5,
@@ -339,7 +365,7 @@ class _ArabicSecretCodeFullScreenPageState
           ),
           const SizedBox(height: 14),
           Text(
-            '🔊 Examples (ടാപ്പ് ചെയ്ത് കേൾക്കുക)',
+            'ðŸ”Š Examples (à´Ÿà´¾à´ªàµà´ªàµ à´šàµ†à´¯àµà´¤àµ à´•àµ‡àµ¾à´•àµà´•àµà´•)',
             style: GoogleFonts.outfit(
               color: Colors.white,
               fontWeight: FontWeight.w800,
@@ -372,7 +398,7 @@ class _ArabicSecretCodeFullScreenPageState
                                 textDirection: TextDirection.rtl,
                                 child: Text(
                                   ex['ar'] ?? '',
-                                  style: GoogleFonts.notoSansArabic(
+                                  style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 17,
@@ -389,7 +415,7 @@ class _ArabicSecretCodeFullScreenPageState
                               ),
                               Text(
                                 ex['ml'] ?? '',
-                                style: GoogleFonts.notoSansMalayalam(
+                                style: TextStyle(
                                   color: Colors.white70,
                                   fontSize: 12.5,
                                 ),
@@ -414,7 +440,7 @@ class _ArabicSecretCodeFullScreenPageState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '⚡ Quick Check',
+                  'âš¡ Quick Check',
                   style: GoogleFonts.outfit(
                     color: gold,
                     fontWeight: FontWeight.w900,
@@ -424,7 +450,7 @@ class _ArabicSecretCodeFullScreenPageState
                 const SizedBox(height: 6),
                 Text(
                   code.quickQuizQuestionMl,
-                  style: GoogleFonts.notoSansMalayalam(
+                  style: TextStyle(
                     color: Colors.white,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -483,7 +509,7 @@ class _ArabicSecretCodeFullScreenPageState
   }
 }
 
-/// 📄 PDF-Style 90-Day Arabic Syllabus & Secret Map (Days 1–21 + Finishing Point + Expert 22–90)
+/// ðŸ“„ PDF-Style 90-Day Arabic Syllabus & Secret Map (Days 1â€“21 + Finishing Point + Expert 22â€“90)
 class Arabic90DaySyllabusPage extends StatefulWidget {
   const Arabic90DaySyllabusPage({super.key});
 
@@ -536,7 +562,7 @@ class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          '📄 90-Day Arabic Syllabus & Secret Map',
+          'ðŸ“„ 90-Day Arabic Syllabus & Secret Map',
           style: GoogleFonts.outfit(
             color: const Color(0xFFFFD700),
             fontWeight: FontWeight.w900,
@@ -576,7 +602,7 @@ class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
                     ),
                     const Spacer(),
                     Text(
-                      'Days 1–21 + Expert 22–90',
+                      'Days 1â€“21 + Expert 22â€“90',
                       style: GoogleFonts.outfit(
                         color: const Color(0xFF047857),
                         fontSize: 11.5,
@@ -596,8 +622,8 @@ class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'ആദ്യ 21 ദിവസം കൊണ്ട് അലിഫ്-ബാഅ് (28 അക്ഷരങ്ങൾ), ഹറക്കത്തുകൾ, ഫഅല (فَعَلَ) 6 രൂപങ്ങൾ, അ-ത-യ-ന വർത്തമാനകാലം & 21 Secret Codes പഠിക്കാം.',
-                  style: GoogleFonts.notoSansMalayalam(
+                  'à´†à´¦àµà´¯ 21 à´¦à´¿à´µà´¸à´‚ à´•àµŠà´£àµà´Ÿàµ à´…à´²à´¿à´«àµ-à´¬à´¾à´…àµ (28 à´…à´•àµà´·à´°à´™àµà´™àµ¾), à´¹à´±à´•àµà´•à´¤àµà´¤àµà´•àµ¾, à´«à´…à´² (ÙÙŽØ¹ÙŽÙ„ÙŽ) 6 à´°àµ‚à´ªà´™àµà´™àµ¾, à´…-à´¤-à´¯-à´¨ à´µàµ¼à´¤àµà´¤à´®à´¾à´¨à´•à´¾à´²à´‚ & 21 Secret Codes à´ªà´ à´¿à´•àµà´•à´¾à´‚.',
+                  style: TextStyle(
                     color: const Color(0xFF475569),
                     fontSize: 12,
                   ),
@@ -635,10 +661,10 @@ class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '🔐 ${item.corePatternAr}',
+                                  'ðŸ” ${item.corePatternAr}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.notoSansArabic(
+                                  style: TextStyle(
                                     color: const Color(0xFF047857),
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
@@ -649,8 +675,8 @@ class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${item.titleEn} — ${item.titleMl}',
-                            style: GoogleFonts.notoSansMalayalam(
+                            '${item.titleEn} â€” ${item.titleMl}',
+                            style: TextStyle(
                               color: const Color(0xFF0F172A),
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
@@ -666,43 +692,43 @@ class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
             finishHeadline:
                 'You Have Learned Arabic Basics! (21-Day Survival Complete)',
             finishSubMl:
-                'അഭിനന്ദനങ്ങൾ! 21 ദിവസം കൊണ്ട് നിങ്ങൾ അലിഫ്-ബാഅ്, ഫഅല (فَعَلَ), അടിസ്ഥാന അറബിക് സംഭാഷണം എന്നിവ പഠിച്ചു കഴിഞ്ഞു. ഇനി A2 മുതൽ B2 വരെയുള്ള Expert Learning (Days 22–90) ഘട്ടമാണ്!',
+                'à´…à´­à´¿à´¨à´¨àµà´¦à´¨à´™àµà´™àµ¾! 21 à´¦à´¿à´µà´¸à´‚ à´•àµŠà´£àµà´Ÿàµ à´¨à´¿à´™àµà´™àµ¾ à´…à´²à´¿à´«àµ-à´¬à´¾à´…àµ, à´«à´…à´² (ÙÙŽØ¹ÙŽÙ„ÙŽ), à´…à´Ÿà´¿à´¸àµà´¥à´¾à´¨ à´…à´±à´¬à´¿à´•àµ à´¸à´‚à´­à´¾à´·à´£à´‚ à´Žà´¨àµà´¨à´¿à´µ à´ªà´ à´¿à´šàµà´šàµ à´•à´´à´¿à´žàµà´žàµ. à´‡à´¨à´¿ A2 à´®àµà´¤àµ½ B2 à´µà´°àµ†à´¯àµà´³àµà´³ Expert Learning (Days 22â€“90) à´˜à´Ÿàµà´Ÿà´®à´¾à´£àµ!',
             trackTitle: 'Arabic',
             phases: [
               ExpertLearningPhase(
-                dayRange: 'DAYS 22–30',
+                dayRange: 'DAYS 22â€“30',
                 milestoneTag: 'Day 30 Milestone',
-                title: 'A2 Core: Idafa (الْإِضَافَةُ), أَفْعَلُ & 3-Letter Root Engine',
+                title: 'A2 Core: Idafa (Ø§Ù„Ù’Ø¥ÙØ¶ÙŽØ§ÙÙŽØ©Ù), Ø£ÙŽÙÙ’Ø¹ÙŽÙ„Ù & 3-Letter Root Engine',
                 outcome:
                     'Master possessive chains, comparatives & build 10+ words from any 3-letter root',
                 secretNote: 'Root Engine Mastery',
               ),
               ExpertLearningPhase(
-                dayRange: 'DAYS 31–45',
+                dayRange: 'DAYS 31â€“45',
                 milestoneTag: 'Day 45 Checkpoint',
-                title: 'A2+ Past State (كَانَ), Office, Travel & Hotel Dialogues',
+                title: 'A2+ Past State (ÙƒÙŽØ§Ù†ÙŽ), Office, Travel & Hotel Dialogues',
                 outcome:
                     'Speak smoothly about past schedules, meetings & travel situations in Arabic',
                 secretNote: 'Workplace Fluency',
               ),
               ExpertLearningPhase(
-                dayRange: 'DAYS 46–60',
+                dayRange: 'DAYS 46â€“60',
                 milestoneTag: 'Day 60 Milestone',
-                title: 'B1 Fluency: Connectors (لِأَنَّ / لَكِنَّ / إِذَا) & Gulf Dialect',
+                title: 'B1 Fluency: Connectors (Ù„ÙØ£ÙŽÙ†ÙŽÙ‘ / Ù„ÙŽÙƒÙÙ†ÙŽÙ‘ / Ø¥ÙØ°ÙŽØ§) & Gulf Dialect',
                 outcome:
                     'Bridge Modern Standard Arabic (MSA) with everyday Gulf Khaleeji spoken Arabic',
                 secretNote: 'Gulf + MSA Bridge',
               ),
               ExpertLearningPhase(
-                dayRange: 'DAYS 61–75',
+                dayRange: 'DAYS 61â€“75',
                 milestoneTag: 'Day 75 Milestone',
-                title: 'B1+ / B2 Bridge: Active Participle (فَاعِل) & Rapid Listening',
+                title: 'B1+ / B2 Bridge: Active Participle (ÙÙŽØ§Ø¹ÙÙ„) & Rapid Listening',
                 outcome:
-                    'Understand fast native speech & respond naturally using فَاعِل shortcuts',
+                    'Understand fast native speech & respond naturally using ÙÙŽØ§Ø¹ÙÙ„ shortcuts',
                 secretNote: 'Zero-Hesitation Arabic',
               ),
               ExpertLearningPhase(
-                dayRange: 'DAYS 76–90',
+                dayRange: 'DAYS 76â€“90',
                 milestoneTag: 'Day 90 Mastery',
                 title: 'B2 Expert Arabic Mastery & 90-Day Grand Finale',
                 outcome:
@@ -716,3 +742,4 @@ class _Arabic90DaySyllabusPageState extends State<Arabic90DaySyllabusPage> {
     );
   }
 }
+

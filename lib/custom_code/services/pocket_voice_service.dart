@@ -78,6 +78,24 @@ class PocketVoiceService {
         return;
       }
 
+      // 🇸🇦 When Arabic Master Track is active, switch TTS automatically to Arabic (ar-SA)
+      if (PocketLearningTrackService.isArabic) {
+        await tts.setLanguage('ar-SA');
+        await tts.setSpeechRate(isIos ? 0.45 : 0.42);
+        final double pitch = _currentPersona == 'cybercat'
+            ? 1.18
+            : (_currentPersona == 'male' ? 0.96 : 1.05);
+        await tts.setPitch(pitch);
+        await _applyVoiceCandidates(
+          tts,
+          _currentPersona == 'male'
+              ? ['maged', 'tarik', 'ar-sa', 'ar_sa', 'arabic']
+              : ['laila', 'mariam', 'ar-sa', 'ar_sa', 'arabic'],
+          localePrefix: 'ar',
+        );
+        return;
+      }
+
       switch (_currentPersona) {
         case 'cybercat':
           await tts.setLanguage('en-US');

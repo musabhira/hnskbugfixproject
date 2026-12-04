@@ -1,4 +1,5 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -8,6 +9,20 @@ import 'curriculum_data/arabic_90day_curriculum_data.dart';
 class ArabicDay1AlifBaaPage extends StatefulWidget {
   final VoidCallback? onComplete;
   const ArabicDay1AlifBaaPage({super.key, this.onComplete});
+
+  static Future<void> show(
+    BuildContext context, {
+    String? userId,
+    ValueChanged<int>? onStepFinished,
+  }) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ArabicDay1AlifBaaPage(
+          onComplete: () => onStepFinished?.call(1),
+        ),
+      ),
+    );
+  }
 
   @override
   State<ArabicDay1AlifBaaPage> createState() => _ArabicDay1AlifBaaPageState();
@@ -51,9 +66,21 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
 
   Future<void> _initTts() async {
     try {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        await _tts.setSharedInstance(true);
+        await _tts.setIosAudioCategory(
+          IosTextToSpeechAudioCategory.playback,
+          [
+            IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+            IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+            IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+          ],
+        );
+      }
       await _tts.setLanguage('ar-SA');
       await _tts.setSpeechRate(0.42);
       await _tts.setPitch(1.0);
+      await _tts.setVolume(1.0);
     } catch (_) {}
   }
 
@@ -96,7 +123,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
-          '🇸🇦 Day 1: Alif-Baa (28 Letters)',
+          'ðŸ‡¸ðŸ‡¦ Day 1: Alif-Baa (28 Letters)',
           style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         bottom: TabBar(
@@ -163,7 +190,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                       ),
                       child: Text(
                         current.letter,
-                        style: GoogleFonts.notoSansArabic(
+                        style: TextStyle(
                           color: gold,
                           fontSize: 42,
                           fontWeight: FontWeight.w800,
@@ -195,8 +222,8 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                           ],
                         ),
                         Text(
-                          '${current.nameMl} • Sound: ${current.sound}',
-                          style: GoogleFonts.notoSansMalayalam(
+                          '${current.nameMl} â€¢ Sound: ${current.sound}',
+                          style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12.5,
                           ),
@@ -213,8 +240,8 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                           ),
                           child: Text(
                             current.connectsNext
-                                ? '🔗 Connects both sides'
-                                : '⚠️ Non-connector (വലത് മാത്രം ചേരും)',
+                                ? 'ðŸ”— Connects both sides'
+                                : 'âš ï¸ Non-connector (à´µà´²à´¤àµ à´®à´¾à´¤àµà´°à´‚ à´šàµ‡à´°àµà´‚)',
                             style: GoogleFonts.outfit(
                               color: current.connectsNext
                                   ? emerald
@@ -256,15 +283,15 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${current.exampleTranslit} — ${current.exampleMeaningMl}',
-                        style: GoogleFonts.notoSansMalayalam(
+                        '${current.exampleTranslit} â€” ${current.exampleMeaningMl}',
+                        style: TextStyle(
                           color: Colors.white70,
                           fontSize: 12.5,
                         ),
                       ),
                       Text(
                         current.exampleWord,
-                        style: GoogleFonts.notoSansArabic(
+                        style: TextStyle(
                           color: gold,
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
@@ -314,7 +341,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                       children: [
                         Text(
                           item.letter,
-                          style: GoogleFonts.notoSansArabic(
+                          style: TextStyle(
                             color: selected ? gold : Colors.white,
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
@@ -353,7 +380,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           children: [
             Text(
               form,
-              style: GoogleFonts.notoSansArabic(
+              style: TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -374,7 +401,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
       padding: const EdgeInsets.all(14),
       children: [
         Text(
-          '🎵 Harakat (സ്വരചിഹ്നങ്ങൾ)',
+          'ðŸŽµ Harakat (à´¸àµà´µà´°à´šà´¿à´¹àµà´¨à´™àµà´™àµ¾)',
           style: GoogleFonts.outfit(
             color: gold,
             fontWeight: FontWeight.w800,
@@ -406,7 +433,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                         ),
                         child: Text(
                           h.exampleWithBaa,
-                          style: GoogleFonts.notoSansArabic(
+                          style: TextStyle(
                             color: gold,
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
@@ -419,7 +446,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${h.nameEn} (${h.exampleSound}) • ${h.nameMl}',
+                              '${h.nameEn} (${h.exampleSound}) â€¢ ${h.nameMl}',
                               style: GoogleFonts.outfit(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
@@ -429,7 +456,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                             const SizedBox(height: 3),
                             Text(
                               h.noteMl,
-                              style: GoogleFonts.notoSansMalayalam(
+                              style: TextStyle(
                                 color: Colors.white70,
                                 fontSize: 12,
                               ),
@@ -445,7 +472,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
             )),
         const SizedBox(height: 14),
         Text(
-          '🔢 Numbers 1–20 (١ – ٢٠)',
+          'ðŸ”¢ Numbers 1â€“20 (Ù¡ â€“ Ù¢Ù )',
           style: GoogleFonts.outfit(
             color: gold,
             fontWeight: FontWeight.w800,
@@ -495,17 +522,17 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                             n.wordAr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.notoSansArabic(
+                            style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
                             ),
                           ),
                           Text(
-                            '${n.translit} • ${n.meaningMl}',
+                            '${n.translit} â€¢ ${n.meaningMl}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.notoSansMalayalam(
+                            style: TextStyle(
                               color: Colors.white60,
                               fontSize: 10.5,
                             ),
@@ -530,7 +557,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            'Score: $_gameScore • Round ${_gameRound + 1}',
+            'Score: $_gameScore â€¢ Round ${_gameRound + 1}',
             style: GoogleFonts.outfit(
               color: gold,
               fontWeight: FontWeight.w800,
@@ -557,9 +584,9 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           ),
           const SizedBox(height: 10),
           Text(
-            'ശരിയായ അറബി അക്ഷരം തിരഞ്ഞെടുക്കുക (${_targetLetter?.nameMl ?? ''})',
+            'à´¶à´°à´¿à´¯à´¾à´¯ à´…à´±à´¬à´¿ à´…à´•àµà´·à´°à´‚ à´¤à´¿à´°à´žàµà´žàµ†à´Ÿàµà´•àµà´•àµà´• (${_targetLetter?.nameMl ?? ''})',
             textAlign: TextAlign.center,
-            style: GoogleFonts.notoSansMalayalam(
+            style: TextStyle(
               color: Colors.white70,
               fontSize: 13,
             ),
@@ -585,10 +612,10 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                   setState(() {
                     if (ok) {
                       _gameScore += 10;
-                      _gameFeedback = '✅ ശരി! ${opt.nameEn} (${opt.nameAr})';
+                      _gameFeedback = 'âœ… à´¶à´°à´¿! ${opt.nameEn} (${opt.nameAr})';
                     } else {
                       _gameFeedback =
-                          '❌ തെറ്റ്! ശരി: ${target.letter} (${target.nameEn})';
+                          'âŒ à´¤àµ†à´±àµà´±àµ! à´¶à´°à´¿: ${target.letter} (${target.nameEn})';
                     }
                   });
                   _speak(target.nameAr);
@@ -610,7 +637,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                   ),
                   child: Text(
                     opt.letter,
-                    style: GoogleFonts.notoSansArabic(
+                    style: TextStyle(
                       color: Colors.white,
                       fontSize: 44,
                       fontWeight: FontWeight.w800,
@@ -624,7 +651,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
             const SizedBox(height: 16),
             Text(
               _gameFeedback!,
-              style: GoogleFonts.notoSansMalayalam(
+              style: TextStyle(
                 color: gold,
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
@@ -668,8 +695,8 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                     ),
                   ),
                   Text(
-                    'വലത്തുനിന്ന് ഇടത്തോട്ട് വരയ്ക്കുക',
-                    style: GoogleFonts.notoSansMalayalam(
+                    'à´µà´²à´¤àµà´¤àµà´¨à´¿à´¨àµà´¨àµ à´‡à´Ÿà´¤àµà´¤àµ‹à´Ÿàµà´Ÿàµ à´µà´°à´¯àµà´•àµà´•àµà´•',
+                    style: TextStyle(
                       color: Colors.white70,
                       fontSize: 11.5,
                     ),
@@ -703,7 +730,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                   IgnorePointer(
                     child: Text(
                       current.letter,
-                      style: GoogleFonts.notoSansArabic(
+                      style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.12),
                         fontSize: 210,
                         fontWeight: FontWeight.w800,
@@ -802,3 +829,4 @@ class _ArabicTracePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ArabicTracePainter oldDelegate) => true;
 }
+

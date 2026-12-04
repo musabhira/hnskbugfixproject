@@ -1,11 +1,10 @@
 import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 
@@ -398,7 +397,7 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
   }
 }
 
-/// ▶️ In-App YouTube Video Player Page using WebView
+/// ▶️ In-App YouTube Video Player Page using youtube_player_flutter
 class TutorialYoutubePlayerPage extends StatefulWidget {
   final TutorialVideoItem item;
   const TutorialYoutubePlayerPage({super.key, required this.item});
@@ -418,24 +417,30 @@ class TutorialYoutubePlayerPage extends StatefulWidget {
 }
 
 class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
-  WebViewController? _controller;
-
-  bool get _supportsInlineWebView =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  YoutubePlayerController? _ytController;
 
   @override
   void initState() {
     super.initState();
-    if (_supportsInlineWebView) {
-      final embedUrl =
-          'https://www.youtube.com/embed/${widget.item.videoId}?autoplay=1&playsinline=1&rel=0';
-      _controller = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setBackgroundColor(Colors.black)
-        ..loadRequest(Uri.parse(embedUrl));
+    final vid = widget.item.videoId.isNotEmpty
+        ? widget.item.videoId
+        : (YoutubePlayer.convertUrlToId(widget.item.youtubeUrl) ?? '');
+    if (vid.isNotEmpty) {
+      _ytController = YoutubePlayerController(
+        initialVideoId: vid,
+        flags: const YoutubePlayerFlags(
+          autoPlay: true,
+          mute: false,
+          enableCaption: true,
+        ),
+      );
     }
+  }
+
+  @override
+  void dispose() {
+    _ytController?.dispose();
+    super.dispose();
   }
 
   Future<void> _openExternalYoutube() async {
@@ -447,127 +452,107 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
-        foregroundColor: Colors.white,
-        title: Text(
-          widget.item.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 15),
+    final ctrl = _ytController;
+    if (ctrl == null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0F172A),
+          foregroundColor: Colors.white,
+          title: Text(widget.item.title),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Open in YouTube App',
-            icon: const Icon(Icons.open_in_new_rounded),
+        body: Center(
+          child: ElevatedButton.icon(
             onPressed: _openExternalYoutube,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Open Video'),
           ),
-        ],
+        ),
+      );
+    }
+
+    return YoutubePlayerBuilder(
+      player: YoutubePlayer(
+        controller: ctrl,
+        showVideoProgressIndicator: true,
+        progressIndicatorColor: const Color(0xFFFF0000),
+        progressColors: const ProgressBarColors(
+          playedColor: Color(0xFFFF0000),
+          handleColor: Color(0xFFFFD700),
+        ),
       ),
-      body: Column(
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: _controller != null
-                ? WebViewWidget(controller: _controller!)
-                : GestureDetector(
-                    onTap: _openExternalYoutube,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (widget.item.thumbnailUrl.isNotEmpty)
-                          CachedNetworkImage(
-                            imageUrl: widget.item.thumbnailUrl,
-                            fit: BoxFit.cover,
-                          )
-                        else
-                          Container(color: const Color(0xFF111827)),
-                        Container(color: Colors.black38),
-                        Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 68,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFF0000),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(Icons.play_arrow_rounded,
-                                    color: Colors.white, size: 36),
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: Colors.black87,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  'Tap to Watch on YouTube',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ),
-                            ],
+      builder: (context, player) {
+        return Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: const Color(0xFF0F172A),
+            foregroundColor: Colors.white,
+            title: Text(
+              widget.item.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Open in YouTube App',
+                icon: const Icon(Icons.open_in_new_rounded),
+                onPressed: _openExternalYoutube,
+              ),
+            ],
+          ),
+          body: Column(
+            children: [
+              player,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color:
+                              const Color(0xFF10B981).withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          widget.item.categoryLabel,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF34D399),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      widget.item.categoryLabel,
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFF34D399),
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
                       ),
-                    ),
+                      const SizedBox(height: 10),
+                      Text(
+                        widget.item.title,
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Official PoketMates Tutorial',
+                        style: GoogleFonts.inter(
+                          color: Colors.white54,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    widget.item.title,
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Official PoketMates Tutorial • Hosted on YouTube',
-                    style: GoogleFonts.inter(
-                      color: Colors.white54,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
