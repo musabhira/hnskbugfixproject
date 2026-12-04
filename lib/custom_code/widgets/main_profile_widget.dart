@@ -6650,9 +6650,10 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
       };
     }
 
-    // 3. Bio pin check (calculates TRUE global plot number even if bio stored local plot index)
+    // 3. Bio pin check (use LAST match so latest relocation always wins)
     final bio = _profileData?['bio']?.toString() ?? '';
-    final match = RegExp(r'PKT-W(\d+)-([A-Z]+)-I(\d+)-P(\d+)').firstMatch(bio);
+    final match =
+        RegExp(r'PKT-W(\d+)-([A-Z]+)-I(\d+)-P(\d+)').allMatches(bio).lastOrNull;
     if (match != null) {
       final wave = int.tryParse(match.group(1) ?? '1') ?? 1;
       final code = match.group(2) ?? 'EP';

@@ -710,10 +710,12 @@ class PoketCosmosAllocationService {
         : 'Wave $targetWave ${colony.streetName}';
 
     try {
-      // Clean previous pin from bio and append new pin, keeping user's personal bio
+      // Clean ALL previous pins from bio (both '🏡 Citizen of ... (PKT-...)' and '🏡 PKT-...')
       final cleanBio = existingBio
           .replaceAll(
-              RegExp(r'\s*(\n\n)?🏡\s*PKT-W\d+-[A-Z]+-I\d+-P\d+.*$'), '')
+              RegExp(r'🏡[^\n]*PKT-W\d+-[A-Z]+-I\d+-P\d+[^\n]*'), '')
+          .replaceAll(RegExp(r'\(?PKT-W\d+-[A-Z]+-I\d+-P\d+\)?'), '')
+          .replaceAll(RegExp(r'\n{3,}'), '\n\n')
           .trim();
       final newBio = cleanBio.isEmpty
           ? '🏡 Citizen of $effectiveIslandName, ${colony.planetName} ($newPin)'
@@ -803,6 +805,9 @@ class PoketCosmosAllocationService {
           newIslandName: effectiveIslandName,
         ),
       );
+
+      // Clear island plot cache so old plot is vacated and new plot appears immediately!
+      _colonyPlotsCache.clear();
 
       // Update in-memory profile immediately so UI updates with zero delay
       final profIdx = _allRegisteredProfiles.indexWhere((p) =>
@@ -2157,10 +2162,10 @@ class PoketCosmosAllocationService {
             (item['pocket_score'] as num?)?.toInt() ?? (600 + (i * 45) % 800);
         final String? bio = item['bio'] as String?;
 
-        // Check if bio contains cosmic pin (e.g., PKT-W01-MAR-I01-P04 or PKT-W01-TTN-I01-P177)
+        // Check if bio contains cosmic pin (use LAST match so latest relocation always wins)
         if (bio != null && bio.contains('PKT-W')) {
           final regex = RegExp(r'PKT-W(\d+)-([A-Z]+)-I\d+-P(\d+)');
-          final match = regex.firstMatch(bio);
+          final match = regex.allMatches(bio).lastOrNull;
           if (match != null) {
             final pinWave = int.tryParse(match.group(1) ?? '1') ?? 1;
             final pinCode = match.group(2) ?? '';
@@ -2231,6 +2236,26 @@ class PoketCosmosAllocationService {
         final usedUids = plotMap.values.map((p) => p.userId).toSet();
         int fallbackCursor = 0;
 
+        bool isUserBoundElsewhere(Map<String, dynamic> cand, String candUid) {
+          if (relocatedUids.contains(candUid)) {
+            final rp = prefs.getString('cosmos_user_relocated_planet_$candUid');
+            final rw = prefs.getInt('cosmos_user_relocated_wave_$candUid') ?? 1;
+            if (rp != null && (rp != colony.code || rw != wave)) return true;
+          }
+          final cBio = cand['bio']?.toString();
+          if (cBio != null && cBio.contains('PKT-W')) {
+            final m = RegExp(r'PKT-W(\d+)-([A-Z]+)-I\d+-P(\d+)')
+                .allMatches(cBio)
+                .lastOrNull;
+            if (m != null) {
+              final pw = int.tryParse(m.group(1) ?? '1') ?? 1;
+              final pc = m.group(2) ?? '';
+              if (pw != wave || pc != colony.code) return true;
+            }
+          }
+          return false;
+        }
+
         for (int localPlot = 1; localPlot <= maxPlotsPerIsland; localPlot++) {
           if (plotMap.containsKey(localPlot)) continue;
           final globalPlot = calculateGlobalPlotNumber(
@@ -2249,7 +2274,9 @@ class PoketCosmosAllocationService {
           if (slotCoveredByTotalUsers) {
             final cand = profiles[idx] as Map<String, dynamic>;
             final candUid = (cand['user_id'] ?? cand['id'] ?? '').toString();
-            if (candUid.isNotEmpty && !usedUids.contains(candUid)) {
+            if (candUid.isNotEmpty &&
+                !usedUids.contains(candUid) &&
+                !isUserBoundElsewhere(cand, candUid)) {
               chosen = cand;
             }
           }
@@ -2259,7 +2286,9 @@ class PoketCosmosAllocationService {
               final probeIdx = (fallbackCursor + step) % profiles.length;
               final cand = profiles[probeIdx] as Map<String, dynamic>;
               final candUid = (cand['user_id'] ?? cand['id'] ?? '').toString();
-              if (candUid.isNotEmpty && !usedUids.contains(candUid)) {
+              if (candUid.isNotEmpty &&
+                  !usedUids.contains(candUid) &&
+                  !isUserBoundElsewhere(cand, candUid)) {
                 chosen = cand;
                 chosenIdx = probeIdx;
                 fallbackCursor = (probeIdx + 1) % profiles.length;

@@ -713,13 +713,17 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
                                           ),
                                         );
                                       } else {
-                                        _confirmAndBuyPlot(
-                                          planetCode: code,
-                                          planetName: planetName,
-                                          localPlot: lNum,
-                                          globalPlot: gNum,
-                                          wave: wave,
-                                          price: price,
+                                        // Tap on Free Plot card -> Zoom into that plot on the island (just like Search!)
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                PoketCosmosResidentIslandView(
+                                              targetPlanetCode: code,
+                                              targetPlotNumber: gNum,
+                                              targetWave: wave,
+                                            ),
+                                          ),
                                         );
                                       }
                                     },
@@ -812,27 +816,40 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
                                               ),
                                             )
                                           else
-                                            Container(
-                                              width: double.infinity,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: 3.5),
-                                              decoration: BoxDecoration(
-                                                color: canAfford
-                                                    ? const Color(0xFFFFD700)
-                                                    : Colors.white10,
-                                                borderRadius:
-                                                    BorderRadius.circular(7),
-                                              ),
-                                              child: Text(
-                                                '🪙 $price',
-                                                textAlign: TextAlign.center,
-                                                style: GoogleFonts.outfit(
+                                            GestureDetector(
+                                              onTap: () {
+                                                HapticFeedback.mediumImpact();
+                                                _confirmAndBuyPlot(
+                                                  planetCode: code,
+                                                  planetName: planetName,
+                                                  localPlot: lNum,
+                                                  globalPlot: gNum,
+                                                  wave: wave,
+                                                  price: price,
+                                                );
+                                              },
+                                              child: Container(
+                                                width: double.infinity,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 3.5),
+                                                decoration: BoxDecoration(
                                                   color: canAfford
-                                                      ? Colors.black
-                                                      : Colors.white54,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w900,
+                                                      ? const Color(0xFFFFD700)
+                                                      : Colors.white10,
+                                                  borderRadius:
+                                                      BorderRadius.circular(7),
+                                                ),
+                                                child: Text(
+                                                  '🪙 $price',
+                                                  textAlign: TextAlign.center,
+                                                  style: GoogleFonts.outfit(
+                                                    color: canAfford
+                                                        ? Colors.black
+                                                        : Colors.white54,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
                                                 ),
                                               ),
                                             ),
