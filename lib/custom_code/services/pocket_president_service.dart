@@ -17,6 +17,7 @@ import 'package:pocket_mates_app/custom_code/services/in_app_notification_servic
 import 'package:pocket_mates_app/flutter_flow/nav/nav.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/president/president_top10_vibe_cards.dart';
 
 /// 🏛️ Official President of Pocket World & Pocket Mates Service
@@ -1304,10 +1305,13 @@ class PocketPresidentService {
       }
     } catch (_) {}
 
-    // Automatically append daily language-tailored English learning tips based on user's native language
+    // Automatically append daily learning tip matching active track (PSC or Spoken English)
     final lang = PocketLanguageService.currentLanguage.toLowerCase();
     String vocabTip;
-    if (lang.contains('hindi')) {
+    if (PocketLearningTrackService.isPsc) {
+      vocabTip =
+          '🏛️ President\'s Kerala PSC Daily Tip 👑\n\nArticle 32 (ഭരണഘടനാപരമായ പ്രതിവിധികൾക്കുള്ള അവകാശം) — ഡോ. ബി.ആർ. അംബേദ്കർ "ഭരണഘടനയുടെ ഹൃദയവും ആത്മാവും" എന്ന് വിശേഷിപ്പിച്ചു!\nDaily Tip: മലയാളം, ഇംഗ്ലീഷ്, മാത്‍സ്, ജികെ എന്നിവ ദിവസവും 20 മിനിറ്റ് വീതം റിവൈസ് ചെയ്യുക. 🚀';
+    } else if (lang.contains('hindi')) {
       vocabTip =
           '🌟 President\'s Spoken English Tip 🏛️\n\nWord: "Persevere" (डटे रहना / लगातार प्रयास करना)\nMeaning: Keep going despite challenges.\nExample: "If you persevere with daily Poket Talk pacts, fluency comes naturally!" 👑';
     } else if (lang.contains('tamil')) {

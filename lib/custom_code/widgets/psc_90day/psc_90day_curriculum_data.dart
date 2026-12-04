@@ -12,6 +12,8 @@ enum PscStepMode {
   pyqAudio, // Steps 16–18: PYQ Rapid Fire + Audio Revision
   citadelAttack, // Step 19: Flame Boss Citadel Attack
   omrGate, // Step 20: Daily OMR Gate Exam
+  malayalamDaily, // Step 1: Mandatory Daily Malayalam
+  englishDaily, // Step 2: Mandatory Daily PSC English
 }
 
 class PscFactItem {
@@ -74,6 +76,12 @@ class Psc90DayCurriculumData {
         break;
       case PscStepMode.factMatcher:
         base = _pickUniquePair(d, _storyPoolA, _storyPoolB);
+        break;
+      case PscStepMode.malayalamDaily:
+        base = _pickUniquePair(d, _malayalamPool, _malayalamPoolB);
+        break;
+      case PscStepMode.englishDaily:
+        base = _pickUniquePair(d, _englishPool, _englishPoolB);
         break;
     }
     if (tailored.isNotEmpty &&
@@ -146,6 +154,146 @@ class Psc90DayCurriculumData {
     final iC = ((day - 1) * 2) % c.length;
     return [a[iA], b[iB], c[iC]];
   }
+
+  static const List<PscFactItem> _malayalamPool = [
+    PscFactItem(
+      title: 'മലയാളം • സന്ധി (Sandhi)',
+      factMl: 'രണ്ട് വർണ്ണങ്ങൾ ചേരുമ്പോൾ ആദ്യ വർണ്ണത്തിന് മാറ്റം വരാതെ ലോപിക്കുന്നത് ലോപസന്ധി (ഉദാ: കണ്ടു + ഇല്ല = കണ്ടില്ല).',
+      prompt: '"നിൽക്കുന്നു + ഇല്ല = നിൽക്കുന്നില്ല" — ഏത് സന്ധി?',
+      answer: 'ലോപസന്ധി',
+      options: ['ലോപസന്ധി', 'ആഗമസന്ധി', 'ആദേശസന്ധി'],
+      tipMl: 'ഉകാരം ലോപിച്ചതിനാൽ ലോപസന്ധി.',
+    ),
+    PscFactItem(
+      title: 'മലയാളം • സമാസം (Samasam)',
+      factMl: 'വിശേഷണവും വിശേഷ്യവും ചേർന്നുണ്ടാകുന്ന സമാസമാണ് കർമ്മധാരയൻ (ഉദാ: വെൺമുകിൽ = വെളുത്ത മുകിൽ).',
+      prompt: '"ചെന്താമര" ഏത് സമാസത്തിന് ഉദാഹരണമാണ്?',
+      answer: 'കർമ്മധാരയൻ',
+      options: ['കർമ്മധാരയൻ', 'ദ്വന്ദ്വസമാസം', 'ബഹുവ്രീഹി'],
+      tipMl: 'ചുവന്ന താമര → വിശേഷണ-വിശേഷ്യ ബന്ധം.',
+    ),
+    PscFactItem(
+      title: 'മലയാളം • പര്യായപദങ്ങൾ',
+      factMl: '"അംബുജം", "പങ്കജം", "നളിനം", "രാജീവം" എന്നിവയെല്ലാം താമരയുടെ പര്യായപദങ്ങളാണ്.',
+      prompt: 'താഴെപ്പറയുന്നവയിൽ "സൂര്യൻ" എന്നതിന്റെ പര്യായം ഏത്?',
+      answer: 'ദിവാകരൻ',
+      options: ['ദിവാകരൻ', 'നിശാകരൻ', 'പയോദം'],
+      tipMl: 'നിശാകരൻ = ചന്ദ്രൻ, പയോദം = മേഘം.',
+    ),
+    PscFactItem(
+      title: 'മലയാളം • കൃതിയും കർത്താവും',
+      factMl: '"നളിനി", "ലീല", "കരുണ", "ചണ്ഡാലഭിക്ഷുകി" എന്നിവ കുമാരനാശാന്റെ പ്രശസ്ത ഖണ്ഡകാവ്യങ്ങളാണ്.',
+      prompt: '"കൃഷ്ണഗാഥ" രചിച്ചതാര്?',
+      answer: 'ചെറുശ്ശേരി',
+      options: ['ചെറുശ്ശേരി', 'എഴുത്തച്ഛൻ', 'കുഞ്ചൻ നമ്പ്യാർ'],
+      tipMl: 'പ്രാചീന കവിത്രയം: ചെറുശ്ശേരി, എഴുത്തച്ഛൻ, കുഞ്ചൻ നമ്പ്യാർ.',
+    ),
+  ];
+
+  static const List<PscFactItem> _malayalamPoolB = [
+    PscFactItem(
+      title: 'മലയാളം • വിഭക്തി (Vibhakthi)',
+      factMl: 'നിർദ്ദേശിക, പ്രതിഗ്രാഹിക, സംയോജിക, ഉദ്ദേശിക, പ്രയോജിക, സംബന്ധിക, ആധാരിക എന്നിവയാണ് 7 വിഭക്തികൾ.',
+      prompt: '"രാമന്റെ വീട്" — ഇതിലെ വിഭക്തി ഏത്?',
+      answer: 'സംബന്ധിക',
+      options: ['സംബന്ധിക', 'പ്രതിഗ്രാഹിക', 'ആധാരിക'],
+      tipMl: '"ഉടെ / ന്റെ" പ്രത്യയം സംബന്ധികാ വിഭക്തിയാണ്.',
+    ),
+    PscFactItem(
+      title: 'മലയാളം • ശൈലികൾ (Idioms)',
+      factMl: '"കുമ്പിടുക" = വണങ്ങുക; "കൈമലർത്തുക" = നിസ്സഹായത പ്രകടിപ്പിക്കുക; "അക്കരപ്പച്ച" = ദൂരെയുള്ളതിനോടുള്ള ഭ്രമം.',
+      prompt: '"വെള്ളത്തിൽ വരച്ച വര പോലെ" എന്ന ശൈലിയുടെ അർത്ഥം?',
+      answer: 'സ്ഥിരതയില്ലാത്തത്',
+      options: ['സ്ഥിരതയില്ലാത്തത്', 'വളരെ ശക്തമായത്', 'അതിവേഗത്തിൽ'],
+      tipMl: 'ക്ഷണികവും നിലനിൽക്കാത്തതുമായ കാര്യത്തെ സൂചിപ്പിക്കുന്നു.',
+    ),
+    PscFactItem(
+      title: 'മലയാളം • ശരിയായ പദം',
+      factMl: 'PSC പരീക്ഷകളിൽ അക്ഷരശുദ്ധി സ്ഥിരം ചോദ്യമാണ്: ഉദാഹരണം — അനുഗ്രഹീതൻ, അഭ്യർത്ഥന, നൈരാശ്യം.',
+      prompt: 'താഴെപ്പറയുന്നവയിൽ ശരിയായ പദം ഏത്?',
+      answer: 'അനുഗ്രഹീതൻ',
+      options: ['അനുഗ്രഹീതൻ', 'അനുഗ്രഹിതൻ', 'അനൂഗ്രഹീതൻ'],
+      tipMl: '"ഗൃ" അല്ല "ഗ്ര", "ഹീ" ദീർഘമാണ്.',
+    ),
+    PscFactItem(
+      title: 'മലയാളം • പഴഞ്ചൊല്ലും ജ്ഞാനപീഠവും',
+      factMl: 'ആദ്യ ജ്ഞാനപീഠ ജേതാവ് ജി. ശങ്കരക്കുറുപ്പ് (ഓടക്കുഴൽ - 1965). പിന്നീട് തകഴി, എസ്.കെ. പൊറ്റെക്കാട്ട്, എം.ടി., ഒ.എൻ.വി., അക്കിത്തം.',
+      prompt: 'മലയാളത്തിലെ ആദ്യ ജ്ഞാനപീഠ ജേതാവ് ആര്?',
+      answer: 'ജി. ശങ്കരക്കുറുപ്പ്',
+      options: ['ജി. ശങ്കരക്കുറുപ്പ്', 'തകഴി ശിവശങ്കരപ്പിള്ള', 'എം.ടി. വാസുദേവൻ നായർ'],
+      tipMl: 'കൃതി: ഓടക്കുഴൽ (1965).',
+    ),
+  ];
+
+  static const List<PscFactItem> _englishPool = [
+    PscFactItem(
+      title: 'PSC English • Question Tag',
+      factMl: 'Positive statement takes negative question tag; negative words (seldom, hardly, scarcely, never) take positive tag.',
+      prompt: 'He seldom visits us, ____?',
+      answer: 'does he',
+      options: ['does he', 'doesn\'t he', 'did he'],
+      tipMl: '"Seldom" is negative in meaning → positive tag "does he?".',
+    ),
+    PscFactItem(
+      title: 'PSC English • Prepositions',
+      factMl: 'Certain verbs take fixed prepositions: abide by, accede to, abstain from, comply with, congratulate on.',
+      prompt: 'She congratulated me ____ my success.',
+      answer: 'on',
+      options: ['on', 'for', 'at'],
+      tipMl: 'Always use "congratulate someone ON something".',
+    ),
+    PscFactItem(
+      title: 'PSC English • Concord (Subject-Verb)',
+      factMl: 'With "Neither...nor" and "Either...or", the verb agrees with the nearer subject. "Each / Everyone" takes a singular verb.',
+      prompt: 'Neither the teacher nor the students ____ present.',
+      answer: 'were',
+      options: ['were', 'was', 'is'],
+      tipMl: 'Nearer subject "students" is plural → "were".',
+    ),
+    PscFactItem(
+      title: 'PSC English • Conditional Clauses',
+      factMl: 'Type 3 (Impossible past): If + had + V3, ... would have + V3.',
+      prompt: 'If he had studied well, he ____ the exam.',
+      answer: 'would have passed',
+      options: ['would have passed', 'would pass', 'will pass'],
+      tipMl: 'Had + V3 → would have + V3.',
+    ),
+  ];
+
+  static const List<PscFactItem> _englishPoolB = [
+    PscFactItem(
+      title: 'PSC English • Active & Passive Voice',
+      factMl: 'Simple Past Passive uses "was/were + V3". Example: "He wrote a letter" → "A letter was written by him."',
+      prompt: 'Passive of "They built this bridge": This bridge ____ by them.',
+      answer: 'was built',
+      options: ['was built', 'is built', 'has built'],
+      tipMl: '"built" is Simple Past → "was built".',
+    ),
+    PscFactItem(
+      title: 'PSC English • Phrasal Verbs',
+      factMl: 'Put off = postpone; Call off = cancel; Put out = extinguish; Look after = take care of.',
+      prompt: 'The match was ____ due to heavy rain.',
+      answer: 'called off',
+      options: ['called off', 'called on', 'put on'],
+      tipMl: '"Call off" means cancel.',
+    ),
+    PscFactItem(
+      title: 'PSC English • Articles (A, An, The)',
+      factMl: '"An" is used before vowel sounds (an honest man, an hour, an MLA). "A" before consonant sounds (a university, a European).',
+      prompt: 'He is ____ university professor.',
+      answer: 'a',
+      options: ['a', 'an', 'the'],
+      tipMl: '"University" starts with a /juː/ consonant sound → "a university".',
+    ),
+    PscFactItem(
+      title: 'PSC English • One Word & Idioms',
+      factMl: 'Spill the beans = reveal a secret; Once in a blue moon = very rarely; Gift of the gab = talent for speaking.',
+      prompt: 'Meaning of the idiom "Once in a blue moon":',
+      answer: 'Very rarely',
+      options: ['Very rarely', 'Every month', 'Very quickly'],
+      tipMl: 'Repeated PSC LDC / Degree Prelims idiom.',
+    ),
+  ];
 
   static const List<PscFactItem> _storyPoolA = [
     PscFactItem(

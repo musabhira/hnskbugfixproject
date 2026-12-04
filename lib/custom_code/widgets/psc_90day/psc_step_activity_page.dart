@@ -315,6 +315,10 @@ class _PscStepActivityPageState extends State<PscStepActivityPage>
         return '📝 Daily OMR Gate Exam';
       case PscStepMode.citadelAttack:
         return '⚔️ Citadel Attack';
+      case PscStepMode.malayalamDaily:
+        return '📝 മലയാളം (PSC Malayalam)';
+      case PscStepMode.englishDaily:
+        return '🔤 PSC English Grammar';
     }
   }
 

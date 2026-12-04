@@ -3813,18 +3813,39 @@ class _PscDayOpenWorldAdventurePageState
   }
 
   _StepInfo _getStepDetails(int s) {
+    if (s == 1) {
+      return const _StepInfo(
+        'മലയാളം (PSC Malayalam)',
+        '📝',
+        Color(0xFFFFCE00),
+        isNew: true,
+      );
+    }
+    if (s == 2) {
+      return const _StepInfo(
+        'PSC English Grammar',
+        '🔤',
+        Color(0xFF38BDF8),
+      );
+    }
+    if (s == 3) {
+      return const _StepInfo(
+        'ഗണിതം (PSC Maths & Reasoning)',
+        '🧮',
+        Color(0xFFF59E0B),
+      );
+    }
     if (widget.day <= 90) {
       if (s <= 18) {
         final ch = PscDay1KeralaHistoryData.getChapterForDay(widget.day, s);
         return _StepInfo(
-          ch.titleMl,
-          '📜',
+          s == 4 ? 'GK: ${ch.titleMl}' : ch.titleMl,
+          s == 4 ? '🏛️' : '📜',
           s % 3 == 1
-              ? const Color(0xFFFFCE00)
+              ? const Color(0xFF10B981)
               : (s % 3 == 2
                   ? const Color(0xFF00E5FF)
-                  : const Color(0xFF10B981)),
-          isNew: s == 1,
+                  : const Color(0xFFFFCE00)),
         );
       }
       if (s == 19) {
@@ -4380,7 +4401,19 @@ class _PscDayOpenWorldAdventurePageState
       return;
     }
 
-    if (day <= 90 && s <= 18) {
+    if (s == 1 || s == 2 || s == 3) {
+      final mode = s == 1
+          ? PscStepMode.malayalamDaily
+          : (s == 2 ? PscStepMode.englishDaily : PscStepMode.mathsSprint);
+      await PscStepActivityPage.show(
+        context,
+        day: day,
+        stepIndex: s,
+        mode: mode,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(s),
+      );
+    } else if (day <= 90 && s <= 18) {
       await PscDay1KeralaHistoryFlamePage.show(
         context,
         day: day,
