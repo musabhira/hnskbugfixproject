@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_top_rank_theme.dart';
 
 /// Lightweight serializable entry for President's Daily Global Rank Top 10 Vibes
 class PresidentTop10Entry {
@@ -39,7 +39,8 @@ class PresidentTop10Entry {
     );
   }
 
-  factory PresidentTop10Entry.fromMap(Map<String, dynamic> map, int fallbackRank) {
+  factory PresidentTop10Entry.fromMap(
+      Map<String, dynamic> map, int fallbackRank) {
     return PresidentTop10Entry(
       userId: map['user_id']?.toString() ?? '',
       name: map['name']?.toString() ?? 'Player',
@@ -78,6 +79,7 @@ class PresidentTop10Entry {
 }
 
 /// Spotify Recap 2026-inspired "TODAY'S GLOBAL RANK TOP 10" Stepped Bar Graph Card
+/// Uses official PocketTopRankTheme colors (Ranks 1-10) from Main Profile Widget.
 class PresidentTop10GraphCard extends StatelessWidget {
   final List<PresidentTop10Entry> entries;
   final ValueChanged<PresidentTop10Entry>? onUserTap;
@@ -90,18 +92,6 @@ class PresidentTop10GraphCard extends StatelessWidget {
     this.padding,
   });
 
-  /// Official Global Rank #1 Sovereign Gold color & step gradient
-  static const Color rank1Primary = Color(0xFFFFD700);
-  static const Color rank1Accent = Color(0xFFF59E0B);
-
-  Color _barColorForRank(int rank) {
-    if (rank == 1) return const Color(0xFFFFD700);
-    if (rank == 2) return const Color(0xFFFBBF24);
-    if (rank == 3) return const Color(0xFFF59E0B);
-    if (rank <= 5) return const Color(0xFFD97706);
-    return const Color(0xFFB45309);
-  }
-
   @override
   Widget build(BuildContext context) {
     final top10 = entries.take(10).toList();
@@ -111,6 +101,7 @@ class PresidentTop10GraphCard extends StatelessWidget {
             .reduce((a, b) => a > b ? a : b)
             .clamp(1, 999999999)
         : 1;
+    final rank1Theme = PocketTopRankTheme.getThemeForRank(1)!;
     final now = DateTime.now();
     final dateStr =
         '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
@@ -118,32 +109,28 @@ class PresidentTop10GraphCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF090B10),
-            Color(0xFF14110A),
-            Color(0xFF0A0E17),
-          ],
+          colors: rank1Theme.gradientColors,
         ),
       ),
       child: Stack(
         children: [
-          // Spotify-Recap style ambient Gold radial glow
+          // Editorial Recap ambient glow & subtle decorative rings
           Positioned(
-            top: -80,
+            top: -70,
             right: -60,
             child: Container(
-              width: 280,
-              height: 280,
+              width: 260,
+              height: 260,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    rank1Primary.withValues(alpha: 0.24),
-                    rank1Primary.withValues(alpha: 0.0),
+                    rank1Theme.primaryColor.withValues(alpha: 0.34),
+                    rank1Theme.primaryColor.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -153,14 +140,14 @@ class PresidentTop10GraphCard extends StatelessWidget {
             bottom: -90,
             left: -70,
             child: Container(
-              width: 260,
-              height: 260,
+              width: 280,
+              height: 280,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    rank1Accent.withValues(alpha: 0.16),
-                    rank1Accent.withValues(alpha: 0.0),
+                    rank1Theme.accentColor.withValues(alpha: 0.18),
+                    rank1Theme.accentColor.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -168,28 +155,28 @@ class PresidentTop10GraphCard extends StatelessWidget {
           ),
           SafeArea(
             child: Padding(
-              padding: padding ??
-                  const EdgeInsets.fromLTRB(16, 68, 16, 86),
+              padding: padding ?? const EdgeInsets.fromLTRB(16, 66, 16, 84),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top Recap Header Pill
+                  // Top Editorial Header Row
                   Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: rank1Primary.withValues(alpha: 0.16),
+                          color: Colors.white.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                              color: rank1Primary.withValues(alpha: 0.65),
-                              width: 1),
+                            color: rank1Theme.accentColor.withValues(alpha: 0.7),
+                            width: 1,
+                          ),
                         ),
                         child: Text(
-                          'PRESIDENT RECAP • $dateStr',
+                          'PRESIDENT DAILY • $dateStr',
                           style: GoogleFonts.outfit(
-                            color: rank1Primary,
+                            color: rank1Theme.accentColor,
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.0,
@@ -199,17 +186,17 @@ class PresidentTop10GraphCard extends StatelessWidget {
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                            horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: rank1Theme.accentColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          'TOP 10',
+                          'LIVE',
                           style: GoogleFonts.outfit(
-                            color: Colors.white70,
+                            color: Colors.black,
                             fontSize: 10,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w900,
                             letterSpacing: 0.8,
                           ),
                         ),
@@ -218,48 +205,50 @@ class PresidentTop10GraphCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    "TODAY'S GLOBAL\nRANK TOP 10",
+                    "TODAY'S GLOBAL RANK",
                     style: GoogleFonts.outfit(
                       color: Colors.white,
-                      fontSize: 23,
+                      fontSize: 22,
                       height: 1.05,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: -0.4,
+                      letterSpacing: 0.3,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
-                    'Pocket Score leaders • Tap any ranker to view profile',
+                    'Top 10 Pocket Score Leaders • Tap name to attack/visit',
                     style: GoogleFonts.inter(
-                      color: Colors.white60,
+                      color: rank1Theme.secondaryTextColor.withValues(alpha: 0.85),
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // 10 Stepped Graph Rows
+
+                  // 10 Stepped Horizontal Bar Rows (no avatar icons, per-rank theme colors)
                   Expanded(
                     child: top10.isEmpty
                         ? Center(
                             child: Text(
                               'Loading Global Rank Top 10...',
-                              style: GoogleFonts.inter(color: Colors.white60),
+                              style: GoogleFonts.inter(color: Colors.white70),
                             ),
                           )
                         : Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: List.generate(top10.length, (index) {
                               final entry = top10[index];
                               final rank = entry.globalRank;
+                              final theme =
+                                  PocketTopRankTheme.getThemeForRank(rank) ??
+                                      rank1Theme;
                               final ratio = (entry.pocketScore / maxScore)
-                                  .clamp(0.28, 1.0);
-                              final barColor = _barColorForRank(rank);
+                                  .clamp(0.42, 1.0);
                               final isFirst = rank == 1;
 
                               return Expanded(
                                 child: Padding(
                                   padding:
-                                      const EdgeInsets.symmetric(vertical: 2.5),
+                                      const EdgeInsets.symmetric(vertical: 3),
                                   child: GestureDetector(
                                     onTap: () {
                                       HapticFeedback.selectionClick();
@@ -267,22 +256,24 @@ class PresidentTop10GraphCard extends StatelessWidget {
                                     },
                                     child: Row(
                                       children: [
-                                        // Rank Holding Badge (1..10)
+                                        // Crisp Rank Number Pill
                                         Container(
-                                          width: 26,
-                                          height: 26,
+                                          width: 30,
+                                          height: double.infinity,
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
                                             color: isFirst
-                                                ? rank1Primary
-                                                : Colors.white
-                                                    .withValues(alpha: 0.08),
+                                                ? rank1Theme.accentColor
+                                                : theme.primaryColor
+                                                    .withValues(alpha: 0.22),
                                             borderRadius:
-                                                BorderRadius.circular(8),
+                                                BorderRadius.circular(10),
                                             border: Border.all(
                                               color: isFirst
-                                                  ? rank1Primary
-                                                  : Colors.white12,
+                                                  ? rank1Theme.accentColor
+                                                  : theme.borderColor
+                                                      .withValues(alpha: 0.7),
+                                              width: 1.1,
                                             ),
                                           ),
                                           child: Text(
@@ -291,13 +282,13 @@ class PresidentTop10GraphCard extends StatelessWidget {
                                               color: isFirst
                                                   ? Colors.black
                                                   : Colors.white,
-                                              fontSize: 12,
+                                              fontSize: 12.5,
                                               fontWeight: FontWeight.w900,
                                             ),
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-                                        // Stepped Horizontal Bar with Avatar, Name & Pocket Score inside
+                                        // Stepped Bar using that rank's official PocketTopRankTheme colors
                                         Expanded(
                                           child: LayoutBuilder(
                                             builder: (ctx, constraints) {
@@ -305,7 +296,7 @@ class PresidentTop10GraphCard extends StatelessWidget {
                                                   (constraints.maxWidth * ratio)
                                                       .clamp(
                                                           constraints.maxWidth *
-                                                              0.48,
+                                                              0.52,
                                                           constraints.maxWidth);
                                               return Align(
                                                 alignment: Alignment.centerLeft,
@@ -313,41 +304,49 @@ class PresidentTop10GraphCard extends StatelessWidget {
                                                   width: barWidth,
                                                   height: double.infinity,
                                                   padding: const EdgeInsets
-                                                      .symmetric(horizontal: 8),
+                                                      .symmetric(horizontal: 12),
                                                   decoration: BoxDecoration(
                                                     gradient: LinearGradient(
+                                                      begin:
+                                                          Alignment.centerLeft,
+                                                      end:
+                                                          Alignment.centerRight,
                                                       colors: [
-                                                        barColor,
-                                                        barColor.withValues(
-                                                            alpha: 0.62),
+                                                        theme.gradientColors[1],
+                                                        theme.primaryColor
+                                                            .withValues(
+                                                                alpha: 0.85),
                                                       ],
                                                     ),
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                            10),
-                                                    boxShadow: isFirst
-                                                        ? [
-                                                            BoxShadow(
-                                                              color: rank1Primary
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          0.35),
-                                                              blurRadius: 10,
-                                                              offset:
-                                                                  const Offset(
-                                                                      0, 2),
-                                                            )
-                                                          ]
-                                                        : null,
+                                                            11),
+                                                    border: Border.all(
+                                                      color: isFirst
+                                                          ? rank1Theme
+                                                              .accentColor
+                                                          : theme.borderColor
+                                                              .withValues(
+                                                                  alpha: 0.75),
+                                                      width: isFirst ? 1.4 : 1.0,
+                                                    ),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: theme
+                                                            .primaryColor
+                                                            .withValues(
+                                                                alpha: isFirst
+                                                                    ? 0.35
+                                                                    : 0.15),
+                                                        blurRadius:
+                                                            isFirst ? 12 : 6,
+                                                        offset:
+                                                            const Offset(0, 2),
+                                                      ),
+                                                    ],
                                                   ),
                                                   child: Row(
                                                     children: [
-                                                      _MiniAvatar(
-                                                        url: entry.avatarUrl,
-                                                        name: entry.name,
-                                                        radius: 10,
-                                                      ),
-                                                      const SizedBox(width: 6),
                                                       Expanded(
                                                         child: Text(
                                                           entry.name,
@@ -356,29 +355,42 @@ class PresidentTop10GraphCard extends StatelessWidget {
                                                               .ellipsis,
                                                           style: GoogleFonts
                                                               .outfit(
-                                                            color: isFirst
-                                                                ? Colors.black
-                                                                : Colors.white,
-                                                            fontSize: 12,
+                                                            color: Colors.white,
+                                                            fontSize: 12.5,
                                                             fontWeight:
                                                                 FontWeight.w800,
                                                           ),
                                                         ),
                                                       ),
-                                                      const SizedBox(width: 6),
-                                                      Text(
-                                                        '${entry.pocketScore} PS',
-                                                        style:
-                                                            GoogleFonts.outfit(
-                                                          color: isFirst
-                                                              ? Colors.black87
-                                                              : Colors.white
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          0.95),
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w900,
+                                                      const SizedBox(width: 8),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 7,
+                                                          vertical: 2,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: Colors.black
+                                                              .withValues(
+                                                                  alpha: 0.28),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(8),
+                                                        ),
+                                                        child: Text(
+                                                          '${entry.pocketScore} PS',
+                                                          style: GoogleFonts
+                                                              .outfit(
+                                                            color: isFirst
+                                                                ? rank1Theme
+                                                                    .accentColor
+                                                                : Colors.white,
+                                                            fontSize: 11,
+                                                            fontWeight:
+                                                                FontWeight.w900,
+                                                          ),
                                                         ),
                                                       ),
                                                     ],
@@ -402,376 +414,6 @@ class PresidentTop10GraphCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Minimal Instagram-Style Follow / Profile Cards for Top 5 Global Rankers
-class PresidentTopProfilesCard extends StatelessWidget {
-  final List<PresidentTop10Entry> entries;
-  final ValueChanged<PresidentTop10Entry>? onUserTap;
-
-  const PresidentTopProfilesCard({
-    super.key,
-    required this.entries,
-    this.onUserTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final top5 = entries.take(5).toList();
-    final first = top5.isNotEmpty ? top5.first : null;
-    final rest = top5.length > 1 ? top5.sublist(1) : <PresidentTop10Entry>[];
-
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFF8FAFC),
-            Color(0xFFEFF3F8),
-          ],
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 70, 16, 92),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Minimal Header
-              Row(
-                children: [
-                  Text(
-                    'GLOBAL RANK LEADERS',
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFF0F172A),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      'TOP ${top5.length}',
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFFFFD700),
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Tap any profile card to visit & challenge',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF64748B),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Featured Rank #1 Minimal Instagram Follow Card
-              if (first != null)
-                _MinimalFollowCard(
-                  entry: first,
-                  isFeatured: true,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onUserTap?.call(first);
-                  },
-                ),
-
-              if (rest.isNotEmpty) const SizedBox(height: 10),
-
-              // Ranks #2 - #5 in clean 2x2 Minimal Grid
-              if (rest.isNotEmpty)
-                Expanded(
-                  child: GridView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 0.88,
-                    ),
-                    itemCount: rest.length,
-                    itemBuilder: (_, idx) {
-                      final e = rest[idx];
-                      return _MinimalFollowCard(
-                        entry: e,
-                        isFeatured: false,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          onUserTap?.call(e);
-                        },
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MinimalFollowCard extends StatelessWidget {
-  final PresidentTop10Entry entry;
-  final bool isFeatured;
-  final VoidCallback onTap;
-
-  const _MinimalFollowCard({
-    required this.entry,
-    required this.isFeatured,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isFirst = entry.globalRank == 1;
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: isFeatured ? 14 : 10,
-            vertical: isFeatured ? 12 : 10,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isFirst
-                  ? const Color(0xFFFFD700)
-                  : const Color(0xFFE2E8F0),
-              width: isFirst ? 1.6 : 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: isFeatured
-              ? Row(
-                  children: [
-                    _MiniAvatar(
-                      url: entry.avatarUrl,
-                      name: entry.name,
-                      radius: 24,
-                      borderColor: const Color(0xFFFFD700),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFFBEB),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                  color: const Color(0xFFFDE68A)),
-                            ),
-                            child: Text(
-                              'GLOBAL RANK #1',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFFB45309),
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            entry.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
-                              color: const Color(0xFF0F172A),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            '${entry.pocketScore} Pocket Score',
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF64748B),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0095F6),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        'Profile',
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'GLOBAL RANK #${entry.globalRank}',
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFF334155),
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _MiniAvatar(
-                      url: entry.avatarUrl,
-                      name: entry.name,
-                      radius: 22,
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      entry.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFF0F172A),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      '${entry.pocketScore} PS',
-                      style: GoogleFonts.inter(
-                        color: const Color(0xFF64748B),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0095F6),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'View Profile',
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniAvatar extends StatelessWidget {
-  final String? url;
-  final String name;
-  final double radius;
-  final Color? borderColor;
-
-  const _MiniAvatar({
-    required this.url,
-    required this.name,
-    required this.radius,
-    this.borderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final hasUrl = url != null && url!.trim().isNotEmpty;
-    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'P';
-    return Container(
-      width: radius * 2,
-      height: radius * 2,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: const Color(0xFF1E293B),
-        border: borderColor != null
-            ? Border.all(color: borderColor!, width: 1.5)
-            : null,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: hasUrl
-          ? CachedNetworkImage(
-              imageUrl: url!,
-              fit: BoxFit.cover,
-              errorWidget: (_, __, ___) => Center(
-                child: Text(
-                  initial,
-                  style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontSize: radius * 0.85,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            )
-          : Center(
-              child: Text(
-                initial,
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: radius * 0.85,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
     );
   }
 }

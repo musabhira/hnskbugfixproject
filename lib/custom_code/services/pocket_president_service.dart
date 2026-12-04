@@ -1209,13 +1209,16 @@ class PocketPresidentService {
     return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   }
 
-  static String? _cachedTop10DateKey;
+  static DateTime? _lastTop10FetchTime;
   static List<PresidentTop10Entry> _cachedTop10Entries = const [];
 
-  /// Fetch today's Top 10 Global Rank users for President's Daily Vibes & Homes Feed
+  /// Fetch live Top 10 Global Rank users for President's Daily Vibes & Homes Feed
+  /// Refreshes automatically every 2 minutes so Pocket Score updates stay live.
   static Future<List<PresidentTop10Entry>> getDailyGlobalTop10Entries() async {
-    final key = todayDateKey();
-    if (_cachedTop10DateKey == key && _cachedTop10Entries.isNotEmpty) {
+    final now = DateTime.now();
+    if (_lastTop10FetchTime != null &&
+        now.difference(_lastTop10FetchTime!).inMinutes < 2 &&
+        _cachedTop10Entries.isNotEmpty) {
       return _cachedTop10Entries;
     }
     try {
@@ -1227,7 +1230,7 @@ class PocketPresidentService {
         entries.add(PresidentTop10Entry.fromRankedUser(ranked[i], i + 1));
       }
       if (entries.isNotEmpty) {
-        _cachedTop10DateKey = key;
+        _lastTop10FetchTime = now;
         _cachedTop10Entries = entries;
       }
       return entries;
@@ -1417,7 +1420,7 @@ class PocketPresidentService {
       }
     } catch (_) {}
 
-    // 🏆 President's Daily Global Rank Top 10 Vibes (Graph + Minimal Profile Cards)
+    // 🏆 President's Daily Global Rank Top 10 Vibe (Single Live Card)
     try {
       final top10 = await getDailyGlobalTop10Entries();
       if (top10.isNotEmpty) {
@@ -1434,28 +1437,6 @@ class PocketPresidentService {
         };
 
         final graphId = 'pres_daily_top10_graph_$todayKey';
-        final profilesId = 'pres_daily_top_profiles_$todayKey';
-
-        final profilesVibe = {
-          'id': profilesId,
-          'user_id': presidentId,
-          'profile_id': presidentId,
-          'media_type': 'global_rank_top_profiles',
-          'media_url': '',
-          'caption': "Today's Global Rank Top 5 Leaders 👑",
-          'duration': 15,
-          'created_at': now.toIso8601String(),
-          'expires_at': endOfDay.toIso8601String(),
-          'is_active': true,
-          'views_count': 412,
-          'metadata': {
-            'is_president': true,
-            'hide_caption': true,
-            'date_key': todayKey,
-            'top10': top10Raw,
-          },
-          'profile': presProfileMap,
-        };
 
         final graphVibe = {
           'id': graphId,
@@ -1478,15 +1459,12 @@ class PocketPresidentService {
           'profile': presProfileMap,
         };
 
-        if (!allVibes.any((v) => v['id'] == profilesId)) {
-          allVibes.insert(0, profilesVibe);
-        }
         if (!allVibes.any((v) => v['id'] == graphId)) {
           allVibes.insert(0, graphVibe);
         }
       }
     } catch (e) {
-      debugPrint('Error adding President Daily Top 10 Vibes: $e');
+      debugPrint('Error adding President Daily Top 10 Vibe: $e');
     }
 
     if (allVibes.isEmpty) {

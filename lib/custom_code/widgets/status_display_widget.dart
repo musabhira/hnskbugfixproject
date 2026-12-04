@@ -1697,12 +1697,11 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
                   ],
                 ),
               )
-            else if (mediaType == 'global_rank_top10_graph' ||
-                mediaType == 'global_rank_top_profiles')
+            else if (mediaType == 'global_rank_top10_graph')
               Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF0A0D14), Color(0xFF1E1B12)],
+                    colors: [Color(0xFF250D3E), Color(0xFF461775)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -1715,9 +1714,7 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
                         color: Color(0xFFFFD700), size: 22),
                     const SizedBox(height: 6),
                     Text(
-                      mediaType == 'global_rank_top10_graph'
-                          ? "TODAY'S GLOBAL\nRANK TOP 10"
-                          : 'GLOBAL RANK\nTOP LEADERS',
+                      "TODAY'S GLOBAL\nRANK TOP 10",
                       textAlign: TextAlign.center,
                       style: GoogleFonts.outfit(
                         color: Colors.white,
@@ -7209,23 +7206,6 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
           status['metadata'] is Map ? status['metadata'] as Map : {};
       final entries = PresidentTop10Entry.parseList(metadata['top10']);
       content = PresidentTop10GraphCard(
-        entries: entries,
-        onUserTap: (entry) {
-          if (entry.userId.isEmpty) return;
-          if (!_isPaused) _togglePause();
-          PocketCitadelAttackPage.openForUser(
-            context,
-            userId: entry.userId,
-          ).then((_) {
-            if (mounted && _isPaused) _togglePause();
-          });
-        },
-      );
-    } else if (status['media_type'] == 'global_rank_top_profiles') {
-      final metadata =
-          status['metadata'] is Map ? status['metadata'] as Map : {};
-      final entries = PresidentTop10Entry.parseList(metadata['top10']);
-      content = PresidentTopProfilesCard(
         entries: entries,
         onUserTap: (entry) {
           if (entry.userId.isEmpty) return;
