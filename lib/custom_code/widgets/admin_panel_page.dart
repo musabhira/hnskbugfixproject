@@ -37,6 +37,7 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_90day_secret_codes.dart';
 import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_secret_codes.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master_certificate_dialog.dart';
@@ -15574,13 +15575,8 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                         label: const Text('Open Instagram',
                             style: TextStyle(fontWeight: FontWeight.bold)),
                         onPressed: () async {
-                          const url =
-                              'https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr';
-                          final uri = Uri.parse(url);
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(uri,
-                                mode: LaunchMode.externalApplication);
-                          }
+                          await PocketLearningTrackService
+                              .openOfficialInstagram();
                         },
                       ),
                     ),
@@ -15596,8 +15592,8 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                       label: const Text('Copy Link'),
                       onPressed: () {
                         Clipboard.setData(const ClipboardData(
-                            text:
-                                'https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr'));
+                            text: PocketLearningTrackService
+                                .officialInstagramWebUrl));
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                               content:

@@ -5512,15 +5512,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                   child: InkWell(
                     onTap: () async {
                       HapticFeedback.mediumImpact();
-                      const instaUrl =
-                          'https://www.instagram.com/poketmates.app?vrfl=NTc2MWhma2p1NzF2&utm_source=qr';
-                      final uri = Uri.parse(instaUrl);
-                      try {
-                        await launchUrl(uri,
-                            mode: LaunchMode.externalApplication);
-                      } catch (e) {
-                        debugPrint('Error launching Instagram: $e');
-                      }
+                      await PocketLearningTrackService.openOfficialInstagram();
                     },
                     borderRadius: BorderRadius.circular(10),
                     child: Container(

@@ -103,6 +103,7 @@
 	<string>Poket Mates needs access to your location to show nearby mates and community events.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
+		<string>instagram</string>
 		<string>whatsapp</string>
 		<string>https</string>
 		<string>http</string>

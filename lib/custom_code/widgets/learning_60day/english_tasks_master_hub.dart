@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/learning_models.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/learning_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
@@ -5635,15 +5636,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                   child: InkWell(
                     onTap: () async {
                       HapticFeedback.mediumImpact();
-                      const instaUrl =
-                          'https://www.instagram.com/poketmates?gwpx=eW0zeTR1YXEyY3V2&utm_source=qr';
-                      final uri = Uri.parse(instaUrl);
-                      try {
-                        await launchUrl(uri,
-                            mode: LaunchMode.externalApplication);
-                      } catch (e) {
-                        debugPrint('Error launching Instagram: $e');
-                      }
+                      await PocketLearningTrackService.openOfficialInstagram();
                     },
                     borderRadius: BorderRadius.circular(10),
                     child: Container(

@@ -838,6 +838,22 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage> {
                     fontWeight: FontWeight.w900, fontSize: 14),
               ),
             ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () async {
+                HapticFeedback.mediumImpact();
+                await PocketLearningTrackService.openOfficialInstagram();
+              },
+              icon: const Icon(Icons.camera_alt_rounded, size: 18),
+              label: const Text('Follow @poketmates.app on Instagram'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: BorderSide(color: emerald.withValues(alpha: 0.55)),
+                minimumSize: const Size(double.infinity, 44),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
           ],
         ),
       ),

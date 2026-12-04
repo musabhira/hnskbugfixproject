@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 
@@ -15,6 +16,30 @@ class PocketLearningTrackService {
   static const String trackArabic = 'arabic';
   static const int germanMaxDay = 90;
   static const int germanPhase1MaxDay = 90;
+
+  static const String officialInstagramWebUrl =
+      'https://www.instagram.com/poketmates.app/';
+  static const String officialInstagramAppUrl =
+      'instagram://user?username=poketmates.app';
+
+  /// Opens the official @poketmates.app Instagram profile directly in the Instagram app
+  /// on Android/iOS when installed, falling back to clean HTTPS in external browser.
+  static Future<void> openOfficialInstagram() async {
+    final appUri = Uri.parse(officialInstagramAppUrl);
+    final webUri = Uri.parse(officialInstagramWebUrl);
+    try {
+      if (await canLaunchUrl(appUri)) {
+        final launched =
+            await launchUrl(appUri, mode: LaunchMode.externalApplication);
+        if (launched) return;
+      }
+    } catch (_) {}
+    try {
+      await launchUrl(webUri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Error launching Instagram: $e');
+    }
+  }
 
   static final ValueNotifier<String> activeTrackNotifier =
       ValueNotifier<String>(trackEnglish);
