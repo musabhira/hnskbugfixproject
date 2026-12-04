@@ -7082,8 +7082,10 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           : 1);
 
                   return Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
+                      SizedBox(
+                        width: 116,
                         child: GestureDetector(
                           onTap: () {
                             HapticFeedback.lightImpact();
@@ -7134,7 +7136,8 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
+                      SizedBox(
+                        width: 116,
                         child: GestureDetector(
                           onTap: () {
                             HapticFeedback.lightImpact();
