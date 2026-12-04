@@ -21415,8 +21415,12 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                           fontSize: 11.5,
                         ),
                         backgroundColor: const Color(0xFF151E2E),
-                        onSelected: (_) =>
-                            setState(() => _secretCodeTrackFilter = 'arabic'),
+                        onSelected: (_) async {
+                          await Arabic90DaySecretCodes.ensureLoaded();
+                          if (mounted) {
+                            setState(() => _secretCodeTrackFilter = 'arabic');
+                          }
+                        },
                       ),
                     ],
                   ),

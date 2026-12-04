@@ -24,10 +24,11 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
   List<Offset> _currentStroke = [];
 
   // Sound Pop Game state
+  bool _ready = Arabic90DayCurriculumData.isLoaded;
   int _gameScore = 0;
   int _gameRound = 0;
-  late ArabicLetterInfo _targetLetter;
-  late List<ArabicLetterInfo> _options;
+  ArabicLetterInfo? _targetLetter;
+  List<ArabicLetterInfo> _options = const [];
   String? _gameFeedback;
 
   @override
@@ -35,7 +36,17 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
     super.initState();
     _tabCtrl = TabController(length: 4, vsync: this);
     _initTts();
-    _setupGameRound();
+    if (_ready) {
+      _setupGameRound();
+    } else {
+      Arabic90DayCurriculumData.ensureLoaded().then((_) {
+        if (!mounted) return;
+        setState(() {
+          _ready = true;
+          _setupGameRound();
+        });
+      });
+    }
   }
 
   Future<void> _initTts() async {
@@ -56,12 +67,13 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
   }
 
   void _setupGameRound() {
-    final rng = math.Random();
     final all = Arabic90DayCurriculumData.alphabet28;
+    if (all.isEmpty) return;
+    final rng = math.Random();
     _targetLetter = all[rng.nextInt(all.length)];
     final pool = List<ArabicLetterInfo>.from(all)..remove(_targetLetter);
     pool.shuffle(rng);
-    _options = [_targetLetter, ...pool.take(3)]..shuffle(rng);
+    _options = [_targetLetter!, ...pool.take(3)]..shuffle(rng);
     _gameFeedback = null;
   }
 
@@ -102,7 +114,9 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           ],
         ),
       ),
-      body: TabBarView(
+      body: !_ready
+          ? Center(child: CircularProgressIndicator(color: emerald))
+          : TabBarView(
         controller: _tabCtrl,
         children: [
           _buildAlphabetTab(emerald, gold),
@@ -525,10 +539,12 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
-            onPressed: () => _speak(_targetLetter.nameAr),
+            onPressed: _targetLetter == null
+                ? null
+                : () => _speak(_targetLetter!.nameAr),
             icon: const Icon(Icons.volume_up_rounded),
             label: Text(
-              'Play Letter Sound (${_targetLetter.nameEn})',
+              'Play Letter Sound (${_targetLetter?.nameEn ?? ''})',
               style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
             ),
             style: ElevatedButton.styleFrom(
@@ -541,7 +557,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           ),
           const SizedBox(height: 10),
           Text(
-            'ശരിയായ അറബി അക്ഷരം തിരഞ്ഞെടുക്കുക (${_targetLetter.nameMl})',
+            'ശരിയായ അറബി അക്ഷരം തിരഞ്ഞെടുക്കുക (${_targetLetter?.nameMl ?? ''})',
             textAlign: TextAlign.center,
             style: GoogleFonts.notoSansMalayalam(
               color: Colors.white70,
@@ -563,17 +579,19 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
               final opt = _options[i];
               return InkWell(
                 onTap: () {
-                  final ok = opt.letter == _targetLetter.letter;
+                  final target = _targetLetter;
+                  if (target == null) return;
+                  final ok = opt.letter == target.letter;
                   setState(() {
                     if (ok) {
                       _gameScore += 10;
                       _gameFeedback = '✅ ശരി! ${opt.nameEn} (${opt.nameAr})';
                     } else {
                       _gameFeedback =
-                          '❌ തെറ്റ്! ശരി: ${_targetLetter.letter} (${_targetLetter.nameEn})';
+                          '❌ തെറ്റ്! ശരി: ${target.letter} (${target.nameEn})';
                     }
                   });
-                  _speak(_targetLetter.nameAr);
+                  _speak(target.nameAr);
                   Future.delayed(const Duration(milliseconds: 900), () {
                     if (!mounted) return;
                     setState(() {

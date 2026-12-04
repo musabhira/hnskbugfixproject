@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 
 /// 🌍 Unified Target Track Service (English Mastery vs German A1 Master Track)
 /// Allows reusing the exact same UI, Open-World Mountain Climb, Games, and Avatar Voice Engine
@@ -135,6 +136,7 @@ class PocketLearningTrackService {
         activeTrackNotifier.value = trackPsc;
       } else if (saved == trackArabic) {
         activeTrackNotifier.value = trackArabic;
+        Arabic90DayCurriculumData.ensureLoaded();
       } else {
         activeTrackNotifier.value = trackEnglish;
       }
@@ -153,6 +155,9 @@ class PocketLearningTrackService {
             : (track == trackArabic ? trackArabic : trackEnglish));
     activeTrackNotifier.value = normalized;
     _initialized = true;
+    if (normalized == trackArabic) {
+      await Arabic90DayCurriculumData.ensureLoaded();
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       String uid = userId ?? '';

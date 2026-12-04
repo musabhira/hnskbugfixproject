@@ -60,6 +60,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage> {
   }
 
   Future<void> _loadProgress() async {
+    await Arabic90DayCurriculumData.ensureLoaded();
     final prefs = await SharedPreferences.getInstance();
     final key = PocketLearningTrackService.dayStorageKey(
       'ar_steps_${widget.userId ?? 'guest'}_$_selectedDay',
@@ -128,6 +129,12 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage> {
   Widget build(BuildContext context) {
     const emerald = Color(0xFF10B981);
     const gold = Color(0xFFFFCE00);
+    if (!Arabic90DayCurriculumData.isLoaded) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF060F0C),
+        body: Center(child: CircularProgressIndicator(color: emerald)),
+      );
+    }
     final theme = Arabic90DayCurriculumData.getDayTheme(_selectedDay);
     final secret = Arabic90DaySecretCodes.getForDay(_selectedDay);
     final vocab = Arabic90DayCurriculumData.getVocabForDay(_selectedDay);
@@ -135,8 +142,24 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage> {
     final rounds = Arabic90DayCurriculumData.getSentenceRoundsForDay(_selectedDay);
     final spoken = Arabic90DayCurriculumData.getSpokenLinesForDay(_selectedDay);
 
-    final activeRound = rounds[_sentenceIdx % rounds.length];
-    final activeSpoken = spoken[_activeSpokenIdx % spoken.length];
+    final activeRound = rounds.isNotEmpty
+        ? rounds[_sentenceIdx % rounds.length]
+        : const ArabicSentenceRound(
+            sentenceAr: 'أَنَا أَتَعَلَّمُ الْعَرَبِيَّةَ',
+            tokens: ['أَنَا', 'أَتَعَلَّمُ', 'الْعَرَبِيَّةَ'],
+            translit: 'Anā ata‘allamu al-‘arabiyyah',
+            meaningEn: 'I am learning Arabic',
+            meaningMl: 'ഞാൻ അറബി പഠിക്കുന്നു',
+          );
+    final activeSpoken = spoken.isNotEmpty
+        ? spoken[_activeSpokenIdx % spoken.length]
+        : const ArabicSpokenLine(
+            arabic: 'السَّلَامُ عَلَيْكُمْ',
+            translit: 'As-salāmu ‘alaykum',
+            english: 'Peace be upon you',
+            malayalam: 'നിങ്ങൾക്ക് സമാധാനമുണ്ടാകട്ടെ',
+            situation: 'Greeting',
+          );
 
     return Scaffold(
       backgroundColor: const Color(0xFF060F0C),
@@ -431,7 +454,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage> {
                                         ),
                                       ),
                                       Text(
-                                        v.meaningMl,
+                                        v.nativeMeaning,
                                         style: GoogleFonts.notoSansMalayalam(
                                           color: Colors.white70,
                                           fontSize: 11.5,
@@ -462,7 +485,8 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage> {
             const SizedBox(height: 12),
 
             // Step 3: فَعَلَ & أ-ت-ي-ن Verb Grammar Lab
-            _sectionCard(
+            if (verb != null)
+              _sectionCard(
               stepNumber: 3,
               title: 'Step 3: ${verb.basePastAr} (${verb.meaningEn}) Verb Scale',
               subtitleMl:

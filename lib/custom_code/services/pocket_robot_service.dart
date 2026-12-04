@@ -1319,6 +1319,7 @@ class PocketRobotService {
 
     // 🇸🇦 ARABIC TRACK OVERRIDE: Robots teach Arabic Vocab, فَعَلَ & Spoken Arabic
     if (preferredCaption == null && PocketLearningTrackService.isArabic) {
+      await Arabic90DayCurriculumData.ensureLoaded();
       final dayPick = (dynLvl > 0 ? dynLvl : (rand.nextInt(90) + 1)).clamp(1, 90);
       final vocab = Arabic90DayCurriculumData.getVocabForDay(dayPick);
       if (vocab.isNotEmpty) {
