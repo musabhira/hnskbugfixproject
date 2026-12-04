@@ -15,6 +15,7 @@ class PocketCitadelFightModal {
     required String opponentAvatar,
     required int opponentDay,
     bool isKidMode = false,
+    String? attackMode,
   }) {
     startDirectDuel(
       context,
@@ -24,6 +25,7 @@ class PocketCitadelFightModal {
       opponentDay: opponentDay,
       questionCount: 10,
       isKidMode: isKidMode,
+      attackMode: attackMode,
     );
   }
 
@@ -35,6 +37,7 @@ class PocketCitadelFightModal {
     required int opponentDay,
     int questionCount = 10,
     bool isKidMode = false,
+    String? attackMode,
   }) async {
     HapticFeedback.heavyImpact();
     final myId = SupaFlow.client.auth.currentUser?.id ?? 'me';
@@ -74,6 +77,7 @@ class PocketCitadelFightModal {
           opponentDay: opponentDay,
           questionCount: questionCount,
           isKidMode: isKidMode,
+          attackMode: attackMode,
         ),
       ),
     );
@@ -87,6 +91,7 @@ class PocketCitadelFightArenaDialog extends StatelessWidget {
   final int questionCount;
   final bool isKidMode;
   final bool isOpponentRun;
+  final String? attackMode;
 
   const PocketCitadelFightArenaDialog({
     super.key,
@@ -95,6 +100,7 @@ class PocketCitadelFightArenaDialog extends StatelessWidget {
     this.questionCount = 10,
     this.isKidMode = false,
     this.isOpponentRun = false,
+    this.attackMode,
   });
 
   @override
@@ -113,6 +119,7 @@ class PocketCitadelFightArenaDialog extends StatelessWidget {
         opponentLevel: opponentDay > 0 ? opponentDay : 1,
         questionCount: effectiveCount,
         isUserBTurn: isUserB,
+        attackMode: attackMode,
         userATimeSeconds: challenge.challengerTimeSeconds > 0
             ? challenge.challengerTimeSeconds
             : (challenge.challengerSeconds > 0 ? challenge.challengerSeconds.toDouble() : null),

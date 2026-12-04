@@ -453,10 +453,15 @@ class _ProfileSetupOnboardingPageState
           'pm_native_language_$userId', _selectedNativeLanguage);
       await prefs.setString(
           'pm_target_language_$userId', _selectedTargetLanguage);
+      final targetLower = _selectedTargetLanguage.toLowerCase().trim();
       await PocketLearningTrackService.setTrack(
-        _selectedTargetLanguage.toLowerCase() == 'german'
+        targetLower == 'german'
             ? PocketLearningTrackService.trackGerman
-            : PocketLearningTrackService.trackEnglish,
+            : (targetLower == 'psc' || targetLower.contains('psc')
+                ? PocketLearningTrackService.trackPsc
+                : (targetLower == 'arabic'
+                    ? PocketLearningTrackService.trackArabic
+                    : PocketLearningTrackService.trackEnglish)),
         userId: userId,
       );
       await prefs.setString(

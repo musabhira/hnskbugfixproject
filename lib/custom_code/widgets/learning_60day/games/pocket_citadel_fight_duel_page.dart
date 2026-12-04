@@ -193,12 +193,13 @@ class _Res {
 
 /// Deterministic: same seed + count => identical question set for both players.
 /// Pulls dynamically from 3,000+ real curriculum items across 90 days!
-List<_Q> _buildQuestions(int count, int seed) {
+List<_Q> _buildQuestions(int count, int seed, {String? attackMode}) {
   final r = math.Random(seed);
   final out = <_Q>[];
+  final effectiveMode = attackMode ?? PocketLearningTrackService.currentTrack;
 
   // 🏛️ PSC TRACK DUEL: 100% Kerala PSC Questions
-  if (PocketLearningTrackService.isPsc) {
+  if (effectiveMode == PocketLearningTrackService.trackPsc) {
     final usedPrompts = <String>{};
     final modes = [
       PscStepMode.conceptStory,
@@ -246,7 +247,7 @@ List<_Q> _buildQuestions(int count, int seed) {
   }
 
   // 🇩🇪 GERMAN TRACK DUEL: 100% German Vocab Questions
-  if (PocketLearningTrackService.isGerman) {
+  if (effectiveMode == PocketLearningTrackService.trackGerman) {
     final usedWords = <String>{};
     final vocabPool = <dynamic>[];
     for (int d = 1; d <= 90; d++) {
@@ -284,7 +285,7 @@ List<_Q> _buildQuestions(int count, int seed) {
     }
   }
 
-  if (PocketLearningTrackService.isArabic) {
+  if (effectiveMode == PocketLearningTrackService.trackArabic) {
     final vocabPool = <ArabicVocabItem>[];
     final usedWords = <String>{};
     for (int d = 1; d <= 90; d++) {
@@ -1517,6 +1518,7 @@ class CitadelFightDuelPage extends StatefulWidget {
   final int? userAScore; // User A's recorded final score (Round 2 only)
   final int? userACorrect; // User A's correct count (optional but recommended)
   final int duelSeed; // same seed + count => same questions for both players
+  final String? attackMode;
   final void Function(Map<String, dynamic> duelResult)? onDuelFinished;
 
   const CitadelFightDuelPage({
@@ -1530,6 +1532,7 @@ class CitadelFightDuelPage extends StatefulWidget {
     this.userAScore,
     this.userACorrect,
     this.duelSeed = 20240607,
+    this.attackMode,
     this.onDuelFinished,
   });
 
@@ -1604,7 +1607,7 @@ class _CitadelFightDuelPageState extends State<CitadelFightDuelPage>
 
   // ------------------------------ GAME FLOW ----------------------------------
   void _start() {
-    _qs = _buildQuestions(_count, widget.duelSeed);
+    _qs = _buildQuestions(_count, widget.duelSeed, attackMode: widget.attackMode);
     _m.shield = 1;
     setState(() => _phase = _Phase.countdown);
     _runCountdown();

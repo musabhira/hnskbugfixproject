@@ -32,6 +32,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_serv
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_tasks_master_hub.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_tasks_master_hub.dart';
 import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/arabic_tasks_master_hub.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_exam_selector_sheet.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_global_rank_list_view.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -6274,12 +6275,23 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     }
 
     if (!mounted || oppId.isEmpty) return;
+    final pickedMode = await PocketLearningTrackService.showAttackModeDialog(
+      context,
+      title: 'CHOOSE FIGHT MODE',
+      subtitle: 'Battle $oppName · Level $oppDay',
+    );
+    if (!mounted || pickedMode == null) return;
+    if (pickedMode == 'arabic') {
+      await Arabic90DayCurriculumData.ensureLoaded();
+      if (!mounted) return;
+    }
     PocketCitadelFightModal.show(
       context,
       opponentId: oppId,
       opponentName: oppName,
       opponentAvatar: oppAvatar,
       opponentDay: oppDay,
+      attackMode: pickedMode,
     );
   }
 

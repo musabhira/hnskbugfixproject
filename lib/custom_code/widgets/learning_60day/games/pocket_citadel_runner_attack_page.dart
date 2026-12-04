@@ -25,6 +25,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_english_question_bank_service.dart';
 import 'package:pocket_mates_app/custom_code/services/psc_question_bank_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/pocket_german_90day_master_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_kerala_history_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_card_flame_game.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_cards_viewer_page.dart';
@@ -481,6 +482,8 @@ class _PocketCitadelRunnerAttackPageState
         germanPairs.shuffle(_rnd);
         _sentBank = germanPairs;
       }
+    } else if (widget.attackMode == 'arabic') {
+      _loadArabicBank();
     } else {
       _loadEnglishBank();
     }
@@ -515,10 +518,30 @@ class _PocketCitadelRunnerAttackPageState
     } catch (_) {}
   }
 
+  Future<void> _loadArabicBank() async {
+    try {
+      await Arabic90DayCurriculumData.ensureLoaded();
+      final pairs = <List<String>>[];
+      for (int d = 1; d <= 90; d++) {
+        for (final s in Arabic90DayCurriculumData.getSentenceRoundsForDay(d)) {
+          pairs.add([s.meaningMl, s.sentenceAr]);
+        }
+        for (final v in Arabic90DayCurriculumData.getVocabForDay(d)) {
+          pairs.add([v.nativeMeaning, v.wordAr]);
+        }
+      }
+      if (mounted && pairs.isNotEmpty) {
+        pairs.shuffle(_rnd);
+        setState(() => _sentBank = pairs);
+      }
+    } catch (_) {}
+  }
+
   Future<void> _initTts() async {
     try {
-      await _defaultTts
-          .setLanguage(widget.attackMode == 'german' ? 'de-DE' : 'en-US');
+      await _defaultTts.setLanguage(widget.attackMode == 'german'
+          ? 'de-DE'
+          : (widget.attackMode == 'arabic' ? 'ar-SA' : 'en-US'));
       await _defaultTts.setPitch(1.1);
       await _defaultTts.setSpeechRate(0.44);
     } catch (_) {}

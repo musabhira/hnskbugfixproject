@@ -156,10 +156,15 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
       (PocketLanguageService.detectDeviceLanguage() == 'English')
           ? 'Malayalam'
           : PocketLanguageService.detectDeviceLanguage();
-  String _selectedTargetLanguage =
-      PocketLearningTrackService.isGerman ? 'German' : 'English';
+  String _selectedTargetLanguage = PocketLearningTrackService.isGerman
+      ? 'German'
+      : (PocketLearningTrackService.isPsc
+          ? 'PSC'
+          : (PocketLearningTrackService.isArabic ? 'Arabic' : 'English'));
   bool get _isGermanTarget => _selectedTargetLanguage == 'German';
-  String get _targetLabel => _isGermanTarget ? 'German' : 'English';
+  String get _targetLabel => _selectedTargetLanguage == 'PSC'
+      ? 'Kerala PSC'
+      : _selectedTargetLanguage;
   final String _selectedReferralSource = 'Instagram / Reels';
   String _selectedEnglishLevel = 'Level 1: Beginner';
   String _selectedLearningGoal = 'Job & Interview (20+)';
@@ -190,7 +195,7 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
   // Include English as a native language only when learning German
   List<Map<String, String>> get _nativeLanguages => [
         for (final item in PocketLanguageService.supportedLanguageCatalog)
-          if (item['code'] != 'English' || _isGermanTarget)
+          if (item['code'] != 'English' || _selectedTargetLanguage != 'English')
             {
               'code': item['code']!,
               'name': item['code'] == 'English'
@@ -1075,9 +1080,13 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
           userId: user?.id);
       await prefs.setString('pm_target_language', _selectedTargetLanguage);
       await PocketLearningTrackService.setTrack(
-        _isGermanTarget
+        _selectedTargetLanguage == 'German'
             ? PocketLearningTrackService.trackGerman
-            : PocketLearningTrackService.trackEnglish,
+            : (_selectedTargetLanguage == 'PSC'
+                ? PocketLearningTrackService.trackPsc
+                : (_selectedTargetLanguage == 'Arabic'
+                    ? PocketLearningTrackService.trackArabic
+                    : PocketLearningTrackService.trackEnglish)),
         userId: user?.id,
       );
       await prefs.setString('pm_referral_source', _selectedReferralSource);
@@ -2407,6 +2416,24 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
         'color': const Color(0xFF38BDF8),
         'flag': '🇩🇪',
       },
+      {
+        'code': 'Arabic',
+        'title': 'Arabic (العربية) 🇸🇦',
+        'subtitle':
+            '90-Day Alif-Baa (28 Letters), فَعَلَ Verbs & Spoken Gulf Arabic',
+        'badge': 'NEW TRACK',
+        'color': const Color(0xFF34D399),
+        'flag': '🇸🇦',
+      },
+      {
+        'code': 'PSC',
+        'title': 'Kerala PSC 🏛️',
+        'subtitle':
+            '90-Day LDC / LGS / Degree PYQs, Maths, Malayalam & Memory Codes',
+        'badge': 'KERALA PSC',
+        'color': const Color(0xFFF59E0B),
+        'flag': '🏛️',
+      },
     ];
 
     void selectTarget(String code) {
@@ -2423,14 +2450,18 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
       PocketLearningTrackService.setTrack(
         code == 'German'
             ? PocketLearningTrackService.trackGerman
-            : PocketLearningTrackService.trackEnglish,
+            : (code == 'PSC'
+                ? PocketLearningTrackService.trackPsc
+                : (code == 'Arabic'
+                    ? PocketLearningTrackService.trackArabic
+                    : PocketLearningTrackService.trackEnglish)),
       );
     }
 
     return _buildStepContainer(
-      title: 'Which language do you want to learn?',
+      title: 'Which track do you want to learn?',
       mascotHint:
-          'Choose your learning language first. English and German are kept 100% separate!',
+          'Choose English, German, Arabic or Kerala PSC first. Next, select your Mother Tongue!',
       child: Column(
         children: targets.map((t) {
           final code = t['code'] as String;

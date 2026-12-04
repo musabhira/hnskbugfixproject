@@ -24,6 +24,8 @@ import 'pocket_citadel_store_sheet.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_store_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_top_rank_theme.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_action_chat_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 import 'painters/citadel_scenic_landscape_painter.dart';
 export 'painters/citadel_scenic_landscape_painter.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
@@ -8036,120 +8038,17 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         ? _escortQuestions.length
         : (isEscort ? 10 : widget.neighbor.day);
 
-    // Choose English Attack vs German Attack vs PSC Attack before launching 2D Runner Citadel Attack
-    Widget buildBattleOption({
-      required BuildContext dialogCtx,
-      required String modeKey,
-      required String emoji,
-      required String title,
-      required String subtitle,
-      required Color accent,
-    }) {
-      return GestureDetector(
-        onTap: () {
-          HapticFeedback.mediumImpact();
-          Navigator.pop(dialogCtx, modeKey);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: accent,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.black, width: 3),
-            boxShadow: const [
-              BoxShadow(color: Colors.black, offset: Offset(5, 5)),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              '${title.toUpperCase()} $emoji',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
-                color: Colors.black,
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final selectedAttackMode = await showDialog<String>(
-      context: context,
-      barrierColor: Colors.black54,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: const Color(0xFF5E35B1),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.black, width: 3),
-            boxShadow: const [
-              BoxShadow(color: Colors.black, offset: Offset(8, 8)),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('⚔️', style: TextStyle(fontSize: 54)),
-              Text(
-                'CHOOSE ATTACK MODE',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Raid ${widget.neighbor.name} · Level ${widget.neighbor.day}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFFFFF59D),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 18),
-              buildBattleOption(
-                dialogCtx: ctx,
-                modeKey: 'english',
-                emoji: '🇬🇧',
-                title: 'English Attack',
-                subtitle: 'Spoken & Grammar Battle',
-                accent: const Color(0xFF69F0AE),
-              ),
-              const SizedBox(height: 12),
-              buildBattleOption(
-                dialogCtx: ctx,
-                modeKey: 'german',
-                emoji: '🇩🇪',
-                title: 'German Attack',
-                subtitle: 'A1–B2 Vocabulary Siege',
-                accent: const Color(0xFFFFD600),
-              ),
-              const SizedBox(height: 12),
-              buildBattleOption(
-                dialogCtx: ctx,
-                modeKey: 'psc',
-                emoji: '📚',
-                title: 'PSC Attack',
-                subtitle: 'Kerala PSC & GK Blitz',
-                accent: const Color(0xFF40C4FF),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final selectedAttackMode =
+        await PocketLearningTrackService.showAttackModeDialog(
+      context,
+      title: 'CHOOSE ATTACK MODE',
+      subtitle: 'Raid ${widget.neighbor.name} · Level ${widget.neighbor.day}',
     );
     if (selectedAttackMode == null || !mounted) return;
+    if (selectedAttackMode == 'arabic') {
+      await Arabic90DayCurriculumData.ensureLoaded();
+      if (!mounted) return;
+    }
 
     // 🏃 Launch Subway-Surfers Style 2D Runner Citadel Attack Game!
     PocketCitadelRunnerAttackPage.open(

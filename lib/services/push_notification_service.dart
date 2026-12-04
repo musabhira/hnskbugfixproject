@@ -16,6 +16,7 @@ import 'package:pocket_mates_app/flutter_flow/nav/nav.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 
 class PushNotificationService {
   static final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
@@ -873,11 +874,21 @@ class PushNotificationService {
         }
       } catch (_) {}
     }
+    final String trackLabel = PocketLearningTrackService.isPsc
+        ? 'Kerala PSC'
+        : (PocketLearningTrackService.isGerman
+            ? 'German'
+            : (PocketLearningTrackService.isArabic ? 'Arabic' : 'English'));
     await scheduleDailyNotification(
       id: 9000,
-      title: '🌅 Day $day Mission Ready!',
-      body:
-          "Good morning! Day $day English challenge is unlocked. Complete it to build fluency and protect your streak!",
+      title: '🌅 Day $day $trackLabel Mission Ready!',
+      body: PocketLearningTrackService.isPsc
+          ? "Good morning! Day $day Kerala PSC PYQ & GK mission is unlocked. Revise now to boost your rank!"
+          : (PocketLearningTrackService.isArabic
+              ? "صباح الخير! Day $day Arabic (Alif-Baa & Spoken) mission is unlocked. Practice 5 mins to protect your streak!"
+              : (PocketLearningTrackService.isGerman
+                  ? "Guten Morgen! Day $day German mission is unlocked. Practice 5 mins to build fluency!"
+                  : "Good morning! Day $day English challenge is unlocked. Complete it to build fluency and protect your streak!")),
       hour: targetHour,
       minute: targetMinute,
       payload: 'mission_$day',
@@ -895,6 +906,7 @@ class PushNotificationService {
   /// Highlights their current level (Day X) & 21-Day countdown ("X Days Left") with emotional pain-point marketing.
   static Future<void> scheduleMultiSlotDailyReminders({
     required int currentDay,
+    bool forceReschedule = false,
   }) async {
     if (kIsWeb) return;
     if (!kIsWeb &&
@@ -904,6 +916,23 @@ class PushNotificationService {
     }
 
     await PocketLanguageService.init();
+    await PocketLearningTrackService.init();
+
+    // Ensure iOS local notification permissions are requested if not yet granted
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final iosImpl = _localNotificationsPlugin
+            .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin>();
+        await iosImpl?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      } catch (_) {}
+    }
+
+    final track = PocketLearningTrackService.currentTrack;
 
     // Never show Hindi in automated local notifications; use user's selected native language or Malayalam/English.
     final lang = PocketLanguageService.activeLanguageNotifier.value
@@ -920,11 +949,13 @@ class PushNotificationService {
     // Guard against re-scheduling the exact same 5 reminders multiple times on app update/launch
     try {
       final prefs = await SharedPreferences.getInstance();
-      final sig = '$safeDay|$lang';
+      final sig = '$track|$safeDay|$lang';
       final prevSig = prefs.getString('pm_last_reminder_sig');
       final prevAtMs = prefs.getInt('pm_last_reminder_at') ?? 0;
       final elapsed = DateTime.now().millisecondsSinceEpoch - prevAtMs;
-      if (prevSig == sig && elapsed < const Duration(hours: 12).inMilliseconds) {
+      if (!forceReschedule &&
+          prevSig == sig &&
+          elapsed < const Duration(hours: 12).inMilliseconds) {
         debugPrint(
             'PushNotificationService: Skipping duplicate reminder scheduling for ($sig).');
         return;
@@ -958,7 +989,161 @@ class PushNotificationService {
                 ? 'Day $safeDay • 60-Day Pro'
                 : 'Day $safeDay • 90-Day Master');
 
-    final slots = <({
+    final List<({
+      int id,
+      int hour,
+      int minute,
+      String title,
+      String body,
+      bool isAlarm,
+    })> slots;
+
+    if (PocketLearningTrackService.isPsc) {
+      slots = [
+        (
+          id: 9101,
+          hour: 7,
+          minute: 30,
+          title: '🏛️ കേരള PSC റാങ്ക് മിഷൻ • $levelLabel',
+          body:
+              'സുപ്രഭാതം! ഇന്നത്തെ മലയാളം, ഇംഗ്ലീഷ്, മാത്‍സ്, ജികെ പിഎസ്‌സി പാഠങ്ങൾ (Day $safeDay) ഇപ്പോൾ തുടങ്ങൂ — റാങ്ക് ലിസ്റ്റിലേക്ക് ഒരു പടി കൂടി!',
+          isAlarm: true,
+        ),
+        (
+          id: 9102,
+          hour: 11,
+          minute: 30,
+          title: '📚 PSC Previous Questions • $levelLabel',
+          body:
+              'ഇന്നത്തെ 10 മിനിറ്റ് PYQ & Memory Code റിവിഷൻ പൂർത്തിയാക്കിയോ? Day $safeDay ഇപ്പോൾ തീർക്കൂ!',
+          isAlarm: false,
+        ),
+        (
+          id: 9103,
+          hour: 15,
+          minute: 30,
+          title: '⚡ PSC Speed & Maths Boost • $levelLabel',
+          body:
+              'നെഗറ്റീവ് മാർക്ക് ഒഴിവാക്കി വേഗത്തിൽ ഉത്തരം കണ്ടെത്താൻ Day $safeDay പിഎസ്‌സി ഡ്രിൽ ഇപ്പോൾ ചെയ്യൂ!',
+          isAlarm: false,
+        ),
+        (
+          id: 9104,
+          hour: 19,
+          minute: 30,
+          title: '📰 Current Affairs & GK • $levelLabel',
+          body:
+              'ഇന്നത്തെ Kerala PSC പ്രധാന ചോദ്യങ്ങളും ആനുകാലിക വിവരങ്ങളും Day $safeDay-ൽ റെഡിയാണ്! 🚀',
+          isAlarm: false,
+        ),
+        (
+          id: 9105,
+          hour: 22,
+          minute: 0,
+          title: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് PSC Day $safeDay തീർക്കൂ!',
+          body:
+              'ഇന്നത്തെ PSC സ്ട്രീക്ക് നഷ്ടപ്പെടുത്തരുത്! Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും 🔥',
+          isAlarm: false,
+        ),
+      ];
+    } else if (PocketLearningTrackService.isArabic) {
+      slots = [
+        (
+          id: 9101,
+          hour: 7,
+          minute: 30,
+          title: '🇸🇦 21 ദിവസം കൊണ്ട് അറബിക് • $levelLabel',
+          body:
+              'السَّلَامُ عَلَيْكُمْ! അലിഫ്-ബാഅ്, فَعَلَ ക്രിയാരൂപങ്ങൾ & സംസാര അറബിക് പഠിക്കാൻ Day $safeDay ഇപ്പോൾ തുടങ്ങൂ!',
+          isAlarm: true,
+        ),
+        (
+          id: 9102,
+          hour: 11,
+          minute: 30,
+          title: '🗣️ Spoken Arabic & Gulf Fluency • $levelLabel',
+          body:
+              'ഗൾഫ് ജോലിസ്ഥലത്തും നിത്യജീവിതത്തിലും ആത്മവിശ്വാസത്തോടെ അറബി സംസാരിക്കാൻ Day $safeDay ഇപ്പോൾ പ്രാക്ടീസ് ചെയ്യൂ!',
+          isAlarm: false,
+        ),
+        (
+          id: 9103,
+          hour: 15,
+          minute: 30,
+          title: '✍️ فَعَلَ & أ-ت-ي-ن Verb Boost • $levelLabel',
+          body:
+              'വെറും 5 മിനിറ്റ് കൊണ്ട് ഇന്നത്തെ അറബിക് ക്രിയാരൂപങ്ങളും Secret Code-ഉം മനഃപാഠമാക്കൂ!',
+          isAlarm: false,
+        ),
+        (
+          id: 9104,
+          hour: 19,
+          minute: 30,
+          title: '⏳ അറബിക് Day $safeDay ഇപ്പോൾ പൂർത്തിയാക്കൂ!',
+          body:
+              'ഇനി $daysLeft ദിവസം മാത്രം! Day $safeDay മിഷൻ തീർത്ത് നിങ്ങളുടെ അറബിക് സ്ട്രീക്ക് സംരക്ഷിക്കൂ 🚀',
+          isAlarm: false,
+        ),
+        (
+          id: 9105,
+          hour: 22,
+          minute: 0,
+          title: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് Arabic Day $safeDay തീർക്കൂ!',
+          body:
+              'Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും — 21 ദിവസം കൊണ്ട് അറബിക് സ്വന്തമാക്കാം! 🔥',
+          isAlarm: false,
+        ),
+      ];
+    } else if (PocketLearningTrackService.isGerman) {
+      slots = [
+        (
+          id: 9101,
+          hour: 7,
+          minute: 30,
+          title: '🇩🇪 21 ദിവസം കൊണ്ട് ജർമൻ A1 • $levelLabel',
+          body:
+              'Guten Morgen! ഇന്നത്തെ German Day $safeDay പാഠങ്ങളും വാക്കുകളും ഇപ്പോൾ 5 മിനിറ്റിൽ പഠിക്കാം!',
+          isAlarm: true,
+        ),
+        (
+          id: 9102,
+          hour: 11,
+          minute: 30,
+          title: '💼 Germany Career & Goethe Prep • $levelLabel',
+          body:
+              'ജർമ്മൻ സംസാരത്തിലും A1–B2 വ്യാകരണത്തിലും മികവ് നേടാൻ Day $safeDay ഇപ്പോൾ പൂർത്തിയാക്കൂ!',
+          isAlarm: false,
+        ),
+        (
+          id: 9103,
+          hour: 15,
+          minute: 30,
+          title: '🎙️ 10-Min Deutsch Speaking • $levelLabel',
+          body:
+              'വെറും 10 മിനിറ്റ് കൊണ്ട് Day $safeDay ജർമ്മൻ വാചകങ്ങൾ പറഞ്ഞ് പരിശീലിക്കൂ!',
+          isAlarm: false,
+        ),
+        (
+          id: 9104,
+          hour: 19,
+          minute: 30,
+          title: '⏳ ഇനി $daysLeft ദിവസം മാത്രം • German Day $safeDay',
+          body:
+              'നിങ്ങളുടെ German Day $safeDay ലെവൽ ഇപ്പോഴും ബാക്കിയാണ്! ഇപ്പോൾ തന്നെ തീർക്കൂ 🚀',
+          isAlarm: false,
+        ),
+        (
+          id: 9105,
+          hour: 22,
+          minute: 0,
+          title: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് German Day $safeDay തീർക്കൂ!',
+          body:
+              'Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും. 21 ദിവസം കൊണ്ട് ജർമൻ A1 സ്വന്തമാക്കാം! 🔥',
+          isAlarm: false,
+        ),
+      ];
+    } else {
+      slots = <({
       int id,
       int hour,
       int minute,
@@ -1081,6 +1266,7 @@ class PushNotificationService {
         isAlarm: false,
       ),
     ];
+    }
 
     for (final s in slots) {
       await scheduleDailyNotification(

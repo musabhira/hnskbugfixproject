@@ -179,15 +179,88 @@ class PocketReelsContentEngine {
     }
   }
 
-  /// 📓 Returns an unseen Daily English Phrases deck (or PSC Fact/Memory deck when PSC is active)
+  /// 📓 Returns an unseen Daily English Phrases deck (or PSC / Arabic deck when active)
   static ReelVocabCard? getVibesUnseenDeck({int slotOffset = 0}) {
     final all = PocketLearningTrackService.isPsc
         ? allPscFactDecks
-        : allDailyEnglishDecks;
+        : (PocketLearningTrackService.isArabic
+            ? allArabicFactDecks
+            : allDailyEnglishDecks);
     final unseen = all.where((v) => !_viewedVibesItemIds.contains(v.id)).toList();
     if (unseen.isEmpty) return null;
     return unseen[slotOffset % unseen.length];
   }
+
+  static List<ReelVocabCard> get allArabicFactDecks => const [
+        ReelVocabCard(
+          id: 'ar_vibe_1',
+          word: '🇸🇦 Arabic Day 1: Greetings & Alif-Baa',
+          partOfSpeech: 'Daily Arabic',
+          phonetic: 'As-salāmu ‘alaykum • Ṣabāḥ al-khayr',
+          definitionEn: 'Essential Arabic Greetings & Polite Phrases',
+          contextSentence: 'السَّلَامُ عَلَيْكُمْ يَا أَخِي',
+          nativeMeanings: {
+            'Malayalam': 'നിങ്ങൾക്ക് സമാധാനമുണ്ടാകട്ടെ • സുപ്രഭാതം • വളരെ നന്ദി',
+            'Hindi': 'आप पर शांति हो • सुप्रभात • बहुत धन्यवाद',
+            'Tamil': 'உங்களுக்கு அமைதி உண்டாகட்டும் • காலை வணக்கம்',
+          },
+          proTip: 'Tap any phrase to hear clear ar-SA pronunciation!',
+          phrases: [
+            {
+              'en': 'السَّلَامُ عَلَيْكُمْ (As-salāmu ‘alaykum)',
+              'Malayalam': 'നിങ്ങൾക്ക് സമാധാനമുണ്ടാകട്ടെ',
+              'Hindi': 'आप पर शांति हो',
+              'Tamil': 'உங்களுக்கு அமைதி உண்டாகட்டும்',
+            },
+            {
+              'en': 'صَبَاحُ الْخَيْرِ (Ṣabāḥ al-khayr)',
+              'Malayalam': 'സുപ്രഭാതം (Good morning)',
+              'Hindi': 'सुप्रभात',
+              'Tamil': 'காலை வணக்கம்',
+            },
+            {
+              'en': 'شُكْرًا جَزِيلًا (Shukran jazīlan)',
+              'Malayalam': 'വളരെ നന്ദി (Thank you very much)',
+              'Hindi': 'बहुत धन्यवाद',
+              'Tamil': 'மிக்க நன்றி',
+            },
+          ],
+        ),
+        ReelVocabCard(
+          id: 'ar_vibe_2',
+          word: '🇸🇦 Arabic Core: فَعَلَ 6-Form Master Scale',
+          partOfSpeech: 'Verb Grammar',
+          phonetic: 'Fa‘ala • Fa‘alā • Fa‘alū | Fa‘alat • Fa‘alatā • Fa‘alna',
+          definitionEn: '6 Past Forms + أ-ت-ي-ن Present Prefix Code',
+          contextSentence: 'أَنَا أَتَعَلَّمُ اللُّغَةَ الْعَرَبِيَّةَ',
+          nativeMeanings: {
+            'Malayalam': 'അവൻ/അവർ/അവൾ ചെയ്തു • أ-ت-ي-ن വർത്തമാനകാലം',
+            'Hindi': 'फ़अला 6 रूप और अ-त-य-न वर्तमान काल',
+            'Tamil': 'ஃபஅல 6 வடிவங்கள் மற்றும் நிகழ்காலம்',
+          },
+          proTip: 'Master فَعَلَ once to conjugate 90% of Arabic verbs!',
+          phrases: [
+            {
+              'en': 'فَعَلَ / فَعَلَا / فَعَلُوا',
+              'Malayalam': 'അവൻ ചെയ്തു / അവർ 2 പേർ / അവർ ചെയ്തു',
+              'Hindi': 'उसने किया / उन दोनों ने / उन्होंने किया',
+              'Tamil': 'அவன் / அவர்கள் இருவர் / அவர்கள் செய்தார்கள்',
+            },
+            {
+              'en': 'فَعَلَتْ / فَعَلَتَا / فَعَلْنَ',
+              'Malayalam': 'അവൾ ചെയ്തു / അവർ 2 സ്ത്രീകൾ / ആ സ്ത്രീകൾ',
+              'Hindi': 'उसने (स्त्री) किया / उन दोनों ने / उन महिलाओं ने',
+              'Tamil': 'அவள் / அவ்விரு பெண்கள் / அப்பெண்கள் செய்தார்கள்',
+            },
+            {
+              'en': 'أَفْعَلُ • تَفْعَلُ • يَفْعَلُ • نَفْعَلُ',
+              'Malayalam': 'ഞാൻ / നീ / അവൻ / ഞങ്ങൾ ചെയ്യുന്നു (أ-ت-ي-ن)',
+              'Hindi': 'मैं / तुम / वह / हम करते हैं',
+              'Tamil': 'நான் / நீ / அவன் / நாம் செய்கிறோம்',
+            },
+          ],
+        ),
+      ];
 
   /// 📖 Get Short Story Batch (prioritizes unviewed)
   static List<ReelStoryCard> getStories({int count = 4}) {
