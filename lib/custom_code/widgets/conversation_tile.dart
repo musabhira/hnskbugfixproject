@@ -12,6 +12,7 @@ import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_widget
 import 'package:pocket_mates_app/custom_code/services/pocket_snap_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -201,6 +202,7 @@ class _ConversationTileState extends State<ConversationTile> {
         widget.conversation.isNotification ||
         widget.conversation.isActiveTimer ||
         PocketPresidentService.isPresidentId(convId) ||
+        PocketTutorialService.isTutorialId(convId) ||
         convId == 'pocket_president') {
       return;
     }
@@ -700,6 +702,30 @@ class _ConversationTileState extends State<ConversationTile> {
       );
     }
 
+    // 3b. Official Tutorial Channel Avatar with Emerald Aura
+    if (PocketTutorialService.isTutorialId(widget.conversation.id)) {
+      return LivingSpreadingAura(
+        color: const Color(0xFF10B981),
+        size: 50,
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xFF10B981), Color(0xFF047857)],
+            ),
+            border: Border.all(color: const Color(0xFFFFD700), width: 1.5),
+          ),
+          child: const Icon(
+            material.Icons.play_circle_fill_rounded,
+            color: material.Colors.white,
+            size: 26,
+          ),
+        ),
+      );
+    }
+
     // 4. Tools with Minimal, Calm Background Aura Spread
     if (widget.conversation.isTool) {
       final toolColor = _getIconColor(isDark);
@@ -1093,9 +1119,11 @@ class _ConversationTileState extends State<ConversationTile> {
                                   Builder(
                                     builder: (context) {
                                       final isPresident = PocketPresidentService.isPresidentId(widget.conversation.id);
+                                      final isTutorial = PocketTutorialService.isTutorialId(widget.conversation.id);
                                       final isVip = widget.conversation.name.toLowerCase().contains('vip') ||
                                           widget.conversation.name.toLowerCase().contains('president') ||
-                                          isPresident;
+                                          isPresident ||
+                                          isTutorial;
                                       if (isVip) {
                                         return const Padding(
                                           padding: EdgeInsets.only(left: 4.5),
@@ -1566,7 +1594,8 @@ class _ConversationTileState extends State<ConversationTile> {
                     !widget.conversation.isTool &&
                     !widget.conversation.isNotification &&
                     !widget.conversation.isActiveTimer &&
-                    !PocketPresidentService.isPresidentId(widget.conversation.id)) ...[
+                    !PocketPresidentService.isPresidentId(widget.conversation.id) &&
+                    !PocketTutorialService.isTutorialId(widget.conversation.id)) ...[
                   const SizedBox(width: 6),
                   _buildTrailingActionButton(isDark),
                 ],

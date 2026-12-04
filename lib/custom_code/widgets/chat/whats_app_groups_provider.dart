@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pocket_mates_app/custom_code/services/local_sync_server.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 import 'package:pocket_mates_app/custom_code/services/vibes_seen_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_island_group_service.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
@@ -906,6 +907,41 @@ class Conversations extends _$Conversations {
         ));
       } catch (e) {
         debugPrint('Error adding President conversation: $e');
+      }
+
+      // 🎓 Official Tutorial Channel (Category-matched + Public YouTube Tutorials)
+      try {
+        final tutInfo = await PocketTutorialService.getLastTutorialMessage();
+        final tutVibes = await PocketTutorialService.getActiveTutorialVibes();
+        final hasStatus = tutVibes.isNotEmpty;
+        final isSeen = hasStatus &&
+            VibesSeenService.isWatched(
+              currentUserId: userId,
+              userId: PocketTutorialService.tutorialId,
+              profileId: PocketTutorialService.tutorialId,
+              statuses: tutVibes,
+            );
+        final hasUnwatchedStatus = hasStatus && !isSeen;
+        final lastTime = tutInfo['created_at'] is DateTime
+            ? tutInfo['created_at'] as DateTime
+            : DateTime.now();
+
+        updatedPersonal.add(ChatConversation(
+          id: PocketTutorialService.tutorialId,
+          name: PocketTutorialService.tutorialName,
+          imageUrl: PocketTutorialService.tutorialAvatarUrl,
+          lastMessage: tutInfo['message_text']?.toString(),
+          lastMessageTime: lastTime,
+          unreadCount: (tutInfo['unread_count'] as num?)?.toInt() ?? 0,
+          isGroup: false,
+          isOnline: true,
+          isPinned: true,
+          hasStatus: hasStatus,
+          hasUnwatchedStatus: hasUnwatchedStatus,
+          statusData: hasStatus ? tutVibes : null,
+        ));
+      } catch (e) {
+        debugPrint('Error adding Tutorial conversation: $e');
       }
 
       // 🏝️ Cosmos Island Neighbors Group (Guaranteed in Chat List for Citizen's Island)

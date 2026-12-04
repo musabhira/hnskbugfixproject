@@ -49,6 +49,8 @@ import 'package:pocket_mates_app/custom_code/widgets/chat/pocket_reels_content_e
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/vibes_seen_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/president_avatar_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
@@ -605,6 +607,34 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
         }
       } catch (e) {
         debugPrint('Error loading president vibes: $e');
+      }
+
+      // 4.4 Include 24-Hour Official Tutorial Vibes (Verified Tick)
+      try {
+        final tutVibes = await PocketTutorialService.getActiveTutorialVibes();
+        if (tutVibes.isNotEmpty) {
+          final tutId = PocketTutorialService.tutorialId;
+          final tutProfile = {
+            'id': tutId,
+            'user_id': tutId,
+            'name': PocketTutorialService.tutorialName,
+            'profile_image_url': PocketTutorialService.tutorialAvatarUrl,
+            'is_tutorial': true,
+            'golden_tick': true,
+          };
+          final tutGroup = {
+            'profile': tutProfile,
+            'statuses': tutVibes,
+            'is_own': false,
+            'is_group': false,
+            'is_tutorial': true,
+            'golden_tick': true,
+          };
+          publicGroups[tutId] = tutGroup;
+          followingGroups[tutId] = tutGroup;
+        }
+      } catch (e) {
+        debugPrint('Error loading tutorial vibes: $e');
       }
 
       // 4.5 Compute is_fully_watched for each group
@@ -7217,6 +7247,117 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
             if (mounted && _isPaused) _togglePause();
           });
         },
+      );
+    } else if (status['media_type'] == 'youtube_tutorial') {
+      final vid = (status['video_id'] ?? '').toString();
+      final ytUrl = (status['youtube_url'] ?? '').toString();
+      final title = (status['caption'] ?? 'Tutorial Video').toString();
+      final catLabel = (status['category_label'] ?? '🎓 Tutorial').toString();
+      final thumb = (status['media_url'] ?? '').toString();
+      content = Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF071A14), Color(0xFF0B0F1A)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF34D399)),
+                ),
+                child: Text(
+                  '🎓 OFFICIAL TUTORIAL • $catLabel',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF34D399),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              GestureDetector(
+                onTap: () {
+                  if (!_isPaused) _togglePause();
+                  TutorialYoutubePlayerPage.open(
+                    context,
+                    item: TutorialVideoItem(
+                      id: (status['id'] ?? '').toString(),
+                      title: title,
+                      youtubeUrl: ytUrl,
+                      videoId: vid,
+                      category: 'all',
+                      createdAt: DateTime.now(),
+                    ),
+                  ).then((_) {
+                    if (mounted && _isPaused) _togglePause();
+                  });
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (thumb.isNotEmpty)
+                          CachedNetworkImage(
+                            imageUrl: thumb,
+                            fit: BoxFit.cover,
+                          )
+                        else
+                          Container(color: Colors.black54),
+                        Container(color: Colors.black26),
+                        Center(
+                          child: Container(
+                            width: 68,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFF0000),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(Icons.play_arrow_rounded,
+                                color: Colors.white, size: 36),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Tap video to watch inside PoketMates',
+                style: GoogleFonts.inter(
+                  color: const Color(0xFF34D399),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     } else if (status['media_type'] == 'image') {
       content = CachedNetworkImage(

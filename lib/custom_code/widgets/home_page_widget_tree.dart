@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_action_chat_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
@@ -4941,6 +4943,12 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                       return;
                                     }
 
+                                    if (PocketTutorialService.isTutorialId(
+                                        conversation.id)) {
+                                      TutorialChatPage.open(context);
+                                      return;
+                                    }
+
                                     if (conversation.isNotification) {
                                       _showNotificationDetails(
                                           context, conversation);
@@ -5943,6 +5951,12 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                   if (conversation.isTool) {
                                     _navigateToTool(
                                         conversation.toolTitle ?? '');
+                                    return;
+                                  }
+
+                                  if (PocketTutorialService.isTutorialId(
+                                      conversation.id)) {
+                                    TutorialChatPage.open(context);
                                     return;
                                   }
 

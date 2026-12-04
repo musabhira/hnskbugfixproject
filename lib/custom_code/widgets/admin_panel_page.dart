@@ -38,6 +38,8 @@ import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_90day_secret_codes.dart';
 import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_secret_codes.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master_certificate_dialog.dart';
@@ -294,7 +296,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 28, vsync: this);
+    _tabController = TabController(length: 29, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1367,6 +1369,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.newspaper_rounded, size: 16),
                         text: 'Weekly PSC 📰'),
+                    Tab(
+                        icon: Icon(Icons.play_circle_fill_rounded, size: 16),
+                        text: 'Tutorial 🎓'),
                   ],
                 ),
               ),
@@ -1405,6 +1410,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           _buildSecretCodesAdminTab(),
           const _AdminPocketScoreTab(),
           const _AdminWeeklyPscTab(),
+          const _AdminTutorialManagerTab(),
         ],
       ),
     ),
@@ -22056,6 +22062,304 @@ class _AdminWeeklyPscTabState extends State<_AdminWeeklyPscTab> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 🎓 Admin Tutorial Video Manager (Category-Targeted & Public YouTube Tutorials + 24h Vibes)
+class _AdminTutorialManagerTab extends StatefulWidget {
+  const _AdminTutorialManagerTab();
+
+  @override
+  State<_AdminTutorialManagerTab> createState() =>
+      _AdminTutorialManagerTabState();
+}
+
+class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
+  final TextEditingController _titleCtrl = TextEditingController();
+  final TextEditingController _urlCtrl = TextEditingController();
+  String _selectedCategory = 'all';
+  bool _isPublishing = false;
+  bool _isLoading = true;
+  List<TutorialVideoItem> _tutorials = const [];
+
+  static const List<({String key, String label})> _categories = [
+    (key: 'all', label: '🌍 Public (All Users)'),
+    (key: 'english', label: '🇬🇧 English'),
+    (key: 'psc', label: '🏛️ Kerala PSC'),
+    (key: 'german', label: '🇩🇪 German'),
+    (key: 'arabic', label: '🇸🇦 Arabic'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final list = await PocketTutorialService.fetchTutorials(adminAll: true);
+    if (!mounted) return;
+    setState(() {
+      _tutorials = list;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _publish() async {
+    final title = _titleCtrl.text.trim();
+    final url = _urlCtrl.text.trim();
+    if (title.isEmpty || url.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter both Title and YouTube URL')),
+      );
+      return;
+    }
+    final vid = PocketTutorialService.extractYoutubeVideoId(url);
+    if (vid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid YouTube URL')),
+      );
+      return;
+    }
+    setState(() => _isPublishing = true);
+    final ok = await PocketTutorialService.publishTutorial(
+      title: title,
+      youtubeUrl: url,
+      category: _selectedCategory,
+    );
+    if (!mounted) return;
+    setState(() => _isPublishing = false);
+    if (ok) {
+      _titleCtrl.clear();
+      _urlCtrl.clear();
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: Color(0xFF059669),
+          content: Text('🎓 Tutorial published to Chat & 24h Vibes!'),
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _urlCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final previewVid = PocketTutorialService.extractYoutubeVideoId(_urlCtrl.text);
+
+    return Container(
+      color: const Color(0xFF0A0F14),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF151E2E),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '🎓 Publish Official YouTube Tutorial',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF34D399),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Sent to the verified Tutorial Chat Tile & auto-posted as a 24-hour Tutorial Vibe.',
+                  style: GoogleFonts.inter(color: Colors.white60, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _categories.map((c) {
+                    final selected = _selectedCategory == c.key;
+                    return ChoiceChip(
+                      label: Text(c.label),
+                      selected: selected,
+                      selectedColor: const Color(0xFF10B981),
+                      backgroundColor: const Color(0xFF0B1120),
+                      labelStyle: GoogleFonts.outfit(
+                        color: selected ? Colors.black : Colors.white70,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                      ),
+                      onSelected: (_) =>
+                          setState(() => _selectedCategory = c.key),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _titleCtrl,
+                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    labelText: 'Tutorial Title',
+                    labelStyle: const TextStyle(color: Colors.white60),
+                    filled: true,
+                    fillColor: const Color(0xFF0B1120),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _urlCtrl,
+                  onChanged: (_) => setState(() {}),
+                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    labelText: 'YouTube Video URL (watch / youtu.be / shorts)',
+                    labelStyle: const TextStyle(color: Colors.white60),
+                    filled: true,
+                    fillColor: const Color(0xFF0B1120),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                if (previewVid.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: CachedNetworkImage(
+                        imageUrl:
+                            'https://img.youtube.com/vi/$previewVid/hqdefault.jpg',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    onPressed: _isPublishing ? null : _publish,
+                    icon: const Icon(Icons.publish_rounded),
+                    label: Text(
+                      _isPublishing
+                          ? 'Publishing...'
+                          : 'Publish Tutorial & 24h Vibe',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w900),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Published Tutorials (${_tutorials.length})',
+            style: GoogleFonts.outfit(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_isLoading)
+            const Center(
+                child: CircularProgressIndicator(color: Color(0xFF10B981)))
+          else if (_tutorials.isEmpty)
+            Text(
+              'No tutorials published yet.',
+              style: GoogleFonts.inter(color: Colors.white54, fontSize: 13),
+            )
+          else
+            ..._tutorials.map((t) => Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF151E2E),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          width: 96,
+                          height: 54,
+                          child: CachedNetworkImage(
+                            imageUrl: t.thumbnailUrl,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t.categoryLabel,
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFF34D399),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              t.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () =>
+                            TutorialYoutubePlayerPage.open(context, item: t),
+                        icon: const Icon(Icons.play_circle_fill_rounded,
+                            color: Color(0xFF34D399)),
+                      ),
+                      IconButton(
+                        onPressed: () async {
+                          await PocketTutorialService.deleteTutorial(t.id);
+                          await _load();
+                        },
+                        icon: const Icon(Icons.delete_outline_rounded,
+                            color: Colors.redAccent),
+                      ),
+                    ],
+                  ),
+                )),
         ],
       ),
     );

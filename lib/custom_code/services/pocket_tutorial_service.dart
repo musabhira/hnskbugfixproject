@@ -1,0 +1,294 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+
+class TutorialVideoItem {
+  final String id;
+  final String title;
+  final String youtubeUrl;
+  final String videoId;
+  final String category; // 'all' | 'english' | 'psc' | 'german' | 'arabic'
+  final DateTime createdAt;
+
+  const TutorialVideoItem({
+    required this.id,
+    required this.title,
+    required this.youtubeUrl,
+    required this.videoId,
+    required this.category,
+    required this.createdAt,
+  });
+
+  String get thumbnailUrl =>
+      videoId.isNotEmpty ? 'https://img.youtube.com/vi/$videoId/hqdefault.jpg' : '';
+
+  String get categoryLabel {
+    switch (category) {
+      case 'english':
+        return '🇬🇧 English';
+      case 'psc':
+        return '🏛️ Kerala PSC';
+      case 'german':
+        return '🇩🇪 German';
+      case 'arabic':
+        return '🇸🇦 Arabic';
+      default:
+        return '🌍 Public (All)';
+    }
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'youtube_url': youtubeUrl,
+        'video_id': videoId,
+        'category': category,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  factory TutorialVideoItem.fromJson(Map<String, dynamic> m) {
+    final url = (m['youtube_url'] ?? '').toString();
+    final vid = (m['video_id'] ?? '').toString().isNotEmpty
+        ? (m['video_id'] ?? '').toString()
+        : PocketTutorialService.extractYoutubeVideoId(url);
+    return TutorialVideoItem(
+      id: (m['id'] ?? '').toString(),
+      title: (m['title'] ?? 'Tutorial Video').toString(),
+      youtubeUrl: url,
+      videoId: vid,
+      category: (m['category'] ?? 'all').toString().toLowerCase(),
+      createdAt: DateTime.tryParse((m['created_at'] ?? '').toString()) ??
+          DateTime.now(),
+    );
+  }
+}
+
+/// 🎓 Official Tutorial Channel Service (mirrors PocketPresidentService)
+/// - Pinned verified chat tile (`Tutorial`)
+/// - Category-targeted (`all`, `english`, `psc`, `german`, `arabic`)
+/// - 24-hour Tutorial Vibes in StatusDisplayWidget
+class PocketTutorialService {
+  PocketTutorialService._();
+
+  static const String tutorialId = 'official_tutorial_channel';
+  static const String tutorialName = 'Tutorial';
+  static const String tutorialAvatarUrl =
+      'https://cdn-icons-png.flaticon.com/512/3135/3135755.png';
+  static const String _cacheKey = 'pm_official_tutorials_cache_v1';
+  static const String _contentType = 'official_tutorial';
+
+  static bool isTutorialId(String? id) =>
+      id != null && id.trim() == tutorialId;
+
+  static String extractYoutubeVideoId(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return '';
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return '';
+
+    if (uri.host.contains('youtu.be') && uri.pathSegments.isNotEmpty) {
+      return uri.pathSegments.first;
+    }
+    if (uri.queryParameters.containsKey('v')) {
+      return uri.queryParameters['v'] ?? '';
+    }
+    final segs = uri.pathSegments;
+    for (final marker in const ['shorts', 'embed', 'live', 'v']) {
+      final idx = segs.indexOf(marker);
+      if (idx != -1 && idx + 1 < segs.length) {
+        return segs[idx + 1];
+      }
+    }
+    return '';
+  }
+
+  static Future<List<TutorialVideoItem>> fetchTutorials({
+    bool adminAll = false,
+  }) async {
+    final List<TutorialVideoItem> items = [];
+
+    try {
+      final res = await SupaFlow.client
+          .from('reports')
+          .select('id, content_id, description, additional_info, created_at')
+          .eq('content_type', _contentType)
+          .order('created_at', ascending: false)
+          .limit(100);
+
+      for (final row in res) {
+        final rawInfo = row['additional_info']?.toString() ?? '';
+        if (rawInfo.isNotEmpty) {
+          try {
+            final map = Map<String, dynamic>.from(jsonDecode(rawInfo) as Map);
+            map['id'] ??= row['content_id']?.toString() ?? row['id']?.toString();
+            map['created_at'] ??= row['created_at']?.toString();
+            items.add(TutorialVideoItem.fromJson(map));
+          } catch (_) {}
+        }
+      }
+
+      if (items.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _cacheKey,
+          jsonEncode(items.map((e) => e.toJson()).toList()),
+        );
+      }
+    } catch (e) {
+      debugPrint('PocketTutorialService fetch error: $e');
+    }
+
+    if (items.isEmpty) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final cached = prefs.getString(_cacheKey);
+        if (cached != null && cached.isNotEmpty) {
+          final rawList = jsonDecode(cached) as List<dynamic>;
+          for (final e in rawList.whereType<Map>()) {
+            items.add(TutorialVideoItem.fromJson(Map<String, dynamic>.from(e)));
+          }
+        }
+      } catch (_) {}
+    }
+
+    items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    if (adminAll) return items;
+
+    final activeTrack = PocketLearningTrackService.currentTrack;
+    return items
+        .where((t) => t.category == 'all' || t.category == activeTrack)
+        .toList();
+  }
+
+  static Future<bool> publishTutorial({
+    required String title,
+    required String youtubeUrl,
+    required String category,
+  }) async {
+    final videoId = extractYoutubeVideoId(youtubeUrl);
+    if (videoId.isEmpty) return false;
+
+    final now = DateTime.now();
+    final item = TutorialVideoItem(
+      id: 'tut_${now.millisecondsSinceEpoch}',
+      title: title.trim(),
+      youtubeUrl: youtubeUrl.trim(),
+      videoId: videoId,
+      category: category.toLowerCase().trim(),
+      createdAt: now,
+    );
+
+    try {
+      final uid = SupaFlow.client.auth.currentUser?.id;
+      await SupaFlow.client.from('reports').insert({
+        if (uid != null && uid.isNotEmpty) 'reporter_id': uid,
+        'content_type': _contentType,
+        'content_id': item.id,
+        'description': item.title,
+        'additional_info': jsonEncode(item.toJson()),
+        'status': 'published',
+        'created_at': now.toIso8601String(),
+      });
+    } catch (e) {
+      debugPrint('PocketTutorialService publish Supabase error: $e');
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = await fetchTutorials(adminAll: true);
+      final merged = [
+        item,
+        ...existing.where((e) => e.id != item.id),
+      ];
+      await prefs.setString(
+        _cacheKey,
+        jsonEncode(merged.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {}
+
+    return true;
+  }
+
+  static Future<void> deleteTutorial(String id) async {
+    try {
+      await SupaFlow.client
+          .from('reports')
+          .delete()
+          .eq('content_type', _contentType)
+          .eq('content_id', id);
+    } catch (e) {
+      debugPrint('PocketTutorialService delete error: $e');
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString(_cacheKey);
+      if (cached != null && cached.isNotEmpty) {
+        final rawList = jsonDecode(cached) as List<dynamic>;
+        final filtered = rawList
+            .whereType<Map>()
+            .where((e) => e['id']?.toString() != id)
+            .toList();
+        await prefs.setString(_cacheKey, jsonEncode(filtered));
+      }
+    } catch (_) {}
+  }
+
+  /// Returns preview text & timestamp for the pinned Tutorial Chat Tile.
+  static Future<Map<String, dynamic>> getLastTutorialMessage() async {
+    final list = await fetchTutorials(adminAll: false);
+    if (list.isEmpty) {
+      return {
+        'message_text': '🎓 Watch official step-by-step video tutorials',
+        'created_at': DateTime.now(),
+        'unread_count': 0,
+      };
+    }
+    final latest = list.first;
+    return {
+      'message_text': '▶️ ${latest.title}',
+      'created_at': latest.createdAt,
+      'unread_count': 1,
+    };
+  }
+
+  /// Returns active 24-hour Tutorial Vibes for the user's category + Public ('all').
+  static Future<List<Map<String, dynamic>>> getActiveTutorialVibes() async {
+    final list = await fetchTutorials(adminAll: false);
+    final now = DateTime.now();
+    final active24h = list
+        .where((t) => now.difference(t.createdAt).inHours < 24)
+        .toList();
+
+    return active24h.map((t) {
+      final expiresAt = t.createdAt.add(const Duration(hours: 24));
+      return {
+        'id': 'vibe_${t.id}',
+        'user_id': tutorialId,
+        'profile_id': tutorialId,
+        'media_type': 'youtube_tutorial',
+        'media_url': t.thumbnailUrl,
+        'youtube_url': t.youtubeUrl,
+        'video_id': t.videoId,
+        'caption': t.title,
+        'category_label': t.categoryLabel,
+        'duration': 12,
+        'created_at': t.createdAt.toIso8601String(),
+        'expires_at': expiresAt.toIso8601String(),
+        'is_active': true,
+        'is_tutorial': true,
+        'profile': {
+          'id': tutorialId,
+          'name': tutorialName,
+          'profile_image_url': tutorialAvatarUrl,
+          'is_tutorial': true,
+          'golden_tick': true,
+        },
+      };
+    }).toList();
+  }
+}
