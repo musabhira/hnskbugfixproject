@@ -13,6 +13,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_snap_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -702,27 +703,12 @@ class _ConversationTileState extends State<ConversationTile> {
       );
     }
 
-    // 3b. Official Tutorial Channel Avatar with Emerald Aura
+    // 3b. Official Tutorial Channel Avatar with Emerald-Gold Teacher Aura
     if (PocketTutorialService.isTutorialId(widget.conversation.id)) {
-      return LivingSpreadingAura(
-        color: const Color(0xFF10B981),
+      return const LivingSpreadingAura(
+        color: Color(0xFF10B981),
         size: 50,
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              colors: [Color(0xFF10B981), Color(0xFF047857)],
-            ),
-            border: Border.all(color: const Color(0xFFFFD700), width: 1.5),
-          ),
-          child: const Icon(
-            material.Icons.play_circle_fill_rounded,
-            color: material.Colors.white,
-            size: 26,
-          ),
-        ),
+        child: TeacherAvatarWidget(size: 48),
       );
     }
 

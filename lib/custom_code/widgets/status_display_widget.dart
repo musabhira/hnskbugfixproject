@@ -681,13 +681,20 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
         if (a['is_own'] == true && b['is_own'] != true) return -1;
         if (a['is_own'] != true && b['is_own'] == true) return 1;
 
-        // 🏛️ President Vibes always at the top!
+        // 🏛️ President Vibes always at the top, followed immediately by Tutorial Vibes!
         final aIsPres =
             a['is_president'] == true || a['profile']?['is_president'] == true;
         final bIsPres =
             b['is_president'] == true || b['profile']?['is_president'] == true;
         if (aIsPres && !bIsPres) return -1;
         if (!aIsPres && bIsPres) return 1;
+
+        final aIsTut =
+            a['is_tutorial'] == true || a['profile']?['is_tutorial'] == true;
+        final bIsTut =
+            b['is_tutorial'] == true || b['profile']?['is_tutorial'] == true;
+        if (aIsTut && !bIsTut) return -1;
+        if (!aIsTut && bIsTut) return 1;
 
         final bool aWatched = isGroupWatched(a);
         final bool bWatched = isGroupWatched(b);
@@ -717,16 +724,28 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
               p['is_president'] == true ||
               p['profile']?['is_president'] == true)
           .toList();
+      final tutPublic = publicList
+          .where((p) =>
+              p['is_tutorial'] == true ||
+              p['profile']?['is_tutorial'] == true)
+          .toList();
       final otherPublic = publicList
           .where((p) =>
               p['is_president'] != true &&
-              p['profile']?['is_president'] != true)
+              p['profile']?['is_president'] != true &&
+              p['is_tutorial'] != true &&
+              p['profile']?['is_tutorial'] != true)
           .toList();
       final unseenPublic = otherPublic.where((p) => !isGroupWatched(p)).toList()
         ..shuffle();
       final seenPublic = otherPublic.where((p) => isGroupWatched(p)).toList()
         ..sort(sortingFunc);
-      final sortedPublicList = [...presPublic, ...unseenPublic, ...seenPublic];
+      final sortedPublicList = [
+        ...presPublic,
+        ...tutPublic,
+        ...unseenPublic,
+        ...seenPublic,
+      ];
 
       // Cache the following list (primary view)
       _saveStatusesToCache(followingList);
@@ -2786,6 +2805,8 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
 
     final isPresAvatar = PocketPresidentService.isPresidentId(profileId) ||
         profile?['is_president'] == true;
+    final isTutAvatar = PocketTutorialService.isTutorialId(profileId) ||
+        profile?['is_tutorial'] == true;
 
     if (isPresAvatar) {
       return Container(
@@ -2799,6 +2820,10 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
           child: PresidentAvatarWidget(size: size * 0.85, showGlow: false),
         ),
       );
+    }
+
+    if (isTutAvatar) {
+      return TeacherAvatarWidget(size: size);
     }
 
     if (widget.statusGroup['is_group'] == true) {

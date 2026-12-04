@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +8,57 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+
+/// 👩‍🏫 Minimal Teacher Character Avatar for Official Tutorial Channel & Vibes
+class TeacherAvatarWidget extends StatelessWidget {
+  final double size;
+  const TeacherAvatarWidget({super.key, this.size = 48});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          colors: [Color(0xFF065F46), Color(0xFF10B981)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(color: const Color(0xFFFFD700), width: 1.6),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            Icons.school_rounded,
+            color: const Color(0xFFFFD700),
+            size: size * 0.54,
+          ),
+          Positioned(
+            bottom: size * 0.10,
+            right: size * 0.10,
+            child: Container(
+              width: size * 0.30,
+              height: size * 0.30,
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFFFD700), width: 1),
+              ),
+              child: Icon(
+                Icons.play_arrow_rounded,
+                color: Colors.white,
+                size: size * 0.20,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// 🎓 WhatsApp-Style Official Tutorial Chat Page
 /// Shows category-matched & public YouTube video bubbles with in-app playback.
@@ -54,19 +106,7 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
         titleSpacing: 0,
         title: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF10B981), Color(0xFF059669)],
-                ),
-                border: Border.all(color: const Color(0xFFFFD700), width: 1.5),
-              ),
-              child: const Icon(Icons.play_circle_fill_rounded,
-                  color: Colors.white, size: 22),
-            ),
+            const TeacherAvatarWidget(size: 38),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -308,17 +348,31 @@ class TutorialYoutubePlayerPage extends StatefulWidget {
 }
 
 class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
-  late final WebViewController _controller;
+  WebViewController? _controller;
+
+  bool get _supportsInlineWebView =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   @override
   void initState() {
     super.initState();
-    final embedUrl =
-        'https://www.youtube.com/embed/${widget.item.videoId}?autoplay=1&playsinline=1&rel=0';
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..loadRequest(Uri.parse(embedUrl));
+    if (_supportsInlineWebView) {
+      final embedUrl =
+          'https://www.youtube.com/embed/${widget.item.videoId}?autoplay=1&playsinline=1&rel=0';
+      _controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(Colors.black)
+        ..loadRequest(Uri.parse(embedUrl));
+    }
+  }
+
+  Future<void> _openExternalYoutube() async {
+    final uri = Uri.tryParse(widget.item.youtubeUrl);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   @override
@@ -338,12 +392,7 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
           IconButton(
             tooltip: 'Open in YouTube App',
             icon: const Icon(Icons.open_in_new_rounded),
-            onPressed: () async {
-              final uri = Uri.tryParse(widget.item.youtubeUrl);
-              if (uri != null) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
+            onPressed: _openExternalYoutube,
           ),
         ],
       ),
@@ -351,7 +400,58 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
         children: [
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: WebViewWidget(controller: _controller),
+            child: _controller != null
+                ? WebViewWidget(controller: _controller!)
+                : GestureDetector(
+                    onTap: _openExternalYoutube,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (widget.item.thumbnailUrl.isNotEmpty)
+                          CachedNetworkImage(
+                            imageUrl: widget.item.thumbnailUrl,
+                            fit: BoxFit.cover,
+                          )
+                        else
+                          Container(color: const Color(0xFF111827)),
+                        Container(color: Colors.black38),
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 68,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFF0000),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(Icons.play_arrow_rounded,
+                                    color: Colors.white, size: 36),
+                              ),
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.black87,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'Tap to Watch on YouTube',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
           Expanded(
             child: Padding(
