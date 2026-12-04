@@ -38,18 +38,18 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
     PocketPscExamCatalog.init(userId: widget.userId);
     _pendingTrack = PocketLearningTrackService.isPsc
         ? PocketLearningTrackService.trackPsc
-        : (widget.isGermanActive
-            ? PocketLearningTrackService.trackGerman
-            : PocketLearningTrackService.trackEnglish);
+        : (PocketLearningTrackService.isArabic
+            ? PocketLearningTrackService.trackArabic
+            : (widget.isGermanActive
+                ? PocketLearningTrackService.trackGerman
+                : PocketLearningTrackService.trackEnglish));
   }
 
   @override
   void didUpdateWidget(covariant MasterTrackSelectorPill oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.isGermanActive != widget.isGermanActive) {
-      _pendingTrack = widget.isGermanActive
-          ? PocketLearningTrackService.trackGerman
-          : PocketLearningTrackService.trackEnglish;
+      _pendingTrack = PocketLearningTrackService.currentTrack;
     }
   }
 
@@ -58,26 +58,34 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
     HapticFeedback.mediumImpact();
     setState(() => _isSwitching = true);
 
-    await Future.delayed(const Duration(milliseconds: 420));
-    await PocketLearningTrackService.setTrack(
-      _pendingTrack,
-      userId: widget.userId,
-    );
-    if (widget.userId != null && widget.userId!.isNotEmpty) {
-      unawaited(EnglishHubLevelGroupService.ensureUserInTrackHubGroup(
-        userId: widget.userId!,
-      ));
-    }
-    if (widget.onTrackSaved != null) {
-      await widget.onTrackSaved!(_pendingTrack);
+    try {
+      await PocketLearningTrackService.setTrack(
+        _pendingTrack,
+        userId: widget.userId,
+      ).timeout(const Duration(seconds: 4), onTimeout: () {});
+      if (widget.userId != null && widget.userId!.isNotEmpty) {
+        unawaited(EnglishHubLevelGroupService.ensureUserInTrackHubGroup(
+          userId: widget.userId!,
+        ));
+      }
+      if (widget.onTrackSaved != null) {
+        await widget
+            .onTrackSaved!(_pendingTrack)
+            .timeout(const Duration(seconds: 4), onTimeout: () {});
+      }
+    } catch (e) {
+      debugPrint('MasterTrackSelectorPill save error: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSwitching = false;
+          _isExpanded = false;
+        });
+      }
     }
 
     if (!mounted) return;
     final switchedToPsc = _pendingTrack == PocketLearningTrackService.trackPsc;
-    setState(() {
-      _isSwitching = false;
-      _isExpanded = false;
-    });
     if (switchedToPsc && mounted) {
       await PscExamSelectorSheet.show(context, userId: widget.userId);
     }
@@ -94,14 +102,21 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
             ? 'ARABIC MASTER TRACK'
             : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK'));
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            _openTrackSelectorDialog();
-          },
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _pendingTrack = PocketLearningTrackService.currentTrack;
+                _isExpanded = !_isExpanded;
+              });
+            },
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -215,115 +230,40 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
               },
             ),
           ],
-        ],
-    );
-  }
-
-  Future<void> _openTrackSelectorDialog() async {
-    _pendingTrack = PocketLearningTrackService.currentTrack;
-    await showDialog<void>(
-      context: context,
-      barrierColor: Colors.black54,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          Widget option({
-            required String flag,
-            required String label,
-            required String value,
-          }) {
-            final selected = _pendingTrack == value;
-            return GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setDialogState(() => _pendingTrack = value);
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? const Color(0xFFFFCE00).withValues(alpha: 0.18)
-                      : Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color:
-                        selected ? const Color(0xFFFFCE00) : Colors.white12,
-                    width: selected ? 1.5 : 0.9,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Text(flag, style: const TextStyle(fontSize: 18)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: GoogleFonts.outfit(
-                          color: selected
-                              ? const Color(0xFFFFCE00)
-                              : Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      selected
-                          ? Icons.radio_button_checked_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: selected
-                          ? const Color(0xFFFFCE00)
-                          : Colors.white38,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          return Dialog(
-            backgroundColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Container(
-              padding: const EdgeInsets.all(18),
+          if (_isExpanded) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: const Color(0xFFFFCE00).withValues(alpha: 0.65),
-                  width: 1.4,
+                  color: const Color(0xFF34D399).withValues(alpha: 0.45),
+                  width: 1.1,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.6),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
               ),
               child: _isSwitching
                   ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const SizedBox(
-                            width: 28,
-                            height: 28,
+                            width: 16,
+                            height: 16,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2.6,
+                              strokeWidth: 2.2,
                               color: Color(0xFFFFCE00),
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(width: 10),
                           Text(
                             'Switching Track...',
                             style: GoogleFonts.outfit(
                               color: const Color(0xFFFFCE00),
                               fontWeight: FontWeight.w800,
-                              fontSize: 14,
+                              fontSize: 12.5,
                             ),
                           ),
                         ],
@@ -333,62 +273,46 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          '🎯 Choose Master Track',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.outfit(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 17,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        option(
+                        _trackOption(
                           flag: '🇬🇧',
                           label: 'English Master Track',
                           value: PocketLearningTrackService.trackEnglish,
                         ),
-                        const SizedBox(height: 8),
-                        option(
+                        const SizedBox(height: 6),
+                        _trackOption(
                           flag: '🇩🇪',
                           label: 'German Master Track',
                           value: PocketLearningTrackService.trackGerman,
                         ),
-                        const SizedBox(height: 8),
-                        option(
+                        const SizedBox(height: 6),
+                        _trackOption(
                           flag: '🏆',
                           label: 'PSC Master Track',
                           value: PocketLearningTrackService.trackPsc,
                         ),
-                        const SizedBox(height: 8),
-                        option(
+                        const SizedBox(height: 6),
+                        _trackOption(
                           flag: '🇸🇦',
                           label: 'Arabic Master Track',
                           value: PocketLearningTrackService.trackArabic,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 8),
                         SizedBox(
-                          height: 42,
+                          height: 36,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFFFCE00),
                               foregroundColor: Colors.black,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            onPressed: () async {
-                              setDialogState(() => _isSwitching = true);
-                              await _handleSave();
-                              if (dialogCtx.mounted) {
-                                Navigator.of(dialogCtx).pop();
-                              }
-                            },
+                            onPressed: _handleSave,
                             child: Text(
                               'Save',
                               style: GoogleFonts.outfit(
                                 fontWeight: FontWeight.w900,
-                                fontSize: 14.5,
+                                fontSize: 13,
                               ),
                             ),
                           ),
@@ -396,8 +320,59 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                       ],
                     ),
             ),
-          );
-        },
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _trackOption({
+    required String flag,
+    required String label,
+    required String value,
+  }) {
+    final selected = _pendingTrack == value;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _pendingTrack = value);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? const Color(0xFFFFCE00).withValues(alpha: 0.16)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? const Color(0xFFFFCE00) : Colors.white12,
+            width: selected ? 1.3 : 0.8,
+          ),
+        ),
+        child: Row(
+          children: [
+            Text(flag, style: const TextStyle(fontSize: 15)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.outfit(
+                  color: selected ? const Color(0xFFFFCE00) : Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11.5,
+                ),
+              ),
+            ),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: selected ? const Color(0xFFFFCE00) : Colors.white38,
+              size: 16,
+            ),
+          ],
+        ),
       ),
     );
   }

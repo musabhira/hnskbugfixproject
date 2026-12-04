@@ -3289,50 +3289,12 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                           // 💡 Grassy Ground Startup Feedback & Step Suggestion Box (Top)
                           _buildGroundFeedbackBox(screenWidth),
 
-                          // 🏛️ Single Unified Minimal Card: Membership + Daily Update + Track
-                          _buildGroundCommunityClubBox(screenWidth),
-
-                          // 🗺️ Roadmap | 📰 Current Affairs | 🎧 Hearing Tabs
-                          Positioned(
-                            left: (screenWidth -
-                                    (screenWidth * 0.90).clamp(280.0, 360.0)) /
-                                2,
-                            top: 620.0,
-                            width: (screenWidth * 0.90).clamp(280.0, 360.0),
-                            child: PocketTargetGroundTabBar(
-                              activeTab: _groundSectionTab,
-                              onTabChanged: (t) =>
-                                  setState(() => _groundSectionTab = t),
-                            ),
-                          ),
-
-                          if (_groundSectionTab == 1)
-                            Positioned(
-                              left: (screenWidth -
-                                      (screenWidth * 0.92).clamp(290.0, 380.0)) /
-                                  2,
-                              top: 678.0,
-                              width: (screenWidth * 0.92).clamp(290.0, 380.0),
-                              child: const PocketGroundCurrentAffairsCards(
-                                isPsc: false,
-                              ),
-                            ),
-
-                          if (_groundSectionTab == 2)
-                            Positioned(
-                              left: (screenWidth -
-                                      (screenWidth * 0.92).clamp(290.0, 380.0)) /
-                                  2,
-                              top: 678.0,
-                              width: (screenWidth * 0.92).clamp(290.0, 380.0),
-                              child: const PocketGroundHearingSection(
-                                isPsc: false,
-                              ),
-                            ),
-
                           // Bouncing Animated Character Avatar at Current Level or Rules Node
                           if (_groundSectionTab == 0)
                             _buildAnimatedAvatar(screenWidth, targetActiveDay),
+
+                          // 🏛️ Single Unified Minimal Card + Ground Tabs (stacked on top so expanding track selector shifts tabs cleanly)
+                          _buildGroundCommunityClubBox(screenWidth),
                         ],
                       ),
                     ),
@@ -3840,30 +3802,6 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                   ),
                   const SizedBox(width: 6),
                 ],
-
-                // Minimal Day Badge
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFD700).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: const Color(0xFFFFD700).withValues(alpha: 0.4),
-                        width: 0.8),
-                  ),
-                  child: Text(
-                    _isMasterAdmin && _adminSelectedDay != null
-                        ? 'Day $_adminSelectedDay'
-                        : 'Day ${prog.currentDay}',
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFFFFD700),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
 
                 // 🪙 Pocket Score (PS) & 🏆 Trophies Capsule (Audio Directive: Show PS, Coins, and Trophies count)
                 Container(
@@ -5383,7 +5321,10 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
       left: x - (cardWidth / 2),
       top: y,
       width: cardWidth,
-      child: Container(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: const Color(0xFF0F172A).withValues(alpha: 0.90),
@@ -5609,6 +5550,21 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
             ),
           ],
         ),
+      ),
+          const SizedBox(height: 14),
+          PocketTargetGroundTabBar(
+            activeTab: _groundSectionTab,
+            onTabChanged: (t) => setState(() => _groundSectionTab = t),
+          ),
+          if (_groundSectionTab == 1) ...[
+            const SizedBox(height: 12),
+            const PocketGroundCurrentAffairsCards(isPsc: false),
+          ],
+          if (_groundSectionTab == 2) ...[
+            const SizedBox(height: 12),
+            const PocketGroundHearingSection(isPsc: false),
+          ],
+        ],
       ),
     );
   }
