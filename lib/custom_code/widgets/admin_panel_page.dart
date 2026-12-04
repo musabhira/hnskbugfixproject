@@ -866,6 +866,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       user['is_vip'] = newIsVip;
       user['is_premium'] = newIsVip;
       user['is_subscribed'] = newIsVip;
+      user['verified'] = newIsVip;
     });
 
     try {
@@ -874,6 +875,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
         'is_vip': newIsVip,
         'is_premium': newIsVip,
         'is_subscribed': newIsVip,
+        'verified': newIsVip,
         'subscription_status': newIsVip ? 'active' : 'inactive',
         'vip_product_id': newIsVip ? 'manual_admin_$targetTier' : null,
         if (newIsVip) 'has_purchased_c2_certificate': true,
@@ -927,6 +929,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
         user['is_vip'] = oldTier != 'free';
         user['is_premium'] = oldTier != 'free';
         user['is_subscribed'] = oldTier != 'free';
+        user['verified'] = oldTier != 'free';
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
