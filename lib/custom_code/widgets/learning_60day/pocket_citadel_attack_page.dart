@@ -7750,8 +7750,18 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
     );
   }
 
-  void _onTapFightButton() {
+  Future<void> _onTapFightButton() async {
     HapticFeedback.mediumImpact();
+    final pickedMode = await PocketLearningTrackService.showAttackModeDialog(
+      context,
+      title: 'CHOOSE FIGHT MODE',
+      subtitle: 'Battle ${widget.neighbor.name} · Level ${widget.neighbor.day}',
+    );
+    if (!mounted || pickedMode == null) return;
+    if (pickedMode == 'arabic') {
+      await Arabic90DayCurriculumData.ensureLoaded();
+      if (!mounted) return;
+    }
     PocketCitadelFightModal.show(
       context,
       opponentId: widget.neighbor.id,
@@ -7759,6 +7769,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
       opponentAvatar: widget.neighbor.avatar,
       opponentDay: widget.neighbor.day,
       isKidMode: widget.isKidMode,
+      attackMode: pickedMode,
     );
   }
 

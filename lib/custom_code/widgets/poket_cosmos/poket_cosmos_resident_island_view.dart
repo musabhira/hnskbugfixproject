@@ -97,6 +97,19 @@ class _PoketCosmosResidentIslandViewState
   }
 
   @override
+  void didUpdateWidget(covariant PoketCosmosResidentIslandView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userId != widget.userId ||
+        oldWidget.userName != widget.userName ||
+        oldWidget.targetPlanetCode != widget.targetPlanetCode ||
+        oldWidget.targetPlotNumber != widget.targetPlotNumber ||
+        oldWidget.targetWave != widget.targetWave ||
+        oldWidget.isPresidential != widget.isPresidential) {
+      _loadResidentIsland();
+    }
+  }
+
+  @override
   void dispose() {
     _transformController.dispose();
     super.dispose();

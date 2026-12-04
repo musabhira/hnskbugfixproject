@@ -72,7 +72,8 @@ class FlameSolarSystemGame extends FlameGame with TapCallbacks {
           p.orbitDistance * math.sin(angle) * yCompress,
         );
       }
-      // Check if selectedPlanet is one of p's satellites (Moons)
+      // Check if selectedPlanet is one of p's satellites (Moons):
+      // Focus near the parent planet + moon orbit so the orbiting moon around Earth/planet is clearly visible
       for (final sat in p.satellites) {
         if (sat.toPlanet().id == sel.id) {
           final pAngle = _planetAngle(p);
@@ -82,8 +83,8 @@ class FlameSolarSystemGame extends FlameGame with TapCallbacks {
               (0.8 + sat.orbitSpeed.abs() * 0.4) *
               (sat.orbitSpeed < 0 ? -1 : 1);
           return Offset(
-            px + sat.orbitDistance * math.cos(satAngle),
-            py + sat.orbitDistance * math.sin(satAngle) * yCompress,
+            px + sat.orbitDistance * 0.35 * math.cos(satAngle),
+            py + sat.orbitDistance * 0.35 * math.sin(satAngle) * yCompress,
           );
         }
       }

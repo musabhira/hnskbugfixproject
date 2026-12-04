@@ -2361,7 +2361,10 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
           profileBody,
           PoketCosmosResidentIslandView(
             userId: userId,
-            userName: _profileData?['name']?.toString(),
+            userName: _profileData?['display_name']?.toString() ??
+                _profileData?['full_name']?.toString() ??
+                _profileData?['name']?.toString() ??
+                _profileData?['username']?.toString(),
             userAvatar: _profileData?['avatar_url']?.toString(),
             targetPlanetCode: cosmosCoords['planetCode'] as String?,
             targetPlotNumber: cosmosCoords['plotNumber'] as int?,

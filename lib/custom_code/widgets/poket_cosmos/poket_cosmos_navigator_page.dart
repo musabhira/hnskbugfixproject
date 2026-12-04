@@ -165,9 +165,19 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
         }
       } else {
         _loadIslandPlots(_planets.first.countryMaps.first);
+        if (widget.initialScreen == 0) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _setOrbitScaleCentered(0.65);
+          });
+        }
       }
     } else {
       _loadIslandPlots(_planets.first.countryMaps.first);
+      if (widget.initialScreen == 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _setOrbitScaleCentered(0.65);
+        });
+      }
     }
     _loadUserHomePlot();
     _aerialMapZoomController.addListener(_onAerialZoomChanged);
@@ -818,19 +828,25 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
     _aerialMapZoomController.value = Matrix4.identity();
   }
 
+  void _setOrbitScaleCentered(double scale) {
+    if (!mounted) return;
+    final clamped = scale.clamp(0.25, 4.0);
+    final size = MediaQuery.of(context).size;
+    final double tx = size.width / 2 - 650.0 * clamped;
+    final double ty = size.height / 2 - 650.0 * clamped;
+    _orbitInteractiveController.value = Matrix4.identity()
+      ..translateByDouble(tx, ty, 0.0, 1.0)
+      ..scaleByDouble(clamped, clamped, 1.0, 1.0);
+  }
+
   void _focusAndZoomOrbitPlanet(PoketPlanet target) {
     final isMoon = !_planets.any((p) => p.id == target.id);
-    final double scale = isMoon ? 1.8 : 1.45;
-    final size = MediaQuery.of(context).size;
-    final double tx = size.width / 2 - 650.0 * scale;
-    final double ty = size.height / 2 - 650.0 * scale;
+    final double scale = isMoon ? 2.8 : 2.35;
     setState(() {
       _hubMode = 0;
       _focusedOrbitPlanet = target;
       _orbitGame?.focusOnPlanet(target);
-      _orbitInteractiveController.value = Matrix4.identity()
-        ..translateByDouble(tx, ty, 0.0, 1.0)
-        ..scaleByDouble(scale, scale, 1.0, 1.0);
+      _setOrbitScaleCentered(scale);
     });
   }
 
@@ -986,13 +1002,15 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
 
   void _zoomOrbit(double factor) {
     final currentScale = _orbitInteractiveController.value.getMaxScaleOnAxis();
-    final newScale = (currentScale * factor).clamp(0.4, 3.2);
-    _orbitInteractiveController.value =
-        Matrix4.diagonal3Values(newScale, newScale, 1.0);
+    _setOrbitScaleCentered(currentScale * factor);
   }
 
   void _resetOrbitZoom() {
-    _orbitInteractiveController.value = Matrix4.identity();
+    setState(() {
+      _focusedOrbitPlanet = null;
+      _orbitGame?.focusOnPlanet(null);
+    });
+    _setOrbitScaleCentered(0.65);
   }
 
   void _toggleTiltAngle() {
@@ -1108,84 +1126,123 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
         // Mini Bottom Pill when a Planet or Moon is focused: [ Planet Name | 🏝️ Island Visit | ✕ ]
         if (_hubMode == 0 && _focusedOrbitPlanet != null)
           Positioned(
-            left: 16,
+            left: 14,
+            right: 76,
             bottom: 30,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF14181B).withValues(alpha: 0.94),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color:
-                      _focusedOrbitPlanet!.primaryColor.withValues(alpha: 0.65),
-                  width: 1.2,
-                ),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black54, blurRadius: 12),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
+            child: Builder(
+              builder: (context) {
+                final rawName = _focusedOrbitPlanet!.name;
+                final parenIdx = rawName.indexOf(' (');
+                final titleText = parenIdx > 0
+                    ? rawName.substring(0, parenIdx).trim()
+                    : rawName;
+                final subtitleText = (parenIdx > 0 && rawName.endsWith(')'))
+                    ? rawName.substring(parenIdx + 2, rawName.length - 1).trim()
+                    : null;
+                return Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: _focusedOrbitPlanet!.primaryColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _focusedOrbitPlanet!.name,
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  GestureDetector(
-                    onTap: () {
-                      final target = _focusedOrbitPlanet!;
-                      _navigateToPlanetArchipelago(target);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
-                        ),
-                        borderRadius: BorderRadius.circular(14),
+                      color: const Color(0xFF14181B).withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: _focusedOrbitPlanet!.primaryColor
+                            .withValues(alpha: 0.65),
+                        width: 1.2,
                       ),
-                      child: Text(
-                        'ISLANDS',
-                        style: GoogleFonts.outfit(
-                          color: Colors.black,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 11.5,
-                          letterSpacing: 0.5,
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black54, blurRadius: 12),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: _focusedOrbitPlanet!.primaryColor,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                titleText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              if (subtitleText != null &&
+                                  subtitleText.isNotEmpty)
+                                Text(
+                                  subtitleText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white70,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () {
+                            final target = _focusedOrbitPlanet!;
+                            _navigateToPlanetArchipelago(target);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 6),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              'ISLANDS',
+                              style: GoogleFonts.outfit(
+                                color: Colors.black,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 11,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _focusedOrbitPlanet = null;
+                              _orbitGame?.focusOnPlanet(null);
+                            });
+                          },
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(Icons.close_rounded,
+                                color: Colors.white60, size: 16),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _focusedOrbitPlanet = null;
-                        _orbitGame?.focusOnPlanet(null);
-                      });
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.all(4),
-                      child: Icon(Icons.close_rounded,
-                          color: Colors.white60, size: 16),
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
 
