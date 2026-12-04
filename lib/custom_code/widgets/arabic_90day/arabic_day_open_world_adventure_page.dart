@@ -1069,10 +1069,196 @@ class _ArabicDayOpenWorldAdventurePageState
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+
+              // ☰ Top-Right 3-Dot Steps List View Toggle
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  _showStepsListModal();
+                },
+                child: Container(
+                  height: 34,
+                  width: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.6),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.more_vert_rounded,
+                    color: Color(0xFF34D399),
+                    size: 18,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  void _showStepsListModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF0F172A),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.78,
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                  child: Row(
+                    children: [
+                      const Text('🇸🇦', style: TextStyle(fontSize: 20)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Day ${widget.day} • Arabic Steps ($_totalSteps)',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16.5,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded,
+                            color: Colors.white60),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(color: Colors.white12, height: 1),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+                    itemCount: _totalSteps,
+                    itemBuilder: (context, idx) {
+                      final s = idx + 1;
+                      final info = _getStepDetails(s);
+                      final isDone = _subStepFlags['step_$s'] == true;
+                      final isUnlocked = _isMasterAdmin ||
+                          s == 1 ||
+                          (_subStepFlags['step_${s - 1}'] == true) ||
+                          isDone;
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          if (isUnlocked) {
+                            _launchStepActivity(s);
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                    '🔒 Complete Step ${s - 1} first to unlock Step $s!'),
+                              ),
+                            );
+                          }
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: isDone
+                                ? const Color(0xFF064E3B).withValues(alpha: 0.45)
+                                : const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDone
+                                  ? const Color(0xFF10B981)
+                                  : (isUnlocked
+                                      ? info.color.withValues(alpha: 0.45)
+                                      : Colors.white12),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: info.color.withValues(alpha: 0.16),
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(info.icon,
+                                    style: const TextStyle(fontSize: 16)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Step $s',
+                                      style: GoogleFonts.outfit(
+                                        color: info.color,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    Text(
+                                      info.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.outfit(
+                                        color: isUnlocked
+                                            ? Colors.white
+                                            : Colors.white54,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                isDone
+                                    ? Icons.check_circle_rounded
+                                    : (isUnlocked
+                                        ? Icons.play_circle_fill_rounded
+                                        : Icons.lock_rounded),
+                                color: isDone
+                                    ? const Color(0xFF34D399)
+                                    : (isUnlocked
+                                        ? info.color
+                                        : Colors.white38),
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -3644,43 +3830,43 @@ class _ArabicDayOpenWorldAdventurePageState
     if (widget.day == 2) {
       switch (s) {
         case 1:
-          return const _StepInfo('Arabic Numbers 1–10 (Eins–Zehn)', '🔢', Color(0xFFFFCE00));
+          return const _StepInfo('Arabic Numbers 1–10 (واحد – عشرة)', '🔢', Color(0xFFFFCE00));
         case 2:
-          return const _StepInfo('Arabic Numbers 11–20 (Elf–Zwanzig)', '🔢', Color(0xFF00E5FF));
+          return const _StepInfo('Arabic Numbers 11–20 (أحد عشر – عشرون)', '🔢', Color(0xFF00E5FF));
         case 3:
           return const _StepInfo('Number Balloon Pop (1–20)', '🎈', Color(0xFF38BDF8));
         case 4:
-          return const _StepInfo('Number Spelling & Typing', '⌨️', Color(0xFF10B981));
+          return const _StepInfo('Arabic Number Spelling', '⌨️', Color(0xFF10B981));
         case 5:
-          return const _StepInfo('Pronouns (ich, du, wir)', '🗣️', Color(0xFFF59E0B));
+          return const _StepInfo('Pronouns (أنا، أنتَ، نحن)', '🗣️', Color(0xFFF59E0B));
         case 6:
-          return const _StepInfo('Write Numbers 1–10 (Trace)', '✍️', Color(0xFF06B6D4), isNew: true);
+          return const _StepInfo('Write Arabic Numbers 1–10', '✍️', Color(0xFF06B6D4), isNew: true);
         case 7:
           return const _StepInfo('Everyday Objects Drive', '🚗', Color(0xFF38BDF8));
         case 8:
-          return const _StepInfo('Article Gender Lab (der/die/das)', '⚖️', Color(0xFFFFCE00));
+          return const _StepInfo('Gender Lab (مذكر / مؤنث)', '⚖️', Color(0xFFFFCE00));
         case 9:
-          return const _StepInfo('Deutsch Lesesaal: Tag 2', '📖', Color(0xFF10B981));
+          return const _StepInfo('Arabic Reading Room: Day 2', '📖', Color(0xFF10B981));
         case 10:
-          return const _StepInfo('Verb sein (ich bin, du bist)', '⏳', Color(0xFFFF9100));
+          return const _StepInfo('Nominal Sentences (أنا طالب)', '⏳', Color(0xFFFF9100));
         case 11:
-          return const _StepInfo('Verb haben (ich habe, du hast)', '💬', Color(0xFF38BDF8));
+          return const _StepInfo('Possession (عندي، لديك)', '💬', Color(0xFF38BDF8));
         case 12:
-          return const _StepInfo('2–3 Word Sentence Builder', '🧩', Color(0xFFFFD700));
+          return const _StepInfo('2–3 Word Arabic Builder', '🧩', Color(0xFFFFD700));
         case 13:
-          return const _StepInfo('Pattern Phrase (Mein Name ist...)', '🧱', Color(0xFFEC4899));
+          return const _StepInfo('Pattern Phrase (اسمي...)', '🧱', Color(0xFFEC4899));
         case 14:
-          return const _StepInfo('Simple Negation (nicht / kein)', '🔄', Color(0xFF60A5FA));
+          return const _StepInfo('Simple Negation (لا / ليس)', '🔄', Color(0xFF60A5FA));
         case 15:
-          return const _StepInfo('Quick Chat Reply (Deutsch)', '💬', Color(0xFF00E676));
+          return const _StepInfo('Quick Arabic Chat Reply', '💬', Color(0xFF00E676));
         case 16:
-          return const _StepInfo('Polite Phrases (Bitte, Danke)', '🙏', Color(0xFF06B6D4));
+          return const _StepInfo('Polite Phrases (من فضلك، شكراً)', '🙏', Color(0xFF06B6D4));
         case 17:
-          return const _StepInfo('Simple Questions (Wie heißt du?)', '❓', Color(0xFFA855F7));
+          return const _StepInfo('Simple Questions (ما اسمك؟)', '❓', Color(0xFFA855F7));
         case 18:
           return const _StepInfo('Spoken Arabic Avatar Chat', '🎙️', Color(0xFFE11D48));
         case 19:
-          return const _StepInfo('Burg-Quest: Deutsch Tag 2', '⚔️', Color(0xFFEF4444));
+          return const _StepInfo('Citadel Quest: Arabic Day 2', '⚔️', Color(0xFFEF4444));
         case 20:
           return const _StepInfo('Day 2 Final Mastery & Gate Prep', '🏆', Color(0xFFD95D39));
       }
@@ -3689,15 +3875,8 @@ class _ArabicDayOpenWorldAdventurePageState
       case 1:
         return _StepInfo(
           widget.day == 1
-              ? 'A–Z + Ä, Ö, Ü, ß'
-              : GermanLocalizationHelper.pick(
-                  en: 'Arabic Concept & Avatar Chat',
-                  ml: 'ജർമൻ ആശയവും ചാറ്റും',
-                  ta: 'ஜெர்மன் கருத்து & உரையாடல்',
-                  hi: 'जर्मन कॉन्सेप्ट और चैट',
-                  kn: 'ಜರ್ಮನ್ ಪರಿಕಲ್ಪನೆ ಮತ್ತು ಚಾಟ್',
-                  te: 'జర్మన్ కాన్సెప్ట్ & చాట్',
-                ),
+              ? 'Alif–Baa–Taa (28 Letters)'
+              : 'Arabic Concept & Avatar Chat',
           '🔤',
           const Color(0xFFFFCE00),
         );
@@ -3705,191 +3884,121 @@ class _ArabicDayOpenWorldAdventurePageState
         return _StepInfo(
           widget.day == 1
               ? 'Arabic Alphabet Balloon Pop'
-              : GermanLocalizationHelper.pick(
-                  en: 'Arabic Sentence Builder',
-                  ml: 'ജർമൻ വാക്യ നിർമ്മാണം',
-                  ta: 'ஜெர்மன் வாக்கிய உருவாக்கம்',
-                  hi: 'जर्मन वाक्य निर्माण',
-                  kn: 'ಜರ್ಮನ್ ವಾಕ್ಯ ರಚನೆ',
-                  te: 'జర్మన్ వాక్య నిర్మాణం',
-                ),
+              : 'Arabic Sentence Builder',
           widget.day == 1 ? '🎈' : '🧩',
           const Color(0xFF00E5FF),
         );
       case 3:
-        return _StepInfo(
-          GermanLocalizationHelper.pick(
-            en: 'Umlaut & Spelling Master',
-            ml: 'അക്ഷരശുദ്ധിയും ഉംലൗട്ടും (Ä, Ö, Ü, ß)',
-            ta: 'ஜெர்மன் எழுத்துப்பிழை (Ä, Ö, Ü, ß)',
-            hi: 'जर्मन वर्तनी और उमलाउट (Ä, Ö, Ü, ß)',
-            kn: 'ಜರ್ಮನ್ ಕಾಗುಣಿತ (Ä, Ö, Ü, ß)',
-            te: 'జర్మన్ స్పెల్లింగ్ (Ä, Ö, Ü, ß)',
-          ),
+        return const _StepInfo(
+          'Harakat & Spelling Master (َ ِ ُ)',
           '✍️',
-          const Color(0xFF38BDF8),
+          Color(0xFF38BDF8),
         );
       case 4:
         return _StepInfo(
           widget.day == 1
-              ? GermanLocalizationHelper.pick(
-                  en: '20 Everyday Arabic Words',
-                  ml: '20 നിത്യജീവിത ജർമൻ വാക്കുകൾ',
-                  ta: '20 அன்றாட ஜெர்மன் சொற்கள்',
-                  hi: '20 रोज़मर्रा के जर्मन शब्द',
-                  kn: '20 ದೈನಂದಿನ ಜರ್ಮನ್ ಪದಗಳು',
-                  te: '20 రోజువారీ జర్మన్ పదాలు',
-                )
-              : GermanLocalizationHelper.pick(
-                  en: 'Spoken Arabic Chat',
-                  ml: 'ജർമൻ സംസാര പരിശീലനം',
-                  ta: 'ஜெர்மன் பேச்சுப் பயிற்சி',
-                  hi: 'जर्मन बोलचाल चैट',
-                  kn: 'ಜರ್ಮನ್ ಮಾತುಕತೆ ಅಭ್ಯಾಸ',
-                  te: 'జర్మన్ స్పీకింగ్ చాట్',
-                ),
+              ? '20 Everyday Arabic Words'
+              : 'Spoken Arabic Chat',
           '📚',
           const Color(0xFF10B981),
         );
       case 5:
         return _StepInfo(
-          widget.day == 1
-              ? 'A–ß Wortsuche'
-              : GermanLocalizationHelper.pick(
-                  en: 'Deutsch Reading Room',
-                  ml: 'ജർമൻ വായന മുറി',
-                  ta: 'ஜெர்மன் வாசிப்பு அறை',
-                  hi: 'जर्मन पठन कक्ष',
-                  kn: 'ಜರ್ಮನ್ ಓದುವ ಕೊಠಡಿ',
-                  te: 'జర్మన్ రీడింగ్ రూమ్',
-                ),
+          widget.day == 1 ? 'Alif–Yaa Word Search' : 'Arabic Reading Room',
           '🔍',
           const Color(0xFFF59E0B),
         );
       case 6:
         return _StepInfo(
           widget.day == 1
-              ? 'Write Arabic A–M (Trace)'
-              : GermanLocalizationHelper.pick(
-                  en: 'Alltags-Redewendungen',
-                  ml: 'ജർമൻ നിത്യോപയോഗ പ്രയോഗങ്ങൾ',
-                  ta: 'அன்றாட ஜெர்மன் சொற்றொடர்கள்',
-                  hi: 'रोज़मर्रा के जर्मन मुहावरे',
-                  kn: 'ದೈನಂದಿನ ಜರ್ಮನ್ ನುಡಿಗಟ್ಟುಗಳು',
-                  te: 'రోజువారీ జర్మన్ పదబంధాలు',
-                ),
+              ? 'Write Arabic Alif–Raa (Trace)'
+              : 'Daily Arabic Expressions',
           widget.day == 1 ? '✍️' : '💬',
           const Color(0xFF06B6D4),
           isNew: true,
         );
       case 7:
         return _StepInfo(
-          widget.day == 1 ? 'Write Arabic N–Z (Trace)' : 'der / die / das Labor',
+          widget.day == 1
+              ? 'Write Arabic Zay–Yaa (Trace)'
+              : 'Gender Lab (مذكر / مؤنث)',
           widget.day == 1 ? '✍️' : '⚖️',
           const Color(0xFF38BDF8),
         );
       case 10:
         return const _StepInfo(
-            'der / die / das Labor', '⚖️', Color(0xFF38BDF8));
+            'Gender Lab (مذكر / مؤنث)', '⚖️', Color(0xFF38BDF8));
       case 8:
         return _StepInfo(
           widget.day == 1
-              ? 'Write Ä, Ö, Ü, ß (Trace)'
-              : GermanLocalizationHelper.pick(
-                  en: 'Deutsch Lesesaal',
-                  ml: 'ജർമൻ വായനശാല',
-                  ta: 'ஜெர்மன் வாசிப்பு',
-                  hi: 'जर्मन पठन',
-                  kn: 'ಜರ್ಮನ್ ಓದು',
-                  te: 'జర్మన్ రీడింగ్',
-                ),
+              ? 'Write Harakat (َ ِ ُ ْ) Trace'
+              : 'Arabic Reading Hall',
           widget.day == 1 ? '✍️' : '📖',
           const Color(0xFFFFCE00),
         );
       case 11:
-        return _StepInfo(
-          GermanLocalizationHelper.pick(
-            en: 'Deutsch Lesesaal',
-            ml: 'ജർമൻ വായനശാല',
-            ta: 'ஜெர்மன் வாசிப்பு',
-            hi: 'जर्मन पठन',
-            kn: 'ಜರ್ಮನ್ ಓದು',
-            te: 'జర్మన్ రీడింగ్',
-          ),
+        return const _StepInfo(
+          'Arabic Reading Hall',
           '📖',
-          const Color(0xFFFFCE00),
+          Color(0xFFFFCE00),
         );
       case 9:
         return _StepInfo(
           widget.day == 1
-              ? '2-Word Pairing (Mein Buch)'
-              : GermanLocalizationHelper.pick(
-                  en: 'Satzmuster-Baukasten',
-                  ml: 'ജർമൻ വാക്യ ഘടന',
-                  ta: 'ஜெர்மன் வாக்கிய வடிவம்',
-                  hi: 'जर्मन वाक्य पैटर्न',
-                  kn: 'ಜರ್ಮನ್ ವಾಕ್ಯ ಮಾದರಿ',
-                  te: 'జర్మన్ వాక్య నమూనా',
-                ),
+              ? '2-Word Pairing (كتابي الجديد)'
+              : 'Arabic Sentence Patterns',
           '🧩',
           const Color(0xFF10B981),
         );
       case 12:
         return const _StepInfo(
-            'Umlaut-Detektiv (Ä, Ö, Ü, ß)', '🔍', Color(0xFFFFD700));
+            'Alif–Yaa Letter Detective', '🔍', Color(0xFFFFD700));
       case 13:
         return _StepInfo(
           widget.day == 1
-              ? GermanLocalizationHelper.pick(
-                  en: 'Spoken Arabic Dialogue',
-                  ml: 'ജർമൻ സംഭാഷണ പരിശീലനം',
-                  ta: 'ஜெர்மன் உரையாடல் பயிற்சி',
-                  hi: 'जर्मन संवाद अभ्यास',
-                  kn: 'ಜರ್ಮನ್ ಸಂಭಾಷಣೆ ಅಭ್ಯಾಸ',
-                  te: 'జర్మన్ సంభాషణ అభ్యాసం',
-                )
-              : 'Deutsch Sprech-Simulator',
+              ? 'Spoken Arabic Dialogue'
+              : 'Arabic Speech Simulator',
           '🎙️',
           const Color(0xFFEC4899),
         );
       case 14:
         return _StepInfo(
           widget.day == 1
-              ? 'Deutsch Lesesaal: Tag 1'
-              : 'Deutsch-Wortschatz Fahrt',
+              ? 'Arabic Reading Room: Day 1'
+              : 'Arabic Vocab Open-World Drive',
           '📖',
           const Color(0xFF60A5FA),
         );
       case 15:
         return const _StepInfo(
-            'Zeitformen-Spiel (Deutsch)', '⏳', Color(0xFFFF9100));
+            'Arabic Verb Tenses (الماضي والمضارع)', '⏳', Color(0xFFFF9100));
       case 16:
         return const _StepInfo(
-            'Chat-Antworten (Deutsch)', '💬', Color(0xFF00E676));
+            'Arabic Chat Replies', '💬', Color(0xFF00E676));
       case 17:
         return _StepInfo(
           widget.day == 1
-              ? 'Spoken Arabic (Guten Morgen!)'
-              : 'nicht / kein Verneinung',
+              ? 'Spoken Arabic (صباح الخير!)'
+              : 'Arabic Negation (لا / ما / ليس)',
           widget.day == 1 ? '🗣️' : '🔄',
           const Color(0xFFA855F7),
         );
       case 18:
         return _StepInfo(
           widget.day == 1
-              ? 'Spoken Arabic Chat (Hallo!)'
-              : 'Kurze Rede (Deutsch)',
+              ? 'Spoken Arabic Chat (مرحباً!)'
+              : 'Short Arabic Speech',
           '🎙️',
           const Color(0xFFE11D48),
         );
       case 19:
-        return _StepInfo('Burg-Quest: Deutsch Tag ${widget.day}', '⚔️',
+        return _StepInfo('Citadel Quest: Arabic Day ${widget.day}', '⚔️',
             const Color(0xFFEF4444));
       case 20:
-        return _StepInfo('Satzmuster & Tag-${widget.day}-Test', '🧩',
+        return _StepInfo('Arabic Patterns & Day-${widget.day} Test', '🧩',
             const Color(0xFFD95D39));
       default:
-        return const _StepInfo('Deutsch Übung', '⭐', Colors.white);
+        return const _StepInfo('Arabic Practice', '⭐', Colors.white);
     }
   }
 
