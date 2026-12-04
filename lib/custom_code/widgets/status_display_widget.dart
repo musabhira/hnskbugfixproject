@@ -2064,6 +2064,9 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
     final isPresident = statusGroup['is_president'] == true ||
         profile?['is_president'] == true ||
         PocketPresidentService.isPresidentId(groupId);
+    final isTutorial = statusGroup['is_tutorial'] == true ||
+        profile?['is_tutorial'] == true ||
+        PocketTutorialService.isTutorialId(groupId);
     final isRobot = statusGroup['is_robot'] == true ||
         profile?['is_robot'] == true ||
         PocketRobotService.isRobotId(groupId);
@@ -2121,7 +2124,7 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (isPresident) ...[
+                          if (isPresident || isTutorial) ...[
                             const SizedBox(width: 4.5),
                             const Icon(Icons.verified_rounded,
                                 color: Color(0xFFFFD700), size: 16),
@@ -2228,7 +2231,7 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
                     maxLines: 1,
                   ),
                 ),
-                if (isPresident) ...[
+                if (isPresident || isTutorial) ...[
                   const SizedBox(width: 3),
                   const Icon(Icons.verified_rounded,
                       color: Color(0xFFFFD700), size: 12),
@@ -2302,6 +2305,8 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
 
     final isPresAvatar = PocketPresidentService.isPresidentId(profileId) ||
         profile?['is_president'] == true;
+    final isTutAvatar = PocketTutorialService.isTutorialId(profileId) ||
+        profile?['is_tutorial'] == true;
 
     final Widget avatarInner = Container(
       padding: const EdgeInsets.all(2),
@@ -2331,20 +2336,28 @@ class _StatusDisplayWidgetState extends State<StatusDisplayWidget>
                       showGlow: false,
                     ),
                   )
-                : IgnorePointer(
-                    ignoring: true,
-                    child: VectorAvatarWidget(
-                      config: avatarConfig,
-                      size: size * 0.85,
-                      showAura: false,
-                      useFlame: true,
-                    ),
-                  )),
+                : (isTutAvatar
+                    ? IgnorePointer(
+                        ignoring: true,
+                        child: TeacherAvatarWidget(
+                          size: size * 0.85,
+                          showGlow: false,
+                        ),
+                      )
+                    : IgnorePointer(
+                        ignoring: true,
+                        child: VectorAvatarWidget(
+                          config: avatarConfig,
+                          size: size * 0.85,
+                          showAura: false,
+                          useFlame: true,
+                        ),
+                      ))),
       ),
     );
 
     Widget ringWidget;
-    if (isPresAvatar) {
+    if (isPresAvatar || isTutAvatar) {
       ringWidget = Container(
         width: size,
         height: size,

@@ -703,10 +703,10 @@ class _ConversationTileState extends State<ConversationTile> {
       );
     }
 
-    // 3b. Official Tutorial Channel Avatar with Emerald-Gold Teacher Aura
+    // 3b. Official Tutorial Channel Avatar with Sovereign Gold Knowledge Seal Aura
     if (PocketTutorialService.isTutorialId(widget.conversation.id)) {
       return const LivingSpreadingAura(
-        color: Color(0xFF10B981),
+        color: Color(0xFFFFD700),
         size: 50,
         child: TeacherAvatarWidget(size: 48),
       );

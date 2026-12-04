@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -6,13 +7,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 
-/// 👩‍🏫 Minimal Teacher Character Avatar for Official Tutorial Channel & Vibes
+/// 🎓 Official Tutorial Knowledge Seal Avatar (matches PresidentAvatarWidget's Gold & Navy design,
+/// replacing the Crown with a Golden Knowledge / Graduation Emblem).
 class TeacherAvatarWidget extends StatelessWidget {
   final double size;
-  const TeacherAvatarWidget({super.key, this.size = 48});
+  final bool showGlow;
+  const TeacherAvatarWidget({super.key, this.size = 48, this.showGlow = false});
 
   @override
   Widget build(BuildContext context) {
@@ -22,42 +24,111 @@ class TeacherAvatarWidget extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const LinearGradient(
-          colors: [Color(0xFF065F46), Color(0xFF10B981)],
+          colors: [
+            Color(0xFFFFDF00), // Pure Gold
+            Color(0xFFD4AF37), // Metallic Gold
+            Color(0xFFAA771C), // Deep Bronze Gold
+            Color(0xFFFFE57F), // Shimmer Gold
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        border: Border.all(color: const Color(0xFFFFD700), width: 1.6),
+        boxShadow: showGlow
+            ? [
+                BoxShadow(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.45),
+                  blurRadius: 12,
+                  spreadRadius: 1.5,
+                ),
+              ]
+            : null,
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
-            Icons.school_rounded,
-            color: const Color(0xFFFFD700),
-            size: size * 0.54,
+      padding: EdgeInsets.all(size * 0.045),
+      child: Container(
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              Color(0xFF1E293B), // Dark Slate
+              Color(0xFF0A0F1D), // Royal Midnight Navy
+            ],
+            center: Alignment(0, -0.2),
+            radius: 0.9,
           ),
-          Positioned(
-            bottom: size * 0.10,
-            right: size * 0.10,
-            child: Container(
-              width: size * 0.30,
-              height: size * 0.30,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFFFD700), width: 1),
-              ),
-              child: Icon(
-                Icons.play_arrow_rounded,
-                color: Colors.white,
-                size: size * 0.20,
-              ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: Size(size, size),
+              painter: _TutorialSealRingPainter(),
             ),
-          ),
-        ],
+            Icon(
+              Icons.school_rounded,
+              color: const Color(0xFFFFD700),
+              size: size * 0.42,
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _TutorialSealRingPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+
+    final ringPaint = Paint()
+      ..color = const Color(0xFFFFD700).withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, size.width * 0.025);
+    canvas.drawCircle(c, r * 0.78, ringPaint);
+
+    // Five Golden Stars on Top Arc (matching President seal)
+    final starR = r * 0.62;
+    final starPaint = Paint()
+      ..color = const Color(0xFFFFE082)
+      ..style = PaintingStyle.fill;
+    for (int i = 0; i < 5; i++) {
+      final angle = -math.pi / 2 + (i - 2) * 0.28;
+      final sx = c.dx + starR * math.cos(angle);
+      final sy = c.dy + starR * math.sin(angle);
+      final sr = size.width * 0.036;
+      final path = Path();
+      for (int p = 0; p < 5; p++) {
+        final a = -math.pi / 2 + p * (4 * math.pi / 5);
+        final x = sx + sr * math.cos(a);
+        final y = sy + sr * math.sin(a);
+        if (p == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      path.close();
+      canvas.drawPath(path, starPaint);
+    }
+
+    // Laurel Wreath Base Arc
+    final wreathPaint = Paint()
+      ..color = const Color(0xFFFFD700).withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(1.2, size.width * 0.035);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r * 0.64),
+      0.35,
+      math.pi - 0.7,
+      false,
+      wreathPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _TutorialSealRingPainter oldDelegate) => false;
 }
 
 /// 🎓 WhatsApp-Style Official Tutorial Chat Page
@@ -96,7 +167,6 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    final activeTrack = PocketLearningTrackService.shortTrackTag;
     return Scaffold(
       backgroundColor: const Color(0xFF0B141A),
       appBar: AppBar(
@@ -128,7 +198,7 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
                     ],
                   ),
                   Text(
-                    'Official Video Guides • Public + $activeTrack',
+                    'Official Video Guides',
                     style: GoogleFonts.inter(
                       color: Colors.white60,
                       fontSize: 11.5,
@@ -163,7 +233,7 @@ class _TutorialChatPageState extends State<TutorialChatPage> {
                         const Text('🎬', style: TextStyle(fontSize: 48)),
                         const SizedBox(height: 12),
                         Text(
-                          'No tutorial videos yet for $activeTrack',
+                          'No tutorial videos yet',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.outfit(
                             color: Colors.white,
