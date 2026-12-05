@@ -177,11 +177,12 @@ class _TutorialChatPageState extends State<TutorialChatPage>
         ? item.videoId
         : (YoutubePlayer.convertUrlToId(item.youtubeUrl) ?? '');
     if (vid.isEmpty) {
-      TutorialYoutubePlayerPage.open(context, item: item);
+      TutorialYoutubePlayerPage.open(context, item: item, startInFullscreen: true);
       return;
     }
     _inlineYtController?.dispose();
-    _inlineYtController = YoutubePlayerController(
+    late final YoutubePlayerController inlineCtrl;
+    inlineCtrl = YoutubePlayerController(
       initialVideoId: vid,
       flags: const YoutubePlayerFlags(
         autoPlay: true,
@@ -189,6 +190,19 @@ class _TutorialChatPageState extends State<TutorialChatPage>
         enableCaption: true,
       ),
     );
+    inlineCtrl.addListener(() {
+      if (!mounted) return;
+      if (inlineCtrl.value.isFullScreen) {
+        inlineCtrl.toggleFullScreenMode();
+        inlineCtrl.pause();
+        TutorialYoutubePlayerPage.open(
+          context,
+          item: item,
+          startInFullscreen: true,
+        );
+      }
+    });
+    _inlineYtController = inlineCtrl;
     setState(() {
       _playingItemId = item.id;
     });
@@ -512,8 +526,11 @@ class _TutorialChatPageState extends State<TutorialChatPage>
                           TextButton.icon(
                             onPressed: () {
                               _inlineYtController?.pause();
-                              TutorialYoutubePlayerPage.open(context,
-                                  item: item);
+                              TutorialYoutubePlayerPage.open(
+                                context,
+                                item: item,
+                                startInFullscreen: true,
+                              );
                             },
                             icon: const Icon(Icons.fullscreen_rounded,
                                 color: Color(0xFF34D399), size: 16),
@@ -630,14 +647,25 @@ class _TutorialChatPageState extends State<TutorialChatPage>
 /// ▶️ In-App YouTube Video Player Page using youtube_player_flutter
 class TutorialYoutubePlayerPage extends StatefulWidget {
   final TutorialVideoItem item;
-  const TutorialYoutubePlayerPage({super.key, required this.item});
+  final bool startInFullscreen;
+  const TutorialYoutubePlayerPage({
+    super.key,
+    required this.item,
+    this.startInFullscreen = false,
+  });
 
   static Future<void> open(
     BuildContext context, {
     required TutorialVideoItem item,
+    bool startInFullscreen = false,
   }) {
     return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TutorialYoutubePlayerPage(item: item)),
+      MaterialPageRoute(
+        builder: (_) => TutorialYoutubePlayerPage(
+          item: item,
+          startInFullscreen: startInFullscreen,
+        ),
+      ),
     );
   }
 
@@ -648,10 +676,24 @@ class TutorialYoutubePlayerPage extends StatefulWidget {
 
 class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
   YoutubePlayerController? _ytController;
+  bool _didAutoEnterFullscreen = false;
 
   @override
   void initState() {
     super.initState();
+    if (widget.startInFullscreen) {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
     final vid = widget.item.videoId.isNotEmpty
         ? widget.item.videoId
         : (YoutubePlayer.convertUrlToId(widget.item.youtubeUrl) ?? '');
@@ -664,6 +706,17 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
           enableCaption: true,
         ),
       );
+      if (widget.startInFullscreen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              !_didAutoEnterFullscreen &&
+              _ytController != null &&
+              !_ytController!.value.isFullScreen) {
+            _didAutoEnterFullscreen = true;
+            _ytController!.toggleFullScreenMode();
+          }
+        });
+      }
     }
   }
 
@@ -671,7 +724,6 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
   void dispose() {
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _ytController?.dispose();
@@ -717,7 +769,8 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
       onExitFullScreen: () {
         SystemChrome.setPreferredOrientations([
           DeviceOrientation.portraitUp,
-          DeviceOrientation.portraitDown,
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
         ]);
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       },
@@ -731,6 +784,45 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
         ),
       ),
       builder: (context, player) {
+        final isLandscape =
+            MediaQuery.of(context).orientation == Orientation.landscape;
+        if (isLandscape) {
+          return Scaffold(
+            backgroundColor: Colors.black,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: Center(child: player),
+                ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: SafeArea(
+                    child: IconButton(
+                      onPressed: () {
+                        if (ctrl.value.isFullScreen) {
+                          ctrl.toggleFullScreenMode();
+                        }
+                        SystemChrome.setPreferredOrientations([
+                          DeviceOrientation.portraitUp,
+                          DeviceOrientation.landscapeLeft,
+                          DeviceOrientation.landscapeRight,
+                        ]);
+                        SystemChrome.setEnabledSystemUIMode(
+                            SystemUiMode.edgeToEdge);
+                        Navigator.of(context).maybePop();
+                      },
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         return Scaffold(
           backgroundColor: Colors.black,
           bottomNavigationBar: const SafeArea(
