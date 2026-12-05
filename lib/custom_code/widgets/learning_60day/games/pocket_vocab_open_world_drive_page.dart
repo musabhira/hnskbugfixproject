@@ -1027,18 +1027,23 @@ class _PocketVocabOpenWorldDrivePageState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Word Badge
+              // Word Badge (Responsive Flexible so Arabic + native meanings never overflow)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(emoji, style: const TextStyle(fontSize: 14)),
+                  Text(emoji, style: const TextStyle(fontSize: 15)),
                   const SizedBox(width: 6),
-                  Text(
-                    subText.isNotEmpty ? '$wrd • $subText' : wrd,
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFFFFD700),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      subText.isNotEmpty ? '$wrd • $subText' : wrd,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFD700),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -3040,9 +3045,9 @@ class _OpenWorldDrivePainter extends CustomPainter {
     final ml = item['meaningMl']?.toString() ?? '';
     final emoji = item['emoji']?.toString() ?? '💎';
 
-    final signW = 142.0;
-    final signH = 38.0;
-    final signY = roadTop - 110.0;
+    final signW = 192.0;
+    final signH = 56.0;
+    final signY = roadTop - 124.0;
 
     // Glowing border when stopped at checkpoint
     if (isSelected) {

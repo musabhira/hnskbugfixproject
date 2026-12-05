@@ -377,9 +377,21 @@ class _PocketEssentialSpellingPageState
 
   Future<void> _speakWord(String text) async {
     try {
+      String spoken = text;
+      if (RegExp(r'[\u0600-\u06FF]').hasMatch(text)) {
+        for (final m in _words) {
+          if (text.contains(m.word) && m.phonetic.isNotEmpty) {
+            final clean = m.phonetic.split('•').first.trim();
+            if (clean.isNotEmpty) {
+              spoken = text.replaceAll(m.word, clean);
+            }
+            break;
+          }
+        }
+      }
       await _flutterTts.stop();
       await _flutterTts.setSpeechRate(_speechRate);
-      await _flutterTts.speak(text);
+      await _flutterTts.speak(spoken);
     } catch (_) {}
   }
 
@@ -478,10 +490,11 @@ class _PocketEssentialSpellingPageState
     }
 
     final targetWord = _words[index].word.toLowerCase();
+    final isArabicWord = RegExp(r'[\u0600-\u06FF]').hasMatch(targetWord);
     final letterChars = targetWord.split('');
 
-    // Add 2 distractor letters (chosen randomly from a pool, not in the target word)
-    const distractorPool = [
+    // Add 2 distractor letters (Arabic pool for Arabic words, English pool for English)
+    const englishDistractorPool = [
       'a',
       'b',
       'c',
@@ -500,6 +513,29 @@ class _PocketEssentialSpellingPageState
       'w',
       'y'
     ];
+    const arabicDistractorPool = [
+      'ا',
+      'ب',
+      'ت',
+      'ج',
+      'ح',
+      'د',
+      'ر',
+      'س',
+      'ش',
+      'ع',
+      'ف',
+      'ق',
+      'ك',
+      'ل',
+      'م',
+      'ن',
+      'ه',
+      'و',
+      'ي'
+    ];
+    final distractorPool =
+        isArabicWord ? arabicDistractorPool : englishDistractorPool;
     final rng = math.Random();
     final distractorPoolFiltered =
         distractorPool.where((c) => !letterChars.contains(c)).toList();
@@ -510,7 +546,7 @@ class _PocketEssentialSpellingPageState
       allLetters.add(distractorPoolFiltered[0]);
       allLetters.add(distractorPoolFiltered[1]);
     } else {
-      allLetters.add('z');
+      allLetters.add(isArabicWord ? 'ز' : 'z');
     }
 
     allLetters.shuffle(rng);
@@ -520,7 +556,7 @@ class _PocketEssentialSpellingPageState
     for (int i = 0; i < allLetters.length; i++) {
       bank.add(LetterTileItem(
         id: 'q${index}_tile_${i}_${allLetters[i]}',
-        letter: allLetters[i].toUpperCase(),
+        letter: isArabicWord ? allLetters[i] : allLetters[i].toUpperCase(),
         color: _candyColors[i % _candyColors.length],
         isUsed: false,
       ));
@@ -690,7 +726,7 @@ class _PocketEssentialSpellingPageState
         _isAnswerValidated = true;
         _isAnswerCorrect = false;
         _validationFeedback =
-            '❌ Not quite. Tap slots to change or tap 👂 to listen again.';
+            '❌ Not quite. Correct: ${_words[_examQuestionIndex].word}';
       });
 
       _shakeAnimController.forward(from: 0.0);
@@ -1498,7 +1534,70 @@ class _PocketEssentialSpellingPageState
                       child: child,
                     );
                   },
-                  child: Wrap(
+                  child: RegExp(r'[\u0600-\u06FF]').hasMatch(currentWord.word)
+                      ? GestureDetector(
+                          onTap: _onBackspacePressed,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: double.infinity,
+                            constraints: const BoxConstraints(minHeight: 74),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A)
+                                  .withValues(alpha: 0.75),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: _isAnswerCorrect == true
+                                    ? const Color(0xFF10B981)
+                                    : (_isAnswerCorrect == false
+                                        ? const Color(0xFFEF4444)
+                                        : currentWord.color),
+                                width: 2.2,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Directionality(
+                                  textDirection: TextDirection.rtl,
+                                  child: Text(
+                                    _slots
+                                            .whereType<LetterTileItem>()
+                                            .map((t) => t.letter)
+                                            .join('')
+                                            .isEmpty
+                                        ? 'اكتب هنا...'
+                                        : _slots
+                                            .whereType<LetterTileItem>()
+                                            .map((t) => t.letter)
+                                            .join(''),
+                                    style: GoogleFonts.amiri(
+                                      color: _slots
+                                              .whereType<LetterTileItem>()
+                                              .isEmpty
+                                          ? Colors.white30
+                                          : Colors.white,
+                                      fontSize: 38,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${_slots.whereType<LetterTileItem>().length} / ${_slots.length} letters',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white54,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     alignment: WrapAlignment.center,

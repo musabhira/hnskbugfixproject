@@ -697,49 +697,57 @@ class _PocketUsefulPhrasesGamePageState
                 ),
               ),
 
-              // 2. Sentence Construction Area (Locked Anchor + Placed Tiles + Dashed Empty Slots)
-              Wrap(
-                spacing: 8,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  // Placed Tiles (Index 0 is locked Anchor)
-                  ..._placedTiles.map((tile) {
-                    return GestureDetector(
-                      onTap: () => _onPlacedTileTapped(tile),
-                      child: _buildTile(
-                        tile: tile,
-                        isPlaced: true,
-                        isShaking: false,
-                        isHint: false,
-                      ),
-                    );
-                  }),
+              // 2. Sentence Construction Area (RTL for Arabic, LTR for English)
+              Directionality(
+                textDirection: RegExp(r'[\u0600-\u06FF]')
+                        .hasMatch(_dayData.anchorWord)
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    // Placed Tiles (Index 0 is locked Anchor)
+                    ..._placedTiles.map((tile) {
+                      return GestureDetector(
+                        onTap: () => _onPlacedTileTapped(tile),
+                        child: _buildTile(
+                          tile: tile,
+                          isPlaced: true,
+                          isShaking: false,
+                          isHint: false,
+                        ),
+                      );
+                    }),
 
-                  // Dashed Placeholder Slots for remaining words
-                  ...List.generate(remainingSlots, (i) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.03),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFF00E5FF).withValues(alpha: 0.3),
-                          width: 1.5,
+                    // Dashed Placeholder Slots for remaining words
+                    ...List.generate(remainingSlots, (i) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 11),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.03),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color:
+                                const Color(0xFF00E5FF).withValues(alpha: 0.3),
+                            width: 1.5,
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        '••••',
-                        style: GoogleFonts.outfit(
-                          color: Colors.white24,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                        child: Text(
+                          '••••',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white24,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                    );
-                  }),
-                ],
+                      );
+                    }),
+                  ],
+                ),
               ),
             ],
           ),

@@ -843,45 +843,50 @@ class _PocketSentenceBuilderGamePageState
                 ),
               ),
 
-              // Dropped Sentence Word Tiles
-              Wrap(
-                spacing: 12,
-                runSpacing: 14,
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: _placedTiles.isEmpty
-                    ? [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                                color: Colors.white24,
-                                style: BorderStyle.solid),
-                          ),
-                          child: Text(
-                            'Tap the word tiles below in order',
-                            style: GoogleFonts.outfit(
-                              color: Colors.white60,
-                              fontSize: 14,
-                              fontStyle: FontStyle.italic,
+              // Dropped Sentence Word Tiles (RTL for Arabic, LTR for English)
+              Directionality(
+                textDirection: RegExp(r'[\u0600-\u06FF]').hasMatch(round.sentence)
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 14,
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: _placedTiles.isEmpty
+                      ? [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                  color: Colors.white24,
+                                  style: BorderStyle.solid),
+                            ),
+                            child: Text(
+                              'Tap the word tiles below in order',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white60,
+                                fontSize: 14,
+                                fontStyle: FontStyle.italic,
+                              ),
                             ),
                           ),
-                        ),
-                      ]
-                    : _placedTiles.map((tile) {
-                        return GestureDetector(
-                          onTap: () => _onPlacedTileTapped(tile),
-                          child: _buildTileWidget(
-                            tile: tile,
-                            isPlaced: true,
-                            isShaking: false,
-                            isHint: false,
-                          ),
-                        );
-                      }).toList(),
+                        ]
+                      : _placedTiles.map((tile) {
+                          return GestureDetector(
+                            onTap: () => _onPlacedTileTapped(tile),
+                            child: _buildTileWidget(
+                              tile: tile,
+                              isPlaced: true,
+                              isShaking: false,
+                              isHint: false,
+                            ),
+                          );
+                        }).toList(),
+                ),
               ),
             ],
           ),

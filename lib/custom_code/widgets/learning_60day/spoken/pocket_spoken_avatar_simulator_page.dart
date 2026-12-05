@@ -29,19 +29,27 @@ import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.da
 class PocketSpokenAvatarSimulatorPage extends StatefulWidget {
   final int day;
   final VoidCallback? onCompleted;
+  final DaySpokenSimulatorPlan? customPlan;
 
   const PocketSpokenAvatarSimulatorPage({
     super.key,
     required this.day,
     this.onCompleted,
+    this.customPlan,
   });
 
-  static Future<bool?> launch(BuildContext context, {required int day, VoidCallback? onCompleted}) {
+  static Future<bool?> launch(
+    BuildContext context, {
+    required int day,
+    VoidCallback? onCompleted,
+    DaySpokenSimulatorPlan? customPlan,
+  }) {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => PocketSpokenAvatarSimulatorPage(
           day: day,
           onCompleted: onCompleted,
+          customPlan: customPlan,
         ),
       ),
     );
@@ -93,7 +101,8 @@ class _PocketSpokenAvatarSimulatorPageState extends State<PocketSpokenAvatarSimu
   @override
   void initState() {
     super.initState();
-    _plan = Pocket90DaySpokenSimulatorData.getPlanForDay(widget.day);
+    _plan = widget.customPlan ??
+        Pocket90DaySpokenSimulatorData.getPlanForDay(widget.day);
 
     _pulseController = AnimationController(
       vsync: this,

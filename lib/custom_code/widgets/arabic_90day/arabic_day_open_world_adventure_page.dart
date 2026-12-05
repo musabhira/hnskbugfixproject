@@ -3897,17 +3897,17 @@ class _ArabicDayOpenWorldAdventurePageState
       case 2:
         return _StepInfo(
           widget.day == 1
-              ? 'Arabic Sentence Builder'
+              ? 'Arabic Spelling Master'
               : 'Arabic Vocabulary Builder',
-          widget.day == 1 ? '🧩' : '📚',
+          widget.day == 1 ? '⌨️' : '📚',
           const Color(0xFF00E5FF),
         );
       case 3:
         return _StepInfo(
           widget.day == 1
-              ? 'Arabic Spelling Master'
+              ? 'Arabic Sentence Builder'
               : 'Arabic Grammar & Secret Code',
-          widget.day == 1 ? '⌨️' : '🔐',
+          widget.day == 1 ? '🧩' : '🔐',
           const Color(0xFF38BDF8),
         );
       case 4:
@@ -4260,11 +4260,11 @@ class _ArabicDayOpenWorldAdventurePageState
     }
     if (s == 2) {
       if (day == 1) {
-        await PocketSentenceBuilderGamePage.show(
+        await PocketEssentialSpellingPage.show(
           context,
           day: day,
           userId: uid,
-          customRounds: ArabicDay1EnglishUiData.day1SentenceRounds,
+          customWords: ArabicDay1EnglishUiData.day1SpellingWords,
           onStepFinished: (_) => _onStepCompleted(2),
         );
       } else {
@@ -4280,11 +4280,11 @@ class _ArabicDayOpenWorldAdventurePageState
     }
     if (s == 3) {
       if (day == 1) {
-        await PocketEssentialSpellingPage.show(
+        await PocketSentenceBuilderGamePage.show(
           context,
           day: day,
           userId: uid,
-          customWords: ArabicDay1EnglishUiData.day1SpellingWords,
+          customRounds: ArabicDay1EnglishUiData.day1SentenceRounds,
           onStepFinished: (_) => _onStepCompleted(3),
         );
       } else {
@@ -4317,13 +4317,15 @@ class _ArabicDayOpenWorldAdventurePageState
     }
     if (s == 5) {
       if (day == 1) {
-        await PocketDay1Step3AvatarChatPage.show(
+        final res = await PocketSpokenAvatarSimulatorPage.launch(
           context,
           day: day,
-          stepIndex: 5,
-          userId: uid,
-          onStepFinished: (_) => _onStepCompleted(5),
+          customPlan: ArabicDay1EnglishUiData.day1SpokenPlan,
+          onCompleted: () => _onStepCompleted(5),
         );
+        if (res == true) {
+          await _onStepCompleted(5);
+        }
       } else {
         await ArabicSpokenPracticePage.show(
           context,

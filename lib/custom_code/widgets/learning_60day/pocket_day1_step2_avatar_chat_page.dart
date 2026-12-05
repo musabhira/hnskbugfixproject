@@ -548,10 +548,13 @@ class _PocketDay1Step2AvatarChatPageState
 
   /// Phase 1: Greeting & Initial Diagnostic
   void _startWelcomeDiagnosticFlow() {
+    final isArabic = widget.customCheckpoints != null;
+    final langLabel = isArabic ? 'Arabic' : 'English';
     final promptEn =
-        'Hi $_userName! Shall we learn 20 essential everyday English words today? 📚';
-    final promptMl =
-        'ഹായ് $_userName! നമുക്ക് നിത്യജീവിതത്തിലെ 20 പ്രധാനപ്പെട്ട വാക്കുകൾ പഠിച്ചാലോ?';
+        'Hi $_userName! Shall we learn 20 essential everyday $langLabel words today? 📚';
+    final promptMl = isArabic
+        ? 'ഹായ് $_userName! നമുക്ക് നിത്യജീവിതത്തിലെ 20 പ്രധാനപ്പെട്ട അറബി വാക്കുകൾ പഠിച്ചാലോ?'
+        : 'ഹായ് $_userName! നമുക്ക് നിത്യജീവിതത്തിലെ 20 പ്രധാനപ്പെട്ട വാക്കുകൾ പഠിച്ചാലോ?';
 
     _currentExpectedVoicePhrase = 'Yes';
     _currentWordIndex = 0;
@@ -565,7 +568,7 @@ class _PocketDay1Step2AvatarChatPageState
           textEn: promptEn,
           textNative: promptMl,
           audioText:
-              'Hi $_userName! Shall we learn 20 essential everyday English words today?',
+              'Hi $_userName! Shall we learn 20 essential everyday $langLabel words today?',
           speakThisPrompt: 'Speak or Tap the Answer:',
           inBubbleOptions: [
             Step2InBubbleOption(
@@ -600,7 +603,7 @@ class _PocketDay1Step2AvatarChatPageState
     });
 
     _speak(
-        'Hi $_userName! Shall we learn 20 essential everyday English words today?');
+        'Hi $_userName! Shall we learn 20 essential everyday $langLabel words today?');
     _scrollToBottom();
   }
 
