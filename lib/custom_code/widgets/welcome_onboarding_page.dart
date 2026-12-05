@@ -5747,15 +5747,25 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
 
                             const SizedBox(height: 12),
 
-                            // Toggle Sign In vs Sign Up
+                            // Toggle Sign In vs Onboarding Sign Up
                             Center(
                               child: TextButton(
                                 onPressed: () {
-                                  setState(() {
-                                    _isSignUpMode = !_isSignUpMode;
-                                    _useCustomPassword = true;
-                                    _errorMessage = null;
-                                  });
+                                  HapticFeedback.lightImpact();
+                                  if (!_isSignUpMode) {
+                                    setState(() {
+                                      _errorMessage = null;
+                                      _mode = WelcomeMode.onboarding;
+                                      _currentStep = 0;
+                                    });
+                                    _speakStepPrompt(0);
+                                  } else {
+                                    setState(() {
+                                      _isSignUpMode = false;
+                                      _useCustomPassword = true;
+                                      _errorMessage = null;
+                                    });
+                                  }
                                 },
                                 child: Text(
                                   _isSignUpMode
