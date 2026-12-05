@@ -2706,6 +2706,105 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     );
   }
 
+  Widget _buildAppUpdateChatTile(bool isDark) {
+    return ValueListenableBuilder<({String version, String storeUrl})?>(
+      valueListenable: PocketAppUpdateService.availableUpdateNotifier,
+      builder: (context, updateInfo, _) {
+        if (updateInfo == null) {
+          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        }
+        return SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () async {
+                HapticFeedback.lightImpact();
+                final uri = Uri.tryParse(updateInfo.storeUrl);
+                if (uri != null) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF161D2A)
+                      : const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+                    width: 1.1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.system_update_rounded,
+                        color: Color(0xFF38BDF8),
+                        size: 19,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Latest App Update',
+                            style: GoogleFonts.outfit(
+                              color: isDark ? Colors.white : Colors.black,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            'New v${updateInfo.version} is ready • Tap to update',
+                            style: GoogleFonts.inter(
+                              color: isDark ? Colors.white60 : Colors.black54,
+                              fontSize: 11,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF38BDF8),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'Update',
+                        style: GoogleFonts.outfit(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildVibeUploadStatusTile(bool isDark) {
     return ValueListenableBuilder<VibeUploadTask?>(
       valueListenable: PocketVibesUploadManager.instance.activeTask,
@@ -5717,6 +5816,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                 if (_chatCategoryFilterIndex == 0) ...[
                   _buildAllTabChatActionButtons(isDark),
                   _buildVibeUploadStatusTile(isDark),
+                  _buildAppUpdateChatTile(isDark),
                 ],
                 if (_pendingRequests.isNotEmpty &&
                     _chatCategoryFilterIndex == 0)

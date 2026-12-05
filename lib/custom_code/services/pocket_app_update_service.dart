@@ -28,6 +28,10 @@ class PocketAppUpdateService {
 
   static const String _kPromptCountPrefix = 'update_prompt_count_v_';
 
+  /// Live notifier holding available update info when installed build is outdated, or null if up-to-date.
+  static final ValueNotifier<({String version, String storeUrl})?>
+      availableUpdateNotifier = ValueNotifier(null);
+
   /// Show a preview of the in-app update dialog directly (Admin Panel testing)
   static Future<void> showPreviewDialog(
     BuildContext context,
@@ -67,7 +71,10 @@ class PocketAppUpdateService {
 
       // 1. Fetch active production release for current platform from PocketReleaseService
       final activeRelease = await PocketReleaseService.fetchActiveProductionRelease(platform);
-      if (activeRelease == null) return; // No active release configured
+      if (activeRelease == null) {
+        availableUpdateNotifier.value = null;
+        return; // No active release configured
+      }
 
       final String remoteVersion = activeRelease.version;
       final int remoteBuild = activeRelease.buildNumber;
@@ -85,8 +92,14 @@ class PocketAppUpdateService {
       );
 
       if (!hasNewerVersion) {
+        availableUpdateNotifier.value = null;
         return; // Installed version is equal to or newer than target production! Never prompt.
       }
+
+      availableUpdateNotifier.value = (
+        version: remoteVersion,
+        storeUrl: storeUrl,
+      );
 
       // 3. Prompt history counter
       final prefs = await SharedPreferences.getInstance();
@@ -133,7 +146,10 @@ class PocketAppUpdateService {
 
       final activeRelease =
           await PocketReleaseService.fetchActiveProductionRelease(platform);
-      if (activeRelease == null) return null;
+      if (activeRelease == null) {
+        availableUpdateNotifier.value = null;
+        return null;
+      }
 
       final bool hasNewerVersion =
           PocketReleaseService.isInstalledBuildOutdated(
@@ -142,12 +158,20 @@ class PocketAppUpdateService {
         targetVersion: activeRelease.version,
         targetBuild: activeRelease.buildNumber,
       );
-      if (!hasNewerVersion) return null;
+      if (!hasNewerVersion) {
+        availableUpdateNotifier.value = null;
+        return null;
+      }
 
-      return (activeRelease.storeUrl != null &&
+      final resolvedUrl = (activeRelease.storeUrl != null &&
               activeRelease.storeUrl!.trim().isNotEmpty)
           ? activeRelease.storeUrl!.trim()
           : (Platform.isIOS ? defaultIosStoreUrl : defaultAndroidPlayStoreUrl);
+      availableUpdateNotifier.value = (
+        version: activeRelease.version,
+        storeUrl: resolvedUrl,
+      );
+      return resolvedUrl;
     } catch (e) {
       if (kDebugMode) {
         print('PocketAppUpdateService getAvailableUpdateStoreUrl error: $e');
