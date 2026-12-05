@@ -455,7 +455,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
 
     final prefs = await SharedPreferences.getInstance();
     final lastCompDay =
-        prefs.getInt('learning_de_last_completed_day_$uid') ?? 0;
+        prefs.getInt('learning_ar_last_completed_day_$uid') ?? 0;
 
     // Collect all actually completed days and completion dates for this user
     final Set<int> completed = {};
@@ -507,7 +507,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
     int calculatedCurrentDay = activeDay.clamp(1, _totalDays);
 
     // Sync persisted state with active level
-    await prefs.setInt('pocket_learning_de_stage_$uid', calculatedCurrentDay);
+    await prefs.setInt('pocket_learning_ar_stage_$uid', calculatedCurrentDay);
     await prefs.setInt('learning_ar_day_$uid', calculatedCurrentDay);
 
     final effectiveDay = calculatedCurrentDay;
@@ -814,7 +814,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
       if (stepIndex == 17) {
         await prefs.setBool(
             'pocket_ar_day_${uid}_${day}_steps_completed', true);
-        await prefs.setInt('learning_de_last_completed_day_$uid', day);
+        await prefs.setInt('learning_ar_last_completed_day_$uid', day);
         final now = DateTime.now();
         final todayStr = '${now.year}-${now.month}-${now.day}';
         final existingStepsDate =
@@ -827,7 +827,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
         // 🚀 User Audio Requirement: As soon as Day D learning missions are completed,
         // user has mastered Day D! Upgrade their level & learning_day in Supabase profile immediately:
         final nextDay = day + 1;
-        await prefs.setInt('pocket_learning_de_stage_$uid', nextDay);
+        await prefs.setInt('pocket_learning_ar_stage_$uid', nextDay);
         await prefs.setInt('learning_ar_day_$uid', nextDay);
         final int enDay = prefs.getInt('learning_day_$uid') ?? 1;
         final int pscDay = prefs.getInt('learning_psc_day_$uid') ?? 1;
@@ -6495,10 +6495,10 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
     if (uid != null && uid.isNotEmpty) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('pocket_de_gate_${uid}_${day}_breached', true);
+      await prefs.setBool('pocket_ar_gate_${uid}_${day}_breached', true);
       await prefs.setBool('pocket_ar_day_${uid}_${day}_completed', true);
       await prefs.setBool('pocket_ar_day_${uid}_${day}_steps_completed', true);
-      await prefs.setInt('learning_de_last_completed_day_$uid', day);
+      await prefs.setInt('learning_ar_last_completed_day_$uid', day);
       final now = DateTime.now();
       final todayStr = '${now.year}-${now.month}-${now.day}';
       final existingStepsDate =
@@ -6515,7 +6515,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
               : todayStr;
       await prefs.setString(
           'learning_ar_day_${uid}_${day}_completed_date', dateToRecord);
-      await prefs.setInt('pocket_learning_de_stage_$uid', day + 1);
+      await prefs.setInt('pocket_learning_ar_stage_$uid', day + 1);
       await prefs.setInt('learning_ar_day_$uid', day + 1);
       await prefs.setBool('pocket_ar_day_${uid}_${day + 1}_unlocked', true);
 

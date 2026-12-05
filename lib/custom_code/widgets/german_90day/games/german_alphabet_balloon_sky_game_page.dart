@@ -166,8 +166,19 @@ class _GermanAlphabetBalloonSkyGamePageState
   Future<void> _initTts() async {
     _tts = FlutterTts();
     try {
+      if (!kIsWeb && Platform.isIOS) {
+        await _tts.setSharedInstance(true);
+        await _tts.setIosAudioCategory(
+          IosTextToSpeechAudioCategory.playback,
+          [
+            IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+            IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+            IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+          ],
+        );
+      }
       await _tts.setLanguage('de-DE');
-      await _tts.setSpeechRate(0.48);
+      await _tts.setSpeechRate(0.46);
       await _tts.setVolume(1.0);
       await _tts.setPitch(1.0);
     } catch (_) {}
@@ -315,9 +326,8 @@ class _GermanAlphabetBalloonSkyGamePageState
       _poppedLetters.add(balloon.letter);
     });
 
-    // 🛑 User Directive: NEVER speak "A for Apple" from the game side!
-    // Pronounce ONLY the alphabet letter ("A")!
-    _speak(balloon.letter);
+    // Pronounce German letter + German word clearly in de-DE (e.g. "A, Apfel")
+    _speak('${balloon.letter}, ${balloon.word}');
   }
 
   /// Handles Child Tapping the Minimal Bottom Floating Mic Button

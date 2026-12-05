@@ -40,6 +40,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
 
   // Sound Pop Game state
   bool _ready = Arabic90DayCurriculumData.isLoaded;
+  bool _usePhoneticVoice = true; // Manglish / Phonetic EN default for clear iOS/Android playback
   int _gameScore = 0;
   int _gameRound = 0;
   ArabicLetterInfo? _targetLetter;
@@ -84,12 +85,19 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
     } catch (_) {}
   }
 
-  Future<void> _speak(String text) async {
+  Future<void> _speak(String arText, {String? phoneticText}) async {
     HapticFeedback.selectionClick();
     try {
       await _tts.stop();
-      await _tts.setLanguage('ar-SA');
-      await _tts.speak(text);
+      if (_usePhoneticVoice &&
+          phoneticText != null &&
+          phoneticText.trim().isNotEmpty) {
+        await _tts.setLanguage('en-IN');
+        await _tts.speak(phoneticText.trim());
+      } else {
+        await _tts.setLanguage('ar-SA');
+        await _tts.speak(arText);
+      }
     } catch (_) {}
   }
 
@@ -126,6 +134,38 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           '🇸🇦 Day 1: Alif-Baa (28 Letters)',
           style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 16),
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _usePhoneticVoice = !_usePhoneticVoice);
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: _usePhoneticVoice
+                      ? emerald.withValues(alpha: 0.22)
+                      : gold.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _usePhoneticVoice ? emerald : gold,
+                  ),
+                ),
+                child: Text(
+                  _usePhoneticVoice ? '🗣️ Phonetic' : '🇸🇦 Arabic',
+                  style: GoogleFonts.outfit(
+                    color: _usePhoneticVoice ? emerald : gold,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabCtrl,
           indicatorColor: gold,
@@ -178,7 +218,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
               Row(
                 children: [
                   GestureDetector(
-                    onTap: () => _speak(current.nameAr),
+                    onTap: () => _speak(current.nameAr, phoneticText: current.nameEn),
                     child: Container(
                       width: 78,
                       height: 78,
@@ -216,7 +256,10 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                             const Spacer(),
                             IconButton(
                               onPressed: () => _speak(
-                                  '${current.nameAr} ... ${current.exampleWord}'),
+                                '${current.nameAr} ... ${current.exampleWord}',
+                                phoneticText:
+                                    '${current.nameEn}, ${current.exampleTranslit}',
+                              ),
                               icon: Icon(Icons.volume_up_rounded, color: emerald),
                             ),
                           ],
@@ -270,7 +313,8 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
               ),
               const SizedBox(height: 10),
               InkWell(
-                onTap: () => _speak(current.exampleWord),
+                onTap: () => _speak(current.exampleWord,
+                    phoneticText: current.exampleTranslit),
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   padding:
@@ -322,7 +366,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                 return InkWell(
                   onTap: () {
                     setState(() => _selectedLetterIdx = i);
-                    _speak(item.nameAr);
+                    _speak(item.nameAr, phoneticText: item.nameEn);
                   },
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
@@ -412,7 +456,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
         ...Arabic90DayCurriculumData.harakatList.map((h) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: InkWell(
-                onTap: () => _speak(h.exampleWithBaa),
+                onTap: () => _speak(h.exampleWithBaa, phoneticText: h.exampleSound),
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
                   padding: const EdgeInsets.all(12),
@@ -493,7 +537,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           itemBuilder: (context, i) {
             final n = Arabic90DayCurriculumData.numbers1To20[i];
             return InkWell(
-              onTap: () => _speak(n.wordAr),
+              onTap: () => _speak(n.wordAr, phoneticText: n.translit),
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -568,7 +612,8 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           ElevatedButton.icon(
             onPressed: _targetLetter == null
                 ? null
-                : () => _speak(_targetLetter!.nameAr),
+                : () => _speak(_targetLetter!.nameAr,
+                    phoneticText: _targetLetter!.nameEn),
             icon: const Icon(Icons.volume_up_rounded),
             label: Text(
               'Play Letter Sound (${_targetLetter?.nameEn ?? ''})',
@@ -618,7 +663,7 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
                           '❌ തെറ്റ്! ശരി: ${target.letter} (${target.nameEn})';
                     }
                   });
-                  _speak(target.nameAr);
+                  _speak(target.nameAr, phoneticText: target.nameEn);
                   Future.delayed(const Duration(milliseconds: 900), () {
                     if (!mounted) return;
                     setState(() {
