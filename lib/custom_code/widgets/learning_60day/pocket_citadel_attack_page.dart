@@ -798,6 +798,9 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
   int _defenderScore = 0;
   late final TransformationController _transformationController;
   final ValueNotifier<double> _zoomScaleNotifier = ValueNotifier<double>(1.0);
+  final ValueNotifier<bool> _isCardHiddenByZoomNotifier =
+      ValueNotifier<bool>(false);
+  Timer? _cardRevealTimer;
   bool _hasInitializedTransform = false;
   bool? _manualNightOverride;
 
@@ -897,9 +900,11 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
     PocketGameAudioService.instance.stop();
     _combatTimer?.cancel();
     _protectionCountdownTimer?.cancel();
+    _cardRevealTimer?.cancel();
     _transformationController.dispose();
     _cameraAnimationController.dispose();
     _zoomScaleNotifier.dispose();
+    _isCardHiddenByZoomNotifier.dispose();
     _shakeController.dispose();
     _beamController.dispose();
     _particleController.dispose();
@@ -2056,6 +2061,36 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     transformationController: _transformationController,
                     minScale: minScale,
                     maxScale: maxScale,
+                    onInteractionStart: (_) {
+                      _cardRevealTimer?.cancel();
+                    },
+                    onInteractionUpdate: (details) {
+                      _cardRevealTimer?.cancel();
+                      if (details.pointerCount >= 2) {
+                        if (details.scale > 1.02) {
+                          if (!_isCardHiddenByZoomNotifier.value) {
+                            _isCardHiddenByZoomNotifier.value = true;
+                          }
+                        } else if (details.scale < 0.98) {
+                          if (_isCardHiddenByZoomNotifier.value) {
+                            _isCardHiddenByZoomNotifier.value = false;
+                          }
+                        }
+                      } else if (details.focalPointDelta.distance > 1.5) {
+                        if (!_isCardHiddenByZoomNotifier.value) {
+                          _isCardHiddenByZoomNotifier.value = true;
+                        }
+                      }
+                    },
+                    onInteractionEnd: (_) {
+                      _cardRevealTimer?.cancel();
+                      _cardRevealTimer =
+                          Timer(const Duration(milliseconds: 900), () {
+                        if (mounted && _isCardHiddenByZoomNotifier.value) {
+                          _isCardHiddenByZoomNotifier.value = false;
+                        }
+                      });
+                    },
                     boundaryMargin: EdgeInsets.zero,
                     constrained: false,
                     clipBehavior: Clip.hardEdge,
@@ -2450,11 +2485,30 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     bottom: collapsedH + 10.0,
                     left: 0,
                     right: 0,
-                    child: Opacity(
-                      opacity: (1.0 - _profileDrawerController.value * 2.5)
-                          .clamp(0.0, 1.0),
-                      child: IgnorePointer(
-                        ignoring: _profileDrawerController.value > 0.1,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _isCardHiddenByZoomNotifier,
+                      builder: (context, isHiddenByZoom, child) {
+                        return AnimatedSlide(
+                          offset: isHiddenByZoom
+                              ? const Offset(0, 1.35)
+                              : Offset.zero,
+                          duration: const Duration(milliseconds: 520),
+                          curve: Curves.easeInOutCubic,
+                          child: AnimatedOpacity(
+                            opacity: isHiddenByZoom ? 0.0 : 1.0,
+                            duration: const Duration(milliseconds: 450),
+                            curve: Curves.easeInOutCubic,
+                            child: IgnorePointer(
+                              ignoring: isHiddenByZoom ||
+                                  _profileDrawerController.value > 0.1,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Opacity(
+                        opacity: (1.0 - _profileDrawerController.value * 2.5)
+                            .clamp(0.0, 1.0),
                         child: _buildBottomAttackSection(),
                       ),
                     ),
