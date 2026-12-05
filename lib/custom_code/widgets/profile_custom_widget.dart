@@ -496,23 +496,14 @@ class _ProfileCustomWidgetState extends State<ProfileCustomWidget> {
       final sanitizedName = _sanitizeContent(_nameController.text).trim();
       final sanitizedBio = _sanitizeContent(_bioController.text);
 
-      // Ensure public.users row exists and sync display_name/name without failing if email constraint is touched
+      // Ensure public.users row exists without failing if email constraint is touched
       try {
-        final userRow = <String, dynamic>{
-          'id': _currentUserId,
-          'display_name': sanitizedName,
-          'name': sanitizedName,
-        };
+        final userRow = <String, dynamic>{'id': _currentUserId};
         if (currentUser.email != null && currentUser.email!.trim().isNotEmpty) {
           userRow['email'] = currentUser.email!.trim();
         }
         await _supabase.from('users').upsert(userRow, onConflict: 'id');
       } catch (e) {
-        try {
-          await _supabase
-              .from('users')
-              .upsert({'id': _currentUserId}, onConflict: 'id');
-        } catch (_) {}
         debugPrint('Non-critical: users table upsert: $e');
       }
 
@@ -543,7 +534,6 @@ class _ProfileCustomWidgetState extends State<ProfileCustomWidget> {
         'user_id': _currentUserId,
         'name': sanitizedName,
         'display_name': sanitizedName,
-        'first_name': sanitizedName,
         'profile_image_url': _imageUrl,
         'shop_name': sanitizedName,
         'slug': targetSlug,
