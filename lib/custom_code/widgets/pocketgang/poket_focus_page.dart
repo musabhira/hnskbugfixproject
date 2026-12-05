@@ -3230,7 +3230,7 @@ class _FocusPetFlameGame extends FlameGame {
       Paint()..color = const Color(0xFF0F172A),
     );
 
-    // 7. Garden Objects (Right: Plant, Food Bowl, Toy Ball)
+    // 7. Garden Objects (Right: Plant, Food Bowl, Toy Ball, & Swaying Flowers)
     final rightX = w - 76.0;
     canvas.drawRect(
       Rect.fromLTWH(rightX + 42, groundY - 16, 16, 16),
@@ -3253,24 +3253,86 @@ class _FocusPetFlameGame extends FlameGame {
       8,
       Paint()..color = accent,
     );
+    // Swaying Pixel Flowers
+    for (int f = 0; f < 3; f++) {
+      final fx = 94.0 + f * 72.0 + math.sin(_time * 2.2 + f) * 1.5;
+      canvas.drawRect(
+        Rect.fromLTWH(fx, groundY - 9, 3, 9),
+        Paint()..color = const Color(0xFF34D399),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(fx - 2, groundY - 13, 7, 5),
+        Paint()..color = f.isEven ? accent : const Color(0xFFF472B6),
+      );
+    }
 
-    // 8. Bigger Expressive Pixel Pet (12x10 grid at 5.2px per pixel)
-    const px = 5.2;
+    // 7.5 Study Desk + Mini ABC Blackboard + Glowing Study Lamp (when Focus Timer is ON!)
+    if (isFocusRunning) {
+      final deskX = w * 0.5 - 38.0;
+      // Mini Blackboard behind the desk
+      canvas.drawRect(
+        Rect.fromLTWH(deskX + 12, groundY - 98, 56, 36),
+        Paint()..color = const Color(0xFF064E3B),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(deskX + 12, groundY - 98, 56, 36),
+        Paint()
+          ..color = const Color(0xFF92400E)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+      final boardTp = TextPainter(
+        text: TextSpan(
+          text: 'A B C',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.92),
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      boardTp.paint(canvas, Offset(deskX + 20, groundY - 87));
+
+      // Warm Glowing Study Lamp on the desk
+      final lampX = deskX + 64.0;
+      canvas.drawPath(
+        Path()
+          ..moveTo(lampX, groundY - 40)
+          ..lineTo(lampX - 24, groundY)
+          ..lineTo(lampX + 14, groundY)
+          ..close(),
+        Paint()..color = accent.withValues(alpha: 0.14),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(lampX - 2, groundY - 40, 4, 22),
+        Paint()..color = Colors.white70,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(lampX - 8, groundY - 46, 14, 8),
+        Paint()..color = accent,
+      );
+    }
+
+    // 8. Bigger Expressive Pixel Pet (12x10 grid at 6.5px per pixel)
+    const px = 6.5;
     final cx = _petX * w;
     final jumpY = _jumpTimer > 0
         ? math.sin((_jumpTimer / 0.45) * math.pi) * 34.0
         : 0.0;
     final isNapping = !isFocusRunning && _napTimer > 0 && jumpY == 0;
     final stepPhase = (_petX * 42).floor() % 2;
+    final studyBob = isFocusRunning ? (math.sin(_time * 4.5).abs() * 3.5) : 0.0;
     final walkBob = (!isNapping && !isFocusRunning && stepPhase == 1) ? 2.5 : 0.0;
-    final baseY = groundY - jumpY - walkBob + (isNapping ? 6.0 : 0.0);
+    final baseY = groundY - jumpY - walkBob - studyBob + (isNapping ? 6.0 : 0.0);
 
     // Shadow
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(cx, groundY + 3),
-        width: (52 - jumpY * 0.45).clamp(22, 52),
-        height: 8,
+        width: (64 - jumpY * 0.45).clamp(28, 64),
+        height: 9,
       ),
       Paint()..color = Colors.black.withValues(alpha: 0.35),
     );
@@ -3312,21 +3374,12 @@ class _FocusPetFlameGame extends FlameGame {
     drawPixel(3, 4, cheek);
     drawPixel(8, 4, cheek);
 
-    // Study Glasses + Open Book when Focus Timer is ON!
+    // Study Glasses + Desk + Glowing Book + Floating A/B/C Study Bubbles when Focus Timer is ON!
     if (isFocusRunning) {
       drawPixel(3, 3, Colors.white);
       drawPixel(5, 3, Colors.white);
       drawPixel(6, 3, Colors.white);
       drawPixel(8, 3, Colors.white);
-      // Glowing open study book right in front of the pet
-      canvas.drawRect(
-        Rect.fromLTWH(cx - 18, groundY - 12, 36, 12),
-        Paint()..color = Colors.white,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(cx - 18, groundY - 12, 36, 3),
-        Paint()..color = accent,
-      );
     }
 
     // Body + Collar
@@ -3351,6 +3404,51 @@ class _FocusPetFlameGame extends FlameGame {
       } else {
         drawPixel(2, 9, ear);
         drawPixel(8, 9, ear);
+      }
+    }
+
+    if (isFocusRunning) {
+      // Wooden Study Desk + Open Glowing Book in front of the big pet
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 28, groundY - 16, 56, 5),
+        Paint()..color = const Color(0xFFB45309),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 24, groundY - 11, 5, 11),
+        Paint()..color = const Color(0xFF78350F),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(cx + 19, groundY - 11, 5, 11),
+        Paint()..color = const Color(0xFF78350F),
+      );
+      // Open Book
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 16, groundY - 24, 32, 9),
+        Paint()..color = Colors.white,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 1, groundY - 24, 2, 9),
+        Paint()..color = accent,
+      );
+
+      // Floating Study Letters (A, B, C, ✨)
+      const tokens = ['A', 'B', 'C', '✨'];
+      for (int i = 0; i < 3; i++) {
+        final prog = ((_time * 0.45 + i * 0.33) % 1.0);
+        final tx = cx - 22 + i * 20 + math.sin(_time * 3 + i) * 4;
+        final ty = baseY - 68 - prog * 46;
+        final stp = TextPainter(
+          text: TextSpan(
+            text: tokens[(i + _time.floor()) % tokens.length],
+            style: TextStyle(
+              color: accent.withValues(alpha: (1.0 - prog).clamp(0.0, 1.0)),
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        stp.paint(canvas, Offset(tx, ty));
       }
     }
 

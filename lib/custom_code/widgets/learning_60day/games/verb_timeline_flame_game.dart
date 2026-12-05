@@ -905,29 +905,32 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.white12),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 item.baseVerb.toUpperCase(),
+                textAlign: TextAlign.center,
                 style: GoogleFonts.outfit(
                   color: Colors.white,
-                  fontSize: 22,
+                  fontSize: item.baseVerb.length > 14 ? 17 : 21,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
+                  letterSpacing: 1.0,
                 ),
               ),
-              const SizedBox(width: 10),
               const Text(
                 '•',
                 style: TextStyle(color: Colors.white38, fontSize: 16),
               ),
-              const SizedBox(width: 10),
               Text(
                 localizedMeaning,
+                textAlign: TextAlign.center,
                 style: PocketVerbLocalizationService.getNativeTextStyle(
                   color: const Color(0xFF00E5FF),
-                  fontSize: 15,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
