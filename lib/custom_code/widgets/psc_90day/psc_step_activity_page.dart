@@ -74,6 +74,15 @@ class _PscStepActivityPageState extends State<PscStepActivityPage>
   List<String> _visibleBank = [];
   bool _roundDone = false;
 
+  // Single-Select Word-Bank MCQ state (for Malayalam, English, Maths)
+  String? _selectedMcqOption;
+  List<String> _shuffledMcqOptions = [];
+
+  bool get _isSingleSelectMcqMode =>
+      widget.mode == PscStepMode.malayalamDaily ||
+      widget.mode == PscStepMode.englishDaily ||
+      widget.mode == PscStepMode.mathsSprint;
+
   // 4-pair Matcher state
   String? _selectedLeft;
   final Set<String> _matchedLefts = {};
@@ -118,6 +127,17 @@ class _PscStepActivityPageState extends State<PscStepActivityPage>
       return;
     }
     final item = _items[_idx];
+    if (_isSingleSelectMcqMode) {
+      final opts = List<String>.from(item.options);
+      if (!opts.contains(item.answer)) {
+        opts.insert(0, item.answer);
+      }
+      opts.shuffle(math.Random(widget.day * 31 + _idx * 7));
+      _shuffledMcqOptions = opts;
+      _selectedMcqOption = null;
+      _roundDone = false;
+      return;
+    }
     final words = item.answer
         .trim()
         .split(RegExp(r'\s+'))
@@ -155,6 +175,24 @@ class _PscStepActivityPageState extends State<PscStepActivityPage>
     }
     batch.shuffle(math.Random(widget.day * 19 + _idx + _batchStart));
     _visibleBank = batch.take(4).toList();
+  }
+
+  void _onTapMcqOption(String option) {
+    if (_roundDone) return;
+    final item = _items[_idx];
+    final isCorrect = option == item.answer;
+    if (isCorrect) {
+      HapticFeedback.lightImpact();
+      PocketGameSfx.instance.playSnapCorrect();
+    } else {
+      HapticFeedback.heavyImpact();
+      PocketGameSfx.instance.playErrorBuzz();
+      _shakeCtrl.forward(from: 0);
+    }
+    setState(() {
+      _selectedMcqOption = option;
+      _roundDone = true;
+    });
   }
 
   void _onTapWord(String word) {
@@ -491,6 +529,223 @@ class _PscStepActivityPageState extends State<PscStepActivityPage>
                         ],
                       ),
                     ),
+                  ] else if (_isSingleSelectMcqMode) ...[
+                    // Sentence-Builder-Inspired PSC Question Card + Colorful Word-Bank Single-Select
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: theme.cardBg,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                            color: theme.accent.withValues(alpha: 0.65),
+                            width: 1.5),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  style: GoogleFonts.outfit(
+                                    color: theme.accent,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: theme.secondary.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                      color: theme.secondary
+                                          .withValues(alpha: 0.5)),
+                                ),
+                                child: Text(
+                                  '🔥 PSC PYQ',
+                                  style: GoogleFonts.outfit(
+                                    color: theme.secondary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: () => _speak(item.prompt),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white10,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(Icons.volume_up_rounded,
+                                      size: 16, color: Colors.white70),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white12),
+                            ),
+                            child: Text(
+                              item.prompt,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _roundDone
+                                  ? (_selectedMcqOption == item.answer
+                                      ? const Color(0xFF064E3B)
+                                      : const Color(0xFF7F1D1D))
+                                  : Colors.white10,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: _roundDone
+                                    ? (_selectedMcqOption == item.answer
+                                        ? Colors.greenAccent
+                                        : Colors.redAccent)
+                                    : Colors.white24,
+                              ),
+                            ),
+                            child: Text(
+                              _selectedMcqOption ?? '____ (Select one answer below)',
+                              style: GoogleFonts.outfit(
+                                color: _selectedMcqOption != null
+                                    ? Colors.white
+                                    : Colors.white54,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (_roundDone) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF064E3B)
+                                    .withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                    color: Colors.greenAccent
+                                        .withValues(alpha: 0.5)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _selectedMcqOption == item.answer
+                                        ? '✅ ശരിയുത്തരം: ${item.answer}'
+                                        : '💡 ശരിയുത്തരം: ${item.answer}',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.greenAccent,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${item.factMl}\n📌 ${item.tipMl}',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white.withValues(alpha: 0.92),
+                                      fontSize: 12,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (!_roundDone)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: theme.cardBg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'WORD BANK (TAP ONE ANSWER)',
+                              style: GoogleFonts.outfit(
+                                color: theme.accent,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: List.generate(
+                                _shuffledMcqOptions.length,
+                                (i) {
+                                  const bankColors = [
+                                    Color(0xFF00E5FF),
+                                    Color(0xFF10B981),
+                                    Color(0xFFF59E0B),
+                                    Color(0xFFA855F7),
+                                  ];
+                                  final c = bankColors[i % bankColors.length];
+                                  final opt = _shuffledMcqOptions[i];
+                                  return GestureDetector(
+                                    onTap: () => _onTapMcqOption(opt),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: c.withValues(alpha: 0.16),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                            color: c.withValues(alpha: 0.8),
+                                            width: 1.3),
+                                      ),
+                                      child: Text(
+                                        opt,
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ] else ...[
                     // Story / Editorial Fact Card
                     Container(

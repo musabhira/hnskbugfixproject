@@ -67,7 +67,7 @@ class Psc90DayCurriculumData {
         base = _pickUniquePair(d, _statementPoolA, _statementPoolB);
         break;
       case PscStepMode.mathsSprint:
-        base = _pickUniquePair(d, _mathsPoolA, _mathsPoolB);
+        base = _pickUniqueBatch(d, _mathsPoolA, _mathsPoolB, count: 12);
         break;
       case PscStepMode.pyqAudio:
       case PscStepMode.citadelAttack:
@@ -78,10 +78,10 @@ class Psc90DayCurriculumData {
         base = _pickUniquePair(d, _storyPoolA, _storyPoolB);
         break;
       case PscStepMode.malayalamDaily:
-        base = _pickUniquePair(d, _malayalamPool, _malayalamPoolB);
+        base = _pickUniqueBatch(d, _malayalamPool, _malayalamPoolB, count: 12);
         break;
       case PscStepMode.englishDaily:
-        base = _pickUniquePair(d, _englishPool, _englishPoolB);
+        base = _pickUniqueBatch(d, _englishPool, _englishPoolB, count: 12);
         break;
     }
     if (tailored.isNotEmpty &&
@@ -138,6 +138,21 @@ class Psc90DayCurriculumData {
     }
     final start = ((d - 1) * 3) % _matchPool.length;
     return List.generate(4, (i) => _matchPool[(start + i) % _matchPool.length]);
+  }
+
+  static List<PscFactItem> _pickUniqueBatch(
+    int day,
+    List<PscFactItem> poolA,
+    List<PscFactItem> poolB, {
+    int count = 12,
+  }) {
+    final combined = <PscFactItem>[];
+    final maxLen = poolA.length > poolB.length ? poolA.length : poolB.length;
+    for (int i = 0; i < maxLen; i++) {
+      if (i < poolA.length) combined.add(poolA[(day - 1 + i) % poolA.length]);
+      if (i < poolB.length) combined.add(poolB[(day - 1 + i) % poolB.length]);
+    }
+    return combined.take(count).toList();
   }
 
   static List<PscFactItem> _pickUniquePair(

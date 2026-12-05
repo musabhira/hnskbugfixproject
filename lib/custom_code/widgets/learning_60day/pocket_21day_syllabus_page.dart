@@ -395,7 +395,8 @@ class Pocket21DaySyllabusPage extends StatelessWidget {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          '📄 90-Day Syllabus & Secret Map',
+          '📄 Syllabus & Secret Map',
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.outfit(
             color: const Color(0xFFFFD700),
             fontWeight: FontWeight.w900,
