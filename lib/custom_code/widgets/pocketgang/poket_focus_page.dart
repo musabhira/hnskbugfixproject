@@ -1112,7 +1112,11 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         // 🐾 Interactive Pixel Focus Pet Habitat
-        _PixelFocusPetCard(theme: t, scopeKey: _scopeKey),
+        _PixelFocusPetCard(
+          theme: t,
+          scopeKey: _scopeKey,
+          isFocusRunning: _isRunning,
+        ),
         const SizedBox(height: 12),
 
         // 📝 Minimal Quick Notes Card
@@ -2628,14 +2632,16 @@ class _FloatingPixelHeart {
   });
 }
 
-/// 🐾 Interactive Pixel Focus Pet Habitat (walks in pen, jumps & spawns pixel hearts on tap!)
+/// 🐾 Interactive Pixel Focus Pet Habitat (home objects, theme-synced pet & atmosphere, focus mode!)
 class _PixelFocusPetCard extends StatefulWidget {
   final PocketSpendCoupleTheme theme;
   final String scopeKey;
+  final bool isFocusRunning;
 
   const _PixelFocusPetCard({
     required this.theme,
     required this.scopeKey,
+    this.isFocusRunning = false,
   });
 
   @override
@@ -2651,6 +2657,8 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
   bool _facingRight = true;
   int _loveCount = 0;
   int _heartSeq = 0;
+  int _tick = 0;
+  int _pauseTicks = 0;
   final math.Random _rng = math.Random();
 
   @override
@@ -2663,17 +2671,28 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
     )..addListener(() {
         if (!mounted) return;
         setState(() {
-          if (_facingRight) {
-            _petX += 0.0055;
-            if (_petX >= 0.86) {
-              _petX = 0.86;
-              _facingRight = false;
-            }
+          _tick++;
+          if (_pauseTicks > 0 && !widget.isFocusRunning) {
+            _pauseTicks--;
           } else {
-            _petX -= 0.0055;
-            if (_petX <= 0.14) {
-              _petX = 0.14;
-              _facingRight = true;
+            final speed = widget.isFocusRunning ? 0.0085 : 0.0048;
+            if (_facingRight) {
+              _petX += speed;
+              if (_petX >= 0.82) {
+                _petX = 0.82;
+                _facingRight = false;
+                if (!widget.isFocusRunning) _pauseTicks = 24;
+              }
+            } else {
+              _petX -= speed;
+              if (_petX <= 0.22) {
+                _petX = 0.22;
+                _facingRight = true;
+                if (!widget.isFocusRunning) _pauseTicks = 24;
+              }
+            }
+            if (!widget.isFocusRunning && _tick % 140 == 0) {
+              _pauseTicks = 20;
             }
           }
           for (final h in _hearts) {
@@ -2730,24 +2749,24 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
     return GestureDetector(
       onTap: _onTapPet,
       child: Container(
-        height: 128,
+        height: 172,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              const Color(0xFF0F172A),
+              t.bgGradient.first,
               t.cardColor,
             ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: t.accent.withValues(alpha: 0.5),
-            width: 1.4,
+            color: t.accent.withValues(alpha: 0.55),
+            width: 1.5,
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(19),
           child: Stack(
             children: [
               Positioned.fill(
@@ -2755,40 +2774,46 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
                   animation: _jumpCtrl,
                   builder: (context, _) {
                     final jumpY =
-                        math.sin(_jumpCtrl.value * math.pi) * 26.0;
+                        math.sin(_jumpCtrl.value * math.pi) * 28.0;
                     return CustomPaint(
                       painter: _PixelFocusPetPainter(
                         petX: _petX,
                         facingRight: _facingRight,
                         jumpY: jumpY,
-                        stepPhase: (_petX * 40).floor() % 2,
+                        stepPhase: (_petX * 45).floor() % 2,
+                        isBlinking: (_tick % 75) < 4,
+                        isPaused: _pauseTicks > 0 && !widget.isFocusRunning,
+                        isFocusRunning: widget.isFocusRunning,
+                        tick: _tick,
                         hearts: _hearts,
-                        accent: t.accent,
+                        theme: t,
                       ),
                     );
                   },
                 ),
               ),
               Positioned(
-                top: 8,
+                top: 10,
                 left: 12,
                 right: 12,
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                          horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.45),
+                        color: Colors.black.withValues(alpha: 0.42),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                             color: t.accent.withValues(alpha: 0.45)),
                       ),
                       child: Text(
-                        '🐾 Focus Pet • Tap for ❤️',
+                        widget.isFocusRunning
+                            ? '🐾 Focus Pet • Studying'
+                            : '🐾 Focus Pet',
                         style: GoogleFonts.outfit(
                           color: Colors.white,
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -2796,7 +2821,7 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF43F5E).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(10),
@@ -2829,50 +2854,124 @@ class _PixelFocusPetPainter extends CustomPainter {
   final bool facingRight;
   final double jumpY;
   final int stepPhase;
+  final bool isBlinking;
+  final bool isPaused;
+  final bool isFocusRunning;
+  final int tick;
   final List<_FloatingPixelHeart> hearts;
-  final Color accent;
+  final PocketSpendCoupleTheme theme;
 
   _PixelFocusPetPainter({
     required this.petX,
     required this.facingRight,
     required this.jumpY,
     required this.stepPhase,
+    required this.isBlinking,
+    required this.isPaused,
+    required this.isFocusRunning,
+    required this.tick,
     required this.hearts,
-    required this.accent,
+    required this.theme,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final groundY = size.height - 22.0;
+    final groundY = size.height - 26.0;
+    final accent = theme.accent;
+    final secondary = theme.secondaryAccent;
 
-    // Grass / Habitat Floor
+    // Theme-reactive Fireflies / Stars in the sky
+    for (int i = 0; i < 8; i++) {
+      final sx = ((i * 53 + 22) % (size.width - 24)).toDouble() + 12;
+      final sy = 26.0 + ((i * 29) % 58) + math.sin((tick + i * 12) * 0.08) * 3;
+      final glow = (0.35 + 0.5 * math.sin((tick + i * 9) * 0.1).abs());
+      canvas.drawRect(
+        Rect.fromLTWH(sx, sy, 3, 3),
+        Paint()..color = accent.withValues(alpha: glow),
+      );
+    }
+
+    // Theme-synced Floor / Grass
+    final grassDark = Color.lerp(const Color(0xFF064E3B), theme.cardColor, 0.45)!;
+    final grassTop = Color.lerp(const Color(0xFF10B981), accent, 0.35)!;
     canvas.drawRect(
-      Rect.fromLTWH(0, groundY, size.width, 22),
-      Paint()..color = const Color(0xFF065F46),
+      Rect.fromLTWH(0, groundY, size.width, 26),
+      Paint()..color = grassDark,
     );
     canvas.drawRect(
-      Rect.fromLTWH(0, groundY, size.width, 4),
-      Paint()..color = const Color(0xFF10B981),
+      Rect.fromLTWH(0, groundY, size.width, 4.5),
+      Paint()..color = grassTop,
     );
 
     // Cozy Wooden Pen Fence Posts
-    final fencePaint = Paint()..color = const Color(0xFF92400E);
-    for (double x = 14; x < size.width; x += 28) {
+    final fencePaint = Paint()..color = const Color(0xFF78350F);
+    for (double x = 14; x < size.width; x += 30) {
       canvas.drawRect(Rect.fromLTWH(x, groundY - 16, 4, 16), fencePaint);
     }
     canvas.drawRect(
         Rect.fromLTWH(0, groundY - 11, size.width, 3), fencePaint);
 
-    // Pixel Pet Sprite (12x10 grid at 3.5px per pixel)
-    const px = 3.5;
+    // Cozy Pixel Pet House (Left side)
+    final houseX = 18.0;
+    final houseY = groundY - 40.0;
+    canvas.drawRect(
+      Rect.fromLTWH(houseX + 4, houseY + 14, 34, 26),
+      Paint()..color = Color.lerp(const Color(0xFF92400E), secondary, 0.25)!,
+    );
+    // Roof
+    canvas.drawRect(
+      Rect.fromLTWH(houseX, houseY + 8, 42, 8),
+      Paint()..color = accent.withValues(alpha: 0.9),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(houseX + 6, houseY + 2, 30, 7),
+      Paint()..color = accent,
+    );
+    // Doorway
+    canvas.drawRect(
+      Rect.fromLTWH(houseX + 14, houseY + 22, 14, 18),
+      Paint()..color = const Color(0xFF1E293B),
+    );
+
+    // Potted Pixel Plant & Toy Ball & Bowl (Right side)
+    final rightBase = size.width - 66.0;
+    // Plant pot
+    canvas.drawRect(
+      Rect.fromLTWH(rightBase + 38, groundY - 12, 12, 12),
+      Paint()..color = const Color(0xFFB45309),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(rightBase + 40, groundY - 22, 8, 10),
+      Paint()..color = const Color(0xFF34D399),
+    );
+    // Food & Water Bowl
+    canvas.drawRect(
+      Rect.fromLTWH(rightBase + 8, groundY - 7, 18, 7),
+      Paint()..color = secondary,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(rightBase + 10, groundY - 9, 14, 3),
+      Paint()..color = const Color(0xFFFDE68A),
+    );
+    // Bouncing Toy Ball
+    final ballBounce = isFocusRunning ? math.sin(tick * 0.25).abs() * 5 : 0.0;
+    canvas.drawCircle(
+      Offset(rightBase - 14, groundY - 6 - ballBounce),
+      6,
+      Paint()..color = accent,
+    );
+
+    // Pixel Pet Sprite (12x10 grid at 3.8px per pixel)
+    const px = 3.8;
     final cx = petX * size.width;
-    final baseY = groundY - jumpY;
+    final idleBob = (!isPaused && jumpY == 0 && stepPhase == 1) ? 2.0 : 0.0;
+    final baseY = groundY - jumpY - idleBob;
 
     // Shadow
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(cx, groundY + 2),
-        width: (36 - jumpY * 0.4).clamp(16, 36),
+        width: (38 - jumpY * 0.4).clamp(16, 38),
         height: 6,
       ),
       Paint()..color = Colors.black.withValues(alpha: 0.35),
@@ -2886,10 +2985,11 @@ class _PixelFocusPetPainter extends CustomPainter {
       );
     }
 
-    const body = Color(0xFFFBBF24);
-    const belly = Color(0xFFFEF3C7);
-    const ear = Color(0xFFD97706);
-    const eye = Color(0xFF1E293B);
+    // Theme-reactive Pet Coat & Ear colors!
+    final body = Color.lerp(const Color(0xFFFBBF24), accent, 0.32)!;
+    final belly = Color.lerp(const Color(0xFFFEF3C7), Colors.white, 0.45)!;
+    final ear = Color.lerp(const Color(0xFFD97706), secondary, 0.38)!;
+    const eye = Color(0xFF0F172A);
     const cheek = Color(0xFFFB7185);
 
     // Ears
@@ -2903,22 +3003,46 @@ class _PixelFocusPetPainter extends CustomPainter {
         drawPixel(x, y, body);
       }
     }
-    // Eyes & Blush
-    drawPixel(4, 3, eye);
-    drawPixel(7, 3, eye);
+    // Eyes (blink support) & Blush
+    if (isBlinking) {
+      drawPixel(4, 3, body);
+      drawPixel(7, 3, body);
+    } else {
+      drawPixel(4, 3, eye);
+      drawPixel(7, 3, eye);
+    }
     drawPixel(3, 4, cheek);
     drawPixel(8, 4, cheek);
-    // Body
+
+    // Tiny Pixel Study Glasses when Focus Timer is running!
+    if (isFocusRunning) {
+      drawPixel(3, 3, Colors.white);
+      drawPixel(5, 3, Colors.white);
+      drawPixel(6, 3, Colors.white);
+      drawPixel(8, 3, Colors.white);
+    }
+
+    // Body + Collar
     for (int x = 2; x <= 8; x++) {
       for (int y = 6; y <= 8; y++) {
-        drawPixel(x, y, (x >= 4 && x <= 6) ? belly : body);
+        drawPixel(
+          x,
+          y,
+          y == 6
+              ? accent
+              : ((x >= 4 && x <= 6) ? belly : body),
+        );
       }
     }
-    // Tail
-    drawPixel(0, 6, ear);
+    // Wagging Tail
+    final wag = (tick ~/ 6) % 2 == 0 ? 0 : -1;
+    drawPixel(0, 6 + wag, ear);
     drawPixel(1, 7, body);
-    // Walking Legs
-    if (stepPhase == 0) {
+    // Walking / Standing Legs
+    if (isPaused) {
+      drawPixel(3, 9, ear);
+      drawPixel(7, 9, ear);
+    } else if (stepPhase == 0) {
       drawPixel(3, 9, ear);
       drawPixel(7, 9, ear);
     } else {
@@ -2929,10 +3053,10 @@ class _PixelFocusPetPainter extends CustomPainter {
     // Floating Pixel Hearts on Tap
     for (final h in hearts) {
       final hx = (h.startX + h.driftX * h.progress) * size.width;
-      final hy = groundY - 40 - h.progress * 62;
+      final hy = groundY - 46 - h.progress * 74;
       final alpha = (1.0 - h.progress).clamp(0.0, 1.0);
       final hp = Paint()..color = const Color(0xFFF43F5E).withValues(alpha: alpha);
-      const hpSize = 3.2;
+      const hpSize = 3.4;
       const heartPixels = [
         [1, 0], [3, 0],
         [0, 1], [1, 1], [2, 1], [3, 1], [4, 1],
