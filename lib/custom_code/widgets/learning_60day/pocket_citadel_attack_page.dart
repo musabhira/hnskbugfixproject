@@ -6331,7 +6331,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'LVL $effectiveDay $_defenderTrackCode',
+                      'Level $effectiveDay',
                       style: GoogleFonts.outfit(
                         color: Colors.white,
                         fontSize: 12,
