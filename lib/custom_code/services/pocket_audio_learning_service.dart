@@ -976,6 +976,15 @@ class PocketAudioLearningService {
             }
           }
         }
+      } else if (track.languageCode.startsWith('ar') &&
+          !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.iOS &&
+          track.fallbackEnglishLines != null &&
+          track.fallbackEnglishLines!.isNotEmpty) {
+        // On iOS, read Arabic phonetic/transliterated lines clearly with en-IN voice
+        activeLang = 'en-IN';
+        await _tts.setLanguage('en-IN');
+        linesToSpeak = track.fallbackEnglishLines!;
       } else {
         try {
           await _tts.setLanguage(activeLang);

@@ -169,12 +169,21 @@ class _ArabicSecretCodeFullScreenPageState
     } catch (_) {}
   }
 
-  Future<void> _speak(String text) async {
+  Future<void> _speak(String arText, {String? phoneticText}) async {
     HapticFeedback.selectionClick();
     try {
       await _tts.stop();
-      await _tts.setLanguage('ar-SA');
-      await _tts.speak(text);
+      final useEnPhonetic = !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.iOS &&
+          phoneticText != null &&
+          phoneticText.trim().isNotEmpty;
+      if (useEnPhonetic) {
+        await _tts.setLanguage('en-IN');
+        await _tts.speak(phoneticText.trim());
+      } else {
+        await _tts.setLanguage('ar-SA');
+        await _tts.speak(arText);
+      }
     } catch (_) {}
   }
 
@@ -250,7 +259,10 @@ class _ArabicSecretCodeFullScreenPageState
                     ),
                     const Spacer(),
                     IconButton(
-                      onPressed: () => _speak(code.corePatternAr),
+                      onPressed: () => _speak(
+                        code.corePatternAr,
+                        phoneticText: code.translit,
+                      ),
                       icon: const Icon(Icons.volume_up_rounded, color: emerald),
                     ),
                   ],
@@ -376,7 +388,10 @@ class _ArabicSecretCodeFullScreenPageState
           ...code.examples.map((ex) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: InkWell(
-                  onTap: () => _speak(ex['ar'] ?? ''),
+                  onTap: () => _speak(
+                    ex['ar'] ?? '',
+                    phoneticText: ex['tr'],
+                  ),
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
                     padding: const EdgeInsets.all(14),
