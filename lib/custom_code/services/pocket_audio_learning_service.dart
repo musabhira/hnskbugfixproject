@@ -107,8 +107,54 @@ class PocketAudioLearningService {
       ],
       fallbackEnglishLines: [
         'Marhaban, uridu qahwatan arabiyyatan min fadlik.',
-        'Kam hisab al-qahwa? Asharatu riyalat.',
-        'Shukran, ma as-salamah.',
+        'Bi-kulli surur, hal turiduha ma-as-sukkar am bi-dunih?',
+        'Bi-duni sukkar, wa kasa ma-in baridin aydan.',
+        'Kam hisab al-qahwa? Asharatu riyalat faqat.',
+        'Tafaddal, wa jazakallahu khayran. Ma as-salamah.',
+      ],
+    ),
+    PocketAudioTrack(
+      id: 'ar_hearing_3',
+      title: 'Arabic Hearing 3: الأرقام والوقت (Numbers & Time)',
+      subtitle: 'Counting 1–10 & asking the time in slow Aranglish',
+      category: 'Arabic Basics',
+      trackGroup: 'arabic',
+      languageCode: 'ar-SA',
+      durationLabel: '3 min',
+      isFreePreview: true,
+      scriptLines: [
+        'وَاحِد، اِثْنَان، ثَلَاثَة، أَرْبَعَة، خَمْسَة.',
+        'سِتَّة، سَبْعَة، ثَمَانِيَة، تِسْعَة، عَشَرَة.',
+        'كَمِ السَّاعَةُ الآنَ؟ السَّاعَةُ الثَّامِنَةُ صَبَاحاً.',
+        'مَتَى يَبْدَأُ الدَّرْسُ؟ فِي السَّاعَةِ التَّاسِعَةِ.',
+      ],
+      fallbackEnglishLines: [
+        'Wahid, ithnan, thalatha, arba-a, khamsa.',
+        'Sitta, sab-a, thamaniya, tis-a, ashara.',
+        'Kam is-sa-atul an? As-sa-atu ath-thamina sabahan.',
+        'Mata yabda-ud dars? Fis-sa-atit tasi-ah.',
+      ],
+    ),
+    PocketAudioTrack(
+      id: 'ar_hearing_4',
+      title: 'Arabic Hearing 4: الاتجاهات والسفر (Travel & Directions)',
+      subtitle: 'Asking for airport, hotel & directions in slow Aranglish',
+      category: 'Arabic Conversation',
+      trackGroup: 'arabic',
+      languageCode: 'ar-SA',
+      durationLabel: '3 min',
+      isFreePreview: true,
+      scriptLines: [
+        'لَوْ سَمَحْتَ، أَيْنَ الْمَطَارُ؟',
+        'اِذْهَبْ مُبَاشَرَةً ثُمَّ اتَّجِهْ يَمِيناً.',
+        'أُرِيدُ الذَّهَابَ إِلَى الْفُنْدُقِ.',
+        'شُكْراً لِمُسَاعَدَتِكَ، رِحْلَةً سَعِيدَةً.',
+      ],
+      fallbackEnglishLines: [
+        'Law samaht, ayna al-matar?',
+        'Idh-hab mubasharatan thumma ittajih yaminan.',
+        'Uridu adh-dhahab ilal funduq.',
+        'Shukran li-musa-adatik, rihlatan sa-idah.',
       ],
     ),
 
@@ -992,8 +1038,13 @@ class PocketAudioLearningService {
           await _tts.setLanguage('en-US');
         }
       }
-      // Calm, slow Indian English / Malayalam pace (~0.40 at 1.0x)
-      final rate = (0.40 * playbackSpeedNotifier.value).clamp(0.28, 0.78);
+      // Calm, slow pace (~0.35 for Aranglish on iOS, ~0.40 for others)
+      final baseRate = (track.languageCode.startsWith('ar') &&
+              !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.iOS)
+          ? 0.35
+          : 0.40;
+      final rate = (baseRate * playbackSpeedNotifier.value).clamp(0.24, 0.78);
       await _tts.setSpeechRate(rate);
 
       for (int i = startLine; i < linesToSpeak.length; i++) {

@@ -708,9 +708,17 @@ class _PocketGroundHearingSectionState
                       ValueListenableBuilder<int>(
                         valueListenable: _audio.currentLineIndexNotifier,
                         builder: (context, lineIdx, _) {
+                          final bool useAranglish = !kIsWeb &&
+                              defaultTargetPlatform == TargetPlatform.iOS &&
+                              hero.languageCode.startsWith('ar') &&
+                              hero.fallbackEnglishLines != null &&
+                              hero.fallbackEnglishLines!.isNotEmpty;
+                          final activeLines = useAranglish
+                              ? hero.fallbackEnglishLines!
+                              : hero.scriptLines;
                           final line = (activeTrack?.id == hero.id &&
-                                  lineIdx < hero.scriptLines.length)
-                              ? hero.scriptLines[lineIdx]
+                                  lineIdx < activeLines.length)
+                              ? activeLines[lineIdx]
                               : hero.subtitle;
                           return Text(
                             line,

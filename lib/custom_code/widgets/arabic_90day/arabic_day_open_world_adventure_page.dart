@@ -59,6 +59,8 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import '../german_90day/german_article_gender_game_page.dart';
 import 'arabic_day1_alif_baa_page.dart';
+import 'arabic_vocab_and_sentence_pages.dart';
+import 'curriculum_data/arabic_90day_secret_codes.dart';
 import '../german_90day/german_localization_helper.dart';
 import '../german_90day/german_pattern_phrase_builder_page.dart';
 import '../german_90day/german_reading_room_page.dart';
@@ -3875,38 +3877,34 @@ class _ArabicDayOpenWorldAdventurePageState
       case 1:
         return _StepInfo(
           widget.day == 1
-              ? 'Alif–Baa–Taa (28 Letters)'
-              : 'Arabic Concept & Avatar Chat',
+              ? 'Alif–Baa–Taa (Alphabet)'
+              : 'Arabic Vocabulary Intro',
           '🔤',
           const Color(0xFFFFCE00),
         );
       case 2:
-        return _StepInfo(
-          widget.day == 1
-              ? 'Arabic Alphabet Balloon Pop'
-              : 'Arabic Sentence Builder',
-          widget.day == 1 ? '🎈' : '🧩',
-          const Color(0xFF00E5FF),
+        return const _StepInfo(
+          'Arabic Vocabulary Builder',
+          '📚',
+          Color(0xFF00E5FF),
         );
       case 3:
         return const _StepInfo(
-          'Harakat & Spelling Master (َ ِ ُ)',
-          '✍️',
+          'Arabic Grammar & Secret Code',
+          '🔐',
           Color(0xFF38BDF8),
         );
       case 4:
-        return _StepInfo(
-          widget.day == 1
-              ? '20 Everyday Arabic Words'
-              : 'Spoken Arabic Chat',
-          '📚',
-          const Color(0xFF10B981),
+        return const _StepInfo(
+          'Arabic Sentence Builder',
+          '🧩',
+          Color(0xFF10B981),
         );
       case 5:
-        return _StepInfo(
-          widget.day == 1 ? 'Alif–Yaa Word Search' : 'Arabic Reading Room',
-          '🔍',
-          const Color(0xFFF59E0B),
+        return const _StepInfo(
+          'Spoken Arabic (Slow Aranglish)',
+          '🎙️',
+          Color(0xFFF59E0B),
         );
       case 6:
         return _StepInfo(
@@ -4222,13 +4220,58 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
 
-    if (s == 1 && day == 1) {
-      await ArabicDay1AlifBaaPage.show(
-        context,
-        userId: uid,
-        onStepFinished: (_) => _onStepCompleted(1),
-      );
+    if (s == 1) {
+      if (day == 1) {
+        await ArabicDay1AlifBaaPage.show(
+          context,
+          userId: uid,
+          onStepFinished: (_) => _onStepCompleted(1),
+        );
+      } else {
+        await ArabicVocabBuilderPage.show(
+          context,
+          day: day,
+          onStepFinished: (_) => _onStepCompleted(1),
+        );
+      }
       await _syncStepCompletionIfDone(1);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (s == 2) {
+      await ArabicVocabBuilderPage.show(
+        context,
+        day: day,
+        onStepFinished: (_) => _onStepCompleted(2),
+      );
+      await _syncStepCompletionIfDone(2);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (s == 3) {
+      await ArabicSecretCodeFullScreenPage.open(context, day: day);
+      await _onStepCompleted(3);
+      await _syncStepCompletionIfDone(3);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (s == 4) {
+      await ArabicSentenceBuilderPage.show(
+        context,
+        day: day,
+        onStepFinished: (_) => _onStepCompleted(4),
+      );
+      await _syncStepCompletionIfDone(4);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (s == 5) {
+      await ArabicSpokenPracticePage.show(
+        context,
+        day: day,
+        onStepFinished: (_) => _onStepCompleted(5),
+      );
+      await _syncStepCompletionIfDone(5);
       await _loadState(preserveCarPosition: true);
       return;
     }

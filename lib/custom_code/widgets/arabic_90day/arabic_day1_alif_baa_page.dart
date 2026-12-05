@@ -93,9 +93,11 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           phoneticText != null &&
           phoneticText.trim().isNotEmpty) {
         await _tts.setLanguage('en-IN');
+        await _tts.setSpeechRate(0.36);
         await _tts.speak(phoneticText.trim());
       } else {
         await _tts.setLanguage('ar-SA');
+        await _tts.setSpeechRate(0.42);
         await _tts.speak(arText);
       }
     } catch (_) {}
