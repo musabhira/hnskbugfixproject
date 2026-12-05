@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'pocket_pronunciation_evaluator.dart';
 
 /// Single practice exercise item with multilingual support
@@ -171,6 +172,8 @@ class _PocketPracticeSpeakingCardState
 
   Future<void> _startListening() async {
     HapticFeedback.mediumImpact();
+    // 🔇 Automatically turn off background music the instant Mic is tapped
+    await PocketGameAudioService.instance.pause();
     await _tts.stop();
 
     if (!_isSpeechInitialized) {

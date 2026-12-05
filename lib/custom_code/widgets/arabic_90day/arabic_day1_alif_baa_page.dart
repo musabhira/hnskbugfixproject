@@ -1,11 +1,23 @@
-import 'dart:math' as math;
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+
+import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'curriculum_data/arabic_90day_curriculum_data.dart';
 
+/// 🎈 Arabic Day 1 — Step 1: Alif–Baa Balloon & Mic Game (Alif ا → Yaa ي)
+/// Minimalist game UI matching English Day 1 Phonics:
+/// - Floating Balloon displays the current Arabic letter
+/// - Play Sound speaks clear phonetic pronunciation (works on iOS & Android)
+/// - Mic button immediately pauses BGM, listens without strict validation,
+///   and ticks ✓ through all 28 letters up to Yaa
+/// - Scrollable 28-letter Alif–Baa strip at the bottom for instant tap-to-hear
 class ArabicDay1AlifBaaPage extends StatefulWidget {
   final VoidCallback? onComplete;
   const ArabicDay1AlifBaaPage({super.key, this.onComplete});
@@ -29,38 +41,59 @@ class ArabicDay1AlifBaaPage extends StatefulWidget {
 }
 
 class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabCtrl;
+    with TickerProviderStateMixin {
   final FlutterTts _tts = FlutterTts();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  final ScrollController _stripScrollCtrl = ScrollController();
 
-  int _selectedLetterIdx = 0;
-  int _drawLetterIdx = 0;
-  final List<List<Offset>> _strokes = [];
-  List<Offset> _currentStroke = [];
-
-  // Sound Pop Game state
   bool _ready = Arabic90DayCurriculumData.isLoaded;
-  bool _usePhoneticVoice = true; // Manglish / Phonetic EN default for clear iOS/Android playback
-  int _gameScore = 0;
-  int _gameRound = 0;
-  ArabicLetterInfo? _targetLetter;
-  List<ArabicLetterInfo> _options = const [];
-  String? _gameFeedback;
+  int _currentIndex = 0;
+  final Set<int> _tickedIndices = {};
+  bool _isPlayingAudio = false;
+  bool _isListening = false;
+  bool _speechAvailable = false;
+  String _spokenPreview = '';
+  double _balloonScale = 1.0;
+  bool _completedTriggered = false;
+
+  Timer? _listenTimeoutTimer;
+  late final AnimationController _floatCtrl;
+  late final Animation<double> _floatOffset;
+  late final AnimationController _pulseCtrl;
+  late final Animation<double> _pulseScale;
+
+  static const List<Color> _balloonPalette = [
+    Color(0xFF0EA5E9),
+    Color(0xFF10B981),
+    Color(0xFFF59E0B),
+    Color(0xFF8B5CF6),
+    Color(0xFFEC4899),
+    Color(0xFF06B6D4),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 4, vsync: this);
+    _floatCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat(reverse: true);
+    _floatOffset = Tween<double>(begin: -7.0, end: 7.0).animate(
+      CurvedAnimation(parent: _floatCtrl, curve: Curves.easeInOut),
+    );
+
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..repeat(reverse: true);
+    _pulseScale = Tween<double>(begin: 0.96, end: 1.05).animate(
+      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
+    );
+
     _initTts();
-    if (_ready) {
-      _setupGameRound();
-    } else {
+    if (!_ready) {
       Arabic90DayCurriculumData.ensureLoaded().then((_) {
-        if (!mounted) return;
-        setState(() {
-          _ready = true;
-          _setupGameRound();
-        });
+        if (mounted) setState(() => _ready = true);
       });
     }
   }
@@ -78,802 +111,747 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
           ],
         );
       }
-      await _tts.setLanguage('ar-SA');
-      await _tts.setSpeechRate(0.42);
+      await _tts.setLanguage('en-IN');
+      await _tts.setSpeechRate(0.38);
       await _tts.setPitch(1.0);
       await _tts.setVolume(1.0);
+      _tts.setCompletionHandler(() {
+        if (mounted) setState(() => _isPlayingAudio = false);
+      });
+      _tts.setErrorHandler((_) {
+        if (mounted) setState(() => _isPlayingAudio = false);
+      });
     } catch (_) {}
-  }
-
-  Future<void> _speak(String arText, {String? phoneticText}) async {
-    HapticFeedback.selectionClick();
-    try {
-      await _tts.stop();
-      if (_usePhoneticVoice &&
-          phoneticText != null &&
-          phoneticText.trim().isNotEmpty) {
-        await _tts.setLanguage('en-IN');
-        await _tts.setSpeechRate(0.36);
-        await _tts.speak(phoneticText.trim());
-      } else {
-        await _tts.setLanguage('ar-SA');
-        await _tts.setSpeechRate(0.42);
-        await _tts.speak(arText);
-      }
-    } catch (_) {}
-  }
-
-  void _setupGameRound() {
-    final all = Arabic90DayCurriculumData.alphabet28;
-    if (all.isEmpty) return;
-    final rng = math.Random();
-    _targetLetter = all[rng.nextInt(all.length)];
-    final pool = List<ArabicLetterInfo>.from(all)..remove(_targetLetter);
-    pool.shuffle(rng);
-    _options = [_targetLetter!, ...pool.take(3)]..shuffle(rng);
-    _gameFeedback = null;
   }
 
   @override
   void dispose() {
-    _tabCtrl.dispose();
+    _listenTimeoutTimer?.cancel();
+    _speech.stop();
     _tts.stop();
+    _stripScrollCtrl.dispose();
+    _floatCtrl.dispose();
+    _pulseCtrl.dispose();
     super.dispose();
+  }
+
+  List<ArabicLetterInfo> get _letters => Arabic90DayCurriculumData.alphabet28;
+
+  ArabicLetterInfo? get _currentLetter {
+    if (_letters.isEmpty) return null;
+    return _letters[_currentIndex.clamp(0, _letters.length - 1)];
+  }
+
+  void _bounceBalloon() {
+    setState(() => _balloonScale = 1.12);
+    Future.delayed(const Duration(milliseconds: 140), () {
+      if (mounted) setState(() => _balloonScale = 1.0);
+    });
+  }
+
+  /// Speaks the clean phonetic letter name (e.g. "Alif", "Baa", "Taa")
+  /// using English phonetic TTS so iOS and Android both pronounce it reliably.
+  Future<void> _speakLetter(ArabicLetterInfo info) async {
+    HapticFeedback.selectionClick();
+    _bounceBalloon();
+    try {
+      if (mounted) setState(() => _isPlayingAudio = true);
+      await _tts.stop();
+      final phonetic = info.nameEn.trim().isNotEmpty ? info.nameEn.trim() : info.sound.trim();
+      await _tts.setLanguage('en-IN');
+      await _tts.setSpeechRate(0.36);
+      await _tts.speak(phonetic);
+    } catch (_) {
+      if (mounted) setState(() => _isPlayingAudio = false);
+    }
+  }
+
+  Future<void> _toggleMicAndSay() async {
+    HapticFeedback.mediumImpact();
+    // 🔇 Immediately pause background music on ANY mic tap
+    await PocketGameAudioService.instance.pause();
+
+    if (_isListening) {
+      await _finishListeningAndTick();
+      return;
+    }
+
+    await _tts.stop();
+    if (mounted) setState(() => _isPlayingAudio = false);
+
+    if (!_speechAvailable) {
+      try {
+        _speechAvailable = await _speech.initialize(
+          onStatus: (status) {
+            if ((status == 'done' || status == 'notListening') &&
+                mounted &&
+                _isListening) {
+              _finishListeningAndTick();
+            }
+          },
+          onError: (_) {
+            if (mounted && _isListening) {
+              _finishListeningAndTick();
+            }
+          },
+        );
+      } catch (_) {
+        _speechAvailable = false;
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isListening = true;
+      _spokenPreview = '';
+    });
+
+    _listenTimeoutTimer?.cancel();
+    _listenTimeoutTimer = Timer(
+      Duration(milliseconds: _speechAvailable ? 3200 : 1400),
+      () {
+        if (mounted && _isListening) {
+          _finishListeningAndTick();
+        }
+      },
+    );
+
+    if (_speechAvailable) {
+      try {
+        await _speech.listen(
+          listenOptions: stt.SpeechListenOptions(
+            listenFor: const Duration(seconds: 4),
+            pauseFor: const Duration(milliseconds: 1200),
+          ),
+          onResult: (result) {
+            if (!mounted) return;
+            setState(() => _spokenPreview = result.recognizedWords);
+            if (result.finalResult || result.recognizedWords.trim().isNotEmpty) {
+              _listenTimeoutTimer?.cancel();
+              Future.delayed(const Duration(milliseconds: 350), () {
+                if (mounted && _isListening) {
+                  _finishListeningAndTick();
+                }
+              });
+            }
+          },
+        );
+      } catch (_) {
+        // Fallback: timed pulse will auto-tick cleanly without blocking learner
+      }
+    }
+  }
+
+  Future<void> _finishListeningAndTick() async {
+    _listenTimeoutTimer?.cancel();
+    try {
+      if (_speechAvailable) {
+        await _speech.stop();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _isListening = false);
+    _tickCurrentAndAdvance();
+  }
+
+  void _tickCurrentAndAdvance() {
+    if (_letters.isEmpty) return;
+    HapticFeedback.lightImpact();
+    PocketGameAudioService.instance.playCorrectSound();
+
+    setState(() {
+      _tickedIndices.add(_currentIndex);
+    });
+
+    if (_currentIndex < _letters.length - 1) {
+      Future.delayed(const Duration(milliseconds: 260), () {
+        if (!mounted) return;
+        _selectLetterIndex(_currentIndex + 1, autoSpeak: false);
+      });
+    } else {
+      _completeStepIfReady();
+    }
+  }
+
+  void _selectLetterIndex(int idx, {bool autoSpeak = true}) {
+    if (_letters.isEmpty) return;
+    final clamped = idx.clamp(0, _letters.length - 1);
+    setState(() {
+      _currentIndex = clamped;
+      _spokenPreview = '';
+    });
+    _scrollStripTo(clamped);
+    if (autoSpeak) {
+      _speakLetter(_letters[clamped]);
+    }
+  }
+
+  void _scrollStripTo(int idx) {
+    if (!_stripScrollCtrl.hasClients) return;
+    final target = (idx * 62.0) - 120.0;
+    _stripScrollCtrl.animateTo(
+      target.clamp(0.0, _stripScrollCtrl.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _completeStepIfReady() {
+    if (_completedTriggered) return;
+    _completedTriggered = true;
+    PocketGameAudioService.instance.playVictorySfx();
+    widget.onComplete?.call();
+
+    final isMl = PocketLanguageService.isMalayalam;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F172A),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFF10B981), width: 1.5),
+        ),
+        title: Text(
+          isMl ? '🎉 അലിഫ് മുതൽ യാ വരെ പൂർത്തിയായി!' : '🎉 Alif to Yaa Complete!',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: 18,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          isMl
+              ? '28 അറബി അക്ഷരങ്ങളും നിങ്ങൾ മനോഹരമായി പ്രാക്ടീസ് ചെയ്തു. അടുത്ത സ്റ്റെപ്പിലേക്ക് പോകാം!'
+              : 'You practiced all 28 Arabic letters from Alif to Yaa. Ready for the next step!',
+          style: GoogleFonts.inter(color: Colors.white70, fontSize: 13.5),
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              if (mounted) Navigator.of(context).pop();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF10B981),
+              foregroundColor: Colors.black,
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+            ),
+            child: Text(
+              isMl ? 'തുടരുക (+100 XP)' : 'CONTINUE (+100 XP)',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w900),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    const emerald = Color(0xFF10B981);
-    const gold = Color(0xFFFFCE00);
+    final isMl = PocketLanguageService.isMalayalam;
+    final letters = _letters;
+    final item = _currentLetter;
+    final balloonColor = _balloonPalette[_currentIndex % _balloonPalette.length];
+    final isTicked = _tickedIndices.contains(_currentIndex);
+    final progress = letters.isEmpty ? 0.0 : _tickedIndices.length / letters.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF07110E),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0B1C16),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          '🇸🇦 Day 1: Alif-Baa (28 Letters)',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _usePhoneticVoice = !_usePhoneticVoice);
-              },
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _usePhoneticVoice
-                      ? emerald.withValues(alpha: 0.22)
-                      : gold.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _usePhoneticVoice ? emerald : gold,
-                  ),
-                ),
-                child: Text(
-                  _usePhoneticVoice ? '🗣️ Phonetic' : '🇸🇦 Arabic',
-                  style: GoogleFonts.outfit(
-                    color: _usePhoneticVoice ? emerald : gold,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabCtrl,
-          indicatorColor: gold,
-          labelColor: gold,
-          unselectedLabelColor: Colors.white60,
-          labelStyle:
-              GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 11.5),
-          tabs: const [
-            Tab(text: 'Alif-Baa'),
-            Tab(text: 'Harakat & 1-20'),
-            Tab(text: 'Sound Game'),
-            Tab(text: 'Draw'),
-          ],
-        ),
+      backgroundColor: const Color(0xFF0B1220),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.zero),
       ),
-      body: !_ready
-          ? Center(child: CircularProgressIndicator(color: emerald))
-          : TabBarView(
-        controller: _tabCtrl,
-        children: [
-          _buildAlphabetTab(emerald, gold),
-          _buildHarakatNumbersTab(emerald, gold),
-          _buildSoundGameTab(emerald, gold),
-          _buildDrawingTab(emerald, gold),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAlphabetTab(Color emerald, Color gold) {
-    final letters = Arabic90DayCurriculumData.alphabet28;
-    final current = letters[_selectedLetterIdx];
-
-    return Column(
-      children: [
-        Container(
-          margin: const EdgeInsets.all(14),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0E2C21), Color(0xFF091B15)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: emerald.withValues(alpha: 0.45)),
-          ),
-          child: Column(
-            children: [
-              Row(
+      body: SafeArea(
+        child: !_ready || item == null
+            ? const Center(
+                child: CircularProgressIndicator(color: Color(0xFFFFB300)),
+              )
+            : Column(
                 children: [
-                  GestureDetector(
-                    onTap: () => _speak(current.nameAr, phoneticText: current.nameEn),
-                    child: Container(
-                      width: 78,
-                      height: 78,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: gold.withValues(alpha: 0.6)),
-                      ),
-                      child: Text(
-                        current.letter,
-                        style: TextStyle(
-                          color: gold,
-                          fontSize: 42,
-                          fontWeight: FontWeight.w800,
+                  // 1. Minimalist Game Header + Progress Bar
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 14, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close_rounded,
+                              color: Colors.white70),
                         ),
-                      ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Alif – Baa (${_currentIndex + 1}/${letters.length})',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF10B981)
+                                          .withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '✓ ${_tickedIndices.length}/${letters.length}',
+                                      style: GoogleFonts.outfit(
+                                        color: const Color(0xFF34D399),
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: LinearProgressIndicator(
+                                  value: progress,
+                                  minHeight: 6,
+                                  backgroundColor: Colors.white12,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                    Color(0xFF10B981),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 14),
+
+                  // 2. Center Balloon & Mic Game Stage
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Stack(
                       children: [
-                        Row(
-                          children: [
-                            Text(
-                              '${current.nameEn} (${current.nameAr})',
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                              ),
+                        Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 28, vertical: 10),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // 🎈 Floating Balloon with Arabic Letter
+                                AnimatedBuilder(
+                                  animation: _floatOffset,
+                                  builder: (context, child) =>
+                                      Transform.translate(
+                                    offset: Offset(0, _floatOffset.value),
+                                    child: child,
+                                  ),
+                                  child: GestureDetector(
+                                    onTap: () => _speakLetter(item),
+                                    child: AnimatedScale(
+                                      scale: _balloonScale,
+                                      duration:
+                                          const Duration(milliseconds: 140),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Stack(
+                                            alignment: Alignment.topRight,
+                                            children: [
+                                              Container(
+                                                width: 158,
+                                                height: 176,
+                                                decoration: BoxDecoration(
+                                                  gradient: RadialGradient(
+                                                    center:
+                                                        const Alignment(-0.3, -0.35),
+                                                    radius: 0.9,
+                                                    colors: [
+                                                      Colors.white
+                                                          .withValues(alpha: 0.35),
+                                                      balloonColor,
+                                                      balloonColor
+                                                          .withValues(alpha: 0.78),
+                                                    ],
+                                                  ),
+                                                  borderRadius:
+                                                      const BorderRadius.all(
+                                                    Radius.elliptical(158, 176),
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: balloonColor
+                                                          .withValues(alpha: 0.45),
+                                                      blurRadius: 28,
+                                                      spreadRadius: 2,
+                                                    ),
+                                                  ],
+                                                  border: Border.all(
+                                                    color: Colors.white
+                                                        .withValues(alpha: 0.3),
+                                                    width: 2,
+                                                  ),
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    item.letter,
+                                                    style: GoogleFonts.amiri(
+                                                      color: Colors.white,
+                                                      fontSize: 82,
+                                                      fontWeight: FontWeight.bold,
+                                                      height: 1.1,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              if (isTicked)
+                                                Container(
+                                                  margin:
+                                                      const EdgeInsets.all(8),
+                                                  padding:
+                                                      const EdgeInsets.all(5),
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                    color: Color(0xFF10B981),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.check_rounded,
+                                                    color: Colors.white,
+                                                    size: 18,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                          // Balloon knot + string
+                                          Container(
+                                            width: 12,
+                                            height: 8,
+                                            decoration: BoxDecoration(
+                                              color: balloonColor,
+                                              borderRadius:
+                                                  BorderRadius.circular(3),
+                                            ),
+                                          ),
+                                          Container(
+                                            width: 2,
+                                            height: 22,
+                                            color: Colors.white30,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 6),
+
+                                // Letter Name in Native Language + Phonetic Hint
+                                Text(
+                                  isMl && item.nameMl.isNotEmpty
+                                      ? '${item.nameMl}  (${item.nameEn})'
+                                      : item.nameEn,
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  isMl
+                                      ? 'മൈക്ക് ടാപ്പ് ചെയ്ത് "${item.nameMl}" എന്ന് പറയൂ, എന്നിട്ട് ടിക്ക് ചെയ്യൂ'
+                                      : 'Tap the mic and say "${item.nameEn}", then tick ✓',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white70,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 18),
+
+                                // 🔊 Play Sound Button
+                                ScaleTransition(
+                                  scale: _isPlayingAudio
+                                      ? _pulseScale
+                                      : const AlwaysStoppedAnimation(1.0),
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _speakLetter(item),
+                                    icon: Icon(
+                                      _isPlayingAudio
+                                          ? Icons.graphic_eq_rounded
+                                          : Icons.volume_up_rounded,
+                                      color: const Color(0xFF0F172A),
+                                      size: 20,
+                                    ),
+                                    label: Text(
+                                      _isPlayingAudio
+                                          ? 'PLAYING...'
+                                          : (isMl ? 'കേൾക്കൂ (SOUND)' : 'PLAY SOUND'),
+                                      style: GoogleFonts.outfit(
+                                        color: const Color(0xFF0F172A),
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFFFFB300),
+                                      shape: const StadiumBorder(),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 26, vertical: 12),
+                                      elevation: 0,
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 16),
+
+                                // 🎙️ Mic Button + Instant Tick Button
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    ScaleTransition(
+                                      scale: _isListening
+                                          ? _pulseScale
+                                          : const AlwaysStoppedAnimation(1.0),
+                                      child: ElevatedButton.icon(
+                                        onPressed: _toggleMicAndSay,
+                                        icon: Icon(
+                                          _isListening
+                                              ? Icons.mic_rounded
+                                              : Icons.mic_none_rounded,
+                                          color: Colors.white,
+                                          size: 22,
+                                        ),
+                                        label: Text(
+                                          _isListening
+                                              ? (isMl
+                                                  ? 'കേൾക്കുന്നു...'
+                                                  : 'LISTENING...')
+                                              : (isMl
+                                                  ? 'മൈക്ക് ഓൺ'
+                                                  : 'TAP MIC'),
+                                          style: GoogleFonts.outfit(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13.5,
+                                          ),
+                                        ),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: _isListening
+                                              ? const Color(0xFFEF4444)
+                                              : const Color(0xFF2563EB),
+                                          shape: const StadiumBorder(),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 20, vertical: 13),
+                                          elevation: 4,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    ElevatedButton.icon(
+                                      onPressed: _tickCurrentAndAdvance,
+                                      icon: const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: Color(0xFF0F172A),
+                                        size: 20,
+                                      ),
+                                      label: Text(
+                                        _currentIndex == letters.length - 1
+                                            ? (isMl ? 'പൂർത്തിയാക്കൂ' : 'FINISH')
+                                            : (isMl ? 'ടിക്ക് ✓' : 'TICK ✓'),
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFF0F172A),
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFF10B981),
+                                        shape: const StadiumBorder(),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 20, vertical: 13),
+                                        elevation: 4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                if (_spokenPreview.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '🎙️ "$_spokenPreview"',
+                                    style: GoogleFonts.inter(
+                                      color: const Color(0xFF34D399),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                            const Spacer(),
-                            IconButton(
-                              onPressed: () => _speak(
-                                '${current.nameAr} ... ${current.exampleWord}',
-                                phoneticText:
-                                    '${current.nameEn}, ${current.exampleTranslit}',
-                              ),
-                              icon: Icon(Icons.volume_up_rounded, color: emerald),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          '${current.nameMl} • Sound: ${current.sound}',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12.5,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: current.connectsNext
-                                ? emerald.withValues(alpha: 0.16)
-                                : Colors.orange.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(8),
+
+                        // Left Prev Arrow
+                        if (_currentIndex > 0)
+                          Positioned(
+                            left: 4,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: IconButton(
+                                onPressed: () => _selectLetterIndex(
+                                    _currentIndex - 1,
+                                    autoSpeak: false),
+                                icon: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  color: Colors.white54,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
                           ),
-                          child: Text(
-                            current.connectsNext
-                                ? '🔗 Connects both sides'
-                                : '⚠️ Non-connector (വലത് മാത്രം ചേരും)',
-                            style: GoogleFonts.outfit(
-                              color: current.connectsNext
-                                  ? emerald
-                                  : Colors.orangeAccent,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+
+                        // Right Next Arrow
+                        Positioned(
+                          right: 4,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: IconButton(
+                              onPressed: () {
+                                if (_currentIndex < letters.length - 1) {
+                                  _selectLetterIndex(_currentIndex + 1,
+                                      autoSpeak: false);
+                                } else {
+                                  _completeStepIfReady();
+                                }
+                              },
+                              icon: Icon(
+                                _currentIndex < letters.length - 1
+                                    ? Icons.arrow_forward_ios_rounded
+                                    : Icons.check_rounded,
+                                color: _currentIndex < letters.length - 1
+                                    ? const Color(0xFFFFB300)
+                                    : const Color(0xFF10B981),
+                                size: 22,
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _formBox('Final', current.finalForm),
-                  const SizedBox(width: 8),
-                  _formBox('Medial', current.medial),
-                  const SizedBox(width: 8),
-                  _formBox('Initial', current.initial),
-                  const SizedBox(width: 8),
-                  _formBox('Isolated', current.letter),
-                ],
-              ),
-              const SizedBox(height: 10),
-              InkWell(
-                onTap: () => _speak(current.exampleWord,
-                    phoneticText: current.exampleTranslit),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.28),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${current.exampleTranslit} — ${current.exampleMeaningMl}',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                      Text(
-                        current.exampleWord,
-                        style: TextStyle(
-                          color: gold,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: GridView.builder(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1.05,
-              ),
-              itemCount: letters.length,
-              itemBuilder: (context, i) {
-                final item = letters[i];
-                final selected = i == _selectedLetterIdx;
-                return InkWell(
-                  onTap: () {
-                    setState(() => _selectedLetterIdx = i);
-                    _speak(item.nameAr, phoneticText: item.nameEn);
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? emerald.withValues(alpha: 0.22)
-                          : const Color(0xFF0E1D18),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected ? gold : Colors.white12,
-                        width: selected ? 1.6 : 1,
+
+                  // 3. Bottom Tap-to-Hear Alif–Baa 28-Letter Quick Strip
+                  Container(
+                    height: 76,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF111827),
+                      border: Border(
+                        top: BorderSide(color: Colors.white10),
                       ),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          item.letter,
-                          style: TextStyle(
-                            color: selected ? gold : Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          item.nameEn,
-                          style: GoogleFonts.outfit(
-                            color: Colors.white70,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _formBox(String label, String form) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.28),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white12),
-        ),
-        child: Column(
-          children: [
-            Text(
-              form,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Text(
-              label,
-              style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHarakatNumbersTab(Color emerald, Color gold) {
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Text(
-          '🎵 Harakat (സ്വരചിഹ്നങ്ങൾ)',
-          style: GoogleFonts.outfit(
-            color: gold,
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 8),
-        ...Arabic90DayCurriculumData.harakatList.map((h) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
-                onTap: () => _speak(h.exampleWithBaa, phoneticText: h.exampleSound),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0E1D18),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: emerald.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          h.exampleWithBaa,
-                          style: TextStyle(
-                            color: gold,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${h.nameEn} (${h.exampleSound}) • ${h.nameMl}',
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
+                    child: ListView.separated(
+                      controller: _stripScrollCtrl,
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      itemCount: letters.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, idx) {
+                        final l = letters[idx];
+                        final selected = idx == _currentIndex;
+                        final done = _tickedIndices.contains(idx);
+                        return GestureDetector(
+                          onTap: () => _selectLetterIndex(idx, autoSpeak: true),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 54,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? const Color(0xFFFFB300)
+                                  : done
+                                      ? const Color(0xFF10B981)
+                                          .withValues(alpha: 0.22)
+                                      : const Color(0xFF1E293B),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: selected
+                                    ? Colors.white
+                                    : done
+                                        ? const Color(0xFF10B981)
+                                        : Colors.white12,
+                                width: selected ? 1.8 : 1.0,
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              h.noteMl,
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.volume_up_rounded, color: emerald),
-                    ],
-                  ),
-                ),
-              ),
-            )),
-        const SizedBox(height: 14),
-        Text(
-          '🔢 Numbers 1–20 (١ – ٢٠)',
-          style: GoogleFonts.outfit(
-            color: gold,
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 8),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 2.35,
-          ),
-          itemCount: Arabic90DayCurriculumData.numbers1To20.length,
-          itemBuilder: (context, i) {
-            final n = Arabic90DayCurriculumData.numbers1To20[i];
-            return InkWell(
-              onTap: () => _speak(n.wordAr, phoneticText: n.translit),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0E1D18),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white12),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      '${n.value} (${n.numeralAr})',
-                      style: GoogleFonts.outfit(
-                        color: gold,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            n.wordAr,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      l.letter,
+                                      style: GoogleFonts.amiri(
+                                        color: selected
+                                            ? const Color(0xFF0F172A)
+                                            : Colors.white,
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.0,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      l.nameEn,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.outfit(
+                                        color: selected
+                                            ? const Color(0xFF0F172A)
+                                            : Colors.white60,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (done && !selected)
+                                  const Positioned(
+                                    top: 3,
+                                    right: 4,
+                                    child: Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Color(0xFF34D399),
+                                      size: 12,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                          Text(
-                            '${n.translit} • ${n.meaningMl}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white60,
-                              fontSize: 10.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSoundGameTab(Color emerald, Color gold) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            'Score: $_gameScore • Round ${_gameRound + 1}',
-            style: GoogleFonts.outfit(
-              color: gold,
-              fontWeight: FontWeight.w800,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: _targetLetter == null
-                ? null
-                : () => _speak(_targetLetter!.nameAr,
-                    phoneticText: _targetLetter!.nameEn),
-            icon: const Icon(Icons.volume_up_rounded),
-            label: Text(
-              'Play Letter Sound (${_targetLetter?.nameEn ?? ''})',
-              style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: emerald,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'ശരിയായ അറബി അക്ഷരം തിരഞ്ഞെടുക്കുക (${_targetLetter?.nameMl ?? ''})',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 20),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.4,
-            ),
-            itemCount: _options.length,
-            itemBuilder: (context, i) {
-              final opt = _options[i];
-              return InkWell(
-                onTap: () {
-                  final target = _targetLetter;
-                  if (target == null) return;
-                  final ok = opt.letter == target.letter;
-                  setState(() {
-                    if (ok) {
-                      _gameScore += 10;
-                      _gameFeedback = '✅ ശരി! ${opt.nameEn} (${opt.nameAr})';
-                    } else {
-                      _gameFeedback =
-                          '❌ തെറ്റ്! ശരി: ${target.letter} (${target.nameEn})';
-                    }
-                  });
-                  _speak(target.nameAr, phoneticText: target.nameEn);
-                  Future.delayed(const Duration(milliseconds: 900), () {
-                    if (!mounted) return;
-                    setState(() {
-                      _gameRound++;
-                      _setupGameRound();
-                    });
-                  });
-                },
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0E1D18),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: emerald.withValues(alpha: 0.45)),
-                  ),
-                  child: Text(
-                    opt.letter,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 44,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-          if (_gameFeedback != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _gameFeedback!,
-              style: TextStyle(
-                color: gold,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDrawingTab(Color emerald, Color gold) {
-    final letters = Arabic90DayCurriculumData.alphabet28;
-    final current = letters[_drawLetterIdx];
-
-    return Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                onPressed: _drawLetterIdx > 0
-                    ? () => setState(() {
-                          _drawLetterIdx--;
-                          _strokes.clear();
-                        })
-                    : null,
-                icon: const Icon(Icons.arrow_back_ios_rounded,
-                    color: Colors.white),
-              ),
-              Column(
-                children: [
-                  Text(
-                    'Trace: ${current.letter} (${current.nameEn})',
-                    style: GoogleFonts.outfit(
-                      color: gold,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    'വലത്തുനിന്ന് ഇടത്തോട്ട് വരയ്ക്കുക',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11.5,
+                        );
+                      },
                     ),
                   ),
                 ],
               ),
-              IconButton(
-                onPressed: _drawLetterIdx < letters.length - 1
-                    ? () => setState(() {
-                          _drawLetterIdx++;
-                          _strokes.clear();
-                        })
-                    : null,
-                icon: const Icon(Icons.arrow_forward_ios_rounded,
-                    color: Colors.white),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0D1E18),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: emerald.withValues(alpha: 0.45)),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  IgnorePointer(
-                    child: Text(
-                      current.letter,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        fontSize: 210,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onPanStart: (details) {
-                      setState(() {
-                        _currentStroke = [details.localPosition];
-                        _strokes.add(_currentStroke);
-                      });
-                    },
-                    onPanUpdate: (details) {
-                      setState(() {
-                        _currentStroke.add(details.localPosition);
-                      });
-                    },
-                    child: CustomPaint(
-                      size: Size.infinite,
-                      painter: _ArabicTracePainter(_strokes, gold),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => setState(() => _strokes.clear()),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Clear'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white70,
-                    side: const BorderSide(color: Colors.white24),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    _speak(current.nameAr);
-                    widget.onComplete?.call();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Alif-Baa practice recorded!'),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.check_circle_rounded),
-                  label: const Text('Complete'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: emerald,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
 }
-
-class _ArabicTracePainter extends CustomPainter {
-  final List<List<Offset>> strokes;
-  final Color color;
-  _ArabicTracePainter(this.strokes, this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 9
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..style = PaintingStyle.stroke;
-
-    for (final stroke in strokes) {
-      if (stroke.length < 2) continue;
-      final path = Path()..moveTo(stroke.first.dx, stroke.first.dy);
-      for (int i = 1; i < stroke.length; i++) {
-        path.lineTo(stroke[i].dx, stroke[i].dy);
-      }
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ArabicTracePainter oldDelegate) => true;
-}
-
