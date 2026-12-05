@@ -667,6 +667,14 @@ class _ArabicDayOpenWorldAdventurePageState
               );
             }
           });
+        } else if (stepIndex == 3 || stepIndex == 9 || stepIndex == 15) {
+          Future.delayed(const Duration(milliseconds: 600), () {
+            if (mounted) {
+              PocketAdMobService.instance.showAppOpenAd(
+                placement: PocketAdPlacement.appOpenLearning,
+              );
+            }
+          });
         }
       } else {
         // Step 20 (and day) fully completed!

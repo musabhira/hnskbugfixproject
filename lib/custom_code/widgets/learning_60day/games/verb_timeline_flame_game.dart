@@ -1061,13 +1061,16 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
                 child: Icon(icon, color: color, size: 16),
               ),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: GoogleFonts.outfit(
-                  color: color,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 14,
-                  letterSpacing: 0.8,
+              Flexible(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: color,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),

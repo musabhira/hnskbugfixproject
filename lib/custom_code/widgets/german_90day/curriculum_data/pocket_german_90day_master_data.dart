@@ -183,6 +183,7 @@ class PocketGerman90DayMasterData {
         'phaseName': phaseForDay(d),
         'focusArea': b[1],
         'speakingDrill': b[3],
+        'speakingDrillMl': b[4],
         'grammarConcept': b[2],
         'peerChatMission': 'Practice ${b[1]} using "${vocab.isNotEmpty ? vocab[0].word : "Hallo"}" in German!',
         'xpReward': 35 + (d ~/ 3),
@@ -199,6 +200,7 @@ class PocketGerman90DayMasterData {
       'phaseName': phaseForDay(d),
       'focusArea': theme,
       'speakingDrill': exSentence,
+      'speakingDrillMl': vocab.isNotEmpty ? '${vocab[0].word}: ${vocab[0].malayalamMeaning} (${vocab[0].definition})' : theme,
       'grammarConcept': gram[0],
       'peerChatMission': 'Use "${vocab.isNotEmpty ? vocab[0].word : theme}" & "${vocab.length > 1 ? vocab[1].word : "Deutsch"}" in conversation!',
       'xpReward': 45 + (d ~/ 3),
@@ -569,6 +571,7 @@ class PocketGerman90DayMasterData {
       ],
       bestResponseIndex: 0,
       speechTip: 'Sag "Ja, ich bin bereit" klar und freundlich!',
+      responseMeaningMl: 'അതെ, ഡേ $d-ന് ഞാൻ തയ്യാറാണ്! (Yes, I am ready for Day $d!)',
     ));
 
     // Turns 2..11: Walk through the 10 curated German words of Day d
@@ -577,6 +580,7 @@ class PocketGerman90DayMasterData {
       final word = v?.word ?? 'Deutsch';
       final ex = v?.exampleSentence ?? 'Ich lerne Deutsch.';
       final ml = v?.malayalamMeaning ?? 'ജർമൻ';
+      final enDef = v?.definition ?? 'German';
       exchanges.add(SpokenDialogueExchange(
         stepIndex: i + 2,
         avatarPrompt: 'Wie benutzt man "$word" ($ml) in einem Satz?',
@@ -588,6 +592,7 @@ class PocketGerman90DayMasterData {
         ],
         bestResponseIndex: 0,
         speechTip: 'Betone "$word" deutlich im Satz!',
+        responseMeaningMl: '$word = $ml ($enDef)',
       ));
     }
 
@@ -605,6 +610,7 @@ class PocketGerman90DayMasterData {
         ],
         bestResponseIndex: 0,
         speechTip: s.hint,
+        responseMeaningMl: s.translationMl,
       ));
     }
 
@@ -622,6 +628,7 @@ class PocketGerman90DayMasterData {
         ],
         bestResponseIndex: 0,
         speechTip: n.ruleTipEn,
+        responseMeaningMl: n.negativeSentenceMl,
       ));
     }
 
@@ -637,6 +644,7 @@ class PocketGerman90DayMasterData {
       ],
       bestResponseIndex: 0,
       speechTip: meta['grammarConcept'] as String,
+      responseMeaningMl: (meta['speakingDrillMl'] as String?) ?? '',
     ));
     exchanges.add(SpokenDialogueExchange(
       stepIndex: 20,
@@ -649,6 +657,7 @@ class PocketGerman90DayMasterData {
       ],
       bestResponseIndex: 0,
       speechTip: 'Freundlicher Abschied auf Deutsch!',
+      responseMeaningMl: 'വളരെ നന്ദി! നാളെ ഡേ ${d < 90 ? d + 1 : 90}-ൽ കാണാം! (Thank you! See you tomorrow for Day ${d < 90 ? d + 1 : 90}!)',
     ));
 
     return DaySpokenSimulatorPlan(

@@ -1019,6 +1019,13 @@ class PocketAdMobService {
     if (isVip) {
       // Immediately purge all preloaded cached ads so VIP never sees an ad
       PocketAdPreloadManager.instance.disposePreloadedAds();
+      _interstitialAd?.dispose();
+      _interstitialAd = null;
+      for (final ad in _appOpenAds.values) {
+        ad.dispose();
+      }
+      _appOpenAds.clear();
+      _appOpenLoadedAt.clear();
     }
 
     if (currentUid != null && currentUid.isNotEmpty) {
@@ -4264,6 +4271,8 @@ class _PocketTrueNativeAdWidgetState extends State<PocketTrueNativeAdWidget> {
   @override
   void initState() {
     super.initState();
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .addListener(_onVipChanged);
 
     // ⚡ Fast synchronous VIP check — suppress immediately without async delay
     if (PocketAdMobService.instance.isUserVipSync()) {
@@ -4279,12 +4288,39 @@ class _PocketTrueNativeAdWidgetState extends State<PocketTrueNativeAdWidget> {
         _nativeAd = cached;
         _isLoaded = true;
         _tookFromCache = true;
+        // Double-check async VIP status so VIPs never see a cached ad
+        PocketAdMobService.instance.isUserVip().then((vip) {
+          if (vip && mounted) {
+            _nativeAd?.dispose();
+            _nativeAd = null;
+            setState(() {
+              _isVip = true;
+              _isLoaded = false;
+            });
+          }
+        });
         return; // Ad is ready — build() shows it immediately!
       }
     }
 
     // 🔄 Cache miss: do async VIP check then load fresh
     _checkVipAndLoad();
+  }
+
+  void _onVipChanged() {
+    if (!mounted) return;
+    final vip = PocketAdMobService.instance.vipEntitlementNotifier.value;
+    if (vip && !_isVip) {
+      _nativeAd?.dispose();
+      _nativeAd = null;
+      setState(() {
+        _isVip = true;
+        _isLoaded = false;
+      });
+    } else if (!vip && _isVip) {
+      setState(() => _isVip = false);
+      _checkVipAndLoad();
+    }
   }
 
   Future<void> _checkVipAndLoad() async {
@@ -4336,6 +4372,8 @@ class _PocketTrueNativeAdWidgetState extends State<PocketTrueNativeAdWidget> {
 
   @override
   void dispose() {
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .removeListener(_onVipChanged);
     // If we consumed a preloaded ad, dispose it via the manager so it's
     // properly tracked and a replenishment is triggered.
     if (_tookFromCache) {

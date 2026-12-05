@@ -312,9 +312,19 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
 
   bool get _effectiveRulesAccepted => _hasAcceptedRules || _isMasterAdmin;
 
+  void _onVipEntitlementChanged() {
+    if (!mounted) return;
+    final vip = PocketAdMobService.instance.vipEntitlementNotifier.value;
+    if (_isSubscribed != vip) {
+      setState(() => _isSubscribed = vip);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .addListener(_onVipEntitlementChanged);
     Arabic90DayCurriculumData.ensureLoaded();
     _targetTabPageController = PageController(initialPage: 0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -378,6 +388,8 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
 
   @override
   void dispose() {
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .removeListener(_onVipEntitlementChanged);
     PocketGameAudioService.instance.pause();
     _activeRoadmapAdDays.clear();
     _targetTabPageController.dispose();
@@ -3157,6 +3169,17 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A1118),
+      bottomNavigationBar: (!_isSubscribed &&
+              !PocketKidsService.isKidsWorld &&
+              !PocketKidsService.isKidAccount)
+          ? const SafeArea(
+              top: false,
+              child: PocketBannerAdWidget(
+                key: ValueKey('arabic_hub_bottom_banner'),
+                margin: EdgeInsets.symmetric(vertical: 2),
+              ),
+            )
+          : null,
       body: Stack(
         children: [
           // 📱 Swipeable View: Page 0 = Roadmap, Page 1 = World Rank

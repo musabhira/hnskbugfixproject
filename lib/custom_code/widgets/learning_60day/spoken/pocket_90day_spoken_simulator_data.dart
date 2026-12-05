@@ -11,6 +11,7 @@ class SpokenDialogueExchange {
   final List<String> responseOptions;
   final int bestResponseIndex;
   final String speechTip;
+  final String responseMeaningMl;
 
   const SpokenDialogueExchange({
     required this.stepIndex,
@@ -19,6 +20,7 @@ class SpokenDialogueExchange {
     required this.responseOptions,
     this.bestResponseIndex = 0,
     this.speechTip = '',
+    this.responseMeaningMl = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -28,6 +30,7 @@ class SpokenDialogueExchange {
     'responseOptions': responseOptions,
     'bestResponseIndex': bestResponseIndex,
     'speechTip': speechTip,
+    if (responseMeaningMl.isNotEmpty) 'responseMeaningMl': responseMeaningMl,
   };
 }
 

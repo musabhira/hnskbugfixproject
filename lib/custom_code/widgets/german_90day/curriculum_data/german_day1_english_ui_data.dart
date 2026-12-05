@@ -409,6 +409,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Guten Morgen!', 'Nein, danke.', 'Ein Buch.'],
         bestResponseIndex: 0,
         speechTip: 'Reply with "Guten Morgen!" in the morning.',
+        responseMeaningMl: 'സുപ്രഭാതം! (Good morning!)',
       ),
       SpokenDialogueExchange(
         stepIndex: 2,
@@ -417,6 +418,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Mir geht es gut, danke!', 'Mein Haus.', 'Tschüss!'],
         bestResponseIndex: 0,
         speechTip: '"Mir geht es gut, danke!" = I am fine, thank you!',
+        responseMeaningMl: 'എനിക്ക് സുഖമാണ്, നന്ദി! (I am fine, thank you!)',
       ),
       SpokenDialogueExchange(
         stepIndex: 3,
@@ -425,6 +427,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Ich heiße Lukas.', 'Ja, bitte.', 'Guten Abend!'],
         bestResponseIndex: 0,
         speechTip: 'Use "Ich heiße ..." to say "My name is ...".',
+        responseMeaningMl: 'എന്റെ പേര് ലൂക്കാസ് എന്നാണ്. (My name is Lukas.)',
       ),
       SpokenDialogueExchange(
         stepIndex: 4,
@@ -433,6 +436,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Ich komme aus Indien.', 'Vielen Dank!', 'Wasser, bitte.'],
         bestResponseIndex: 0,
         speechTip: '"Ich komme aus ..." = I come from ...',
+        responseMeaningMl: 'ഞാൻ ഇന്ത്യയിൽ നിന്നാണ് വരുന്നത്. (I come from India.)',
       ),
       SpokenDialogueExchange(
         stepIndex: 5,
@@ -441,6 +445,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Ein bisschen, ich lerne Deutsch.', 'Das Haus ist groß.', 'Guten Tag!'],
         bestResponseIndex: 0,
         speechTip: '"Ein bisschen" = A little bit!',
+        responseMeaningMl: 'കുറച്ചൊക്കെ, ഞാൻ ജർമ്മൻ പഠിക്കുകയാണ്. (A little bit, I am learning German.)',
       ),
       SpokenDialogueExchange(
         stepIndex: 6,
@@ -449,6 +454,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Ja, bitte! Danke schön.', 'Ich heiße Anna.', 'Woher kommst du?'],
         bestResponseIndex: 0,
         speechTip: 'Always add "bitte" (please) and "danke" (thank you).',
+        responseMeaningMl: 'അതെ, ദയവായി! വളരെ നന്ദി. (Yes, please! Thank you very much.)',
       ),
       SpokenDialogueExchange(
         stepIndex: 7,
@@ -457,6 +463,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Ich wohne in Berlin.', 'Nein, das Buch.', 'Guten Morgen!'],
         bestResponseIndex: 0,
         speechTip: '"Ich wohne in ..." = I live in ...',
+        responseMeaningMl: 'ഞാൻ ബെർലിനിലാണ് താമസിക്കുന്നത്. (I live in Berlin.)',
       ),
       SpokenDialogueExchange(
         stepIndex: 8,
@@ -465,6 +472,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Ich lese gern Bücher.', 'Wie geht es dir?', 'Tschüss!'],
         bestResponseIndex: 0,
         speechTip: '"Ich ... gern" = I like to ...',
+        responseMeaningMl: 'എനിക്ക് പുസ്തകങ്ങൾ വായിക്കാൻ ഇഷ്ടമാണ്. (I like to read books.)',
       ),
       SpokenDialogueExchange(
         stepIndex: 9,
@@ -473,6 +481,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Freut mich auch!', 'Ein Glas Wasser.', 'Nein, danke.'],
         bestResponseIndex: 0,
         speechTip: '"Freut mich auch!" = Nice to meet you too!',
+        responseMeaningMl: 'എനിക്കും പരിചയപ്പെട്ടതിൽ സന്തോഷം! (Nice to meet you too!)',
       ),
       SpokenDialogueExchange(
         stepIndex: 10,
@@ -481,6 +490,7 @@ class GermanDay1EnglishUiData {
         responseOptions: ['Tschüss! Bis bald!', 'Guten Morgen!', 'Ich komme aus Indien.'],
         bestResponseIndex: 0,
         speechTip: '"Bis bald!" = See you soon!',
+        responseMeaningMl: 'ബൈ! ഉടൻ കാണാം! (Bye! See you soon!)',
       ),
     ],
   );

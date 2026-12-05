@@ -315,9 +315,19 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     if (mounted) setState(() {});
   }
 
+  void _onVipEntitlementChanged() {
+    if (!mounted) return;
+    final vip = PocketAdMobService.instance.vipEntitlementNotifier.value;
+    if (_isSubscribed != vip) {
+      setState(() => _isSubscribed = vip);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .addListener(_onVipEntitlementChanged);
     PocketPscExamCatalog.init(userId: widget.userId);
     PocketPscExamCatalog.activeExamNotifier.addListener(_onPscExamChanged);
     _targetTabPageController = PageController(initialPage: 0);
@@ -382,6 +392,8 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
   @override
   void dispose() {
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .removeListener(_onVipEntitlementChanged);
     PocketPscExamCatalog.activeExamNotifier.removeListener(_onPscExamChanged);
     PocketGameAudioService.instance.pause();
     _activeRoadmapAdDays.clear();
@@ -3173,6 +3185,17 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A1118),
+      bottomNavigationBar: (!_isSubscribed &&
+              !PocketKidsService.isKidsWorld &&
+              !PocketKidsService.isKidAccount)
+          ? const SafeArea(
+              top: false,
+              child: PocketBannerAdWidget(
+                key: ValueKey('psc_hub_bottom_banner'),
+                margin: EdgeInsets.symmetric(vertical: 2),
+              ),
+            )
+          : null,
       body: Stack(
         children: [
           // 📱 Swipeable View: Page 0 = Roadmap, Page 1 = World Rank

@@ -217,6 +217,7 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
           .map((e) => getRoute(e))
           .toList();
   late Stream<BaseAuthUser> userStream;
+  bool _wasPausedInBackground = false;
 
   @override
   void initState() {
@@ -228,8 +229,7 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final splashStartTime = DateTime.now();
 
     void dismissSplashSmoothly() {
-      final elapsed =
-          DateTime.now().difference(splashStartTime).inMilliseconds;
+      final elapsed = DateTime.now().difference(splashStartTime).inMilliseconds;
       final remaining = 900 - elapsed;
       if (remaining > 0) {
         Future.delayed(Duration(milliseconds: remaining), () {
@@ -245,7 +245,8 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // Safety fallback: Ensure splash is dismissed smoothly without prolonged delay
     Future.delayed(const Duration(milliseconds: 2500), () {
       if (_appStateNotifier.showSplashImage) {
-        debugPrint('Main: Forcing splash dismissal after 2.5s fallback timeout.');
+        debugPrint(
+            'Main: Forcing splash dismissal after 2.5s fallback timeout.');
         _appStateNotifier.stopShowingSplashImage();
       }
     });
@@ -338,8 +339,18 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _appStateNotifier.loggedIn) {
-      PushNotificationService.syncCurrentUserToken();
+    if (state == AppLifecycleState.paused) {
+      _wasPausedInBackground = true;
+    } else if (state == AppLifecycleState.resumed) {
+      if (_appStateNotifier.loggedIn) {
+        PushNotificationService.syncCurrentUserToken();
+      }
+      if (_wasPausedInBackground) {
+        _wasPausedInBackground = false;
+        PocketAdMobService.instance.showAppOpenAd(
+          placement: PocketAdPlacement.appOpenLaunch,
+        );
+      }
     }
   }
 

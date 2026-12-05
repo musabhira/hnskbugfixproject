@@ -924,6 +924,29 @@ class _PocketSpokenAvatarSimulatorPageState extends State<PocketSpokenAvatarSimu
                     height: 1.3,
                   ),
                 ),
+                if (exchange.responseMeaningMl.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.75),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      'അർത്ഥം: ${exchange.responseMeaningMl}',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.notoSansMalayalam(
+                        color: const Color(0xFFBAE6FD),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
 
                 // Live Recording Feedback
                 if (_isRecording) ...[

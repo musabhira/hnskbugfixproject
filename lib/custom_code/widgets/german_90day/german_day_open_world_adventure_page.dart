@@ -659,6 +659,14 @@ class _GermanDayOpenWorldAdventurePageState
               );
             }
           });
+        } else if (stepIndex == 3 || stepIndex == 9 || stepIndex == 15) {
+          Future.delayed(const Duration(milliseconds: 600), () {
+            if (mounted) {
+              PocketAdMobService.instance.showAppOpenAd(
+                placement: PocketAdPlacement.appOpenLearning,
+              );
+            }
+          });
         }
       } else {
         // Step 20 (and day) fully completed!
@@ -4157,52 +4165,6 @@ class _GermanDayOpenWorldAdventurePageState
         onStepFinished: (_) => _onStepCompleted(1),
       );
       await _syncStepCompletionIfDone(1);
-      await _loadState(preserveCarPosition: true);
-      return;
-    }
-    if (s == 7 || s == 10) {
-      await GermanArticleGenderGamePage.show(
-        context,
-        day: day,
-        stepIndex: s,
-        userId: uid,
-        onStepFinished: (_) => _onStepCompleted(s),
-      );
-      await _syncStepCompletionIfDone(s);
-      await _loadState(preserveCarPosition: true);
-      return;
-    }
-    if (s == 5 || s == 8 || s == 11 || (s == 14 && day == 1)) {
-      await GermanReadingRoomPage.show(
-        context,
-        day: day,
-        stepIndex: s,
-        userId: uid,
-        onStepFinished: (_) => _onStepCompleted(s),
-      );
-      await _syncStepCompletionIfDone(s);
-      await _loadState(preserveCarPosition: true);
-      return;
-    }
-    if (s == 9 || s == 20) {
-      await GermanPatternPhraseBuilderPage.show(
-        context,
-        day: day,
-        stepIndex: s,
-        onStepFinished: (_) => _onStepCompleted(s),
-      );
-      await _syncStepCompletionIfDone(s);
-      await _loadState(preserveCarPosition: true);
-      return;
-    }
-    if (s == 12) {
-      await GermanEssentialSpellingPage.show(
-        context,
-        day: day,
-        userId: uid,
-        onStepFinished: (_) => _onStepCompleted(12),
-      );
-      await _syncStepCompletionIfDone(12);
       await _loadState(preserveCarPosition: true);
       return;
     }
