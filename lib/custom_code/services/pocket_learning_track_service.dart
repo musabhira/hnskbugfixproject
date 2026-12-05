@@ -22,21 +22,26 @@ class PocketLearningTrackService {
   static const int germanPhase1MaxDay = 90;
 
   static const String officialInstagramWebUrl =
-      'https://www.instagram.com/poketmates.app/';
+      'https://www.instagram.com/poketmates/';
   static const String officialInstagramAppUrl =
-      'instagram://user?username=poketmates.app';
+      'instagram://user?username=poketmates';
 
-  /// Opens the official @poketmates.app Instagram profile directly in the Instagram app
+  /// Opens the official @poketmates Instagram profile directly in the Instagram app
   /// on Android/iOS when installed, falling back to clean HTTPS in external browser.
   static Future<void> openOfficialInstagram() async {
     final appUri = Uri.parse(officialInstagramAppUrl);
     final webUri = Uri.parse(officialInstagramWebUrl);
     try {
-      if (await canLaunchUrl(appUri)) {
-        final launched =
-            await launchUrl(appUri, mode: LaunchMode.externalApplication);
-        if (launched) return;
-      }
+      final launchedApp =
+          await launchUrl(appUri, mode: LaunchMode.externalApplication);
+      if (launchedApp) return;
+    } catch (_) {}
+    try {
+      final launchedNative = await launchUrl(
+        webUri,
+        mode: LaunchMode.externalNonBrowserApplication,
+      );
+      if (launchedNative) return;
     } catch (_) {}
     try {
       await launchUrl(webUri, mode: LaunchMode.externalApplication);

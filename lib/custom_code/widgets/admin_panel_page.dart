@@ -15562,7 +15562,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Handle: @poketmates.app\nPromote official daily stories, reels, community tips, and mates leaderboards.',
+                  'Handle: @poketmates\nPromote official daily stories, reels, community tips, and mates leaderboards.',
                   style: GoogleFonts.inter(
                       color: Colors.white.withValues(alpha: 0.9), fontSize: 12),
                 ),
