@@ -409,6 +409,48 @@ class _PocketDay21WritingFeedbackModalState
     super.dispose();
   }
 
+  ({String title, String pattern, String hintMl}) get _speakPatternInfo {
+    if (widget.day == 1 && !widget.isArabicMode && !widget.isGermanMode) {
+      return (
+        title: '✨ Interview Self-Introduction Pattern',
+        pattern:
+            'Hello, I am $_userName. I am from ______.\n'
+            'I completed my ______ / Currently I am ______.\n'
+            'My strengths are ______ and ______, and I enjoy learning new skills.\n'
+            'In my free time, I like ______. My goal is to grow in ______. Thank you!',
+        hintMl:
+            'ഈ "I am ..." പാറ്റേണിൽ നിങ്ങളുടെ സ്ഥലവും പഠനവും ജോലിയും ലക്ഷ്യവും ചേർത്ത് താഴെയുള്ള മൈക്കിൽ ഒന്നുകൂടി പറഞ്ഞു നോക്കൂ — അല്ലെങ്കിൽ Skip ചെയ്യാം!',
+      );
+    }
+    const dayPatterns = [
+      'Hello, my name is ______. I am from ______. Nice to meet you!',
+      'Hey! It has been so long! How have you been? Let us catch up over tea soon!',
+      'Excuse me, could I please have ______ and a glass of water? Thank you!',
+      'Today I woke up at ______, had breakfast, and started working on ______.',
+      'My favorite person in my family is ______. They are very kind and always support me.',
+      'Excuse me, do you have this in size ______? How much does it cost?',
+      'My best friend’s name is ______. We usually ______ and talk together.',
+      'Go straight ahead, turn ______ at the junction, and you will see it on your ______.',
+      'My favorite movie is ______. I really like it because ______.',
+      'Hey! Are you free this evening? Would you like to join me for ______?',
+      'My hometown is ______. It is famous for ______ and the people are very friendly.',
+      'My dream is to become ______. I am learning new skills every day to achieve it.',
+      'Doctor, I have had a mild ______ since yesterday. Could you please check?',
+      'On a free Sunday, I love to relax, spend time with ______, and do ______.',
+      'One happy childhood memory I always remember is when we ______.',
+    ];
+    final idx = (widget.day - 1).clamp(0, dayPatterns.length - 1);
+    final chosenPattern = widget.day <= dayPatterns.length
+        ? dayPatterns[idx]
+        : 'In my view, ______. First, ______. Also, ______. That is why I feel ______!';
+    return (
+      title: '✨ Natural Reply Pattern (Day ${widget.day})',
+      pattern: chosenPattern,
+      hintMl:
+          'സാധാരണ ഒരാൾ ഇങ്ങനെയാണ് മറുപടി പറയുക — ഈ പാറ്റേൺ നോക്കി നിങ്ങളുടെ സ്വന്തം വാക്കുകളിൽ ഒന്നുകൂടി പറഞ്ഞു നോക്കൂ!',
+    );
+  }
+
   Future<void> _handleSkip() async {
     if (_isSubmitting || _isUploadingVoice) return;
     HapticFeedback.lightImpact();
@@ -1130,95 +1172,95 @@ class _PocketDay21WritingFeedbackModalState
               ),
             ),
           ),
-          if (widget.day == 1) ...[
-            const SizedBox(height: 12),
-            // Minimal Personalized Self-Intro Demo Card (Day 1)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: const Color(0xFF38BDF8).withValues(alpha: 0.5),
+          const SizedBox(height: 12),
+          // Day-specific Sample Reply Pattern Card (Days 1..90)
+          Builder(
+            builder: (context) {
+              final info = _speakPatternInfo;
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.5),
+                  ),
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '✨ Interview Self-Introduction Pattern',
-                    style: GoogleFonts.outfit(
-                      color: const Color(0xFF7DD3FC),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      info.title,
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFF7DD3FC),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Hello, I am $_userName. I am from ______.\n'
-                    'I completed my ______ / Currently I am ______.\n'
-                    'My strengths are ______ and ______, and I enjoy learning new skills.\n'
-                    'In my free time, I like ______. My goal is to grow in ______. Thank you!',
-                    style: GoogleFonts.inter(
-                      color: _textPrimary,
-                      fontSize: 13,
-                      height: 1.55,
-                      fontWeight: FontWeight.w500,
+                    const SizedBox(height: 8),
+                    Text(
+                      info.pattern,
+                      style: GoogleFonts.inter(
+                        color: _textPrimary,
+                        fontSize: 13,
+                        height: 1.55,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _attemptCount == 1
-                        ? 'ഈ "I am ..." പാറ്റേണിൽ നിങ്ങളുടെ സ്ഥലവും പഠനവും ജോലിയും ലക്ഷ്യവും ചേർത്ത് താഴെയുള്ള മൈക്കിൽ ഒന്നുകൂടി പറഞ്ഞു നോക്കൂ — അല്ലെങ്കിൽ Skip ചെയ്യാം!'
-                        : 'സൂപ്പർ! നിങ്ങളുടെ രണ്ട് ശ്രമങ്ങളും മികച്ചതായിട്ടുണ്ട്.',
-                    style: GoogleFonts.notoSansMalayalam(
-                      color: _textSecondary,
-                      fontSize: 11.5,
-                      height: 1.45,
+                    const SizedBox(height: 8),
+                    Text(
+                      _attemptCount == 1
+                          ? info.hintMl
+                          : 'സൂപ്പർ! നിങ്ങളുടെ രണ്ട് ശ്രമങ്ങളും മികച്ചതായിട്ടുണ്ട്.',
+                      style: GoogleFonts.notoSansMalayalam(
+                        color: _textSecondary,
+                        fontSize: 11.5,
+                        height: 1.45,
+                      ),
                     ),
-                  ),
-                  if (_attemptCount == 1) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _toggleRecording,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _isRecording
-                              ? const Color(0xFFEF4444)
-                              : _yellow,
-                          foregroundColor:
-                              _isRecording ? Colors.white : Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    if (_attemptCount == 1) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _toggleRecording,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _isRecording
+                                ? const Color(0xFFEF4444)
+                                : _yellow,
+                            foregroundColor:
+                                _isRecording ? Colors.white : Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
-                        ),
-                        icon: Icon(
-                          _isRecording
-                              ? Icons.stop_rounded
-                              : Icons.mic_rounded,
-                          size: 20,
-                        ),
-                        label: Text(
-                          _isRecording
-                              ? 'Stop & Send (${_formatSeconds(_recordSeconds)})'
-                              : (_isUploadingVoice
-                                  ? 'Sending...'
-                                  : '🎙️ Speak Attempt 2'),
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13.5,
+                          icon: Icon(
+                            _isRecording
+                                ? Icons.stop_rounded
+                                : Icons.mic_rounded,
+                            size: 20,
+                          ),
+                          label: Text(
+                            _isRecording
+                                ? 'Stop & Send (${_formatSeconds(_recordSeconds)})'
+                                : (_isUploadingVoice
+                                    ? 'Sending...'
+                                    : '🎙️ Speak Attempt 2'),
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13.5,
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-          ],
+                ),
+              );
+            },
+          ),
           const SizedBox(height: 10),
           // Motivating AI Reply Bubble
           Container(
