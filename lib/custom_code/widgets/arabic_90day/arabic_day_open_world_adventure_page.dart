@@ -79,6 +79,7 @@ import '../german_90day/games/german_negative_sentence_builder_page.dart';
 import '../german_90day/games/german_mini_speech_practice_page.dart';
 import '../german_90day/games/german_spoken_avatar_simulator_page.dart';
 import '../german_90day/games/german_day_concept_chat_page.dart';
+import 'arabic_day1_step1_avatar_chat_page.dart';
 
 /// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
 ///
@@ -4222,7 +4223,7 @@ class _ArabicDayOpenWorldAdventurePageState
 
     if (s == 1) {
       if (day == 1) {
-        await ArabicDay1AlifBaaPage.show(
+        await ArabicDay1Step1AvatarChatPage.show(
           context,
           userId: uid,
           onStepFinished: (_) => _onStepCompleted(1),
@@ -4325,7 +4326,7 @@ class _ArabicDayOpenWorldAdventurePageState
     // Comprehensive Arabic 90-Day step mappings (1-20)
     if (s == 1) {
       if (day == 1) {
-        await ArabicDay1AlifBaaPage.show(
+        await ArabicDay1Step1AvatarChatPage.show(
           context,
           userId: uid,
           onStepFinished: (_) => _onStepCompleted(1),
