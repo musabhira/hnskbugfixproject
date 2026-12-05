@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -1110,6 +1111,14 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        // 🐾 Interactive Pixel Focus Pet Habitat
+        _PixelFocusPetCard(theme: t, scopeKey: _scopeKey),
+        const SizedBox(height: 12),
+
+        // 📝 Minimal Quick Notes Card
+        _buildQuickNotesCard(t),
+        const SizedBox(height: 14),
+
         // Preset Chips
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -2453,6 +2462,132 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     );
   }
 
+  Widget _buildQuickNotesCard(PocketSpendCoupleTheme t) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: t.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: t.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('📝', style: TextStyle(fontSize: 15)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Quick Notes',
+                  style: GoogleFonts.outfit(
+                    color: t.textColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: _openAddNoteDialog,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: t.accent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded,
+                          color: t.onAccentTextColor, size: 15),
+                      const SizedBox(width: 2),
+                      Text(
+                        'Add',
+                        style: GoogleFonts.outfit(
+                          color: t.onAccentTextColor,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_notes.isEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Tap + Add to jot down quick study notes or ideas.',
+              style: GoogleFonts.inter(
+                color: t.subTextColor,
+                fontSize: 11.5,
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            ..._notes.take(3).map((n) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: t.bgGradient.first.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: t.borderColor),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if ((n['title']?.toString() ?? '').isNotEmpty)
+                            Text(
+                              n['title'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: t.textColor,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          if ((n['content']?.toString() ?? '').isNotEmpty)
+                            Text(
+                              n['content'].toString(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                color: t.subTextColor,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.delete_outline_rounded,
+                          color: t.subTextColor, size: 16),
+                      onPressed: () async {
+                        final copy = List<Map<String, dynamic>>.from(_notes)
+                          ..removeWhere((item) => item['id'] == n['id']);
+                        setState(() => _notes = copy);
+                        await _persist('notes', copy);
+                      },
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _statTile(String title, String value, String sub, Color color) {
     final t = _theme;
     return Container(
@@ -2478,4 +2613,342 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
       ),
     );
   }
+}
+
+class _FloatingPixelHeart {
+  final int id;
+  final double startX;
+  final double driftX;
+  double progress = 0.0;
+
+  _FloatingPixelHeart({
+    required this.id,
+    required this.startX,
+    required this.driftX,
+  });
+}
+
+/// 🐾 Interactive Pixel Focus Pet Habitat (walks in pen, jumps & spawns pixel hearts on tap!)
+class _PixelFocusPetCard extends StatefulWidget {
+  final PocketSpendCoupleTheme theme;
+  final String scopeKey;
+
+  const _PixelFocusPetCard({
+    required this.theme,
+    required this.scopeKey,
+  });
+
+  @override
+  State<_PixelFocusPetCard> createState() => _PixelFocusPetCardState();
+}
+
+class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
+    with TickerProviderStateMixin {
+  late final AnimationController _walkCtrl;
+  late final AnimationController _jumpCtrl;
+  final List<_FloatingPixelHeart> _hearts = [];
+  double _petX = 0.5;
+  bool _facingRight = true;
+  int _loveCount = 0;
+  int _heartSeq = 0;
+  final math.Random _rng = math.Random();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLoveCount();
+    _walkCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 50),
+    )..addListener(() {
+        if (!mounted) return;
+        setState(() {
+          if (_facingRight) {
+            _petX += 0.0055;
+            if (_petX >= 0.86) {
+              _petX = 0.86;
+              _facingRight = false;
+            }
+          } else {
+            _petX -= 0.0055;
+            if (_petX <= 0.14) {
+              _petX = 0.14;
+              _facingRight = true;
+            }
+          }
+          for (final h in _hearts) {
+            h.progress += 0.038;
+          }
+          _hearts.removeWhere((h) => h.progress >= 1.0);
+        });
+      });
+    _walkCtrl.repeat();
+
+    _jumpCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+  }
+
+  Future<void> _loadLoveCount() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getInt('poket_focus_pet_love_${widget.scopeKey}') ?? 0;
+      if (mounted) setState(() => _loveCount = saved);
+    } catch (_) {}
+  }
+
+  Future<void> _onTapPet() async {
+    HapticFeedback.lightImpact();
+    _jumpCtrl.forward(from: 0);
+    setState(() {
+      _loveCount++;
+      for (int i = 0; i < 4; i++) {
+        _hearts.add(_FloatingPixelHeart(
+          id: _heartSeq++,
+          startX: _petX + (_rng.nextDouble() - 0.5) * 0.12,
+          driftX: (_rng.nextDouble() - 0.5) * 0.08,
+        ));
+      }
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('poket_focus_pet_love_${widget.scopeKey}', _loveCount);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _walkCtrl.dispose();
+    _jumpCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.theme;
+    return GestureDetector(
+      onTap: _onTapPet,
+      child: Container(
+        height: 128,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              const Color(0xFF0F172A),
+              t.cardColor,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: t.accent.withValues(alpha: 0.5),
+            width: 1.4,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(17),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _jumpCtrl,
+                  builder: (context, _) {
+                    final jumpY =
+                        math.sin(_jumpCtrl.value * math.pi) * 26.0;
+                    return CustomPaint(
+                      painter: _PixelFocusPetPainter(
+                        petX: _petX,
+                        facingRight: _facingRight,
+                        jumpY: jumpY,
+                        stepPhase: (_petX * 40).floor() % 2,
+                        hearts: _hearts,
+                        accent: t.accent,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Positioned(
+                top: 8,
+                left: 12,
+                right: 12,
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: t.accent.withValues(alpha: 0.45)),
+                      ),
+                      child: Text(
+                        '🐾 Focus Pet • Tap for ❤️',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF43F5E).withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: const Color(0xFFF43F5E)
+                                .withValues(alpha: 0.6)),
+                      ),
+                      child: Text(
+                        '❤️ $_loveCount',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFDA4AF),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PixelFocusPetPainter extends CustomPainter {
+  final double petX;
+  final bool facingRight;
+  final double jumpY;
+  final int stepPhase;
+  final List<_FloatingPixelHeart> hearts;
+  final Color accent;
+
+  _PixelFocusPetPainter({
+    required this.petX,
+    required this.facingRight,
+    required this.jumpY,
+    required this.stepPhase,
+    required this.hearts,
+    required this.accent,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final groundY = size.height - 22.0;
+
+    // Grass / Habitat Floor
+    canvas.drawRect(
+      Rect.fromLTWH(0, groundY, size.width, 22),
+      Paint()..color = const Color(0xFF065F46),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, groundY, size.width, 4),
+      Paint()..color = const Color(0xFF10B981),
+    );
+
+    // Cozy Wooden Pen Fence Posts
+    final fencePaint = Paint()..color = const Color(0xFF92400E);
+    for (double x = 14; x < size.width; x += 28) {
+      canvas.drawRect(Rect.fromLTWH(x, groundY - 16, 4, 16), fencePaint);
+    }
+    canvas.drawRect(
+        Rect.fromLTWH(0, groundY - 11, size.width, 3), fencePaint);
+
+    // Pixel Pet Sprite (12x10 grid at 3.5px per pixel)
+    const px = 3.5;
+    final cx = petX * size.width;
+    final baseY = groundY - jumpY;
+
+    // Shadow
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(cx, groundY + 2),
+        width: (36 - jumpY * 0.4).clamp(16, 36),
+        height: 6,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.35),
+    );
+
+    void drawPixel(int gx, int gy, Color c) {
+      final dx = facingRight ? gx : (11 - gx);
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 6 * px + dx * px, baseY - 10 * px + gy * px, px, px),
+        Paint()..color = c,
+      );
+    }
+
+    const body = Color(0xFFFBBF24);
+    const belly = Color(0xFFFEF3C7);
+    const ear = Color(0xFFD97706);
+    const eye = Color(0xFF1E293B);
+    const cheek = Color(0xFFFB7185);
+
+    // Ears
+    drawPixel(2, 0, ear);
+    drawPixel(3, 1, body);
+    drawPixel(7, 0, ear);
+    drawPixel(6, 1, body);
+    // Head
+    for (int x = 2; x <= 8; x++) {
+      for (int y = 2; y <= 5; y++) {
+        drawPixel(x, y, body);
+      }
+    }
+    // Eyes & Blush
+    drawPixel(4, 3, eye);
+    drawPixel(7, 3, eye);
+    drawPixel(3, 4, cheek);
+    drawPixel(8, 4, cheek);
+    // Body
+    for (int x = 2; x <= 8; x++) {
+      for (int y = 6; y <= 8; y++) {
+        drawPixel(x, y, (x >= 4 && x <= 6) ? belly : body);
+      }
+    }
+    // Tail
+    drawPixel(0, 6, ear);
+    drawPixel(1, 7, body);
+    // Walking Legs
+    if (stepPhase == 0) {
+      drawPixel(3, 9, ear);
+      drawPixel(7, 9, ear);
+    } else {
+      drawPixel(2, 9, ear);
+      drawPixel(8, 9, ear);
+    }
+
+    // Floating Pixel Hearts on Tap
+    for (final h in hearts) {
+      final hx = (h.startX + h.driftX * h.progress) * size.width;
+      final hy = groundY - 40 - h.progress * 62;
+      final alpha = (1.0 - h.progress).clamp(0.0, 1.0);
+      final hp = Paint()..color = const Color(0xFFF43F5E).withValues(alpha: alpha);
+      const hpSize = 3.2;
+      const heartPixels = [
+        [1, 0], [3, 0],
+        [0, 1], [1, 1], [2, 1], [3, 1], [4, 1],
+        [0, 2], [1, 2], [2, 2], [3, 2], [4, 2],
+        [1, 3], [2, 3], [3, 3],
+        [2, 4],
+      ];
+      for (final pt in heartPixels) {
+        canvas.drawRect(
+          Rect.fromLTWH(hx + pt[0] * hpSize, hy + pt[1] * hpSize, hpSize, hpSize),
+          hp,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PixelFocusPetPainter oldDelegate) => true;
 }

@@ -4874,7 +4874,13 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
                                       );
                                     },
                                   ),
-                                  if (!isOwnStatus && !_isAuthorMate) ...[
+                                  if (!isOwnStatus &&
+                                      !_isAuthorMate &&
+                                      currentStatus['is_tutorial'] != true &&
+                                      currentStatus['media_type'] !=
+                                          'youtube_tutorial' &&
+                                      currentStatus['user_id'] !=
+                                          PocketTutorialService.tutorialId) ...[
                                     const SizedBox(width: 8),
                                     GestureDetector(
                                       onTap: _isMateRequestSent
@@ -7308,6 +7314,7 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () {
                   if (!_isPaused) _togglePause();
                   TutorialYoutubePlayerPage.open(
@@ -7324,36 +7331,69 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
                     if (mounted && _isPaused) _togglePause();
                   });
                 },
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (thumb.isNotEmpty)
-                          CachedNetworkImage(
-                            imageUrl: thumb,
-                            fit: BoxFit.cover,
-                          )
-                        else
-                          Container(color: Colors.black54),
-                        Container(color: Colors.black26),
-                        Center(
-                          child: Container(
-                            width: 68,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF0000),
-                              borderRadius: BorderRadius.circular(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (thumb.isNotEmpty)
+                              CachedNetworkImage(
+                                imageUrl: thumb,
+                                fit: BoxFit.cover,
+                              )
+                            else
+                              Container(color: Colors.black54),
+                            Container(color: Colors.black26),
+                            Center(
+                              child: Container(
+                                width: 68,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFF0000),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 32,
+                                ),
+                              ),
                             ),
-                            child: const Icon(Icons.play_arrow_rounded,
-                                color: Colors.white, size: 36),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF0000),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.play_circle_fill_rounded,
+                              color: Colors.white, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            'WATCH TUTORIAL',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),

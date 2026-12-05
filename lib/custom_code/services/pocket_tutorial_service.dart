@@ -265,16 +265,17 @@ class PocketTutorialService {
     };
   }
 
-  /// Returns active 24-hour Tutorial Vibes for the user's category + Public ('all').
+  /// Returns ONLY the latest active 20-hour Tutorial Vibe for the user's category + Public ('all').
   static Future<List<Map<String, dynamic>>> getActiveTutorialVibes() async {
     final list = await fetchTutorials(adminAll: false);
     final now = DateTime.now();
-    final active24h = list
-        .where((t) => now.difference(t.createdAt).inHours < 24)
+    final active20h = list
+        .where((t) => now.difference(t.createdAt).inHours < 20)
+        .take(1)
         .toList();
 
-    return active24h.map((t) {
-      final expiresAt = t.createdAt.add(const Duration(hours: 24));
+    return active20h.map((t) {
+      final expiresAt = t.createdAt.add(const Duration(hours: 20));
       return {
         'id': 'vibe_${t.id}',
         'user_id': tutorialId,

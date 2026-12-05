@@ -45,7 +45,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
   final ScrollController _matesScrollController = ScrollController();
 
   late TabController _tabController;
-  int _currentTabIndex = 0; // 0 = Humans, 1 = Robots, 2 = Animals, 3 = Mates Rank
+  int _currentTabIndex =
+      0; // 0 = Humans, 1 = Robots, 2 = Animals, 3 = Mates Rank
 
   List<PocketRankedUser> _humansList = [];
   List<PocketRankedUser> _robotsList = [];
@@ -237,7 +238,6 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
   // ADMIN DELETION / HIDING ACTIONS
   // ───────────────────────────────────────────────────────────────────────────
 
-
   void _promptAdminResetHidden() {
     showDialog(
       context: context,
@@ -246,7 +246,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Unhide All Entries?',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+          style: GoogleFonts.outfit(
+              color: Colors.white, fontWeight: FontWeight.bold),
         ),
         content: Text(
           'This will restore all ${_hiddenUserIds.length} hidden users and robots back to the ranking tables.',
@@ -255,7 +256,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.white60)),
+            child: Text('Cancel',
+                style: GoogleFonts.outfit(color: Colors.white60)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -268,7 +270,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
               await PocketRankingService.unhideAllFromRanking();
               await _loadAllRankings(forceRefresh: true);
             },
-            child: Text('Restore All', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+            child: Text('Restore All',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -291,8 +294,7 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
           Column(
             children: [
               // 1. Two-Tab Segmented Switcher (Humans vs Robots) - only in Global mode
-              if (!widget.isMatesOnly)
-                _buildTabsHeader(),
+              if (!widget.isMatesOnly) _buildTabsHeader(),
 
               // 2. Admin Hidden Alert Ribbon (if any hidden)
               if (_isAdmin && _hiddenUserIds.isNotEmpty)
@@ -335,7 +337,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                                 itemBuilder: (context, index) {
                                   final user = filtered[index];
                                   final tile = _buildRankTile(user);
-                                  final bool showAd = (index > 0 && (index + 1) % 3 == 0);
+                                  final bool showAd =
+                                      (index > 0 && (index + 1) % 3 == 0);
                                   if (showAd) {
                                     return Column(
                                       mainAxisSize: MainAxisSize.min,
@@ -421,14 +424,17 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                         Text(
                           'Humans',
                           style: GoogleFonts.outfit(
-                            color: _currentTabIndex == 0 ? Colors.white : Colors.white60,
+                            color: _currentTabIndex == 0
+                                ? Colors.white
+                                : Colors.white60,
                             fontWeight: FontWeight.bold,
                             fontSize: 12.5,
                           ),
                         ),
                         const SizedBox(width: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
                             color: _currentTabIndex == 0
                                 ? const Color(0xFF10B981)
@@ -438,7 +444,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                           child: Text(
                             humanCount > 0 ? '$humanCount' : '...',
                             style: GoogleFonts.outfit(
-                              color: _currentTabIndex == 0 ? Colors.black : Colors.white70,
+                              color: _currentTabIndex == 0
+                                  ? Colors.black
+                                  : Colors.white70,
                               fontSize: 9.5,
                               fontWeight: FontWeight.w900,
                             ),
@@ -489,14 +497,17 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                         Text(
                           'Robots',
                           style: GoogleFonts.outfit(
-                            color: _currentTabIndex == 1 ? Colors.white : Colors.white60,
+                            color: _currentTabIndex == 1
+                                ? Colors.white
+                                : Colors.white60,
                             fontWeight: FontWeight.bold,
                             fontSize: 12.5,
                           ),
                         ),
                         const SizedBox(width: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
                             color: _currentTabIndex == 1
                                 ? const Color(0xFF818CF8)
@@ -506,7 +517,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                           child: Text(
                             robotCount > 0 ? '$robotCount' : '90',
                             style: GoogleFonts.outfit(
-                              color: _currentTabIndex == 1 ? Colors.black : Colors.white70,
+                              color: _currentTabIndex == 1
+                                  ? Colors.black
+                                  : Colors.white70,
                               fontSize: 9.5,
                               fontWeight: FontWeight.w900,
                             ),
@@ -557,14 +570,17 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                         Text(
                           'Animals',
                           style: GoogleFonts.outfit(
-                            color: _currentTabIndex == 2 ? Colors.white : Colors.white60,
+                            color: _currentTabIndex == 2
+                                ? Colors.white
+                                : Colors.white60,
                             fontWeight: FontWeight.bold,
                             fontSize: 12.5,
                           ),
                         ),
                         const SizedBox(width: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
                             color: _currentTabIndex == 2
                                 ? const Color(0xFFF59E0B)
@@ -574,7 +590,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                           child: Text(
                             animalCount > 0 ? '$animalCount' : '100',
                             style: GoogleFonts.outfit(
-                              color: _currentTabIndex == 2 ? Colors.black : Colors.white70,
+                              color: _currentTabIndex == 2
+                                  ? Colors.black
+                                  : Colors.white70,
                               fontSize: 9.5,
                               fontWeight: FontWeight.w900,
                             ),
@@ -601,15 +619,18 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
       decoration: BoxDecoration(
         color: const Color(0xFF450A0A),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.5)),
+        border:
+            Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.security_rounded, size: 14, color: Color(0xFFEF4444)),
+          const Icon(Icons.security_rounded,
+              size: 14, color: Color(0xFFEF4444)),
           const SizedBox(width: 6),
           Text(
             'Master Admin: ${_hiddenUserIds.length} hidden from rankings',
-            style: GoogleFonts.outfit(color: const Color(0xFFFCA5A5), fontSize: 11),
+            style: GoogleFonts.outfit(
+                color: const Color(0xFFFCA5A5), fontSize: 11),
           ),
           const Spacer(),
           GestureDetector(
@@ -713,7 +734,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                   color: Colors.white12,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.close_rounded, color: Colors.white70, size: 14),
+                child: const Icon(Icons.close_rounded,
+                    color: Colors.white70, size: 14),
               ),
             ),
         ],
@@ -769,7 +791,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
               ),
             ),
             const SizedBox(width: 4),
-            Icon(Icons.info_outline_rounded, size: 12, color: titleColor.withValues(alpha: 0.6)),
+            Icon(Icons.info_outline_rounded,
+                size: 12, color: titleColor.withValues(alpha: 0.6)),
             const Spacer(),
             Text(
               widget.isMatesOnly
@@ -859,7 +882,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                         color: Colors.white.withValues(alpha: 0.08),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.close_rounded, color: Colors.white54, size: 18),
+                      child: const Icon(Icons.close_rounded,
+                          color: Colors.white54, size: 18),
                     ),
                   ),
                 ],
@@ -870,19 +894,25 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                 decoration: BoxDecoration(
                   color: const Color(0xFF1A1F2C),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                  border:
+                      Border.all(color: Colors.white.withValues(alpha: 0.05)),
                 ),
                 child: Column(
                   children: [
-                    _buildPsRuleItem('💬', 'PocketTalk 4-Day Pacts', '+25 PS daily with mates'),
+                    _buildPsRuleItem('💬', 'PocketTalk 4-Day Pacts',
+                        '+25 PS daily with mates'),
                     const Divider(color: Colors.white10, height: 16),
-                    _buildPsRuleItem('⚔️', 'Citadel Raids & Defense', '+15 PS win • +10 PS defense'),
+                    _buildPsRuleItem('⚔️', 'Citadel Raids & Defense',
+                        '+15 PS win • +10 PS defense'),
                     const Divider(color: Colors.white10, height: 16),
-                    _buildPsRuleItem('🎯', 'Daily Learning Quests', '+50 PS per day completed'),
+                    _buildPsRuleItem('🎯', 'Daily Learning Quests',
+                        '+50 PS per day completed'),
                     const Divider(color: Colors.white10, height: 16),
-                    _buildPsRuleItem('✨', 'Vibes & Social Posts', '+5 PS per shared activity'),
+                    _buildPsRuleItem('✨', 'Vibes & Social Posts',
+                        '+5 PS per shared activity'),
                     const Divider(color: Colors.white10, height: 16),
-                    _buildPsRuleItem('👑', 'Beyond Day 90+', 'Compounds continuously forever!'),
+                    _buildPsRuleItem('👑', 'Beyond Day 90+',
+                        'Compounds continuously forever!'),
                   ],
                 ),
               ),
@@ -895,12 +925,14 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                     backgroundColor: const Color(0xFFFFFC00),
                     foregroundColor: Colors.black,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () => Navigator.pop(ctx),
                   child: Text(
                     'Got It',
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
               ),
@@ -944,7 +976,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
 
   /// 📇 Minimal, High-Speed Leaderboard Tile
   Widget _buildRankTile(PocketRankedUser user) {
-    final effectiveRank = (widget.isMatesOnly ? user.matesRank : user.globalRank) ?? user.globalRank;
+    final effectiveRank =
+        (widget.isMatesOnly ? user.matesRank : user.globalRank) ??
+            user.globalRank;
     final isRank1 = effectiveRank == 1;
     final isRank2 = effectiveRank == 2;
     final isRank3 = effectiveRank == 3;
@@ -1021,7 +1055,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                 // 2. Avatar with Distinct Rings for Ranks 1 to 10 (Gold for 1, Silver for 2, Bronze for 3, Rank Ring for 4-10)
                 Builder(
                   builder: (context) {
-                    final rankTheme = PocketTopRankTheme.getThemeForRank(effectiveRank);
+                    final rankTheme =
+                        PocketTopRankTheme.getThemeForRank(effectiveRank);
                     final Color ringColor = rankTheme?.ringColor ??
                         (isMe ? const Color(0xFF10B981) : Colors.white24);
                     final double ringWidth = rankTheme != null
@@ -1040,7 +1075,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                         boxShadow: rankTheme?.ringGlowColor != null
                             ? [
                                 BoxShadow(
-                                  color: rankTheme!.ringGlowColor!.withValues(alpha: 0.35),
+                                  color: rankTheme!.ringGlowColor!
+                                      .withValues(alpha: 0.35),
                                   blurRadius: 6,
                                 ),
                               ]
@@ -1050,9 +1086,7 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                       child: ClipOval(
                         child: (!user.isRobot &&
                                 user.profileImageUrl != null &&
-                                user.profileImageUrl!
-                                    .trim()
-                                    .startsWith('http'))
+                                user.profileImageUrl!.trim().startsWith('http'))
                             ? Image.network(
                                 user.profileImageUrl!.trim(),
                                 width: 38,
@@ -1086,7 +1120,9 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                             child: Text(
                               user.name,
                               style: GoogleFonts.outfit(
-                                color: isMe ? const Color(0xFF34D399) : Colors.white,
+                                color: isMe
+                                    ? const Color(0xFF34D399)
+                                    : Colors.white,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1105,7 +1141,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                           if (isMe) ...[
                             const SizedBox(width: 4),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF10B981),
                                 borderRadius: BorderRadius.circular(4),
@@ -1123,7 +1160,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                           if (user.isRobot) ...[
                             const SizedBox(width: 4),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF4338CA),
                                 borderRadius: BorderRadius.circular(4),
@@ -1147,7 +1185,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                         runSpacing: 2,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 5, vertical: 1),
                             decoration: BoxDecoration(
                               color: const Color(0xFF1E293B),
                               borderRadius: BorderRadius.circular(4),
@@ -1163,12 +1202,15 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
                           ),
                           if (widget.isMatesOnly && user.globalRank > 0)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFD700).withValues(alpha: 0.12),
+                                color: const Color(0xFFFFD700)
+                                    .withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(
-                                  color: const Color(0xFFFFD700).withValues(alpha: 0.45),
+                                  color: const Color(0xFFFFD700)
+                                      .withValues(alpha: 0.45),
                                   width: 0.8,
                                 ),
                               ),
@@ -1189,7 +1231,8 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
 
                 // 4. PocketScore Pill
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFD700).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),

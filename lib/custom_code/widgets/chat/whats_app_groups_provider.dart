@@ -530,17 +530,12 @@ class Conversations extends _$Conversations {
       final pinnedIds = await PocketPinnedConversationsService.instance
           .getPinnedConversationIds(userId);
 
-      // Default-pin age-appropriate flagship tool once (long-press can unpin anytime)
-      final isUnder20 = await PocketGangToolsService.isUnder20User();
-      final flagshipTitle = isUnder20 ? 'Poket Focus' : 'Poket Spend';
-      final flagshipPinnedId = 'tool_$flagshipTitle';
-      if (prefs.getBool('pocket_spend_default_pinned_done_$userId') != true &&
-          prefs.getBool('poket_flagship_default_pinned_done_$userId') != true) {
-        await prefs.setBool('pocket_spend_default_pinned_done_$userId', true);
-        await prefs.setBool('poket_flagship_default_pinned_done_$userId', true);
-        if (!pinnedIds.contains(flagshipPinnedId) &&
-            !(flagshipTitle == 'Poket Spend' &&
-                pinnedIds.contains('tool_Pocket Spend'))) {
+      // Default-pin Poket Focus for all learners once (long-press can unpin anytime)
+      const flagshipTitle = 'Poket Focus';
+      const flagshipPinnedId = 'tool_Poket Focus';
+      if (prefs.getBool('poket_focus_default_pinned_done_$userId') != true) {
+        await prefs.setBool('poket_focus_default_pinned_done_$userId', true);
+        if (!pinnedIds.contains(flagshipPinnedId)) {
           await PocketPinnedConversationsService.instance.togglePinConversation(
             userId: userId,
             conversationId: flagshipPinnedId,
@@ -644,9 +639,7 @@ class Conversations extends _$Conversations {
         }
         final hasFlagship = favoritedTools.any((t) =>
             t is Map &&
-            (t['title'] == flagshipTitle ||
-                (isUnder20 && t['title'] == 'Poket Spend') ||
-                (!isUnder20 && t['title'] == 'Poket Focus')));
+            (t['title'] == flagshipTitle || t['title'] == 'Poket Focus'));
         if (!hasFlagship) {
           favoritedTools.insert(
             favoritedTools.isNotEmpty ? 1 : 0,

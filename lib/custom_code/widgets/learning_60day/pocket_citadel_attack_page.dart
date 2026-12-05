@@ -6578,22 +6578,21 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [
-                                Color(0xFF7C3AED),
-                                Color(0xFFB45309),
-                                Color(0xFFD97706)
+                                Color(0xFFDC2626),
+                                Color(0xFFB91C1C),
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(
-                              color: const Color(0xFFFFD700),
+                              color: const Color(0xFFFCA5A5),
                               width: 1.4,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFFFD700)
-                                    .withValues(alpha: 0.5),
+                                color: const Color(0xFFDC2626)
+                                    .withValues(alpha: 0.45),
                                 blurRadius: 10,
                                 offset: const Offset(0, 2),
                               ),
@@ -6602,7 +6601,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('🏛️', style: TextStyle(fontSize: 14)),
+                              const Text('⚔️', style: TextStyle(fontSize: 14)),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Column(
@@ -6610,22 +6609,22 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'ESCORT ATTACK',
+                                      'ES ATTACK',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.outfit(
                                         color: Colors.white,
-                                        fontSize: 12.0,
+                                        fontSize: 12.5,
                                         fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.5,
+                                        letterSpacing: 0.6,
                                       ),
                                     ),
                                     Text(
-                                      '10 Escort Tasks • Defeat to Unlock Attack',
+                                      '10 Escort Tasks • Defeat to Unlock',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.inter(
-                                        color: const Color(0xFFFFD700),
+                                        color: const Color(0xFFFEE2E2),
                                         fontSize: 8.5,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -6728,7 +6727,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                               const SizedBox(width: 6),
                               Text(
                                 (_isDefenderVip && !_isEscortDefeated)
-                                    ? 'ESCORT ATTACK'
+                                    ? 'ES ATTACK'
                                     : 'ATTACK',
                                 style: GoogleFonts.outfit(
                                   color: Colors.white,
@@ -6930,7 +6929,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                               const SizedBox(width: 6),
                               Text(
                                 (_isDefenderVip && !_isEscortDefeated)
-                                    ? 'ESCORT ATTACK'
+                                    ? 'ES ATTACK'
                                     : 'ATTACK',
                                 style: GoogleFonts.outfit(
                                   color: Colors.white,
