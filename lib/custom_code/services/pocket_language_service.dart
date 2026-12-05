@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/services/push_notification_service.dart';
 
 /// 🌐 Unified Global Language & Localization Service for Pocket Mates
 /// Ensures chosen native language (Hindi, Tamil, Malayalam, Telugu, Kannada, English)
@@ -468,6 +470,13 @@ class PocketLanguageService {
           }
         }
       }
+      final savedDay =
+          prefs.getInt(PocketLearningTrackService.currentDayPref(uid ?? '')) ??
+              1;
+      PushNotificationService.scheduleMultiSlotDailyReminders(
+        currentDay: savedDay,
+        forceReschedule: true,
+      );
     } catch (e) {
       debugPrint('Error saving language in PocketLanguageService: $e');
     }

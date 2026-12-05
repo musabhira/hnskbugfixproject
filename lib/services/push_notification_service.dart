@@ -17,6 +17,7 @@ import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.da
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_teaching_notification_data.dart';
 
 class PushNotificationService {
   static final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
@@ -803,6 +804,7 @@ class PushNotificationService {
     required int minute,
     String? payload,
     bool isAlarm = true,
+    bool useBigText = false,
   }) async {
     if (kIsWeb) return;
     try {
@@ -824,6 +826,23 @@ class PushNotificationService {
         scheduledDate = scheduledDate.add(const Duration(days: 1));
       }
 
+      final AndroidNotificationDetails androidDetails = useBigText
+          ? AndroidNotificationDetails(
+              channelId,
+              channelName,
+              channelDescription: channelDescription,
+              icon: '@mipmap/launcher_icon',
+              importance: Importance.max,
+              priority: Priority.high,
+              styleInformation: BigTextStyleInformation(
+                body,
+                contentTitle: title,
+              ),
+            )
+          : (isAlarm
+              ? _androidAlarmNotificationDetails
+              : _androidNotificationDetails);
+
       // AndroidScheduleMode.inexactAllowWhileIdle guarantees NO crash on Android 12/14+
       await _localNotificationsPlugin.zonedSchedule(
         id: id,
@@ -831,9 +850,7 @@ class PushNotificationService {
         body: body,
         scheduledDate: scheduledDate,
         notificationDetails: NotificationDetails(
-          android: isAlarm
-              ? _androidAlarmNotificationDetails
-              : _androidNotificationDetails,
+          android: androidDetails,
           iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
@@ -1282,6 +1299,38 @@ class PushNotificationService {
 
     debugPrint(
         'PushNotificationService: Scheduled 5 native ($lang) pain-point reminders for Day $safeDay ($daysLeft days left in 21-day plan).');
+
+    await scheduleTeachingNotifications(day: safeDay);
+  }
+
+  /// 🎓 Schedule 14 daily track-aware & native-language-aware Teaching Notifications
+  /// (IDs 9200..9213, Android BigTextStyle + iOS compatible).
+  static Future<void> scheduleTeachingNotifications({required int day}) async {
+    if (kIsWeb) return;
+    final safeDay = day.clamp(1, 90);
+    for (int i = 0; i < 20; i++) {
+      await cancelNotification(9200 + i);
+    }
+    const slots = PocketTeachingNotificationData.dailyTeachingSlots;
+    for (int i = 0; i < slots.length; i++) {
+      final slot = slots[i];
+      final card = PocketTeachingNotificationData.getCardForSlot(
+        day: safeDay,
+        slotIndex: i,
+      );
+      await scheduleDailyNotification(
+        id: 9200 + i,
+        title: card.title,
+        body: card.body,
+        hour: slot.hour,
+        minute: slot.minute,
+        payload: 'teach_${PocketLearningTrackService.currentTrack}_$safeDay',
+        isAlarm: false,
+        useBigText: true,
+      );
+    }
+    debugPrint(
+        'PushNotificationService: Scheduled ${slots.length} teaching notifications for track=${PocketLearningTrackService.currentTrack} Day $safeDay.');
   }
 
   /// Cancel a specific notification
