@@ -633,7 +633,7 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                               day == 90)
                             _buildListMilestoneBreak(context, day, done),
 
-                          if (day % 4 == 0)
+                          if (day == 1 || day % 4 == 0)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
                               child: PocketNativeAdCard(

@@ -1022,15 +1022,19 @@ class PocketAdMobService {
     // 🛡️ CRITICAL GUARANTEE: Reset cache to false (Free) immediately
     // so that switching from a Premium/VIP account to a Free account
     // NEVER blocks ads due to stale VIP caching!
+    _inFlightVipCheck = null;
+    _lastAppOpenShownTime = null;
     _cachedVipUid = newUid;
     _cachedIsVip = false;
     _cachedVipTimestamp = null;
     vipEntitlementNotifier.value = false;
+    PocketAdPreloadManager.instance.disposePreloadedAds();
 
     _loadLocalVipEntitlement(newUid).then((_) {
       isUserVip(forceRefresh: true).then((isVip) {
         if (!isVip) {
           preloadAds();
+          preloadAppOpenAds();
         }
       });
     });
@@ -1038,10 +1042,13 @@ class PocketAdMobService {
 
   /// 🚪 Called when user signs out
   void onUserSignedOut() {
+    _inFlightVipCheck = null;
+    _lastAppOpenShownTime = null;
     _cachedVipUid = null;
     _cachedIsVip = false;
     _cachedVipTimestamp = null;
     vipEntitlementNotifier.value = false;
+    PocketAdPreloadManager.instance.disposePreloadedAds();
     SharedPreferences.getInstance().then((prefs) {
       prefs.setBool('is_vip', false);
       prefs.setBool('is_premium', false);
@@ -1789,7 +1796,7 @@ class PocketAdMobService {
   bool _isShowingAppOpenAd = false;
   DateTime? _lastAppOpenShownTime;
   static const Duration _appOpenMaxCacheAge = Duration(hours: 4);
-  static const Duration minAppOpenInterval = Duration(seconds: 40);
+  static const Duration minAppOpenInterval = Duration(seconds: 20);
 
   /// Preload all 3 App Open Ad slots (Launch, Learning, Social) staggered
   void preloadAppOpenAds() {
@@ -1839,6 +1846,11 @@ class PocketAdMobService {
           _appOpenLoading.remove(placement);
           debugPrint(
               '⚠️ [PocketAdMob] AppOpenAd failed ($placement): ${err.message}');
+          Future.delayed(const Duration(seconds: 15), () {
+            if (!isUserVipSync() && _appOpenAds[placement] == null) {
+              _loadAppOpenAdSlot(placement);
+            }
+          });
         },
       ),
     );

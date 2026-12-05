@@ -364,7 +364,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   // Spacing & node dimensions for upward climbing roadmap with 90 English Houses
   // User audio directive: "ഒരു വീട് കഴിഞ്ഞ് ഒരു ഗ്യാപ്പ് ഇട്ടിട്ട് ഗേറ്റ്... ഗേറ്റ് കഴിഞ്ഞ ഉടനെ കുറച്ച് ഗ്യാപ്പ് വേണം. എന്നിട്ട് ആഡിന്റെ ഇത് കഴിഞ്ഞിട്ട് പിന്നെയും കുറച്ച് ഗ്യാപ്പ് വേണം. അടുപ്പിച്ച് വേണ്ട കുറച്ച് ലൂസ് ആക്കുക. കുറച്ചുകൂടി ഗ്യാപ്പ് കൂട്ടുക. കുറച്ചുകൂടി നീളം വരും അപ്പോൾ നമ്മുടെ ടാർഗറ്റിലേക്ക്."
   // Expanded node spacing to 1080.0 so there is a generous, loose, breathable gap after the Gate for the Native Ad Card before the next House!
-  static const double _nodeSpacingY = 1080.0;
+  static const double _nodeSpacingY = 1240.0;
   static const double _expandedActiveGap = 0.0;
   static const double _topPadding =
       940.0; // Day 1 start after Feedback, Membership, Daily Update, Syllabus, Tabs & Rules
@@ -7855,11 +7855,13 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// മറ്റേ കാർഡ് നമ്മൾ കാർഡ് ഉണ്ടല്ലോ കാർഡ് ആയിട്ട് പ്ലേസ് ചെയ്യുക. എന്നിട്ട് അത് തന്നെ പോക്കറ്റ് മേറ്റ്സ് ആഡ്സ്
   /// എന്ന് പറയുന്ന കാർഡ് നേറ്റീവ് ആഡിന്റെ കാർഡ് പ്ലേസ് ചെയ്യുക... വിഐപി എടുത്ത ആൾക്കാരാണെങ്കിൽ ആഡ് ഒരിക്കലും കാണിക്കരുത്."
   Widget _buildRoadmapNativeAd(int day, double screenWidth) {
-    if (_isSubscribed) return const SizedBox.shrink();
+    if (_isSubscribed || PocketAdMobService.instance.isUserVipSync()) {
+      return const SizedBox.shrink();
+    }
     if (day >= _totalDays) return const SizedBox.shrink();
 
-    // Symmetrically placed on the trail between Gate (0.36) and next House (1.00)
-    final double adY = _getNodeY(day) + (_nodeSpacingY * 0.68);
+    // Symmetrically placed in open trail between Gate (0.36) and next House (1.00)
+    final double adY = _getNodeY(day) + (_nodeSpacingY * 0.60);
     final double cardWidth = (screenWidth * 0.88).clamp(280.0, 340.0);
     final double cardLeft = (screenWidth - cardWidth) / 2;
 
