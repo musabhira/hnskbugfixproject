@@ -980,6 +980,7 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
           color: const Color(0xFFE91E63), // Sentence Builder Magenta
           placedWord: _placedPast,
           sentence: item.pastSentence,
+          sentenceMeaningMl: item.pastMeaningMl,
           isAnchor: _anchorTense == 'past',
           tense: 'past',
         ),
@@ -993,6 +994,7 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
           color: const Color(0xFF00E676), // Sentence Builder Neon Green
           placedWord: _placedPresent,
           sentence: item.presentSentence,
+          sentenceMeaningMl: item.presentMeaningMl,
           isAnchor: _anchorTense == 'present',
           tense: 'present',
         ),
@@ -1006,6 +1008,7 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
           color: const Color(0xFF00E5FF), // Sentence Builder Cyan
           placedWord: _placedFuture,
           sentence: item.futureSentence,
+          sentenceMeaningMl: item.futureMeaningMl,
           isAnchor: _anchorTense == 'future',
           tense: 'future',
         ),
@@ -1020,6 +1023,7 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
     required Color color,
     required String? placedWord,
     required String sentence,
+    String sentenceMeaningMl = '',
     required bool isAnchor,
     required String tense,
   }) {
@@ -1213,6 +1217,20 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
                         ),
                       ),
                     ),
+                    if (sentenceMeaningMl.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          'അർത്ഥം: $sentenceMeaningMl',
+                          style: GoogleFonts.notoSansMalayalam(
+                            color: const Color(0xFFBAE6FD),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

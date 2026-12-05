@@ -410,6 +410,58 @@ class _PocketDay21WritingFeedbackModalState
   }
 
   ({String title, String pattern, String hintMl}) get _speakPatternInfo {
+    if (widget.isGermanMode) {
+      const germanPatterns = [
+        'Hallo, ich bin ______. Ich komme aus ______.\nIch lerne Deutsch und wohne in ______.\nFreut mich, dich kennenzulernen! Danke!',
+        'Guten Tag! Wie geht es dir? Mir geht es ______, danke!',
+        'Entschuldigung, ich möchte bitte ______ und ein Glas Wasser. Vielen Dank!',
+        'Heute bin ich um ______ aufgestanden und habe ______ gelernt.',
+        'Meine Familie wohnt in ______. Ich liebe ______ sehr!',
+        'Wie viel kostet ______? Ich möchte das bitte kaufen.',
+        'Mein bester Freund heißt ______. Wir sprechen oft über ______.',
+        'Gehen Sie geradeaus und dann links. Dort sehen Sie ______.',
+        'Mein Lieblingsessen ist ______, weil es sehr lecker ist.',
+        'Hast du heute Abend Zeit für ______? Bis bald!',
+      ];
+      final idx = (widget.day - 1).clamp(0, germanPatterns.length - 1);
+      final chosenGerman = widget.day == 1
+          ? 'Hallo, ich bin $_userName. Ich komme aus ______.\nIch lerne Deutsch und wohne in ______.\nFreut mich, dich kennenzulernen! Danke!'
+          : (widget.day <= germanPatterns.length
+              ? germanPatterns[idx]
+              : 'Meiner Meinung nach ist ______ sehr wichtig, weil ______. Danke!');
+      return (
+        title: '✨ German Natural Reply Pattern (Tag ${widget.day})',
+        pattern: chosenGerman,
+        hintMl:
+            'ഈ ജർമ്മൻ പാറ്റേണിൽ ______ എന്ന ഭാഗത്ത് നിങ്ങളുടെ വിവരങ്ങൾ ചേർത്ത് താഴെയുള്ള മൈക്കിൽ ഒന്നുകൂടി ജർമ്മനിൽ പറഞ്ഞു നോക്കൂ — അല്ലെങ്കിൽ Skip ചെയ്യാം!',
+      );
+    }
+    if (widget.isArabicMode) {
+      const arabicPatterns = [
+        'مَرْحَبًا، أَنَا ______. أَنَا مِنْ ______.\nأَتَعَلَّمُ اللُّغَةَ العَرَبِيَّةَ وَأَسْكُنُ فِي ______.\nتَشَرَّفْتُ بِمَعْرِفَتِكَ! شُكْرًا!',
+        'السَّلَامُ عَلَيْكُمْ! كَيْفَ حَالُكَ؟ أَنَا بِخَيْرٍ وَالحَمْدُ لِلَّهِ، أَسْكُنُ فِي ______.',
+        'مِنْ فَضْلِكَ، أُرِيدُ ______ وَكَأْسَ مَاءٍ. شُكْرًا جَزِيلًا!',
+        'اليَوْمَ اسْتَيْقَظْتُ فِي السَّاعَةِ ______ وَبَدَأْتُ دِرَاسَةَ ______.',
+        'عَائِلَتِي تَسْكُنُ فِي ______. أُحِبُّ ______ كَثِيرًا!',
+        'بِكَمْ هَذَا ______؟ أُرِيدُ شِرَاءَهُ مِنْ فَضْلِكَ.',
+        'صَدِيقِي المُفَضَّلُ اسْمُهُ ______. نَتَحَدَّثُ دَائِمًا عَنْ ______.',
+        'اذْهَبْ مُبَاشَرَةً ثُمَّ اتَّجِهْ يَسَارًا، وَسَتَرَى ______.',
+        'طَعَامِي المُفَضَّلُ هُوَ ______ لِأَنَّهُ لَذِيذٌ جِدًّا.',
+        'هَلْ أَنْتَ مَشْغُولٌ اليَوْمَ؟ نَلْتَقِي فِي ______ قَرِيبًا!',
+      ];
+      final idx = (widget.day - 1).clamp(0, arabicPatterns.length - 1);
+      final chosenArabic = widget.day == 1
+          ? 'مَرْحَبًا، أَنَا $_userName. أَنَا مِنْ ______.\nأَتَعَلَّمُ اللُّغَةَ العَرَبِيَّةَ وَأَسْكُنُ فِي ______.\nتَشَرَّفْتُ بِمَعْرِفَتِكَ! شُكْرًا!'
+          : (widget.day <= arabicPatterns.length
+              ? arabicPatterns[idx]
+              : 'فِي رَأْيِي، ______ مُهِمٌّ جِدًّا لِأَنَّ ______. شُكْرًا!');
+      return (
+        title: '✨ Arabic Natural Reply Pattern (Day ${widget.day})',
+        pattern: chosenArabic,
+        hintMl:
+            'ഈ അറബിക് പാറ്റേണിൽ ______ എന്ന ഭാഗത്ത് നിങ്ങളുടെ വിവരങ്ങൾ ചേർത്ത് താഴെയുള്ള മൈക്കിൽ ഒന്നുകൂടി അറബിയിൽ പറഞ്ഞു നോക്കൂ — അല്ലെങ്കിൽ Skip ചെയ്യാം!',
+      );
+    }
     if (widget.day == 1 && !widget.isArabicMode && !widget.isGermanMode) {
       return (
         title: '✨ Interview Self-Introduction Pattern',

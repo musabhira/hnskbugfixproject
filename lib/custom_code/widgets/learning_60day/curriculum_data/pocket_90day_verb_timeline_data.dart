@@ -26,6 +26,9 @@ class VerbTimelineItem {
   final String pastSentence;
   final String presentSentence;
   final String futureSentence;
+  final String pastMeaningMl;
+  final String presentMeaningMl;
+  final String futureMeaningMl;
   final String rhythmChant;
   final String grammarTrapMl;
   final Map<String, String>? grammarTraps;
@@ -48,6 +51,9 @@ class VerbTimelineItem {
     required this.pastSentence,
     required this.presentSentence,
     required this.futureSentence,
+    this.pastMeaningMl = '',
+    this.presentMeaningMl = '',
+    this.futureMeaningMl = '',
     required this.rhythmChant,
     required this.grammarTrapMl,
     this.grammarTraps,

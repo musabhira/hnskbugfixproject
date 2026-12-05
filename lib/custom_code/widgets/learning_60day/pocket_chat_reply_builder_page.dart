@@ -183,19 +183,35 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
   void _onWordTapped(String word) {
     if (_isCompleted) return;
     final scenario = _scenarios[_currentScenarioIndex];
-    final expectedTokens = scenario.expectedReply.split(' ');
+    final expectedTokens =
+        scenario.expectedReply.trim().split(RegExp(r'\s+'));
+    final tappedTokens = word.trim().split(RegExp(r'\s+'));
     final nextTargetIndex = _selectedWords.length;
 
-    if (nextTargetIndex >= expectedTokens.length) return;
+    if (nextTargetIndex + tappedTokens.length > expectedTokens.length) {
+      PocketGameSfx.instance.playErrorBuzz();
+      HapticFeedback.heavyImpact();
+      setState(() => _shakingWord = word);
+      _shakeAnimController.forward(from: 0.0).then((_) {
+        if (mounted) setState(() => _shakingWord = null);
+      });
+      return;
+    }
 
-    final targetExpectedWord = expectedTokens[nextTargetIndex];
+    bool matches = true;
+    for (int i = 0; i < tappedTokens.length; i++) {
+      if (tappedTokens[i] != expectedTokens[nextTargetIndex + i]) {
+        matches = false;
+        break;
+      }
+    }
 
-    // Check if tapped word matches next expected word (case-sensitive or exact token)
-    if (word == targetExpectedWord) {
+    // Check if tapped word matches next expected word(s)
+    if (matches) {
       // Correct word tapped!
       PocketGameSfx.instance.playSnapCorrect();
       setState(() {
-        _selectedWords.add(word);
+        _selectedWords.addAll(tappedTokens);
         _shuffledWordBank.remove(word);
       });
 
