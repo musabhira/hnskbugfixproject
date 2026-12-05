@@ -18,6 +18,7 @@ import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_teaching_notification_data.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 
 class PushNotificationService {
   static final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
@@ -120,9 +121,12 @@ class PushNotificationService {
     }
 
     final String contentKey = 'c:${chatId ?? ''}|$title|$body';
+    final bool isAdminSender = senderId == PocketMateService.masterAdminUserId;
+    final Duration contentDedupWindow =
+        isAdminSender ? const Duration(seconds: 2) : const Duration(seconds: 30);
     final prevContent = _recentFcmDedup[contentKey];
     if (prevContent != null &&
-        now.difference(prevContent) < const Duration(seconds: 30)) {
+        now.difference(prevContent) < contentDedupWindow) {
       return true;
     }
     _recentFcmDedup[contentKey] = now;
@@ -682,11 +686,16 @@ class PushNotificationService {
     _pruneMap(_recentOutboundPushDedup, const Duration(minutes: 5));
     _pruneMap(_lastOutboundGroupPushAt, const Duration(minutes: 10));
 
+    final bool isAdminSender = senderId == PocketMateService.masterAdminUserId;
     final String targetKey = groupId ?? receiverId ?? '';
     final String dedupKey = '$targetKey|$senderId|$messageText';
+    final Duration outboundDedupWindow =
+        (isAdminSender && receiverId != null && receiverId.isNotEmpty)
+            ? const Duration(seconds: 2)
+            : const Duration(seconds: 60);
     final prevSent = _recentOutboundPushDedup[dedupKey];
     if (prevSent != null &&
-        now.difference(prevSent) < const Duration(seconds: 60)) {
+        now.difference(prevSent) < outboundDedupWindow) {
       return;
     }
     _recentOutboundPushDedup[dedupKey] = now;
@@ -711,11 +720,16 @@ class PushNotificationService {
           // 1-on-1 direct message
           payload['table'] = 'messages';
           payload['sender_name'] = senderName;
+          if (isAdminSender) {
+            payload['is_admin_message'] = true;
+            payload['priority'] = 'high';
+          }
           payload['record'] = {
             'sender_id': senderId,
             'receiver_id': receiverId,
             'message_text': messageText,
             'sender_name': senderName,
+            if (isAdminSender) 'is_admin_message': true,
           };
         } else if (groupId != null && groupId.isNotEmpty) {
           // Group message (including English Hub Human & Robot messages)
@@ -1301,6 +1315,235 @@ class PushNotificationService {
         'PushNotificationService: Scheduled 5 native ($lang) pain-point reminders for Day $safeDay ($daysLeft days left in 21-day plan).');
 
     await scheduleTeachingNotifications(day: safeDay);
+    await scheduleWeeklyAppUpdateNotifications();
+  }
+
+  /// 📅 Computes the next occurrence of [weekday] (DateTime.monday..sunday) at [hour]:[minute].
+  static tz.TZDateTime _nextInstanceOfWeekdayTime(
+      int weekday, int hour, int minute) {
+    final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
+    tz.TZDateTime scheduled =
+        tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    while (scheduled.weekday != weekday || !scheduled.isAfter(now)) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+    return scheduled;
+  }
+
+  /// 🚀 Schedules weekly marketable App-Update reminders (Android + iOS)
+  /// every Monday at 9:00 AM (ID 9301) and Thursday at 8:30 PM (ID 9302),
+  /// tailored to the user's highest-level track (EN / DE / AR / PSC) & native language.
+  static Future<void> scheduleWeeklyAppUpdateNotifications() async {
+    if (kIsWeb) return;
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux)) {
+      return;
+    }
+
+    try {
+      await initialize();
+      await PocketLanguageService.init();
+      await PocketLearningTrackService.init();
+
+      final uid = SupaFlow.client.auth.currentUser?.id ?? '';
+      final trackLevels = uid.isNotEmpty
+          ? await PocketLearningTrackService.getLocalTrackLevels(uid)
+          : <String, int>{};
+      final highest = PocketLearningTrackService.getHighestTrackLevel(
+        trackLevels,
+        fallbackLevel: 1,
+      );
+      final String trackCode = highest.trackCode;
+      final int lvl = highest.level;
+      final String lang = PocketLanguageService.currentLanguage;
+
+      String pick({
+        required String ml,
+        required String ta,
+        required String kn,
+        required String te,
+        required String en,
+      }) {
+        switch (lang) {
+          case 'ml':
+            return ml;
+          case 'ta':
+            return ta;
+          case 'kn':
+            return kn;
+          case 'te':
+            return te;
+          default:
+            return en;
+        }
+      }
+
+      late final String monTitle;
+      late final String monBody;
+      late final String thuTitle;
+      late final String thuBody;
+
+      if (trackCode == 'PSC') {
+        monTitle = pick(
+          ml: '🚀 പുതിയ PSC ചോദ്യങ്ങളും ഫീച്ചറുകളും! Please Update App',
+          ta: '🚀 புதிய PSC கேள்விகள் & அம்சங்கள்! Please Update App',
+          kn: '🚀 ಹೊಸ PSC ಪ್ರಶ್ನೆಗಳು & ಫೀಚರ್‌ಗಳು! Please Update App',
+          te: '🚀 కొత్త PSC ప్రశ్నలు & ఫీచర్లు! Please Update App',
+          en: '🚀 New PSC Questions & Features Added! Please Update App',
+        );
+        monBody = pick(
+          ml: 'നിങ്ങൾ PSC Level $lvl-ൽ എത്തി! പുതിയ ചോദ്യങ്ങളും അപ്‌ഡേറ്റുകളും ചേർത്തിട്ടുണ്ട് — ഇപ്പോൾ തന്നെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്ത് പഠിക്കൂ!',
+          ta: 'நீங்கள் PSC Level $lvl-ல் உள்ளீர்கள்! புதிய கேள்விகள் சேர்க்கப்பட்டுள்ளன — இப்போதே செயலியை அப்டேட் செய்யுங்கள்!',
+          kn: 'ನೀವು PSC Level $lvl ನಲ್ಲಿದ್ದೀರಿ! ಹೊಸ ಪ್ರಶ್ನೆಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ — ಈಗಲೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'మీరు PSC Level $lvl లో ఉన్నారు! కొత్త ప్రశ్నలు చేర్చబడ్డాయి — ఇప్పుడే యాప్ అప్‌డేట్ చేయండి!',
+          en: 'You are on PSC Level $lvl! Latest PYQs & new features are live — please update the app now!',
+        );
+        thuTitle = pick(
+          ml: '📚 PSC New Questions Ready! പ്ലീസ് ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്യൂ',
+          ta: '📚 புதிய PSC கேள்விகள் தயார்! Please Update App',
+          kn: '📚 ಹೊಸ PSC ಪ್ರಶ್ನೆಗಳು ಸಿದ್ಧ! Please Update App',
+          te: '📚 కొత్త PSC ప్రశ్నలు సిద్ధం! Please Update App',
+          en: '📚 Latest PSC Questions Ready! Please Update the App',
+        );
+        thuBody = pick(
+          ml: 'റാങ്ക് ഉയർത്താൻ പുതിയ PSC ചോദ്യങ്ങളും മോക്ക് ടെസ്റ്റുകളും ആഡ് ചെയ്തിട്ടുണ്ട്. ഇപ്പോൾ തന്നെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്യൂ!',
+          ta: 'உங்கள் தரவரிசையை உயர்த்த புதிய PSC கேள்விகள் சேர்க்கப்பட்டுள்ளன. இப்போதே அப்டேட் செய்யுங்கள்!',
+          kn: 'ನಿಮ್ಮ ರ್ಯಾಂಕ್ ಹೆಚ್ಚಿಸಲು ಹೊಸ PSC ಪ್ರಶ್ನೆಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ. ಈಗಲೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'మీ ర్యాంక్ పెంచుకోవడానికి కొత్త PSC ప్రశ్నలు జోడించాము. ఇప్పుడే యాప్ అప్‌డేట్ చేయండి!',
+          en: 'Added latest PSC questions & practice updates for Level $lvl. Please update the app today!',
+        );
+      } else if (trackCode == 'DE') {
+        monTitle = pick(
+          ml: '🇩🇪 പുതിയ German ഫീച്ചറുകൾ! Please Update App',
+          ta: '🇩🇪 புதிய ஜெர்மன் அம்சங்கள்! Please Update App',
+          kn: '🇩🇪 ಹೊಸ ಜರ್ಮನ್ ಫೀಚರ್‌ಗಳು! Please Update App',
+          te: '🇩🇪 కొత్త జర్మన్ ఫీచర్లు! Please Update App',
+          en: '🇩🇪 New German Features Added! Please Update App',
+        );
+        monBody = pick(
+          ml: 'German Level $lvl — പുതിയ സ്പോക്കൺ പ്രാക്ടീസും ഫീച്ചറുകളും വന്നിട്ടുണ്ട്! ഇപ്പോൾ തന്നെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്ത് ജർമൻ പഠിക്കൂ!',
+          ta: 'German Level $lvl — புதிய ஜெர்மன் பாடங்கள் சேர்க்கப்பட்டுள்ளன! இப்போதே அப்டேட் செய்து கற்கத் தொடங்குங்கள்!',
+          kn: 'German Level $lvl — ಹೊಸ ಜರ್ಮನ್ ಪಾಠಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ! ಈಗಲೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'German Level $lvl — కొత్త జర్మన్ పాఠాలు చేర్చాము! ఇప్పుడే యాప్ అప్‌డేట్ చేసి నేర్చుకోండి!',
+          en: 'German Level $lvl — new spoken lessons & features added! Please update the app and keep learning!',
+        );
+        thuTitle = pick(
+          ml: '✨ German Update Ready! പ്ലീസ് ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്യൂ',
+          ta: '✨ ஜெர்மன் அப்டேட் தயார்! Please Update App',
+          kn: '✨ ಜರ್ಮನ್ ಅಪ್‌ಡೇಟ್ ಸಿದ್ಧ! Please Update App',
+          te: '✨ జర్మన్ అప్‌డేట్ సిద్ధం! Please Update App',
+          en: '✨ New German Lessons & Updates! Please Update App',
+        );
+        thuBody = pick(
+          ml: 'പുതിയ ജർമൻ സംഭാഷണങ്ങളും ഗെയിമുകളും ചേർത്തിട്ടുണ്ട്. മിസ്സാക്കാതെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്യൂ!',
+          ta: 'புதிய ஜெர்மன் உரையாடல்கள் சேர்க்கப்பட்டுள்ளன. இப்போதே செயலியை அப்டேட் செய்யுங்கள்!',
+          kn: 'ಹೊಸ ಜರ್ಮನ್ ಸಂಭಾಷಣೆಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ. ತಪ್ಪದೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'కొత్త జర్మన్ సంభాషణలు చేర్చబడ్డాయి. ఇప్పుడే యాప్ అప్‌డేట్ చేయండి!',
+          en: 'Fresh German dialogues & interactive upgrades are waiting for you. Please update the app!',
+        );
+      } else if (trackCode == 'AR') {
+        monTitle = pick(
+          ml: '🇦🇪 പുതിയ Arabic ഫീച്ചറുകൾ! Please Update App',
+          ta: '🇦🇪 புதிய அரபிக் அம்சங்கள்! Please Update App',
+          kn: '🇦🇪 ಹೊಸ ಅರೇಬಿಕ್ ಫೀಚರ್‌ಗಳು! Please Update App',
+          te: '🇦🇪 కొత్త అరబిక్ ఫీచర్లు! Please Update App',
+          en: '🇦🇪 New Arabic Features Added! Please Update App',
+        );
+        monBody = pick(
+          ml: 'Arabic Level $lvl — പുതിയ അറബിക് പാഠങ്ങളും വോയിസ് ഫീച്ചറുകളും വന്നിട്ടുണ്ട്! ഇപ്പോൾ തന്നെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്ത് പഠിക്കൂ!',
+          ta: 'Arabic Level $lvl — புதிய அரபிக் பாடங்கள் சேர்க்கப்பட்டுள்ளன! இப்போதே அப்டேட் செய்யுங்கள்!',
+          kn: 'Arabic Level $lvl — ಹೊಸ ಅರೇಬಿಕ್ ಪಾಠಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ! ಈಗಲೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'Arabic Level $lvl — కొత్త అరబిక్ పాఠాలు చేర్చాము! ఇప్పుడే యాప్ అప్‌డేట్ చేయండి!',
+          en: 'Arabic Level $lvl — new Arabic lessons & voice features added! Please update the app now!',
+        );
+        thuTitle = pick(
+          ml: '✨ Arabic Update Ready! പ്ലീസ് ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്യൂ',
+          ta: '✨ அரபிக் அப்டேட் தயார்! Please Update App',
+          kn: '✨ ಅರೇಬಿಕ್ ಅಪ್‌ಡೇಟ್ ಸಿದ್ಧ! Please Update App',
+          te: '✨ అరబిక్ అప్‌డేట్ సిద్ధం! Please Update App',
+          en: '✨ New Arabic Lessons & Updates! Please Update App',
+        );
+        thuBody = pick(
+          ml: 'പുതിയ അറബിക് സംസാരിക്കാനുള്ള പ്രാക്ടീസും അപ്‌ഡേറ്റുകളും ആഡ് ചെയ്തിട്ടുണ്ട്. ഇപ്പോൾ തന്നെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്യൂ!',
+          ta: 'புதிய அரபிக் பேச்சுப் பயிற்சிகள் சேர்க்கப்பட்டுள்ளன. இப்போதே செயலியை அப்டேட் செய்யுங்கள்!',
+          kn: 'ಹೊಸ ಅರೇಬಿಕ್ ಅಭ್ಯಾಸಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ. ಈಗಲೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'కొత్త అరబిక్ ప్రాక్టీస్ అప్‌డేట్లు జోడించాము. ఇప్పుడే యాప్ అప్‌డేట్ చేయండి!',
+          en: 'New Arabic speaking practice & features are live. Please update the app today!',
+        );
+      } else {
+        monTitle = pick(
+          ml: '✨ പുതിയ English ഫീച്ചറുകൾ! Please Update App',
+          ta: '✨ புதிய ஆங்கில அம்சங்கள்! Please Update App',
+          kn: '✨ ಹೊಸ ಇಂಗ್ಲಿಷ್ ಫೀಚರ್‌ಗಳು! Please Update App',
+          te: '✨ కొత్త ఇంగ్లీష్ ఫీచర్లు! Please Update App',
+          en: '✨ New Features Added! Please Update App & Learn English',
+        );
+        monBody = pick(
+          ml: 'English Level $lvl — പുതിയ സ്പോക്കൺ ഇംഗ്ലീഷ് ഫീച്ചറുകളും അപ്‌ഡേറ്റുകളും വന്നിട്ടുണ്ട്! ഇപ്പോൾ തന്നെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്ത് ഇംഗ്ലീഷ് പഠിക്കൂ!',
+          ta: 'English Level $lvl — புதிய ஆங்கிலப் பயிற்சிகள் சேர்க்கப்பட்டுள்ளன! இப்போதே அப்டேட் செய்து ஆங்கிலம் கற்றுக்கொள்ளுங்கள்!',
+          kn: 'English Level $lvl — ಹೊಸ ಇಂಗ್ಲಿಷ್ ಫೀಚರ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ! ಈಗಲೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'English Level $lvl — కొత్త ఇంగ్లీష్ ఫీచర్లు చేర్చాము! ఇప్పుడే యాప్ అప్‌డేట్ చేసి నేర్చుకోండి!',
+          en: 'English Level $lvl — new spoken features & upgrades added! Please update the app and boost your English!',
+        );
+        thuTitle = pick(
+          ml: '🚀 New English Update Ready! പ്ലീസ് ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്യൂ',
+          ta: '🚀 புதிய ஆங்கில அப்டேட் தயார்! Please Update App',
+          kn: '🚀 ಹೊಸ ಇಂಗ್ಲಿಷ್ ಅಪ್‌ಡೇಟ್ ಸಿದ್ಧ! Please Update App',
+          te: '🚀 కొత్త ఇంగ్లీష్ అప్‌డేట్ సిద్ధం! Please Update App',
+          en: '🚀 New English Updates & Features! Please Update App',
+        );
+        thuBody = pick(
+          ml: 'പുതിയ ഫീച്ചറുകളും ചലഞ്ചുകളും ആപ്പിൽ വന്നിട്ടുണ്ട്. ഇപ്പോൾ തന്നെ ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്ത് മുന്നേറൂ!',
+          ta: 'புதிய அம்சங்களும் சவால்களும் சேர்க்கப்பட்டுள்ளன. இப்போதே செயலியை அப்டேட் செய்யுங்கள்!',
+          kn: 'ಹೊಸ ಫೀಚರ್‌ಗಳು ಮತ್ತು ಸವಾಲುಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ. ಈಗಲೇ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ!',
+          te: 'కొత్త ఫీచర్లు మరియు ఛాలెంజ్‌లు చేర్చాము. ఇప్పుడే యాప్ అప్‌డేట్ చేయండి!',
+          en: 'Fresh English challenges & improvements are ready for you. Please update the app now!',
+        );
+      }
+
+      final monDate = _nextInstanceOfWeekdayTime(DateTime.monday, 9, 0);
+      final thuDate = _nextInstanceOfWeekdayTime(DateTime.thursday, 20, 30);
+
+      for (final entry in [
+        (id: 9301, date: monDate, title: monTitle, body: monBody),
+        (id: 9302, date: thuDate, title: thuTitle, body: thuBody),
+      ]) {
+        await _localNotificationsPlugin.zonedSchedule(
+          id: entry.id,
+          title: entry.title,
+          body: entry.body,
+          scheduledDate: entry.date,
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              channelId,
+              channelName,
+              channelDescription: channelDescription,
+              importance: Importance.max,
+              priority: Priority.high,
+              styleInformation: BigTextStyleInformation(
+                entry.body,
+                contentTitle: entry.title,
+              ),
+            ),
+            iOS: const DarwinNotificationDetails(
+              presentAlert: true,
+              presentBadge: true,
+              presentSound: true,
+              interruptionLevel: InterruptionLevel.timeSensitive,
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+          payload: 'app_update_weekly',
+        );
+      }
+      debugPrint(
+          'PushNotificationService: Scheduled weekly app-update notifications (Mon 9:00 AM & Thu 8:30 PM) for $trackCode Lvl $lvl ($lang).');
+    } catch (e) {
+      debugPrint(
+          'PushNotificationService: Error scheduling weekly app-update notifications: $e');
+    }
   }
 
   /// 🎓 Schedule 14 daily track-aware & native-language-aware Teaching Notifications
