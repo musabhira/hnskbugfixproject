@@ -275,7 +275,10 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
     for (final tw in targetWords) {
       distractorSet.remove(tw);
     }
-    final words = [...targetWords, ...distractorSet]..shuffle(math.Random());
+    final rng = math.Random();
+    final distractorList = distractorSet.toList()..shuffle(rng);
+    // Keep Word Bank focused: max 4 cards (2 target + 2 distractors)
+    final words = [...targetWords, ...distractorList.take(2)]..shuffle(rng);
 
     setState(() {
       _placedPast = placedPast;

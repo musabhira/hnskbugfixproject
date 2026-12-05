@@ -500,7 +500,7 @@ class _PocketDay1Step5AvatarChatPageState
   }
 
   Future<void> _speak(String text) async {
-    if (_isSoundMuted) return;
+    if (_isSoundMuted || _isRecording) return;
     try {
       await _tts.stop();
       await _tts.speak(text);
@@ -912,12 +912,24 @@ class _PocketDay1Step5AvatarChatPageState
     _currentStoryPartIndex++;
 
     final praises = [
-      'Wonderful reading! 🌟 Great fluency and clarity!',
-      'Magnificent pronunciation! Keep up the good work! 👏',
-      'Superb reading! You sound like a native storyteller! ✨',
+      'Great job! 🌟 Nice fluency!',
+      'Well done! 👏 Keep going!',
+      'Improving nicely! ✨ Smooth reading!',
+      'Good effort! 🎯 Clear voice!',
+      'Awesome! 🔥 Great rhythm!',
+      'Very nice! 🌟 Getting better every step!',
+      'Superb! 👏 Lovely pace!',
+      'Spot on! ✨ Confident reading!',
+      'Fantastic! 🎉 Keep up the momentum!',
+      'Impressive! 🌟 Very clear!',
+      'Brilliant! 👏 Nice pronunciation!',
+      'Wonderful! ✨ Sounds natural!',
+      'You are progressing fast! 🚀',
+      'Great tone and clarity! 🌟',
+      'Nice fluency! 👏 Keep it up!',
+      'Solid reading! 🎯 Ready for the next part!',
     ];
-    final praiseEn =
-        praises[(_currentStoryPartIndex - 1).clamp(0, praises.length - 1)];
+    final praiseEn = praises[(_currentStoryPartIndex - 1) % praises.length];
     final praiseMl = 'വളരെ മനോഹരമായി വായിച്ചു! അടുത്ത ഭാഗത്തേക്ക് പോകാം!';
 
     setState(() {
@@ -1101,8 +1113,7 @@ class _PocketDay1Step5AvatarChatPageState
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
         if (_isStep5Completed ||
-            _currentStoryPartIndex >=
-                getStoryPassagesForDay(widget.day, _isBeginnerMode).length) {
+            _currentStoryPartIndex >= _activePassages.length) {
           _recordStep5Completion();
         }
       },

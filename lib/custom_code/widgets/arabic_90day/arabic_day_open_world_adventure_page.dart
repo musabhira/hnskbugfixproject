@@ -290,7 +290,7 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => widget.day == 1 ? 11 : 20;
+  int get _totalSteps => widget.day == 1 ? 12 : 20;
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -3975,8 +3975,13 @@ class _ArabicDayOpenWorldAdventurePageState
           const Color(0xFF10B981),
         );
       case 12:
-        return const _StepInfo(
-            'Alif–Yaa Letter Detective', '🔍', Color(0xFFFFD700));
+        return _StepInfo(
+          widget.day == 1
+              ? 'Arabic Grammar (فعل / فعلوا)'
+              : 'Alif–Yaa Letter Detective',
+          widget.day == 1 ? '📜' : '🔍',
+          const Color(0xFFFFD700),
+        );
       case 13:
         return _StepInfo(
           widget.day == 1
@@ -4416,6 +4421,18 @@ class _ArabicDayOpenWorldAdventurePageState
       await _loadState(preserveCarPosition: true);
       return;
     }
+    if (day == 1 && s == 12) {
+      await PocketVerbTimelineGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customItems: ArabicDay1EnglishUiData.day1GrammarTimelines,
+        onStepFinished: (_) => _onStepCompleted(12),
+      );
+      await _syncStepCompletionIfDone(12);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
     if (s == 7 || s == 10) {
       await GermanArticleGenderGamePage.show(
         context,
@@ -4635,6 +4652,18 @@ class _ArabicDayOpenWorldAdventurePageState
         onStepFinished: (_) => _onStepCompleted(11),
       );
       await _syncStepCompletionIfDone(11);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 12) {
+      await PocketVerbTimelineGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customItems: ArabicDay1EnglishUiData.day1GrammarTimelines,
+        onStepFinished: (_) => _onStepCompleted(12),
+      );
+      await _syncStepCompletionIfDone(12);
       await _loadState(preserveCarPosition: true);
       return;
     }

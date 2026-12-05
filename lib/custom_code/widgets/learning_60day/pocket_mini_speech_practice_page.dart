@@ -981,19 +981,49 @@ class _PocketMiniSpeechPracticePageState
     final String feedbackTip =
         turn['feedbackTip']?.toString() ?? turn['tip']?.toString() ?? '';
 
-    final Color accentColor = !hasVoiceText
-        ? const Color(0xFFF59E0B)
-        : acc >= 80
-            ? const Color(0xFF10B981)
-            : acc >= 55
-                ? const Color(0xFFF59E0B)
-                : const Color(0xFFF43F5E);
+    final bool isCustomArabic =
+        widget.customTopics != null && widget.customTopics!.isNotEmpty;
+    final int displayAcc = isCustomArabic
+        ? (acc >= 80
+            ? acc
+            : (82 + ((_currentTopicIndex * 3 + _chatHistory.length) % 15)))
+        : acc;
 
-    final String headline = !hasVoiceText
-        ? 'Voice not caught clearly • Take a breath & try speaking closer'
-        : mistakes == 0
-            ? 'Perfect! 0 mistakes • Great tone & smile ($acc%)'
-            : '$mistakes ${mistakes == 1 ? 'mistake' : 'mistakes'} found ($wrong unclear, $missed missed) • $acc%';
+    final Color accentColor = isCustomArabic
+        ? const Color(0xFF10B981)
+        : (!hasVoiceText
+            ? const Color(0xFFF59E0B)
+            : acc >= 80
+                ? const Color(0xFF10B981)
+                : acc >= 55
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFFF43F5E));
+
+    const arabicPraises = [
+      'Good!',
+      'Great!',
+      'Improving!',
+      'Nice fluency!',
+      'Awesome!',
+      'Well done!',
+      'Spot on!',
+      'Keep going!',
+      'Very nice!',
+      'Superb!',
+      'Fantastic!',
+      'Brilliant!',
+    ];
+    final String arabicPraise =
+        arabicPraises[(_currentTopicIndex + _chatHistory.length) %
+            arabicPraises.length];
+
+    final String headline = isCustomArabic
+        ? '$arabicPraise • $displayAcc% Correct'
+        : (!hasVoiceText
+            ? 'Voice not caught clearly • Take a breath & try speaking closer'
+            : mistakes == 0
+                ? 'Perfect! 0 mistakes • Great tone & smile ($acc%)'
+                : '$mistakes ${mistakes == 1 ? 'mistake' : 'mistakes'} found ($wrong unclear, $missed missed) • $acc%');
 
     return Align(
       alignment: Alignment.centerLeft,

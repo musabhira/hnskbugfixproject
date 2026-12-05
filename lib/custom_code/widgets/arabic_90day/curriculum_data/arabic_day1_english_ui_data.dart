@@ -10,103 +10,10 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_negat
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_mini_speech_practice_page.dart';
 
 /// 🌙 Arabic Day 1 Curriculum Adapter for Exact English Day 1 UIs
-/// Primary display & word/letter banks use authentic Arabic script,
-/// with phonetic Aranglish + Native translations shown as helper subtitles.
+/// Expanded rich datasets (8–10+ items per step) with authentic Arabic script
+/// and phonetic Aranglish + Native translations.
 class ArabicDay1EnglishUiData {
-  /// 1️⃣ Sentence Builder Rounds (Arabic Word Bank Tiles)
-  static const List<SentenceChallengeRound> day1SentenceRounds = [
-    SentenceChallengeRound(
-      id: 101,
-      sentence: 'أَنَا بِخَيْر',
-      translationMl: 'Ana bikhair — ഞാൻ സുഖമായിരിക്കുന്നു',
-      translationHi: 'Ana bikhair — मैं ठीक हूँ',
-      translationTa: 'Ana bikhair — நான் நலமாக இருக்கிறேன்',
-      hint: 'Ana bikhair — I am fine',
-      tiles: [
-        SentenceTileData(
-            id: 'a1_1', word: 'أَنَا', colorType: SentenceTileColor.magenta),
-        SentenceTileData(
-            id: 'a1_2', word: 'بِخَيْر', colorType: SentenceTileColor.green),
-      ],
-    ),
-    SentenceChallengeRound(
-      id: 102,
-      sentence: 'كَيْفَ حَالُكَ؟',
-      translationMl: 'Kayfa haluk? — നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?',
-      translationHi: 'Kayfa haluk? — आप कैसे हैं?',
-      translationTa: 'Kayfa haluk? — நீங்கள் எப்படி இருக்கிறீர்கள்?',
-      hint: 'Kayfa haluk? — How are you?',
-      tiles: [
-        SentenceTileData(
-            id: 'a2_1', word: 'كَيْفَ', colorType: SentenceTileColor.cyan),
-        SentenceTileData(
-            id: 'a2_2', word: 'حَالُكَ؟', colorType: SentenceTileColor.magenta),
-      ],
-    ),
-    SentenceChallengeRound(
-      id: 103,
-      sentence: 'اِسْمِي عَلِي',
-      translationMl: 'Ismi Ali — എന്റെ പേര് അലി എന്നാണ്',
-      translationHi: 'Ismi Ali — मेरा नाम अली है',
-      translationTa: 'Ismi Ali — என் பெயர் அலி',
-      hint: 'Ismi Ali — My name is Ali',
-      tiles: [
-        SentenceTileData(
-            id: 'a3_1', word: 'اِسْمِي', colorType: SentenceTileColor.green),
-        SentenceTileData(
-            id: 'a3_2', word: 'عَلِي', colorType: SentenceTileColor.cyan),
-      ],
-    ),
-    SentenceChallengeRound(
-      id: 104,
-      sentence: 'مِنْ أَيْنَ أَنْتَ؟',
-      translationMl: 'Min ayna anta? — നിങ്ങൾ എവിടെ നിന്നാണ് വരുന്നത്?',
-      translationHi: 'Min ayna anta? — आप कहाँ से हैं?',
-      translationTa: 'Min ayna anta? — நீங்கள் எங்கிருந்து வருகிறீர்கள்?',
-      hint: 'Min ayna anta? — Where are you from?',
-      tiles: [
-        SentenceTileData(
-            id: 'a4_1', word: 'مِنْ', colorType: SentenceTileColor.cyan),
-        SentenceTileData(
-            id: 'a4_2', word: 'أَيْنَ', colorType: SentenceTileColor.magenta),
-        SentenceTileData(
-            id: 'a4_3', word: 'أَنْتَ؟', colorType: SentenceTileColor.green),
-      ],
-    ),
-    SentenceChallengeRound(
-      id: 105,
-      sentence: 'أَنَا مِنْ كِيرَالَا',
-      translationMl: 'Ana min Kerala — ഞാൻ കേരളത്തിൽ നിന്നാണ്',
-      translationHi: 'Ana min Kerala — मैं केरल से हूँ',
-      translationTa: 'Ana min Kerala — நான் கேரளாவிலிருந்து வருகிறேன்',
-      hint: 'Ana min Kerala — I am from Kerala',
-      tiles: [
-        SentenceTileData(
-            id: 'a5_1', word: 'أَنَا', colorType: SentenceTileColor.magenta),
-        SentenceTileData(
-            id: 'a5_2', word: 'مِنْ', colorType: SentenceTileColor.cyan),
-        SentenceTileData(
-            id: 'a5_3', word: 'كِيرَالَا', colorType: SentenceTileColor.green),
-      ],
-    ),
-    SentenceChallengeRound(
-      id: 106,
-      sentence: 'شُكْرًا جَزِيلًا',
-      translationMl: 'Shukran jazeelan — വളരെയധികം നന്ദി',
-      translationHi: 'Shukran jazeelan — बहुत बहुत धन्यवाद',
-      translationTa: 'Shukran jazeelan — மிக்க நன்றி',
-      hint: 'Shukran jazeelan — Thank you very much',
-      tiles: [
-        SentenceTileData(
-            id: 'a6_1', word: 'شُكْرًا', colorType: SentenceTileColor.green),
-        SentenceTileData(
-            id: 'a6_2', word: 'جَزِيلًا', colorType: SentenceTileColor.cyan),
-      ],
-    ),
-  ];
-
-  /// 2️⃣ Essential Spelling Master Words (Pure Arabic Script + Phonetic Subtitle)
-  /// Clean un-vowelized base letters so Arabic letter tiles join naturally!
+  /// 2️⃣ Essential Spelling Master Words (10 Core Arabic Words)
   static const List<EssentialWordModel> day1SpellingWords = [
     EssentialWordModel(
       word: 'سلام',
@@ -196,9 +103,187 @@ class ArabicDay1EnglishUiData {
       kannadaMeaning: 'ನೀರು',
       exampleSentence: 'Ureedu maa min fadlak.',
     ),
+    EssentialWordModel(
+      word: 'كتاب',
+      phonetic: 'kitab  •  /ki-taab/',
+      color: Color(0xFFEC4899),
+      meaningMl: 'പുസ്തകം (Book)',
+      hindiMeaning: 'किताब',
+      tamilMeaning: 'புத்தகம்',
+      teluguMeaning: 'పుస్తకం',
+      kannadaMeaning: 'ಪುಸ್ತಕ',
+      exampleSentence: 'Hatha kitab jameel.',
+    ),
+    EssentialWordModel(
+      word: 'صديق',
+      phonetic: 'sadeeq  •  /sa-deeq/',
+      color: Color(0xFF14B8A6),
+      meaningMl: 'സുഹൃത്ത് (Friend)',
+      hindiMeaning: 'दोस्त',
+      tamilMeaning: 'நண்பர்',
+      teluguMeaning: 'స్నేహితుడు',
+      kannadaMeaning: 'ಗೆಳೆಯ',
+      exampleSentence: 'Anta sadeeqi.',
+    ),
   ];
 
-  /// 3️⃣ Vocabulary Car Drive Checkpoints (Arabic Script + Phonetic Helper)
+  /// 3️⃣ Sentence Builder Rounds (10 Spoken Arabic Sentences)
+  static const List<SentenceChallengeRound> day1SentenceRounds = [
+    SentenceChallengeRound(
+      id: 101,
+      sentence: 'أَنَا بِخَيْر',
+      translationMl: 'Ana bikhair — ഞാൻ സുഖമായിരിക്കുന്നു',
+      translationHi: 'Ana bikhair — मैं ठीक हूँ',
+      translationTa: 'Ana bikhair — நான் நலமாக இருக்கிறேன்',
+      hint: 'Ana bikhair — I am fine',
+      tiles: [
+        SentenceTileData(
+            id: 'a1_1', word: 'أَنَا', colorType: SentenceTileColor.magenta),
+        SentenceTileData(
+            id: 'a1_2', word: 'بِخَيْر', colorType: SentenceTileColor.green),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 102,
+      sentence: 'كَيْفَ حَالُكَ؟',
+      translationMl: 'Kayfa haluk? — നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?',
+      translationHi: 'Kayfa haluk? — आप कैसे हैं?',
+      translationTa: 'Kayfa haluk? — நீங்கள் எப்படி இருக்கிறீர்கள்?',
+      hint: 'Kayfa haluk? — How are you?',
+      tiles: [
+        SentenceTileData(
+            id: 'a2_1', word: 'كَيْفَ', colorType: SentenceTileColor.cyan),
+        SentenceTileData(
+            id: 'a2_2', word: 'حَالُكَ؟', colorType: SentenceTileColor.magenta),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 103,
+      sentence: 'اِسْمِي عَلِي',
+      translationMl: 'Ismi Ali — എന്റെ പേര് അലി എന്നാണ്',
+      translationHi: 'Ismi Ali — मेरा नाम अली है',
+      translationTa: 'Ismi Ali — என் பெயர் அலி',
+      hint: 'Ismi Ali — My name is Ali',
+      tiles: [
+        SentenceTileData(
+            id: 'a3_1', word: 'اِسْمِي', colorType: SentenceTileColor.green),
+        SentenceTileData(
+            id: 'a3_2', word: 'عَلِي', colorType: SentenceTileColor.cyan),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 104,
+      sentence: 'مِنْ أَيْنَ أَنْتَ؟',
+      translationMl: 'Min ayna anta? — നിങ്ങൾ എവിടെ നിന്നാണ് വരുന്നത്?',
+      translationHi: 'Min ayna anta? — आप कहाँ से हैं?',
+      translationTa: 'Min ayna anta? — நீங்கள் எங்கிருந்து வருகிறீர்கள்?',
+      hint: 'Min ayna anta? — Where are you from?',
+      tiles: [
+        SentenceTileData(
+            id: 'a4_1', word: 'مِنْ', colorType: SentenceTileColor.cyan),
+        SentenceTileData(
+            id: 'a4_2', word: 'أَيْنَ', colorType: SentenceTileColor.magenta),
+        SentenceTileData(
+            id: 'a4_3', word: 'أَنْتَ؟', colorType: SentenceTileColor.green),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 105,
+      sentence: 'أَنَا مِنْ كِيرَالَا',
+      translationMl: 'Ana min Kerala — ഞാൻ കേരളത്തിൽ നിന്നാണ്',
+      translationHi: 'Ana min Kerala — मैं केरल से हूँ',
+      translationTa: 'Ana min Kerala — நான் கேரளாவிலிருந்து வருகிறேன்',
+      hint: 'Ana min Kerala — I am from Kerala',
+      tiles: [
+        SentenceTileData(
+            id: 'a5_1', word: 'أَنَا', colorType: SentenceTileColor.magenta),
+        SentenceTileData(
+            id: 'a5_2', word: 'مِنْ', colorType: SentenceTileColor.cyan),
+        SentenceTileData(
+            id: 'a5_3', word: 'كِيرَالَا', colorType: SentenceTileColor.green),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 106,
+      sentence: 'شُكْرًا جَزِيلًا',
+      translationMl: 'Shukran jazeelan — വളരെയധികം നന്ദി',
+      translationHi: 'Shukran jazeelan — बहुत बहुत धन्यवाद',
+      translationTa: 'Shukran jazeelan — மிக்க நன்றி',
+      hint: 'Shukran jazeelan — Thank you very much',
+      tiles: [
+        SentenceTileData(
+            id: 'a6_1', word: 'شُكْرًا', colorType: SentenceTileColor.green),
+        SentenceTileData(
+            id: 'a6_2', word: 'جَزِيلًا', colorType: SentenceTileColor.cyan),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 107,
+      sentence: 'هَذَا بَيْتِي الجَمِيل',
+      translationMl: 'Hatha bayti al-jameel — ഇത് എന്റെ മനോഹരമായ വീടാണ്',
+      translationHi: 'Hatha bayti al-jameel — यह मेरा सुंदर घर है',
+      translationTa: 'Hatha bayti al-jameel — இது என் அழகான வீடு',
+      hint: 'Hatha bayti al-jameel — This is my beautiful house',
+      tiles: [
+        SentenceTileData(
+            id: 'a7_1', word: 'هَذَا', colorType: SentenceTileColor.cyan),
+        SentenceTileData(
+            id: 'a7_2', word: 'بَيْتِي', colorType: SentenceTileColor.magenta),
+        SentenceTileData(
+            id: 'a7_3', word: 'الجَمِيل', colorType: SentenceTileColor.green),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 108,
+      sentence: 'أُرِيدُ مَاءً بَارِدًا',
+      translationMl: 'Ureedu maa barid — എനിക്ക് തണുത്ത വെള്ളം വേണം',
+      translationHi: 'Ureedu maa barid — मुझे ठंडा पानी चाहिए',
+      translationTa: 'Ureedu maa barid — எனக்கு குளிர்ந்த தண்ணீர் வேண்டும்',
+      hint: 'Ureedu maa barid — I want cold water',
+      tiles: [
+        SentenceTileData(
+            id: 'a8_1', word: 'أُرِيدُ', colorType: SentenceTileColor.magenta),
+        SentenceTileData(
+            id: 'a8_2', word: 'مَاءً', colorType: SentenceTileColor.cyan),
+        SentenceTileData(
+            id: 'a8_3', word: 'بَارِدًا', colorType: SentenceTileColor.green),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 109,
+      sentence: 'صَبَاحُ الخَيْر يَا صَدِيقِي',
+      translationMl: 'Sabah al-khair ya sadeeqi — സുപ്രഭാതം സുഹൃത്തേ',
+      translationHi: 'Sabah al-khair ya sadeeqi — सुप्रभात मेरे दोस्त',
+      translationTa: 'Sabah al-khair ya sadeeqi — காலை வணக்கம் நண்பரே',
+      hint: 'Sabah al-khair ya sadeeqi — Good morning my friend',
+      tiles: [
+        SentenceTileData(
+            id: 'a9_1', word: 'صَبَاحُ', colorType: SentenceTileColor.green),
+        SentenceTileData(
+            id: 'a9_2', word: 'الخَيْر', colorType: SentenceTileColor.cyan),
+        SentenceTileData(
+            id: 'a9_3', word: 'يَا صَدِيقِي', colorType: SentenceTileColor.magenta),
+      ],
+    ),
+    SentenceChallengeRound(
+      id: 110,
+      sentence: 'أَنَا أَتَعَلَّمُ العَرَبِيَّة',
+      translationMl: 'Ana ataallamu al-arabiyya — ഞാൻ അറബി പഠിക്കുകയാണ്',
+      translationHi: 'Ana ataallamu al-arabiyya — मैं अरबी सीख रहा हूँ',
+      translationTa: 'Ana ataallamu al-arabiyya — நான் அரபு கற்கிறேன்',
+      hint: 'Ana ataallamu al-arabiyya — I am learning Arabic',
+      tiles: [
+        SentenceTileData(
+            id: 'a10_1', word: 'أَنَا', colorType: SentenceTileColor.magenta),
+        SentenceTileData(
+            id: 'a10_2', word: 'أَتَعَلَّمُ', colorType: SentenceTileColor.green),
+        SentenceTileData(
+            id: 'a10_3', word: 'العَرَبِيَّة', colorType: SentenceTileColor.cyan),
+      ],
+    ),
+  ];
+
+  /// 4️⃣ Vocabulary Car Drive Checkpoints (16 Core Words)
   static const List<Map<String, dynamic>> day1VocabCheckpoints = [
     {
       'word': 'سَلَام',
@@ -346,85 +431,12 @@ class ArabicDay1EnglishUiData {
     },
   ];
 
-  /// 4️⃣ Useful Arabic Phrases (Arabic Word Tiles)
-  static const DayUsefulPhrases day1UsefulPhrases = DayUsefulPhrases(
-    day: 1,
-    anchorTheme: 'Arabic Question Starters (مَنْ / كَيْفَ)',
-    anchorWord: 'كَيْفَ',
-    emoji: '💬',
-    descriptionEn: 'Master essential daily Arabic question & greeting starters!',
-    descriptionMl: 'ദിവസവും ഉപയോഗിക്കുന്ന പ്രധാന അറബി ചോദ്യങ്ങളും ആശംസകളും പഠിക്കാം!',
-    phrases: [
-      UsefulPhraseItem(
-        phraseEn: 'كَيْفَ حَالُكَ يَا صَدِيقِي؟',
-        meaningMl: 'Kayfa haluk ya sadeeqi? — സുഹൃത്തേ, നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?',
-        meaningTa: 'Kayfa haluk ya sadeeqi? — நண்பரே, எப்படி இருக்கிறீர்கள்?',
-        meaningHi: 'Kayfa haluk ya sadeeqi? — मेरे दोस्त, आप कैसे हैं?',
-        meaningKn: 'Kayfa haluk ya sadeeqi? — ಗೆಳೆಯ, ಹೇಗಿದ್ದೀಯಾ?',
-        anchorWord: 'كَيْفَ',
-        tip: 'كَيْفَ (Kayfa) = How — start any greeting with it!',
-      ),
-      UsefulPhraseItem(
-        phraseEn: 'مَنْ هُوَ هَذَا الرَّجُلُ؟',
-        meaningMl: 'Man huwa hatha al-rajul? — ഈ മനുഷ്യൻ ആരാണ്?',
-        meaningTa: 'Man huwa hatha al-rajul? — இந்த மனிதர் யார்?',
-        meaningHi: 'Man huwa hatha al-rajul? — यह आदमी कौन है?',
-        meaningKn: 'Man huwa hatha al-rajul? — ಈ ವ್ಯಕ್ತಿ ಯಾರು?',
-        anchorWord: 'مَنْ',
-        tip: 'مَنْ (Man) = Who — used to ask about any person!',
-      ),
-      UsefulPhraseItem(
-        phraseEn: 'مِنْ أَيْنَ أَنْتَ قَادِم؟',
-        meaningMl: 'Min ayna anta qadim? — നിങ്ങൾ എവിടെ നിന്നാണ് വരുന്നത്?',
-        meaningTa: 'Min ayna anta qadim? — நீங்கள் எங்கிருந்து வருகிறீர்கள்?',
-        meaningHi: 'Min ayna anta qadim? — आप कहाँ से आ रहे हैं?',
-        meaningKn: 'Min ayna anta qadim? — ನೀವು ಎಲ್ಲಿಂದ ಬರುತ್ತಿದ್ದೀರಿ?',
-        anchorWord: 'مِنْ',
-        tip: 'مِنْ أَيْنَ (Min ayna) = From where.',
-      ),
-      UsefulPhraseItem(
-        phraseEn: 'أَنَا بِخَيْر الحَمْدُ لِلّٰه',
-        meaningMl: 'Ana bikhair alhamdulillah — ഞാൻ സുഖമായിരിക്കുന്നു',
-        meaningTa: 'Ana bikhair alhamdulillah — நான் நலமாக இருக்கிறேன்',
-        meaningHi: 'Ana bikhair alhamdulillah — मैं बिल्कुल ठीक हूँ',
-        meaningKn: 'Ana bikhair alhamdulillah — ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ',
-        anchorWord: 'أَنَا',
-        tip: 'Reply with أَنَا بِخَيْر (Ana bikhair) when asked Kayfa haluk!',
-      ),
-    ],
-  );
-
-  /// 5️⃣ Arabic Day 1 Secret Code
-  static const SecretKeyMnemonic day1SecretKey = SecretKeyMnemonic(
-    day: 1,
-    code: 'أَنَا • أَنْتَ • كَيْفَ',
-    topic: 'Arabic Pronouns & Daily Greeting Engine',
-    breakdown:
-        'أَنَا (Ana - I) • أَنْتَ/أَنْتِ (Anta/Anti - You) • كَيْفَ (Kayfa - How)',
-    exampleEn: 'أَنَا بِخَيْر! كَيْفَ حَالُكَ؟  (Ana bikhair! Kayfa haluk?)',
-    tipMl: 'അന ബിഖൈർ! കൈഫ ഹാലുക്? — ഞാൻ സുഖമാണ്! നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?',
-    color: Color(0xFF10B981),
-  );
-
-  static const List<({String q, List<String> opts, int ans})> day1SecretDrills = [
-    (q: '1. What does "أَنَا" (Ana) mean in Arabic?', opts: ['I / Me', 'You', 'He', 'They'], ans: 0),
-    (q: '2. How do you ask "How are you?" in Arabic?', opts: ['كَيْفَ حَالُكَ؟ (Kayfa haluk?)', 'شُكْرًا (Shukran)', 'أَنَا بِخَيْر (Ana bikhair)', 'بَيْت (Bayt)'], ans: 0),
-    (q: '3. What is the Arabic word for "Who"?', opts: ['مَنْ (Man)', 'مَاء (Maa)', 'نَعَمْ (Naaam)', 'لَا (Laa)'], ans: 0),
-    (q: '4. "___ بِخَيْر" means "I am fine".', opts: ['أَنَا (Ana)', 'أَنْتَ (Anta)', 'مَنْ (Man)', 'كَيْفَ (Kayfa)'], ans: 0),
-    (q: '5. How do you say "Thank you" in Arabic?', opts: ['شُكْرًا (Shukran)', 'عَفْوًا (Afwan)', 'سَلَام (Salam)', 'صَبَاح (Sabah)'], ans: 0),
-    (q: '6. "مِنْ ___ أَنْتَ؟" asks "Where are you from?"', opts: ['أَيْنَ (ayna)', 'كَيْفَ (kayfa)', 'مَنْ (man)', 'سَلَام (salam)'], ans: 0),
-    (q: '7. Which word means "Yes" in Arabic?', opts: ['نَعَمْ (Naaam)', 'لَا (Laa)', 'بِخَيْر (Bikhair)', 'كِتَاب (Kitab)'], ans: 0),
-    (q: '8. "صَبَاحُ ___" means "Good morning".', opts: ['الخَيْر (al-khair)', 'مَاء (maa)', 'بَيْت (bayt)', 'أَنَا (ana)'], ans: 0),
-    (q: '9. What does "أَنْتَ" (Anta) mean?', opts: ['You (masculine)', 'I / Me', 'Water', 'Book'], ans: 0),
-    (q: '10. Which Secret Code unlocks Day 1 Greetings?', opts: ['أَنَا • أَنْتَ • كَيْفَ', 'H.S.I', 'D.O.E', 'P.S.C'], ans: 0),
-  ];
-
-  /// 6️⃣ Spoken Arabic Practice Simulator Plan (Step 5)
+  /// 5️⃣ Spoken Arabic Practice Simulator Plan (Step 5 — 10 Exchanges)
   static const DaySpokenSimulatorPlan day1SpokenPlan = DaySpokenSimulatorPlan(
     day: 1,
-    topicTitle: 'Spoken Arabic — Day 1 Greetings & Intro',
-    topicTitleMl: 'സ്പോക്കൺ അറബിക് — ദിവസം 1 പരിചയപ്പെടൽ',
-    scenarioContext: 'Practice real daily Spoken Arabic greetings with CyberCat!',
+    topicTitle: 'Spoken Arabic — Day 1 Conversations',
+    topicTitleMl: 'സ്പോക്കൺ അറബിക് — ദിവസം 1 സംഭാഷണങ്ങൾ',
+    scenarioContext: 'Practice 10 real daily Spoken Arabic exchanges with CyberCat!',
     exchanges: [
       SpokenDialogueExchange(
         stepIndex: 1,
@@ -476,6 +488,54 @@ class ArabicDay1EnglishUiData {
       ),
       SpokenDialogueExchange(
         stepIndex: 5,
+        avatarPrompt: 'أَيْنَ تَسْكُنُ؟ (Ayna taskun?)',
+        avatarPromptMl: 'നിങ്ങൾ എവിടെയാണ് താമസിക്കുന്നത്?',
+        responseOptions: [
+          'أَسْكُنُ فِي كُوتْشِي (Askunu fi Kochi)',
+          'مَاء بَارِد (Maa barid)',
+          'لَا أَعْرِفُ (Laa aarifu)',
+        ],
+        bestResponseIndex: 0,
+        speechTip: '"Askunu fi ..." (أَسْكُنُ فِي) = I live in ...',
+      ),
+      SpokenDialogueExchange(
+        stepIndex: 6,
+        avatarPrompt: 'هَلْ تَتَكَلَّمُ العَرَبِيَّةَ؟ (Hal tatakallam al-arabiyya?)',
+        avatarPromptMl: 'നിങ്ങൾക്ക് അറബി സംസാരിക്കാനറിയാമോ?',
+        responseOptions: [
+          'قَلِيلًا، أَنَا أَتَعَلَّمُ (Qaleelan, ana ataallam)',
+          'كَتَبْتُ الدَّرْس (Katabtu al-dars)',
+          'صَبَاحُ النُّور (Sabah al-noor)',
+        ],
+        bestResponseIndex: 0,
+        speechTip: '"Qaleelan, ana ataallam" = A little, I am learning!',
+      ),
+      SpokenDialogueExchange(
+        stepIndex: 7,
+        avatarPrompt: 'مَاذَا تَشْرَبُ؟ (Matha tashrab?)',
+        avatarPromptMl: 'നിങ്ങൾക്ക് എന്താണ് കുടിക്കാൻ വേണ്ടത്?',
+        responseOptions: [
+          'أُرِيدُ قَهْوَةً مِنْ فَضْلِكَ (Ureedu qahwa min fadlak)',
+          'هَذَا بَيْتِي (Hatha bayti)',
+          'أَنَا مُتْعَب (Ana mutab)',
+        ],
+        bestResponseIndex: 0,
+        speechTip: '"Ureedu ... min fadlak" = I would like ... please.',
+      ),
+      SpokenDialogueExchange(
+        stepIndex: 8,
+        avatarPrompt: 'كَمْ السَّاعَةُ الآنَ؟ (Kam al-saah al-aan?)',
+        avatarPromptMl: 'ഇപ്പോൾ സമയം എത്രയായി?',
+        responseOptions: [
+          'السَّاعَةُ العَاشِرَةُ صَبَاحًا (Al-saah al-ashira sabahan)',
+          'نَعَمْ، شُكْرًا (Naaam, shukran)',
+          'أَنَا فِي السُّوق (Ana fi al-sooq)',
+        ],
+        bestResponseIndex: 0,
+        speechTip: '"Kam al-saah?" (كَمْ السَّاعَةُ؟) = What time is it?',
+      ),
+      SpokenDialogueExchange(
+        stepIndex: 9,
         avatarPrompt: 'تَشَرَّفْنَا! (Tasharrafna — Nice to meet you!)',
         avatarPromptMl: 'കണ്ടതിൽ സന്തോഷം!',
         responseOptions: [
@@ -486,44 +546,185 @@ class ArabicDay1EnglishUiData {
         bestResponseIndex: 0,
         speechTip: '"Shukran, wa ana aydan" = Thank you, me too!',
       ),
+      SpokenDialogueExchange(
+        stepIndex: 10,
+        avatarPrompt: 'مَعَ السَّلَامَة! (Ma\'a al-salama!)',
+        avatarPromptMl: 'യാത്രാമൊഴി! വീണ്ടും കാണാം!',
+        responseOptions: [
+          'إِلَى اللِّقَاءِ! (Ila al-liqa!)',
+          'صَبَاحُ الخَيْر (Sabah al-khair)',
+          'مَاذَا؟ (Matha?)',
+        ],
+        bestResponseIndex: 0,
+        speechTip: 'Say "Ila al-liqa!" (إِلَى اللِّقَاءِ) to say "See you soon!"',
+      ),
     ],
   );
 
-  /// 7️⃣ Arabic Reading Hall Passages (Step 7 — English Reading Room UI)
+  /// 6️⃣ Useful Arabic Phrases (8 Daily Phrases)
+  static const DayUsefulPhrases day1UsefulPhrases = DayUsefulPhrases(
+    day: 1,
+    anchorTheme: 'Arabic Question Starters (مَنْ / كَيْفَ / أَيْنَ)',
+    anchorWord: 'كَيْفَ',
+    emoji: '💬',
+    descriptionEn: 'Master 8 essential daily Arabic question & greeting starters!',
+    descriptionMl: 'ദിവസവും ഉപയോഗിക്കുന്ന 8 പ്രധാന അറബി ചോദ്യങ്ങളും ആശംസകളും പഠിക്കാം!',
+    phrases: [
+      UsefulPhraseItem(
+        phraseEn: 'كَيْفَ حَالُكَ يَا صَدِيقِي؟',
+        meaningMl: 'Kayfa haluk ya sadeeqi? — സുഹൃത്തേ, നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?',
+        meaningTa: 'Kayfa haluk ya sadeeqi? — நண்பரே, எப்படி இருக்கிறீர்கள்?',
+        meaningHi: 'Kayfa haluk ya sadeeqi? — मेरे दोस्त, आप कैसे हैं?',
+        meaningKn: 'Kayfa haluk ya sadeeqi? — ಗೆಳೆಯ, ಹೇಗಿದ್ದೀಯಾ?',
+        anchorWord: 'كَيْفَ',
+        tip: 'كَيْفَ (Kayfa) = How — start any greeting with it!',
+      ),
+      UsefulPhraseItem(
+        phraseEn: 'مَنْ هُوَ هَذَا الرَّجُلُ؟',
+        meaningMl: 'Man huwa hatha al-rajul? — ഈ മനുഷ്യൻ ആരാണ്?',
+        meaningTa: 'Man huwa hatha al-rajul? — இந்த மனிதர் யார்?',
+        meaningHi: 'Man huwa hatha al-rajul? — यह आदमी कौन है?',
+        meaningKn: 'Man huwa hatha al-rajul? — ಈ ವ್ಯಕ್ತಿ ಯಾರು?',
+        anchorWord: 'مَنْ',
+        tip: 'مَنْ (Man) = Who — used to ask about any person!',
+      ),
+      UsefulPhraseItem(
+        phraseEn: 'مِنْ أَيْنَ أَنْتَ قَادِم؟',
+        meaningMl: 'Min ayna anta qadim? — നിങ്ങൾ എവിടെ നിന്നാണ് വരുന്നത്?',
+        meaningTa: 'Min ayna anta qadim? — நீங்கள் எங்கிருந்து வருகிறீர்கள்?',
+        meaningHi: 'Min ayna anta qadim? — आप कहाँ से आ रहे हैं?',
+        meaningKn: 'Min ayna anta qadim? — ನೀವು ಎಲ್ಲಿಂದ ಬರುತ್ತಿದ್ದೀರಿ?',
+        anchorWord: 'مِنْ',
+        tip: 'مِنْ أَيْنَ (Min ayna) = From where.',
+      ),
+      UsefulPhraseItem(
+        phraseEn: 'أَنَا بِخَيْر الحَمْدُ لِلّٰه',
+        meaningMl: 'Ana bikhair alhamdulillah — ഞാൻ സുഖമായിരിക്കുന്നു',
+        meaningTa: 'Ana bikhair alhamdulillah — நான் நலமாக இருக்கிறேன்',
+        meaningHi: 'Ana bikhair alhamdulillah — मैं बिल्कुल ठीक हूँ',
+        meaningKn: 'Ana bikhair alhamdulillah — ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ',
+        anchorWord: 'أَنَا',
+        tip: 'Reply with أَنَا بِخَيْر (Ana bikhair) when asked Kayfa haluk!',
+      ),
+      UsefulPhraseItem(
+        phraseEn: 'مَا اسْمُكَ الكَرِيم؟',
+        meaningMl: 'Ma ismuk al-kareem? — നിങ്ങളുടെ ശുഭനാമം എന്താണ്?',
+        meaningTa: 'Ma ismuk al-kareem? — உங்கள் பெயர் என்ன?',
+        meaningHi: 'Ma ismuk al-kareem? — आपका शुभ नाम क्या है?',
+        meaningKn: 'Ma ismuk al-kareem? — ನಿಮ್ಮ ಹೆಸರೇನು?',
+        anchorWord: 'مَا',
+        tip: 'مَا اسْمُكَ؟ (Ma ismuk?) = What is your name?',
+      ),
+      UsefulPhraseItem(
+        phraseEn: 'أَيْنَ أَجِدُ المَطْعَم؟',
+        meaningMl: 'Ayna ajidu al-matam? — എനിക്ക് റെസ്റ്റോറന്റ് എവിടെ കാണാം?',
+        meaningTa: 'Ayna ajidu al-matam? — உணவகம் எங்கே உள்ளது?',
+        meaningHi: 'Ayna ajidu al-matam? — रेस्टोरेंट कहाँ मिलेगा?',
+        meaningKn: 'Ayna ajidu al-matam? — ರೆಸ್ಟೋರೆಂಟ್ ಎಲ್ಲಿ ಸಿಗುತ್ತದೆ?',
+        anchorWord: 'أَيْنَ',
+        tip: 'أَيْنَ (Ayna) = Where — great for asking directions!',
+      ),
+      UsefulPhraseItem(
+        phraseEn: 'كَمْ ثَمَنُ هَذَا الكِتَاب؟',
+        meaningMl: 'Kam thaman hatha al-kitab? — ഈ പുസ്തകത്തിന് എത്ര വിലയാണ്?',
+        meaningTa: 'Kam thaman hatha al-kitab? — இந்த புத்தகத்தின் விலை என்ன?',
+        meaningHi: 'Kam thaman hatha al-kitab? — इस किताब की कीमत क्या है?',
+        meaningKn: 'Kam thaman hatha al-kitab? — ಈ ಪುಸ್ತಕದ ಬೆಲೆ ಎಷ್ಟು?',
+        anchorWord: 'كَمْ',
+        tip: 'كَمْ (Kam) = How much / How many!',
+      ),
+      UsefulPhraseItem(
+        phraseEn: 'شُكْرًا لَكَ عَلَى المُسَاعَدَة',
+        meaningMl: 'Shukran laka ala al-musaada — സഹായത്തിന് നന്ദി',
+        meaningTa: 'Shukran laka ala al-musaada — உதவிக்கு நன்றி',
+        meaningHi: 'Shukran laka ala al-musaada — मदद के लिए धन्यवाद',
+        meaningKn: 'Shukran laka ala al-musaada — ಸಹಾಯಕ್ಕಾಗಿ ಧನ್ಯವಾದ',
+        anchorWord: 'شُكْرًا',
+        tip: 'Always thank politely with شُكْرًا لَكَ (Shukran laka)!',
+      ),
+    ],
+  );
+
+  /// 🔐 Arabic Day 1 Secret Code & 10 Drills
+  static const SecretKeyMnemonic day1SecretKey = SecretKeyMnemonic(
+    day: 1,
+    code: 'أَنَا • أَنْتَ • كَيْفَ',
+    topic: 'Arabic Pronouns & Daily Greeting Engine',
+    breakdown:
+        'أَنَا (Ana - I) • أَنْتَ/أَنْتِ (Anta/Anti - You) • كَيْفَ (Kayfa - How)',
+    exampleEn: 'أَنَا بِخَيْر! كَيْفَ حَالُكَ؟  (Ana bikhair! Kayfa haluk?)',
+    tipMl: 'അന ബിഖൈർ! കൈഫ ഹാലുക്? — ഞാൻ സുഖമാണ്! നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?',
+    color: Color(0xFF10B981),
+  );
+
+  static const List<({String q, List<String> opts, int ans})> day1SecretDrills = [
+    (q: '1. What does "أَنَا" (Ana) mean in Arabic?', opts: ['I / Me', 'You', 'He', 'They'], ans: 0),
+    (q: '2. How do you ask "How are you?" in Arabic?', opts: ['كَيْفَ حَالُكَ؟ (Kayfa haluk?)', 'شُكْرًا (Shukran)', 'أَنَا بِخَيْر (Ana bikhair)', 'بَيْت (Bayt)'], ans: 0),
+    (q: '3. What is the Arabic word for "Who"?', opts: ['مَنْ (Man)', 'مَاء (Maa)', 'نَعَمْ (Naaam)', 'لَا (Laa)'], ans: 0),
+    (q: '4. "___ بِخَيْر" means "I am fine".', opts: ['أَنَا (Ana)', 'أَنْتَ (Anta)', 'مَنْ (Man)', 'كَيْفَ (Kayfa)'], ans: 0),
+    (q: '5. How do you say "Thank you" in Arabic?', opts: ['شُكْرًا (Shukran)', 'عَفْوًا (Afwan)', 'سَلَام (Salam)', 'صَبَاح (Sabah)'], ans: 0),
+    (q: '6. "مِنْ ___ أَنْتَ؟" asks "Where are you from?"', opts: ['أَيْنَ (ayna)', 'كَيْفَ (kayfa)', 'مَنْ (man)', 'سَلَام (salam)'], ans: 0),
+    (q: '7. Which word means "Yes" in Arabic?', opts: ['نَعَمْ (Naaam)', 'لَا (Laa)', 'بِخَيْر (Bikhair)', 'كِتَاب (Kitab)'], ans: 0),
+    (q: '8. "صَبَاحُ ___" means "Good morning".', opts: ['الخَيْر (al-khair)', 'مَاء (maa)', 'بَيْت (bayt)', 'أَنَا (ana)'], ans: 0),
+    (q: '9. What does "أَنْتَ" (Anta) mean?', opts: ['You (masculine)', 'I / Me', 'Water', 'Book'], ans: 0),
+    (q: '10. Which Secret Code unlocks Day 1 Greetings?', opts: ['أَنَا • أَنْتَ • كَيْفَ', 'H.S.I', 'D.O.E', 'P.S.C'], ans: 0),
+  ];
+
+  /// 7️⃣ Arabic Reading Room Passages (5 Rich, Longer Multi-Sentence Stories)
   static const List<Map<String, dynamic>> day1ReadingPassages = [
     {
       'part': 1,
       'title': 'فِي الصَّبَاحِ الجَمِيل (A Beautiful Morning) 🌅',
       'bannerEmoji': '🌅 🏡 ☕',
       'paragraphEn':
-          'السَّلَامُ عَلَيْكُمْ! هَذَا صَبَاحٌ جَمِيلٌ. أَنَا فِي بَيْتِي مَعَ أُسْرَتِي.\n'
-              '(As-salamu alaykum! Hatha sabah jameel. Ana fi bayti ma\'a usrati.)\n'
-              'മലയാളം: നിങ്ങൾക്ക് സമാധാനം! ഇത് മനോഹരമായ പ്രഭാതമാണ്. ഞാൻ എന്റെ വീട്ടിൽ കുടുംബത്തോടൊപ്പമാണ്.',
-      'readAloudTarget': 'As-salamu alaykum! Hatha sabah jameel.',
+          'السَّلَامُ عَلَيْكُمْ يَا أَصْدِقَائِي! هَذَا صَبَاحٌ جَمِيلٌ وَمُشْرِقٌ. أَنَا أَسْتَيْقِظُ مُبَكِّرًا كُلَّ يَوْمٍ. أَشْرَبُ المَاءَ البَارِدَ ثُمَّ أَتَنَاوَلُ الفَطُورَ مَعَ أُسْرَتِي. بَيْتُنَا كَبِيرٌ وَنَظِيفٌ وَقَرِيبٌ مِنَ المَدْرَسَة. أَنَا سَعِيدٌ جِدًّا اليَوْمَ وَالحَمْدُ لِلّٰه!\n'
+              '(As-salamu alaykum ya asdiqai! Hatha sabah jameel wa mushriq. Ana astayqiz mubakkiran kulla yawm. Ashrabu al-maa al-barid thumma atanawalu al-futoor ma\'a usrati. Baytuna kabeer wa nazeef wa qareeb min al-madrasa.)\n'
+              'മലയാളം: പ്രിയ സുഹൃത്തുക്കളേ! ഇത് മനോഹരവും പ്രകാശപൂർണ്ണവുമായ പ്രഭാതമാണ്. ഞാൻ എല്ലാ ദിവസവും നേരത്തെ ഉണരുന്നു. തണുത്ത വെള്ളം കുടിച്ച ശേഷം കുടുംബത്തോടൊപ്പം പ്രാതൽ കഴിക്കുന്നു. നമ്മുടെ വീട് വലുതും വൃത്തിയുള്ളതുമാണ്.',
+      'readAloudTarget': 'As-salamu alaykum! Hatha sabah jameel. Ana astayqiz mubakkiran.',
     },
     {
       'part': 2,
-      'title': 'صَدِيقِي عَلِي (My Friend Ali) 🤝',
+      'title': 'صَدِيقِي عَلِي فِي المَكْتَبَة (My Friend Ali at the Library) 📚',
       'bannerEmoji': '🤝 📚 💬',
       'paragraphEn':
-          'هَذَا صَدِيقِي عَلِي. هُوَ طَالِبٌ ذَكِيٌّ. نَحْنُ نَقْرَأُ الكِتَابَ مَعًا.\n'
-              '(Hatha sadeeqi Ali. Huwa talib thaki. Nahnu naqra al-kitab ma\'an.)\n'
-              'മലയാളം: ഇത് എന്റെ സുഹൃത്ത് അലിയാണ്. അവൻ മിടുക്കനായ വിദ്യാർത്ഥിയാണ്. ഞങ്ങൾ ഒരുമിച്ച് പുസ്തകം വായിക്കുന്നു.',
-      'readAloudTarget': 'Hatha sadeeqi Ali. Nahnu naqra al-kitab.',
+          'هَذَا صَدِيقِي العَزِيزُ عَلِي. هُوَ طَالِبٌ ذَكِيٌّ وَمُجْتَهِدٌ جِدًّا. نَحْنُ نَذْهَبُ إِلَى المَكْتَبَةِ كُلَّ صَبَاحٍ. فِي المَكْتَبَةِ كُتُبٌ كَثِيرَةٌ وَجَمِيلَةٌ. عَلِي يَقْرَأُ كِتَابًا عَنِ التَّارِيخِ وَأَنَا أَقْرَأُ كِتَابَ اللُّغَةِ العَرَبِيَّة. نَحْنُ نُحِبُّ القِرَاءَةَ مَعًا!\n'
+              '(Hatha sadeeqi al-azeez Ali. Huwa talib thaki wa mujtahid jiddan. Nahnu nathhabu ila al-maktaba kulla sabah. Fi al-maktaba kutub katheera wa jameela. Nahnu nuhibbu al-qiraa ma\'an!)\n'
+              'മലയാളം: ഇത് എന്റെ പ്രിയ സുഹൃത്ത് അലിയാണ്. അവൻ മിടുക്കനും കഠിനാധ്വാനിയുമായ വിദ്യാർത്ഥിയാണ്. ഞങ്ങൾ എല്ലാ ദിവസവും രാവിലെ ലൈബ്രറിയിൽ പോകുന്നു. അവിടെ ധാരാളം നല്ല പുസ്തകങ്ങളുണ്ട്. ഞങ്ങൾ ഒരുമിച്ച് വായിക്കാൻ ഇഷ്ടപ്പെടുന്നു!',
+      'readAloudTarget': 'Hatha sadeeqi Ali. Nahnu nathhabu ila al-maktaba kulla sabah.',
     },
     {
       'part': 3,
-      'title': 'شُكْرًا لِلّٰه (Gratitude & Joy) 🌟',
+      'title': 'رِحْلَةٌ إِلَى السُّوقِ القَدِيم (Trip to the Old Market) 🛍️',
+      'bannerEmoji': '🛍️ 🍎 ☕',
+      'paragraphEn':
+          'فِي المَسَاءِ، ذَهَبْتُ مَعَ أَبِي إِلَى السُّوقِ الكَبِيرِ. كَانَ السُّوقُ مَلِيئًا بِالنَّاسِ وَالأَلْوَانِ الجَمِيلَةِ. سَأَلْتُ البَائِعَ: كَمْ ثَمَنُ هَذَا التُّفَّاحِ؟ قَالَ البَائِعُ: التُّفَّاحُ طَازَجٌ وَرَخِيصٌ! اِشْتَرَيْنَا فَوَاكِهَ طَازَجَةً وَشَرِبْنَا الشَّايَ السَّاخِنَ.\n'
+              '(Fi al-masa, thahabtu ma\'a abi ila al-sooq al-kabeer. Kana al-sooq maleean bil-naas wal-alwan al-jameela. Saaltu al-baee: kam thaman hatha al-tuffah? Ishtarayna fawakih tazaja wa sharibna al-shay.)\n'
+              'മലയാളം: വൈകുന്നേരം ഞാൻ അച്ഛനോടൊപ്പം വലിയ മാർക്കറ്റിൽ പോയി. അവിടെ ആളുകളും വർണ്ണങ്ങളും നിറഞ്ഞിരുന്നു. ഞാൻ കച്ചവടക്കാരനോട് ആപ്പിളിന്റെ വില ചോദിച്ചു. ഞങ്ങൾ പുതിയ പഴങ്ങൾ വാങ്ങുകയും ചൂടുള്ള ചായ കുടിക്കുകയും ചെയ്തു.',
+      'readAloudTarget': 'Fi al-masa thahabtu ila al-sooq. Ishtarayna fawakih wa sharibna al-shay.',
+    },
+    {
+      'part': 4,
+      'title': 'العَمَلُ وَالتَّعَلُّمُ كُلَّ يَوْم (Learning Every Day) 💻',
+      'bannerEmoji': '💻 ✨ 🚀',
+      'paragraphEn':
+          'أَنَا أَتَعَلَّمُ اللُّغَةَ العَرَبِيَّةَ خَمْسَ عَشْرَةَ دَقِيقَةً كُلَّ يَوْمٍ. فِي البِدَايَةِ كَانَتِ الكَلِمَاتُ جَدِيدَةً، وَلَكِنَّهَا الآنَ سَهْلَةٌ وَمُمْتِعَةٌ! أَسْتَمِعُ إِلَى الأَصْوَاتِ، وَأُكَرِّرُ الجُمَلَ القَصِيرَةَ، وَأَتَحَدَّثُ مَعَ أَصْدِقَائِي بِثِقَةٍ.\n'
+              '(Ana ataallamu al-lugha al-arabiyya khamsa ashara daqeeqa kulla yawm. Fi al-bidaya kanat al-kalimat jadeeda, wa lakinna-ha al-aan sahla wa mumtia! Astamiu ila al-aswat wa atahaddathu bi-thiqa.)\n'
+              'മലയാളം: ഞാൻ എല്ലാ ദിവസവും 15 മിനിറ്റ് അറബി ഭാഷ പഠിക്കുന്നു. തുടക്കത്തിൽ വാക്കുകൾ പുതിയതായിരുന്നു, പക്ഷേ ഇപ്പോൾ അവ എളുപ്പവും രസകരവുമാണ്! ഞാൻ ആത്മവിശ്വാസത്തോടെ കൂട്ടുകാരോട് സംസാരിക്കുന്നു.',
+      'readAloudTarget': 'Ana ataallamu al-arabiyya kulla yawm. Al-aan hiya sahla wa mumtia.',
+    },
+    {
+      'part': 5,
+      'title': 'شُكْرًا لِلّٰه عَلَى النِّعَم (Gratitude & Peace) 🌟',
       'bannerEmoji': '🌟 💧 🙏',
       'paragraphEn':
-          'أَنَا بِخَيْرٍ وَالحَمْدُ لِلّٰهِ. شُكْرًا جَزِيلًا يَا صَدِيقِي! إِلَى اللِّقَاءِ!\n'
-              '(Ana bikhair walhamdulillah. Shukran jazeelan ya sadeeqi! Ila al-liqa!)\n'
-              'മലയാളം: ഞാൻ സുഖമായിരിക്കുന്നു, അൽഹംദുലില്ലാഹ്. വളരെയധികം നന്ദി സുഹൃത്തേ! വീണ്ടും കാണാം!',
-      'readAloudTarget': 'Ana bikhair walhamdulillah. Shukran jazeelan!',
+          'فِي نِهَايَةِ اليَوْمِ، أَجْلِسُ مَعَ عَائِلَتِي فِي الحَدِيقَةِ الهادِئَةِ. نَتَحَدَّثُ عَنْ يَوْمِنَا وَنَضْحَكُ كَثِيرًا. الشُّكْرُ لِلّٰهِ عَلَى الصِّحَّةِ وَالأُسْرَةِ وَالعِلْمِ. تُصْبِحُونَ عَلَى خَيْرٍ يَا أَصْدِقَائِي، وَإِلَى اللِّقَاءِ غَدًا!\n'
+              '(Fi nihayat al-yawm, ajlisu ma\'a ailati fi al-hadeeqa al-hadia. Natahaddathu an yawmina wa nadhaku katheeran. Al-shukru lillah ala al-sihha wal-usra. Tusbihuna ala khair, wa ila al-liqa ghadan!)\n'
+              'മലയാളം: ദിവസാവസാനം ഞാൻ എന്റെ കുടുംബത്തോടൊപ്പം ശാന്തമായ പൂന്തോട്ടത്തിൽ ഇരിക്കുന്നു. ഞങ്ങൾ വിശേഷങ്ങൾ പങ്കുവെച്ച് ചിരിക്കുന്നു. ആരോഗ്യത്തിനും കുടുംബത്തിനും അറിവിനും ദൈവത്തിന് നന്ദി. ശുഭരാത്രി, നാളെ കാണാം!',
+      'readAloudTarget': 'Ajlisu ma\'a ailati fi al-hadeeqa. Tusbihuna ala khair, ila al-liqa!',
     },
   ];
 
-  /// 8️⃣ Arabic Verb Timeline Items (Step 8 — 6 core Arabic verbs)
+  /// 8️⃣ Arabic Verb Timeline Items (Step 8 — 8 Core Arabic Verbs)
   static const List<VerbTimelineItem> day1VerbTimelines = [
     VerbTimelineItem(
       id: 201,
@@ -603,9 +804,35 @@ class ArabicDay1EnglishUiData {
       rhythmChant: 'رَأَى (കണ്ടു) → يَرَى (കാണുന്നു) → سَيَرَى (കാണും)',
       grammarTrapMl: 'ലളിതമായ 3 കാലങ്ങൾ: رَأَى → يَرَى → سَيَرَى',
     ),
+    VerbTimelineItem(
+      id: 207,
+      baseVerb: 'سَمِعَ',
+      meaningMl: 'കേൾക്കുക (To hear — Samia)',
+      past: 'سَمِعَ',
+      present: 'يَسْمَعُ',
+      future: 'سَيَسْمَعُ',
+      pastSentence: 'سَمِعَ الصَّوْت (Samia al-sawt)',
+      presentSentence: 'يَسْمَعُ الصَّوْت (Yasmau al-sawt)',
+      futureSentence: 'سَيَسْمَعُ الصَّوْت (Sayasmau al-sawt)',
+      rhythmChant: 'سَمِعَ (കേട്ടു) → يَسْمَعُ (കേൾക്കുന്നു) → سَيَسْمَعُ (കേൾക്കും)',
+      grammarTrapMl: 'Past: سَمِعَ • Present: يَسْمَعُ • Future: سَيَسْمَعُ',
+    ),
+    VerbTimelineItem(
+      id: 208,
+      baseVerb: 'فَتَحَ',
+      meaningMl: 'തുറക്കുക (To open — Fataha)',
+      past: 'فَتَحَ',
+      present: 'يَفْتَحُ',
+      future: 'سَيَفْتَحُ',
+      pastSentence: 'فَتَحَ البَاب (Fataha al-baab)',
+      presentSentence: 'يَفْتَحُ البَاب (Yaftahu al-baab)',
+      futureSentence: 'سَيَفْتَحُ البَاب (Sayaftahu al-baab)',
+      rhythmChant: 'فَتَحَ (തുറന്നു) → يَفْتَحُ (തുറക്കുന്നു) → سَيَفْتَحُ (തുറക്കും)',
+      grammarTrapMl: 'Past: فَتَحَ • Present: يَفْتَحُ • Future: سَيَفْتَحُ',
+    ),
   ];
 
-  /// 9️⃣ Arabic Chat Reply Scenarios (Step 9 — Simple, Minimal Word Bank)
+  /// 9️⃣ Arabic Chat Reply Scenarios (Step 9 — 8 Simple Scenarios, Minimal Word Bank)
   static const List<ChatReplyScenario> day1ChatReplyScenarios = [
     ChatReplyScenario(
       id: 301,
@@ -652,9 +879,36 @@ class ArabicDay1EnglishUiData {
       wordBank: ['نَعَمْ', 'فَهِمْتُ', 'جَيِّدًا'],
       topicTag: 'Learning',
     ),
+    ChatReplyScenario(
+      id: 306,
+      avatarPrompt: 'مَا اسْمُ صَدِيقِكَ؟ (Ma ism sadeeqik?)',
+      avatarPromptMl: 'നിന്റെ സുഹൃത്തിന്റെ പേരെന്താണ്?',
+      expectedReply: 'اِسْمُهُ زَيْد',
+      expectedReplyMl: 'Ismuhu Zaid — അവന്റെ പേര് സൈദ് എന്നാണ്',
+      wordBank: ['اِسْمُهُ', 'زَيْد'],
+      topicTag: 'Friends',
+    ),
+    ChatReplyScenario(
+      id: 307,
+      avatarPrompt: 'هَلْ أَنْتَ جَائِع؟ (Hal anta jae?)',
+      avatarPromptMl: 'നിനക്ക് വിശക്കുന്നുണ്ടോ?',
+      expectedReply: 'نَعَمْ أُرِيدُ طَعَامًا',
+      expectedReplyMl: 'Naaam ureedu taaman — അതെ, എനിക്ക് ഭക്ഷണം വേണം',
+      wordBank: ['نَعَمْ', 'أُرِيدُ', 'طَعَامًا'],
+      topicTag: 'Food',
+    ),
+    ChatReplyScenario(
+      id: 308,
+      avatarPrompt: 'كَمْ كِتَابًا عِنْدَكَ؟ (Kam kitaban indak?)',
+      avatarPromptMl: 'നിന്റെ കയ്യിൽ എത്ര പുസ്തകങ്ങളുണ്ട്?',
+      expectedReply: 'عِنْدِي ثَلَاثَةُ كُتُب',
+      expectedReplyMl: 'Indi thalathatu kutub — എന്റെ കയ്യിൽ മൂന്ന് പുസ്തകങ്ങളുണ്ട്',
+      wordBank: ['عِنْدِي', 'ثَلَاثَةُ', 'كُتُب'],
+      topicTag: 'Counting',
+    ),
   ];
 
-  /// 🔟 Arabic Negative Sentence Rounds (Step 10 — Arabic + Native only)
+  /// 🔟 Arabic Negative Sentence Rounds (Step 10 — 8 Rounds)
   static const List<NegativeSentenceRound> day1NegativeRounds = [
     NegativeSentenceRound(
       id: 401,
@@ -706,9 +960,39 @@ class ArabicDay1EnglishUiData {
       ruleTipMl: '"ഞാൻ അല്ല / എനിക്കില്ല" എന്ന് പറയാൻ "لَسْتُ" (Lastu) ഉപയോഗിക്കുക!',
       wordBank: ['لَسْتُ', 'تَعْبَان'],
     ),
+    NegativeSentenceRound(
+      id: 406,
+      positiveSentence: 'كَتَبْتُ الرِّسَالَة (Katabtu al-risala)',
+      positiveSentenceMl: 'ഞാൻ കത്ത് എഴുതി',
+      negativeSentence: 'مَا كَتَبْتُ الرِّسَالَة',
+      negativeSentenceMl: 'Maa katabtu al-risala — ഞാൻ കത്ത് എഴുതിയില്ല',
+      ruleTipEn: 'Put "مَا" (Maa) before past tense verb كَتَبْتُ.',
+      ruleTipMl: 'ഭൂതകാലത്തിന് മുന്നിൽ "مَا" ചേർത്ത് "എഴുതിയില്ല" എന്ന് പറയാം.',
+      wordBank: ['مَا', 'كَتَبْتُ', 'الرِّسَالَة'],
+    ),
+    NegativeSentenceRound(
+      id: 407,
+      positiveSentence: 'أَنَا أَشْرَبُ القَهْوَة (Ana ashrab al-qahwa)',
+      positiveSentenceMl: 'ഞാൻ കാപ്പി കുടിക്കുന്നു',
+      negativeSentence: 'أَنَا لَا أَشْرَبُ القَهْوَة',
+      negativeSentenceMl: 'Ana laa ashrab al-qahwa — ഞാൻ കാപ്പി കുടിക്കാറില്ല',
+      ruleTipEn: '"لَا" before أَشْرَبُ means "I do not drink".',
+      ruleTipMl: '"لَا أَشْرَبُ" = ഞാൻ കുടിക്കാറില്ല.',
+      wordBank: ['أَنَا', 'لَا', 'أَشْرَبُ', 'القَهْوَة'],
+    ),
+    NegativeSentenceRound(
+      id: 408,
+      positiveSentence: 'هَذَا صَعْب (Hatha saab)',
+      positiveSentenceMl: 'ഇത് ബുദ്ധിമുട്ടാണ്',
+      negativeSentence: 'لَيْسَ هَذَا صَعْبًا',
+      negativeSentenceMl: 'Laysa hatha saaban — ഇത് ബുദ്ധിമുട്ടല്ല',
+      ruleTipEn: 'Use "لَيْسَ" (Laysa) to say "This is not hard".',
+      ruleTipMl: '"لَيْسَ هَذَا" = ഇത് അല്ല.',
+      wordBank: ['لَيْسَ', 'هَذَا', 'صَعْبًا'],
+    ),
   ];
 
-  /// 1️⃣1️⃣ Arabic Mini Speech Practice Topics (Step 11)
+  /// 1️⃣1️⃣ Arabic Mini Speech Practice Topics (Step 11 — 6 Topics)
   static const List<MiniSpeechTopic> day1MiniSpeechTopics = [
     MiniSpeechTopic(
       id: 501,
@@ -736,6 +1020,133 @@ class ArabicDay1EnglishUiData {
       passageMl: 'നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്? ഇത് നല്ലൊരു പുസ്തകമാണ്. വീണ്ടും കാണാം!',
       speechTipEn: 'End conversations warmly with "Ila al-liqa!" (See you!).',
       speechTipMl: 'സംഭാഷണം അവസാനിപ്പിക്കുമ്പോൾ "إِلَى اللِّقَاءِ!" (Ila al-liqa!) എന്ന് പറയൂ.',
+    ),
+    MiniSpeechTopic(
+      id: 504,
+      title: 'فِي البَيْت (At Home)',
+      emoji: '🏡',
+      passageEn: 'هَذَا بَيْتِي. بَيْتِي كَبِيرٌ وَجَمِيلٌ. أَنَا أُحِبُّ أُسْرَتِي.\n(Hatha bayti. Bayti kabeer wa jameel. Ana uhibbu usrati.)',
+      passageMl: 'ഇത് എന്റെ വീടാണ്. എന്റെ വീട് വലുതും മനോഹരവുമാണ്. ഞാൻ എന്റെ കുടുംബത്തെ സ്നേഹിക്കുന്നു.',
+      speechTipEn: '"Uhibbu" (أُحِبُّ) means "I love / I like".',
+      speechTipMl: '"അുഹിബ്ബു" (أُحِبُّ) എന്നാൽ ഞാൻ സ്നേഹിക്കുന്നു / ഇഷ്ടപ്പെടുന്നു.',
+    ),
+    MiniSpeechTopic(
+      id: 505,
+      title: 'فِي السُّوق (At the Market)',
+      emoji: '🛍️',
+      passageEn: 'كَمْ ثَمَنُ هَذَا؟ أُرِيدُ مَاءً بَارِدًا. عَفْوًا، شُكْرًا!\n(Kam thaman hatha? Ureedu maa barid. Afwan, shukran!)',
+      passageMl: 'ഇതിന് എത്ര വിലയാണ്? എനിക്ക് തണുത്ത വെള്ളം വേണം. നന്ദി!',
+      speechTipEn: 'Use "Kam thaman hatha?" when shopping in Arabic.',
+      speechTipMl: 'കടയിൽ വില ചോദിക്കാൻ "كَمْ ثَمَنُ هَذَا؟" (Kam thaman hatha?) ഉപയോഗിക്കാം.',
+    ),
+    MiniSpeechTopic(
+      id: 506,
+      title: 'تَعَلُّمُ العَرَبِيَّة (Learning Arabic)',
+      emoji: '🌟',
+      passageEn: 'أَنَا أَتَعَلَّمُ العَرَبِيَّةَ كُلَّ يَوْمٍ. اللُّغَةُ العَرَبِيَّةُ جَمِيلَةٌ!\n(Ana ataallamu al-arabiyya kulla yawm. Al-arabiyya jameela!)',
+      passageMl: 'ഞാൻ എല്ലാ ദിവസവും അറബി പഠിക്കുന്നു. അറബി ഭാഷ വളരെ മനോഹരമാണ്!',
+      speechTipEn: 'Say this proudly every morning to build confidence!',
+      speechTipMl: 'ആത്മവിശ്വാസം കൂട്ടാൻ ദിവസവും ഈ വാചകം ഉറക്കെ പറഞ്ഞു നോക്കൂ!',
+    ),
+  ];
+
+  /// 1️⃣2️⃣ Arabic Fa'ala Grammar Conjugation Timeline (Step 12 — 6 Rounds)
+  static const List<VerbTimelineItem> day1GrammarTimelines = [
+    VerbTimelineItem(
+      id: 601,
+      baseVerb: 'فَعَلَ (അവൻ ചെയ്തു)',
+      meaningMl: 'He / Dual / They (Masc) — فَعَلَ • فَعَلَا • فَعَلُوا',
+      past: 'فَعَلَ',
+      present: 'فَعَلَا',
+      future: 'فَعَلُوا',
+      pastLabel: 'هُوَ (അവൻ)',
+      presentLabel: 'هُمَا (അവർ 2)',
+      futureLabel: 'هُمْ (അവർ എല്ലാവരും)',
+      pastSentence: 'فَعَلَ (Faala — അവൻ ചെയ്തു)',
+      presentSentence: 'فَعَلَا (Faalaa — അവർ രണ്ടുപേർ ചെയ്തു)',
+      futureSentence: 'فَعَلُوا (Faaluu — അവർ എല്ലാവരും ചെയ്തു)',
+      rhythmChant: 'فَعَلَ → فَعَلَا → فَعَلُوا',
+      grammarTrapMl: 'ഏകവചനം: فَعَلَ • ദ്വിവചനം: فَعَلَا • ബഹുവചനം: فَعَلُوا',
+    ),
+    VerbTimelineItem(
+      id: 602,
+      baseVerb: 'فَعَلَتْ (അവൾ ചെയ്തു)',
+      meaningMl: 'She / Dual (Fem) / You All — فَعَلَتْ • فَعَلَتَا • فَعَلْتُمْ',
+      past: 'فَعَلَتْ',
+      present: 'فَعَلَتَا',
+      future: 'فَعَلْتُمْ',
+      pastLabel: 'هِيَ (അവൾ)',
+      presentLabel: 'هُمَا (അവർ 2 സ്ത്രീകൾ)',
+      futureLabel: 'أَنْتُمْ (നിങ്ങൾ എല്ലാവരും)',
+      pastSentence: 'فَعَلَتْ (Faalat — അവൾ ചെയ്തു)',
+      presentSentence: 'فَعَلَتَا (Faalataa — അവർ 2 സ്ത്രീകൾ ചെയ്തു)',
+      futureSentence: 'فَعَلْتُمْ (Faaltum — നിങ്ങൾ എല്ലാവരും ചെയ്തു)',
+      rhythmChant: 'فَعَلَتْ → فَعَلَتَا → فَعَلْتُمْ',
+      grammarTrapMl: 'സ്ത്രീലിംഗം: فَعَلَتْ (അവൾ) • فَعَلَتَا (അവർ 2) • فَعَلْتُمْ (നിങ്ങൾ)',
+    ),
+    VerbTimelineItem(
+      id: 603,
+      baseVerb: 'كَتَبَ (എഴുതി)',
+      meaningMl: 'He / Dual / They — كَتَبَ • كَتَبَا • كَتَبُوا',
+      past: 'كَتَبَ',
+      present: 'كَتَبَا',
+      future: 'كَتَبُوا',
+      pastLabel: 'هُوَ (അവൻ)',
+      presentLabel: 'هُمَا (അവർ 2)',
+      futureLabel: 'هُمْ (അവർ എല്ലാവരും)',
+      pastSentence: 'كَتَبَ (Kataba — അവൻ എഴുതി)',
+      presentSentence: 'كَتَبَا (Katabaa — അവർ 2 എഴുതി)',
+      futureSentence: 'كَتَبُوا (Katabuu — അവർ എഴുതി)',
+      rhythmChant: 'كَتَبَ → كَتَبَا → كَتَبُوا',
+      grammarTrapMl: 'فَعَلَ പാറ്റേൺ പോലെ തന്നെ: كَتَبَ → كَتَبَا → كَتَبُوا!',
+    ),
+    VerbTimelineItem(
+      id: 604,
+      baseVerb: 'ذَهَبَ (പോയി)',
+      meaningMl: 'He / Dual / They — ذَهَبَ • ذَهَبَا • ذَهَبُوا',
+      past: 'ذَهَبَ',
+      present: 'ذَهَبَا',
+      future: 'ذَهَبُوا',
+      pastLabel: 'هُوَ (അവൻ)',
+      presentLabel: 'هُمَا (അവർ 2)',
+      futureLabel: 'هُمْ (അവർ എല്ലാവരും)',
+      pastSentence: 'ذَهَبَ (Thahaba — അവൻ പോയി)',
+      presentSentence: 'ذَهَبَا (Thahabaa — അവർ 2 പോയി)',
+      futureSentence: 'ذَهَبُوا (Thahabuu — അവർ പോയി)',
+      rhythmChant: 'ذَهَبَ → ذَهَبَا → ذَهَبُوا',
+      grammarTrapMl: 'രണ്ടുപേർക്ക് "ـَا" ഉം, എല്ലാവർക്കും "ـُوا" ഉം ചേർക്കുക!',
+    ),
+    VerbTimelineItem(
+      id: 605,
+      baseVerb: 'قَرَأَ (വായിച്ചു)',
+      meaningMl: 'She / Dual (Fem) / You All — قَرَأَتْ • قَرَأَتَا • قَرَأْتُمْ',
+      past: 'قَرَأَتْ',
+      present: 'قَرَأَتَا',
+      future: 'قَرَأْتُمْ',
+      pastLabel: 'هِيَ (അവൾ)',
+      presentLabel: 'هُمَا (അവർ 2 സ്ത്രീകൾ)',
+      futureLabel: 'أَنْتُمْ (നിങ്ങൾ എല്ലാവരും)',
+      pastSentence: 'قَرَأَتْ (Qaraat — അവൾ വായിച്ചു)',
+      presentSentence: 'قَرَأَتَا (Qaraataa — അവർ 2 വായിച്ചു)',
+      futureSentence: 'قَرَأْتُمْ (Qaraatum — നിങ്ങൾ വായിച്ചു)',
+      rhythmChant: 'قَرَأَتْ → قَرَأَتَا → قَرَأْتُمْ',
+      grammarTrapMl: 'فَعَلَتْ പാറ്റേൺ: قَرَأَتْ → قَرَأَتَا → قَرَأْتُمْ',
+    ),
+    VerbTimelineItem(
+      id: 606,
+      baseVerb: 'شَرِبَ (കുടിച്ചു)',
+      meaningMl: 'He / Dual / They — شَرِبَ • شَرِبَا • شَرِبُوا',
+      past: 'شَرِبَ',
+      present: 'شَرِبَا',
+      future: 'شَرِبُوا',
+      pastLabel: 'هُوَ (അവൻ)',
+      presentLabel: 'هُمَا (അവർ 2)',
+      futureLabel: 'هُمْ (അവർ എല്ലാവരും)',
+      pastSentence: 'شَرِبَ (Shariba — അവൻ കുടിച്ചു)',
+      presentSentence: 'شَرِبَا (Sharibaa — അവർ 2 കുടിച്ചു)',
+      futureSentence: 'شَرِبُوا (Sharibuu — അവർ കുടിച്ചു)',
+      rhythmChant: 'شَرِبَ → شَرِبَا → شَرِبُوا',
+      grammarTrapMl: 'ഏത് ക്രിയയ്ക്കും فَعَلَ • فَعَلَا • فَعَلُوا എന്ന സീക്രട്ട് പാറ്റേൺ ഉപയോഗിക്കാം!',
     ),
   ];
 }
