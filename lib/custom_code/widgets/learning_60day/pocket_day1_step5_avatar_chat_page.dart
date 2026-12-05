@@ -77,6 +77,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
   final int stepIndex;
   final String? userId;
   final Function(int stepIndex)? onStepFinished;
+  final List<Map<String, dynamic>>? customPassages;
 
   const PocketDay1Step5AvatarChatPage({
     super.key,
@@ -84,6 +85,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
     this.stepIndex = 5,
     this.userId,
     this.onStepFinished,
+    this.customPassages,
   });
 
   static Future<void> show(
@@ -92,6 +94,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
     int stepIndex = 5,
     String? userId,
     Function(int stepIndex)? onStepFinished,
+    List<Map<String, dynamic>>? customPassages,
   }) {
     return Navigator.push(
       context,
@@ -101,6 +104,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
           stepIndex: stepIndex,
           userId: userId,
           onStepFinished: onStepFinished,
+          customPassages: customPassages,
         ),
       ),
     );
@@ -588,8 +592,13 @@ class _PocketDay1Step5AvatarChatPageState
     _sendStoryPart();
   }
 
+  List<Map<String, dynamic>> get _activePassages =>
+      (widget.customPassages != null && widget.customPassages!.isNotEmpty)
+          ? widget.customPassages!
+          : getStoryPassagesForDay(widget.day, _isBeginnerMode);
+
   void _sendStoryPart() {
-    final activeList = getStoryPassagesForDay(widget.day, _isBeginnerMode);
+    final activeList = _activePassages;
     if (_currentStoryPartIndex >= activeList.length) {
       _showReadingFinishedCelebration();
       return;
@@ -1013,7 +1022,7 @@ class _PocketDay1Step5AvatarChatPageState
 
       if (phraseToSend.isEmpty) {
         if (_recordingSeconds >= 1 || !_speechAvailable) {
-          final activeList = getStoryPassagesForDay(widget.day, _isBeginnerMode);
+          final activeList = _activePassages;
           final safeIdx = _currentStoryPartIndex.clamp(0, activeList.length - 1);
           phraseToSend = (activeList[safeIdx]['readAloudTarget'] as String?) ??
               _currentExpectedVoicePhrase;
@@ -1029,6 +1038,7 @@ class _PocketDay1Step5AvatarChatPageState
     }
 
     // 🔴 If not recording: start recording mode!
+    await PocketGameAudioService.instance.pause();
     try {
       await _tts.stop();
     } catch (_) {}
@@ -1138,9 +1148,7 @@ class _PocketDay1Step5AvatarChatPageState
                 color: Colors.white, size: 22),
             onPressed: () async {
               if (_isStep5Completed ||
-                  _currentStoryPartIndex >=
-                      getStoryPassagesForDay(widget.day, _isBeginnerMode)
-                          .length) {
+                  _currentStoryPartIndex >= _activePassages.length) {
                 await _recordStep5Completion();
               }
               if (mounted) Navigator.pop(context, _isStep5Completed);

@@ -290,7 +290,7 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => 20;
+  int get _totalSteps => widget.day == 1 ? 16 : 20;
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -3938,34 +3938,38 @@ class _ArabicDayOpenWorldAdventurePageState
       case 7:
         return _StepInfo(
           widget.day == 1
-              ? 'Write Arabic Zay–Yaa (Trace)'
+              ? 'Arabic Reading Hall'
               : 'Gender Lab (مذكر / مؤنث)',
-          widget.day == 1 ? '✍️' : '⚖️',
+          widget.day == 1 ? '📖' : '⚖️',
           const Color(0xFF38BDF8),
+          isNew: widget.day == 1,
         );
       case 10:
-        return const _StepInfo(
-            'Gender Lab (مذكر / مؤنث)', '⚖️', Color(0xFF38BDF8));
+        return _StepInfo(
+          widget.day == 1
+              ? 'Arabic Negation (لا / ما / ليس)'
+              : 'Gender Lab (مذكر / مؤنث)',
+          widget.day == 1 ? '🔄' : '⚖️',
+          const Color(0xFF38BDF8),
+        );
       case 8:
         return _StepInfo(
           widget.day == 1
-              ? 'Write Harakat (َ ِ ُ ْ) Trace'
+              ? 'Arabic Verb Tenses (الماضي والمضارع)'
               : 'Arabic Reading Hall',
-          widget.day == 1 ? '✍️' : '📖',
+          widget.day == 1 ? '⏳' : '📖',
           const Color(0xFFFFCE00),
         );
       case 11:
-        return const _StepInfo(
-          'Arabic Reading Hall',
-          '📖',
-          Color(0xFFFFCE00),
+        return _StepInfo(
+          widget.day == 1 ? 'Short Arabic Speech' : 'Arabic Reading Hall',
+          widget.day == 1 ? '🎙️' : '📖',
+          const Color(0xFFFFCE00),
         );
       case 9:
         return _StepInfo(
-          widget.day == 1
-              ? '2-Word Pairing (كتابي الجديد)'
-              : 'Arabic Sentence Patterns',
-          '🧩',
+          widget.day == 1 ? 'Arabic Chat Replies' : 'Arabic Sentence Patterns',
+          widget.day == 1 ? '💬' : '🧩',
           const Color(0xFF10B981),
         );
       case 12:
@@ -4349,6 +4353,63 @@ class _ArabicDayOpenWorldAdventurePageState
       await _loadState(preserveCarPosition: true);
       return;
     }
+    if (s == 7 && day == 1) {
+      await PocketDay1Step5AvatarChatPage.show(
+        context,
+        day: day,
+        stepIndex: 7,
+        userId: uid,
+        customPassages: ArabicDay1EnglishUiData.day1ReadingPassages,
+        onStepFinished: (_) => _onStepCompleted(7),
+      );
+      await _syncStepCompletionIfDone(7);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 8) {
+      await GermanVerbTimelineGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(8),
+      );
+      await _syncStepCompletionIfDone(8);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 9) {
+      await GermanChatReplyBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(9),
+      );
+      await _syncStepCompletionIfDone(9);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 10) {
+      await GermanNegativeSentenceBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(10),
+      );
+      await _syncStepCompletionIfDone(10);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 11) {
+      await GermanMiniSpeechPracticePage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(11),
+      );
+      await _syncStepCompletionIfDone(11);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
     if (s == 7 || s == 10) {
       await GermanArticleGenderGamePage.show(
         context,
@@ -4507,6 +4568,63 @@ class _ArabicDayOpenWorldAdventurePageState
         onStepFinished: (_) => _onStepCompleted(s),
       );
       await _syncStepCompletionIfDone(s);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (s == 7 && day == 1) {
+      await PocketDay1Step5AvatarChatPage.show(
+        context,
+        day: day,
+        stepIndex: 7,
+        userId: uid,
+        customPassages: ArabicDay1EnglishUiData.day1ReadingPassages,
+        onStepFinished: (_) => _onStepCompleted(7),
+      );
+      await _syncStepCompletionIfDone(7);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 8) {
+      await GermanVerbTimelineGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(8),
+      );
+      await _syncStepCompletionIfDone(8);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 9) {
+      await GermanChatReplyBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(9),
+      );
+      await _syncStepCompletionIfDone(9);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 10) {
+      await GermanNegativeSentenceBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(10),
+      );
+      await _syncStepCompletionIfDone(10);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 11) {
+      await GermanMiniSpeechPracticePage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(11),
+      );
+      await _syncStepCompletionIfDone(11);
       await _loadState(preserveCarPosition: true);
       return;
     }

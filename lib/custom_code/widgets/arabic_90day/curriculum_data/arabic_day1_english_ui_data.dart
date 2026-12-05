@@ -484,4 +484,38 @@ class ArabicDay1EnglishUiData {
       ),
     ],
   );
+
+  /// 7️⃣ Arabic Reading Hall Passages (Step 7 — English Reading Room UI)
+  static const List<Map<String, dynamic>> day1ReadingPassages = [
+    {
+      'part': 1,
+      'title': 'فِي الصَّبَاحِ الجَمِيل (A Beautiful Morning) 🌅',
+      'bannerEmoji': '🌅 🏡 ☕',
+      'paragraphEn':
+          'السَّلَامُ عَلَيْكُمْ! هَذَا صَبَاحٌ جَمِيلٌ. أَنَا فِي بَيْتِي مَعَ أُسْرَتِي.\n'
+              '(As-salamu alaykum! Hatha sabah jameel. Ana fi bayti ma\'a usrati.)\n'
+              'മലയാളം: നിങ്ങൾക്ക് സമാധാനം! ഇത് മനോഹരമായ പ്രഭാതമാണ്. ഞാൻ എന്റെ വീട്ടിൽ കുടുംബത്തോടൊപ്പമാണ്.',
+      'readAloudTarget': 'As-salamu alaykum! Hatha sabah jameel.',
+    },
+    {
+      'part': 2,
+      'title': 'صَدِيقِي عَلِي (My Friend Ali) 🤝',
+      'bannerEmoji': '🤝 📚 💬',
+      'paragraphEn':
+          'هَذَا صَدِيقِي عَلِي. هُوَ طَالِبٌ ذَكِيٌّ. نَحْنُ نَقْرَأُ الكِتَابَ مَعًا.\n'
+              '(Hatha sadeeqi Ali. Huwa talib thaki. Nahnu naqra al-kitab ma\'an.)\n'
+              'മലയാളം: ഇത് എന്റെ സുഹൃത്ത് അലിയാണ്. അവൻ മിടുക്കനായ വിദ്യാർത്ഥിയാണ്. ഞങ്ങൾ ഒരുമിച്ച് പുസ്തകം വായിക്കുന്നു.',
+      'readAloudTarget': 'Hatha sadeeqi Ali. Nahnu naqra al-kitab.',
+    },
+    {
+      'part': 3,
+      'title': 'شُكْرًا لِلّٰه (Gratitude & Joy) 🌟',
+      'bannerEmoji': '🌟 💧 🙏',
+      'paragraphEn':
+          'أَنَا بِخَيْرٍ وَالحَمْدُ لِلّٰهِ. شُكْرًا جَزِيلًا يَا صَدِيقِي! إِلَى اللِّقَاءِ!\n'
+              '(Ana bikhair walhamdulillah. Shukran jazeelan ya sadeeqi! Ila al-liqa!)\n'
+              'മലയാളം: ഞാൻ സുഖമായിരിക്കുന്നു, അൽഹംദുലില്ലാഹ്. വളരെയധികം നന്ദി സുഹൃത്തേ! വീണ്ടും കാണാം!',
+      'readAloudTarget': 'Ana bikhair walhamdulillah. Shukran jazeelan!',
+    },
+  ];
 }
