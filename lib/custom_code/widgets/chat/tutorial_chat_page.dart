@@ -669,6 +669,11 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
 
   @override
   void dispose() {
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _ytController?.dispose();
     super.dispose();
   }
@@ -702,6 +707,20 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
     }
 
     return YoutubePlayerBuilder(
+      onEnterFullScreen: () {
+        SystemChrome.setPreferredOrientations([
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      },
+      onExitFullScreen: () {
+        SystemChrome.setPreferredOrientations([
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
+        ]);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      },
       player: YoutubePlayer(
         controller: ctrl,
         showVideoProgressIndicator: true,
