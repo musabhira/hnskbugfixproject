@@ -63,6 +63,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
   final int stepIndex;
   final void Function(int finishedStep)? onStepFinished;
   final bool isArabicMode;
+  final bool isGermanMode;
 
   const PocketPatternPhraseBuilderPage({
     super.key,
@@ -70,6 +71,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
     this.stepIndex = 20,
     this.onStepFinished,
     this.isArabicMode = false,
+    this.isGermanMode = false,
   });
 
   static Future<bool?> show(
@@ -78,6 +80,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
     int stepIndex = 20,
     void Function(int finishedStep)? onStepFinished,
     bool isArabicMode = false,
+    bool isGermanMode = false,
   }) {
     return Navigator.push<bool>(
       context,
@@ -87,6 +90,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
           stepIndex: stepIndex,
           onStepFinished: onStepFinished,
           isArabicMode: isArabicMode,
+          isGermanMode: isGermanMode,
         ),
       ),
     );
@@ -108,6 +112,77 @@ class _PocketPatternPhraseBuilderPageState
   late List<String> _currentOptions;
   String? _wrongOption;
   bool _isCompleted = false;
+
+  static const _PatternFamily _germanDay1PatternFamily = _PatternFamily(
+    rootWord: 'Wer (Who)',
+    title: 'German "Wer" (Who) Pattern',
+    items: [
+      _PatternPhraseItem(
+        en: 'Wer ist das?',
+        ml: 'ഇത് ആരാണ്?',
+        ta: 'இது யார்?',
+        hi: 'यह कौन है?',
+        kn: 'ಇದು ಯಾರು?',
+        te: 'ఇది ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'Wer bist du?',
+        ml: 'നീ ആരാണ്?',
+        ta: 'நீ யார்?',
+        hi: 'तुम कौन हो?',
+        kn: 'ನೀನು ಯಾರು?',
+        te: 'నువ్వు ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'Wer ist er?',
+        ml: 'അവൻ ആരാണ്?',
+        ta: 'அவர் யார்?',
+        hi: 'वह कौन है?',
+        kn: 'ಅವನು ಯಾರು?',
+        te: 'అతను ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'Wer ist sie?',
+        ml: 'അവൾ ആരാണ്?',
+        ta: 'அவள் யார்?',
+        hi: 'वह कौन है?',
+        kn: 'ಅವಳು ಯಾರು?',
+        te: 'ఆమె ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'Wer kommt heute?',
+        ml: 'ഇന്ന് ആരാണ് വരുന്നത്?',
+        ta: 'இன்று யார் வருகிறார்கள்?',
+        hi: 'आज कौन आ रहा है?',
+        kn: 'ಇಂದು ಯಾರು ಬರುತ್ತಿದ್ದಾರೆ?',
+        te: 'ఈరోజు ఎవరు వస్తున్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'Wer lernt Deutsch?',
+        ml: 'ആരാണ് ജർമ്മൻ പഠിക്കുന്നത്?',
+        ta: 'யார் ஜெர்மன் கற்கிறார்கள்?',
+        hi: 'जर्मन कौन सीख रहा है?',
+        kn: 'ಯಾರು ಜರ್ಮನ್ ಕಲಿಯುತ್ತಿದ್ದಾರೆ?',
+        te: 'జర్మన్ ఎవరు నేర్చుకుంటున్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'Wer ist zu Hause?',
+        ml: 'വീട്ടിൽ ആരാണുള്ളത്?',
+        ta: 'வீட்டில் யார் இருக்கிறார்?',
+        hi: 'घर पर कौन है?',
+        kn: 'ಮನೆಯಲ್ಲಿ ಯಾರು ಇದ್ದಾರೆ?',
+        te: 'ఇంట్లో ఎవరు ఉన్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'Wer spricht hier?',
+        ml: 'ഇവിടെ ആരാണ് സംസാരിക്കുന്നത്?',
+        ta: 'இங்கே யார் பேசுகிறார்கள்?',
+        hi: 'यहाँ कौन बोल रहा है?',
+        kn: 'ಇಲ್ಲಿ ಯಾರು ಮಾತನಾಡುತ್ತಿದ್ದಾರೆ?',
+        te: 'ఇక్కడ ఎవరు మాట్లాడుతున్నారు?',
+      ),
+    ],
+  );
 
   static const _PatternFamily _arabicDay1PatternFamily = _PatternFamily(
     rootWord: 'مَنْ (Man)',
@@ -254,11 +329,13 @@ class _PocketPatternPhraseBuilderPageState
   @override
   void initState() {
     super.initState();
-    _family = widget.isArabicMode
-        ? (widget.day == 2
-            ? _arabicDay2PatternFamily
-            : _arabicDay1PatternFamily)
-        : _getFamilyForDay(widget.day);
+    _family = widget.isGermanMode
+        ? _germanDay1PatternFamily
+        : widget.isArabicMode
+            ? (widget.day == 2
+                ? _arabicDay2PatternFamily
+                : _arabicDay1PatternFamily)
+            : _getFamilyForDay(widget.day);
     _examQueue = List<_PatternPhraseItem>.from(_family.items)..shuffle();
     _prepareOptions();
     _initTts();
@@ -266,7 +343,7 @@ class _PocketPatternPhraseBuilderPageState
 
   Future<void> _initTts() async {
     try {
-      await _tts.setLanguage('en-US');
+      await _tts.setLanguage(widget.isGermanMode ? 'de-DE' : 'en-US');
       await _tts.setSpeechRate(0.48);
     } catch (_) {}
   }

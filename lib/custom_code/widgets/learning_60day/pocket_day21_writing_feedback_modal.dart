@@ -24,6 +24,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
   final Future<void> Function() onStepCompleted;
   final bool speakOnly;
   final bool isArabicMode;
+  final bool isGermanMode;
 
   const PocketDay21WritingFeedbackModal({
     super.key,
@@ -31,6 +32,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     required this.onStepCompleted,
     this.speakOnly = false,
     this.isArabicMode = false,
+    this.isGermanMode = false,
   });
 
   static Future<void> show(
@@ -39,6 +41,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     required Future<void> Function() onStepCompleted,
     bool speakOnly = false,
     bool isArabicMode = false,
+    bool isGermanMode = false,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -47,6 +50,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
           onStepCompleted: onStepCompleted,
           speakOnly: speakOnly,
           isArabicMode: isArabicMode,
+          isGermanMode: isGermanMode,
         ),
       ),
     );
@@ -232,6 +236,12 @@ class _PocketDay21WritingFeedbackModalState
 
   /// Non-repeating daily speaking prompts (Malayalam + English) for Days 1–90.
   ({String ml, String en}) get _speakPrompt {
+    if (widget.isGermanMode) {
+      return (
+        ml: 'നിങ്ങൾ ഒരാളെ പുതുതായി പരിചയപ്പെടുകയാണ് — നിങ്ങളുടെ പേര് (Ich heiße...), സ്ഥലം (Ich komme aus...), വിശേഷങ്ങൾ (Mir geht es gut) എന്നൊക്കെ പറഞ്ഞ് നിങ്ങൾക്ക് അറിയാവുന്ന രീതിയിൽ ഒരു ചെറിയ Self-Introduction ജർമ്മനിൽ പറയൂ! മിസ്റ്റേക്ക് വന്നാൽ ഒരു കുഴപ്പവുമില്ല.',
+        en: 'Imagine you are meeting someone new. Introduce yourself in German — say your name (Ich heiße...), where you are from (Ich komme aus...), and how you are (Mir geht es gut)!'
+      );
+    }
     if (widget.isArabicMode) {
       return (
         ml: 'നിങ്ങൾ ഒരാളെ പുതുതായി പരിചയപ്പെടുകയാണ് — നിങ്ങളുടെ പേര് (اِسْمِي...), സ്ഥലം (أَنَا مِنْ...), വിശേഷങ്ങൾ (أَنَا بِخَيْر) എന്നൊക്കെ പറഞ്ഞ് നിങ്ങൾക്ക് അറിയാവുന്ന രീതിയിൽ ഒരു ചെറിയ Self-Introduction അറബിയിൽ പറയൂ! മിസ്റ്റേക്ക് വന്നാൽ ഒരു കുഴപ്പവുമില്ല.',

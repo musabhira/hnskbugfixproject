@@ -45,6 +45,8 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_chat_
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_negative_sentence_builder_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_mini_speech_practice_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_pattern_phrase_builder_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day1_review_card_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/student_letter_writing_game_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
@@ -63,6 +65,7 @@ import 'german_pattern_phrase_builder_page.dart';
 import 'german_reading_room_page.dart';
 import 'curriculum_data/pocket_german_90day_master_data.dart';
 import 'curriculum_data/german_90day_secret_codes.dart';
+import 'curriculum_data/german_day1_english_ui_data.dart';
 import 'games/german_sentence_builder_game.dart';
 import 'games/german_essential_spelling_game_page.dart';
 import 'games/german_useful_phrases_game_page.dart';
@@ -282,7 +285,7 @@ class _GermanDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => 20;
+  int get _totalSteps => widget.day == 1 ? 15 : 20;
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -1369,7 +1372,16 @@ class _GermanDayOpenWorldAdventurePageState
         onTap: () {
           HapticFeedback.mediumImpact();
           if (isUnlocked) {
-            GermanSecretCodeFullScreenPage.open(context, day: day);
+            if (day == 1) {
+              PocketSecretCodeFullScreenPage.open(
+                context,
+                day: day,
+                customKey: GermanDay1EnglishUiData.day1SecretKey,
+                customDrills: GermanDay1EnglishUiData.day1SecretDrills,
+              );
+            } else {
+              GermanSecretCodeFullScreenPage.open(context, day: day);
+            }
           } else {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -1387,30 +1399,28 @@ class _GermanDayOpenWorldAdventurePageState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Exact Red Postbox UI matching English & Arabic Day 1 Secret Code Box
             Container(
-              width: boxW,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              width: 158,
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isUnlocked
-                      ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
-                      : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(36),
-                  bottom: Radius.circular(12),
+                  bottom: Radius.circular(14),
                 ),
                 border: Border.all(
-                  color: isUnlocked ? const Color(0xFFFFD700) : Colors.white,
-                  width: 2.2,
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.9),
+                  width: 2.4,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: const Color(0xFFFFD700).withValues(alpha: 0.28),
+                    blurRadius: 14,
                   ),
                 ],
               ),
@@ -1418,66 +1428,70 @@ class _GermanDayOpenWorldAdventurePageState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 48,
-                    height: 6,
-                    margin: const EdgeInsets.only(bottom: 8),
+                    width: 78,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF450A0A),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: isUnlocked
                           ? const Color(0xFFFFD700)
-                          : Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(4),
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      isUnlocked
+                          ? Icons.lock_open_rounded
+                          : Icons.lock_rounded,
+                      color: const Color(0xFFDC2626),
+                      size: 20,
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        isUnlocked
-                            ? Icons.lock_open_rounded
-                            : Icons.lock_rounded,
-                        color: isUnlocked
-                            ? const Color(0xFFFFD700)
-                            : Colors.white,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'SECRET CODE $day',
-                        style: GoogleFonts.outfit(
-                          color: isUnlocked
-                              ? const Color(0xFFFFD700)
-                              : Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 8),
+                  Text(
+                    'SECRET',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4,
+                      height: 1.0,
+                    ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 2),
+                  Text(
+                    'CODE $day',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFFFEF08A),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
                   Text(
                     isUnlocked
-                        ? 'German Secret Code • Tap to Train!'
-                        : 'Reach Step $secretStep to Unlock',
-                    textAlign: TextAlign.center,
+                        ? 'Tap to Unlock 🎁'
+                        : 'Step $secretStep • Locked',
                     style: GoogleFonts.inter(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      fontSize: 10.5,
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
               ),
             ),
+            // Sturdy Post Stand planted on ground (matching English Box)
             Container(
-              width: 11,
-              height: 54,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF94A3B8), Color(0xFF475569)],
-                ),
-                borderRadius: BorderRadius.circular(3),
-              ),
+              width: 22,
+              height: 26,
+              color: const Color(0xFF7F1D1D),
             ),
           ],
         ),
@@ -3671,6 +3685,41 @@ class _GermanDayOpenWorldAdventurePageState
           return const _StepInfo('Day 2 Final Mastery & Gate Prep', '🏆', Color(0xFFD95D39));
       }
     }
+    if (widget.day == 1) {
+      switch (s) {
+        case 1:
+          return const _StepInfo('A–Z + Ä, Ö, Ü, ß (Alphabet)', '🔤', Color(0xFFFFCE00));
+        case 2:
+          return const _StepInfo('German Spelling Master', '⌨️', Color(0xFF00E5FF));
+        case 3:
+          return const _StepInfo('German Sentence Builder', '🧩', Color(0xFF38BDF8));
+        case 4:
+          return const _StepInfo('German Vocabulary Drive', '🚗', Color(0xFF10B981));
+        case 5:
+          return const _StepInfo('Spoken German Practice', '🎙️', Color(0xFFF59E0B));
+        case 6:
+          return const _StepInfo('Useful German Phrases', '💬', Color(0xFF06B6D4), isNew: true);
+        case 7:
+          return const _StepInfo('German Reading', '📖', Color(0xFF38BDF8), isNew: true);
+        case 8:
+          return const _StepInfo('German Verb', '⏳', Color(0xFFFF9100));
+        case 9:
+          return const _StepInfo('German Chat Reply', '💬', Color(0xFF00E676));
+        case 10:
+          return const _StepInfo('German Negative', '🔄', Color(0xFF38BDF8));
+        case 11:
+          return const _StepInfo('German Speech', '🎙️', Color(0xFFEC4899));
+        case 12:
+          return const _StepInfo('German Grammar (ich / du / er)', '📜', Color(0xFFFFD700));
+        case 13:
+          return const _StepInfo('German House Attack', '⚔️', Color(0xFFEF4444));
+        case 14:
+          return const _StepInfo('German Pattern Exam (Wer)', '🧩', Color(0xFF60A5FA));
+        case 15:
+        default:
+          return const _StepInfo('German Speak Practice', '🎙️', Color(0xFFA855F7));
+      }
+    }
     switch (s) {
       case 1:
         return _StepInfo(
@@ -4175,6 +4224,178 @@ class _GermanDayOpenWorldAdventurePageState
         );
       }
       await _syncStepCompletionIfDone(1);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 2) {
+      await PocketEssentialSpellingPage.show(
+        context,
+        day: day,
+        userId: uid,
+        customWords: GermanDay1EnglishUiData.day1SpellingWords,
+        onStepFinished: (_) => _onStepCompleted(2),
+      );
+      await _syncStepCompletionIfDone(2);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 3) {
+      await PocketSentenceBuilderGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customRounds: GermanDay1EnglishUiData.day1SentenceRounds,
+        onStepFinished: (_) => _onStepCompleted(3),
+      );
+      await _syncStepCompletionIfDone(3);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 4) {
+      await PocketDay1Step2AvatarChatPage.show(
+        context,
+        userId: uid,
+        stepIndex: 4,
+        customCheckpoints: GermanDay1EnglishUiData.day1VocabCheckpoints,
+        onStepFinished: (_) => _onStepCompleted(4),
+      );
+      await _syncStepCompletionIfDone(4);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 5) {
+      final res = await PocketSpokenAvatarSimulatorPage.launch(
+        context,
+        day: day,
+        customPlan: GermanDay1EnglishUiData.day1SpokenPlan,
+        onCompleted: () => _onStepCompleted(5),
+      );
+      if (res == true) {
+        await _onStepCompleted(5);
+      }
+      await _syncStepCompletionIfDone(5);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 6) {
+      await PocketUsefulPhrasesGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customDayPhrases: GermanDay1EnglishUiData.day1UsefulPhrases,
+        onStepFinished: (_) => _onStepCompleted(6),
+      );
+      await _syncStepCompletionIfDone(6);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 7) {
+      await PocketDay1Step5AvatarChatPage.show(
+        context,
+        day: day,
+        stepIndex: 7,
+        userId: uid,
+        customPassages: GermanDay1EnglishUiData.day1ReadingPassages,
+        onStepFinished: (_) => _onStepCompleted(7),
+      );
+      await _syncStepCompletionIfDone(7);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 8) {
+      await PocketVerbTimelineGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customItems: GermanDay1EnglishUiData.day1VerbTimelines,
+        onStepFinished: (_) => _onStepCompleted(8),
+      );
+      await _syncStepCompletionIfDone(8);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 9) {
+      await PocketChatReplyBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        customScenarios: GermanDay1EnglishUiData.day1ChatReplyScenarios,
+        onStepFinished: (_) => _onStepCompleted(9),
+      );
+      await _syncStepCompletionIfDone(9);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 10) {
+      await PocketNegativeSentenceBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        customRounds: GermanDay1EnglishUiData.day1NegativeRounds,
+        onStepFinished: (_) => _onStepCompleted(10),
+      );
+      await _syncStepCompletionIfDone(10);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 11) {
+      await PocketMiniSpeechPracticePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customTopics: GermanDay1EnglishUiData.day1MiniSpeechTopics,
+        onStepFinished: (_) => _onStepCompleted(11),
+      );
+      await _syncStepCompletionIfDone(11);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 12) {
+      await PocketVerbTimelineGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customItems: GermanDay1EnglishUiData.day1GrammarTimelines,
+        onStepFinished: (_) => _onStepCompleted(12),
+      );
+      await _syncStepCompletionIfDone(12);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 13) {
+      await PocketHouseAttackPage.show(
+        context,
+        day: day,
+        stepIndex: 13,
+        userId: uid,
+        customQuestions: GermanDay1EnglishUiData.day1HouseAttackQuestions,
+        onStepFinished: (_) => _onStepCompleted(13),
+      );
+      await _syncStepCompletionIfDone(13);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 14) {
+      await PocketPatternPhraseBuilderPage.show(
+        context,
+        day: day,
+        stepIndex: 14,
+        isGermanMode: true,
+        onStepFinished: (_) => _onStepCompleted(14),
+      );
+      await _syncStepCompletionIfDone(14);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 15) {
+      await PocketDay21WritingFeedbackModal.show(
+        context,
+        day: day,
+        speakOnly: true,
+        isGermanMode: true,
+        onStepCompleted: () => _onStepCompleted(15),
+      );
+      await _syncStepCompletionIfDone(15);
       await _loadState(preserveCarPosition: true);
       return;
     }
