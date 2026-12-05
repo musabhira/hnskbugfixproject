@@ -2964,16 +2964,6 @@ class _PocketNativeAdCardState extends State<PocketNativeAdCard>
   }
 
   Future<void> _checkVipAndLoad() async {
-    if (!widget.forceFreeMode) {
-      final vip = await PocketAdMobService.instance.isUserVip();
-      if (vip) {
-        if (mounted) setState(() => _isVip = true);
-        widget.onStatusChange
-            ?.call('VIP_BLOCKED', 'User is VIP (Supabase/Prefs)');
-        return;
-      }
-    }
-
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
       if (mounted) setState(() => _isLoaded = true);
       widget.onStatusChange?.call('SIMULATED', 'Desktop / Web environment');
@@ -2985,7 +2975,29 @@ class _PocketNativeAdCardState extends State<PocketNativeAdCard>
             widget.placement,
             isCompact: _isCompact);
 
-    _loadBanner(targetUnitId);
+    // ⚡ Fast-start: If not synchronously VIP, start loading the ad immediately
+    // without blocking 1-3s on a Supabase network round-trip!
+    if (widget.forceFreeMode || !PocketAdMobService.instance.isUserVipSync()) {
+      _loadBanner(targetUnitId);
+      if (!widget.forceFreeMode) {
+        PocketAdMobService.instance.isUserVip().then((vip) {
+          if (vip && mounted) {
+            _bannerAd?.dispose();
+            _bannerAd = null;
+            setState(() {
+              _isVip = true;
+              _isLoaded = false;
+            });
+            widget.onStatusChange
+                ?.call('VIP_BLOCKED', 'User is VIP (Supabase/Prefs)');
+          }
+        });
+      }
+      return;
+    }
+
+    if (mounted) setState(() => _isVip = true);
+    widget.onStatusChange?.call('VIP_BLOCKED', 'User is VIP in local cache');
   }
 
   void _loadBanner(String unitId, {AdSize? sizeOverride}) {
@@ -3021,20 +3033,7 @@ class _PocketNativeAdCardState extends State<PocketNativeAdCard>
           widget.onStatusChange
               ?.call('FAILED', 'Code ${err.code}: ${err.message}');
 
-          // 🔄 Tier 1 Fallback: If 300x250 medium rectangle failed, retry with 320x50 banner
-          // in case the ad unit ID was created as a standard banner in Google AdMob Console!
-          if (!_hasRetriedWithAlternateSize &&
-              requestedSize == AdSize.mediumRectangle &&
-              !_isCompact) {
-            _hasRetriedWithAlternateSize = true;
-            widget.onStatusChange
-                ?.call('RETRYING_BANNER', 'Retrying with 320x50 banner size');
-            _loadBanner(unitId, sizeOverride: AdSize.banner);
-            return;
-          }
-
-          // 🔄 Tier 2 Fallback: If placement unit fails (e.g. Code 3 No-Fill in UAE/regions),
-          // instantly retry with the verified working Global Ranking Unit ID (matching platform)!
+          // 🔄 Tier 1 Fallback: Immediately retry with the verified working Ranking Unit ID (300x250)
           final fallbackUnitId = Platform.isIOS
               ? PocketAdMobService.prodIosRankingAdUnitId
               : PocketAdMobService.prodRankingAdUnitId;
@@ -3046,6 +3045,17 @@ class _PocketNativeAdCardState extends State<PocketNativeAdCard>
             widget.onStatusChange?.call('RETRYING_FALLBACK_UNIT',
                 'Retrying with verified Ranking Unit: $fallbackUnitId');
             _loadBanner(fallbackUnitId, sizeOverride: AdSize.mediumRectangle);
+            return;
+          }
+
+          // 🔄 Tier 2 Fallback: Retry with 320x50 banner size
+          if (!_hasRetriedWithAlternateSize &&
+              requestedSize == AdSize.mediumRectangle &&
+              !_isCompact) {
+            _hasRetriedWithAlternateSize = true;
+            widget.onStatusChange
+                ?.call('RETRYING_BANNER', 'Retrying with 320x50 banner size');
+            _loadBanner(unitId, sizeOverride: AdSize.banner);
             return;
           }
 
