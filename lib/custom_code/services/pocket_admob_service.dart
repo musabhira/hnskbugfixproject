@@ -1237,56 +1237,40 @@ class PocketAdMobService {
     return false;
   }
 
-  /// Preload Native, Interstitial, Rewarded, and App Open Ads in background
+  /// Preload Native, Interstitial, Rewarded, and App Open Ads immediately at t=0ms
   void preloadAds() {
+    if (isUserVipSync()) return;
+
+    _loadInterstitialAd();
+    _loadRewardedAd();
+    preloadAppOpenAds();
+
+    // 🚀 Start preloading key native/banner placements immediately (zero Supabase wait!)
+    PocketAdPreloadManager.instance.preloadNativeAd(PocketAdPlacement.home);
+    PocketAdPreloadManager.instance.preloadNativeAd(PocketAdPlacement.target);
+    PocketAdPreloadManager.instance.preloadForPlacement(PocketAdPlacement.banner);
+    Future.delayed(const Duration(milliseconds: 120), () {
+      if (!isUserVipSync()) {
+        PocketAdPreloadManager.instance
+            .preloadNativeAd(PocketAdPlacement.ranking);
+        PocketAdPreloadManager.instance
+            .preloadNativeAd(PocketAdPlacement.vibes);
+      }
+    });
+    Future.delayed(const Duration(milliseconds: 240), () {
+      if (!isUserVipSync()) {
+        PocketAdPreloadManager.instance
+            .preloadNativeAd(PocketAdPlacement.learningStep);
+        PocketAdPreloadManager.instance
+            .preloadNativeAd(PocketAdPlacement.review);
+      }
+    });
+
+    // Background DB check: if user turns out to be VIP, purge preloaded ads immediately
     isUserVip().then((vip) {
-      if (vip) return;
-      _loadInterstitialAd();
-      _loadRewardedAd();
-      preloadAppOpenAds();
-
-      // 🚀 Prioritize preparing native ads for all key placements immediately!
-      // Stagger slightly so we don't hammer AdMob with simultaneous requests.
-      PocketAdPreloadManager.instance.preloadNativeAd(PocketAdPlacement.home);
-      Future.delayed(const Duration(milliseconds: 250), () {
-        if (!isUserVipSync()) {
-          PocketAdPreloadManager.instance
-              .preloadNativeAd(PocketAdPlacement.target);
-        }
-      });
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (!isUserVipSync()) {
-          PocketAdPreloadManager.instance
-              .preloadNativeAd(PocketAdPlacement.ranking);
-        }
-      });
-      Future.delayed(const Duration(milliseconds: 750), () {
-        if (!isUserVipSync()) {
-          PocketAdPreloadManager.instance
-              .preloadNativeAd(PocketAdPlacement.vibes);
-        }
-      });
-      Future.delayed(const Duration(milliseconds: 1000), () {
-        if (!isUserVipSync()) {
-          PocketAdPreloadManager.instance
-              .preloadNativeAd(PocketAdPlacement.learningStep);
-        }
-      });
-      Future.delayed(const Duration(milliseconds: 1250), () {
-        if (!isUserVipSync()) {
-          PocketAdPreloadManager.instance
-              .preloadNativeAd(PocketAdPlacement.review);
-        }
-      });
-
-      // 📱 Also ensure Home banner and global standard banner are ready
-      PocketAdPreloadManager.instance.preloadForPlacement(PocketAdPlacement.home);
-      Future.delayed(const Duration(milliseconds: 600), () {
-        if (!isUserVipSync()) {
-          PocketAdPreloadManager.instance
-              .preloadForPlacement(PocketAdPlacement.banner);
-        }
-      });
+      if (vip) {
+        PocketAdPreloadManager.instance.disposePreloadedAds();
+      }
     });
   }
 
