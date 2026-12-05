@@ -15,6 +15,7 @@ import 'island_aerial_view.dart';
 import 'planet_sphere_icon_widget.dart';
 import '../../services/pocket_game_audio_service.dart';
 import '../../services/poket_cosmos_allocation_service.dart';
+import '../../services/pocket_admob_service.dart';
 
 /// 🌌 Poket Cosmos Explorer:
 /// - Screen 0: Fullscreen Solar System & Scientific Moons (compact 3D tilt bend button & iOS back).
@@ -78,6 +79,13 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
     super.initState();
     // 🎵 Start pleasant ambient loop BGM using app's central audio engine
     PocketGameAudioService.instance.playAmbientAppTheme();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        PocketAdMobService.instance.showAppOpenAd(
+          placement: PocketAdPlacement.appOpenSocial,
+        );
+      }
+    });
     _ambientOceanAnimController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 40),
@@ -1029,6 +1037,10 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0D121D),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.zero),
+      ),
       body: SafeArea(
         top: false,
         child: _buildCurrentScreen(),

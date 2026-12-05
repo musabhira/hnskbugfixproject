@@ -43,6 +43,7 @@ import 'package:pocket_mates_app/custom_code/widgets/admin_auth_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_friendship_score_dialog.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_cards_viewer_page.dart';
@@ -2349,6 +2350,12 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
 
     return material.Scaffold(
       backgroundColor: bgColor,
+      bottomNavigationBar: _profileHorizontalPageIndex == 0
+          ? const material.SafeArea(
+              top: false,
+              child: PocketBannerAdWidget(margin: EdgeInsets.zero),
+            )
+          : null,
       body: PageView(
         controller: _profileHorizontalPageController,
         physics: _profileHorizontalPageIndex == 1
@@ -2356,6 +2363,11 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
             : const ClampingScrollPhysics(),
         onPageChanged: (idx) {
           if (mounted) setState(() => _profileHorizontalPageIndex = idx);
+          if (idx == 1) {
+            PocketAdMobService.instance.showAppOpenAd(
+              placement: PocketAdPlacement.appOpenSocial,
+            );
+          }
         },
         children: [
           profileBody,

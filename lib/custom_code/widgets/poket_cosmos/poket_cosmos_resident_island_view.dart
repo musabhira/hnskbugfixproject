@@ -13,6 +13,7 @@ import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/island_aerial_
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_models.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_navigator_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_island_group_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 
 /// 🏝️ Fullscreen Resident Island Map for Main Profile PageView
 /// Shows the citizen's actual island with:
@@ -94,6 +95,13 @@ class _PoketCosmosResidentIslandViewState
   void initState() {
     super.initState();
     _loadResidentIsland();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        PocketAdMobService.instance.showAppOpenAd(
+          placement: PocketAdPlacement.appOpenSocial,
+        );
+      }
+    });
   }
 
   @override
@@ -764,6 +772,10 @@ class _PoketCosmosResidentIslandViewState
 
     return Scaffold(
       backgroundColor: const Color(0xFF0284C7),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.zero),
+      ),
       body: Stack(
         fit: StackFit.expand,
         children: [

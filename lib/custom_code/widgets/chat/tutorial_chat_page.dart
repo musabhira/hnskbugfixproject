@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 
 /// 🎓 Official Tutorial Knowledge Seal Avatar (matches PresidentAvatarWidget's Gold & Navy design,
 /// replacing the Crown with a Golden Knowledge / Graduation Emblem).
@@ -210,6 +211,10 @@ class _TutorialChatPageState extends State<TutorialChatPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0B141A),
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: PocketBannerAdWidget(margin: EdgeInsets.zero),
+      ),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1F2C34),
         foregroundColor: Colors.white,
@@ -709,6 +714,10 @@ class _TutorialYoutubePlayerPageState extends State<TutorialYoutubePlayerPage> {
       builder: (context, player) {
         return Scaffold(
           backgroundColor: Colors.black,
+          bottomNavigationBar: const SafeArea(
+            top: false,
+            child: PocketBannerAdWidget(margin: EdgeInsets.zero),
+          ),
           appBar: AppBar(
             backgroundColor: const Color(0xFF0F172A),
             foregroundColor: Colors.white,

@@ -787,6 +787,9 @@ class _PocketGroundHearingSectionState
         ),
         const SizedBox(height: 12),
 
+        // 📢 Banner Ad between Now Playing Hero and Category Filter Pills
+        const PocketBannerAdWidget(margin: EdgeInsets.only(bottom: 12)),
+
         // Category Filter Pills
         SizedBox(
           height: 34,

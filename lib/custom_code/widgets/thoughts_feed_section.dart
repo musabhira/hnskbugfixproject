@@ -663,6 +663,21 @@ class _ThoughtsFeedSectionState extends State<ThoughtsFeedSection>
           },
         );
 
+        // 📢 Immediate Banner Ad right after the first doubt card for non-VIP players
+        if (index == 0) {
+          PocketAdPreloadManager.instance
+              .preloadForPlacement(PocketAdPlacement.home);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              card,
+              const PocketBannerAdWidget(
+                margin: EdgeInsets.only(bottom: 12),
+              ),
+            ],
+          );
+        }
+
         // 📢 Interleave Native Sponsored Card every 3 doubts for non-VIP players
         if (index > 0 && index % 3 == 0) {
           // ⚡ Preload upcoming native ad 2 cards ahead of scroll
