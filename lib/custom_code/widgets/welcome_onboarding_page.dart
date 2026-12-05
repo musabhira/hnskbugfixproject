@@ -2459,7 +2459,7 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
     }
 
     return _buildStepContainer(
-      title: 'Which track do you want to learn?',
+      title: 'Which language to learn?',
       mascotHint:
           'Choose English, German, Arabic or Kerala PSC first. Next, select your Mother Tongue!',
       child: Column(
@@ -2501,6 +2501,7 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
       mascotHint: _isGermanTarget
           ? 'Learning 🇩🇪 German! Pick your mother tongue so every German explanation & meaning is shown in your own language.'
           : 'Select your native language so all daily explanations, phonics, and grammar hints are personalized for you.',
+      scrollable: false,
       child: Column(
         children: [
           TextField(
@@ -5971,6 +5972,7 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
     VoidCallback? onContinue,
     String buttonText = 'CONTINUE',
     bool showDefaultButton = true,
+    bool scrollable = true,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -5988,10 +5990,12 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
             ),
           ],
           Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: child,
-            ),
+            child: scrollable
+                ? SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: child,
+                  )
+                : child,
           ),
           if (showDefaultButton && onContinue != null) ...[
             const SizedBox(height: 10),
