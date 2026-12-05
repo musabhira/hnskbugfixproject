@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
@@ -113,6 +114,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
     _setupWordBankRound();
     _initTts();
     if (widget.mode == AdultCareerStepMode.officeRoleplay) {
+      PocketGameAudioService.instance.pause();
       _initStt();
     }
   }
@@ -246,7 +248,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
       case AdultCareerStepMode.commonMistakes:
         return ('Mistake Fixer', '🛠️', const Color(0xFFEF4444));
       case AdultCareerStepMode.officeRoleplay:
-        return ('Office & Client Roleplay', '🎙️', const Color(0xFF10B981));
+        return ('Client Reply', '🎙️', const Color(0xFF10B981));
     }
   }
 
@@ -283,6 +285,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
 
   Future<void> _startListening() async {
     HapticFeedback.mediumImpact();
+    PocketGameAudioService.instance.pause();
     if (_isSpeakingTts) {
       await _tts.stop();
       if (mounted) setState(() => _isSpeakingTts = false);
@@ -321,8 +324,11 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
 
     final rawSpoken = _liveTranscript.trim();
     final hasVoice = rawSpoken.isNotEmpty;
+    final target = item.correctAnswer.trim().isNotEmpty
+        ? item.correctAnswer
+        : item.prompt;
     final eval = PocketPronunciationEvaluator.evaluate(
-      targetSentence: item.prompt,
+      targetSentence: target,
       spokenText: hasVoice ? rawSpoken : '',
     );
     final mistakes = eval.wrongCount + eval.missedCount;
@@ -330,7 +336,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
     PocketGameSfx.instance.playSnapCorrect();
     setState(() {
       _voiceHistory.add({
-        'spoken': hasVoice ? rawSpoken : item.prompt,
+        'spoken': hasVoice ? rawSpoken : target,
         'hasVoice': hasVoice,
         'durationSec': durSec,
         'accuracy': eval.accuracyPercentage,
@@ -536,7 +542,7 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
           contextColor: const Color(0xFF94A3B8),
           promptBg: const Color(0xFF1E293B),
           promptTextColor: Colors.white,
-          badgeText: '🎙️ SPEAK ALOUD • ${item.title}',
+          badgeText: '🎙️ CLIENT REPLY • ${item.title}',
           item: item,
           isLightCard: false,
         );
@@ -757,6 +763,43 @@ class _PocketAdultCareerStepPageState extends State<PocketAdultCareerStepPage>
                 ),
               ),
             ],
+          ] else ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFF064E3B).withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.45),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '💡 DEMO REPLY (Speak this or your own reply):',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF6EE7B7),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.correctAnswer,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ],
       ),

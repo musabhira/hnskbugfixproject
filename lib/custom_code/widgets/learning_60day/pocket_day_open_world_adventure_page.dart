@@ -288,7 +288,7 @@ class _PocketDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => 21;
+  int get _totalSteps => widget.day == 1 ? 19 : 21;
 
   /// 🗺️ Dynamic Treasure-Hunt step placement per day (Days 1..21)
   /// Places Secret Code 1..21 at varied spots so every day feels like a fresh hunt!
@@ -2968,8 +2968,8 @@ class _PocketDayOpenWorldAdventurePageState
                           onPressed: () async {
                             if (isPassed) {
                               Navigator.pop(dlgCtx);
-                              // Open Step 20: Day Review & Performance Card
-                              _launchStepActivity(20);
+                              // Open Step 18 (Day 1) / Step 20: Pattern Phrase Builder & Exam
+                              _launchStepActivity(widget.day == 1 ? 18 : 20);
                             } else {
                               setModalState(() {
                                 currentIdx = 0;
@@ -4034,6 +4034,70 @@ class _PocketDayOpenWorldAdventurePageState
   }
 
   _StepInfo _getStepDetails(int s) {
+    if (widget.day == 1) {
+      switch (s) {
+        case 1:
+          return const _StepInfo('Meet Letters & Phonics', '🔤', Color(0xFF00F0FF));
+        case 2:
+          return const _StepInfo('Sentence Builder Game', '🧩', Color(0xFF00E5FF));
+        case 3:
+          return const _StepInfo('Spelling Master', '🔤', Color(0xFF38BDF8));
+        case 4:
+          return const _StepInfo('Vocabulary', '📚', Color(0xFF10B981));
+        case 5:
+          return const _StepInfo('Useful English Phrases', '💬', Color(0xFF06B6D4), isNew: true);
+        case 6:
+          return _StepInfo(
+            _adultModePreview ? 'Listening Studio' : 'Diary Entry Adventure',
+            _adultModePreview ? '🎧' : '📖',
+            const Color(0xFFFFD700),
+          );
+        case 7:
+          return _StepInfo(
+            _adultModePreview ? 'HR Interview Desk' : 'Legend Bio Creator',
+            _adultModePreview ? '💼' : '👤',
+            const Color(0xFF10B981),
+          );
+        case 8:
+          return _StepInfo(
+            _adultModePreview ? 'Prepositions & Phrasal Verbs' : 'Notice Masterclass',
+            _adultModePreview ? '🔗' : '📢',
+            const Color(0xFFEF4444),
+          );
+        case 9:
+          return _StepInfo(
+            _adultModePreview ? 'Common Mistakes Fixer' : 'Email Etiquette',
+            _adultModePreview ? '🛠️' : '📧',
+            const Color(0xFF38BDF8),
+          );
+        case 10:
+          return _StepInfo(
+            _adultModePreview ? 'Client Reply' : 'Spelling Detective',
+            _adultModePreview ? '🎙️' : '🔍',
+            const Color(0xFFFFD700),
+          );
+        case 11:
+          return const _StepInfo('Spoken English Chat', '🎙️', Color(0xFFEC4899));
+        case 12:
+          return const _StepInfo('Reading Room: The Crow', '📖', Color(0xFF60A5FA));
+        case 13:
+          return const _StepInfo('Verb Timeline Arcade', '⏳', Color(0xFFFF9100));
+        case 14:
+          return const _StepInfo('Chat Reply Builder', '💬', Color(0xFF00E676));
+        case 15:
+          return const _StepInfo('Negative Sentence Builder', '🔄', Color(0xFFA855F7));
+        case 16:
+          return const _StepInfo('Mini Speech Practice', '📢', Color(0xFFE11D48));
+        case 17:
+          return const _StepInfo('House Attack Quest: Citadel Raid', '⚔️', Color(0xFFEF4444));
+        case 18:
+          return const _StepInfo('Pattern Phrase Builder & Exam', '🧩', Color(0xFFD95D39));
+        case 19:
+          return const _StepInfo('AI English Writing & Feedback', '✍️', Color(0xFF0284C7), isNew: true);
+        default:
+          return const _StepInfo('Practice Ledge', '⭐', Colors.white);
+      }
+    }
     switch (s) {
       case 1:
         return _StepInfo(
@@ -4117,7 +4181,7 @@ class _PocketDayOpenWorldAdventurePageState
       case 12:
         return _StepInfo(
           _adultModePreview
-              ? 'Office & Client Roleplay'
+              ? 'Client Reply'
               : 'Spelling Detective',
           _adultModePreview ? '🎙️' : '🔍',
           const Color(0xFFFFD700),
@@ -4290,6 +4354,10 @@ class _PocketDayOpenWorldAdventurePageState
       }
       await _syncStepCompletionIfDone(4);
       await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s >= 5) {
+      await _launchDay1ShiftedStep(s, uid);
       return;
     }
     if (s == 5) {
@@ -4538,7 +4606,7 @@ class _PocketDayOpenWorldAdventurePageState
       );
       await _syncStepCompletionIfDone(21);
       await _loadState(preserveCarPosition: true);
-      if (mounted && _subStepFlags['step_21'] == true) {
+      if (mounted && _subStepFlags['step_$_totalSteps'] == true) {
         final shouldExitToHub = await PocketTomorrowBriefPage.show(
           context,
           completedDay: day,
@@ -4552,6 +4620,163 @@ class _PocketDayOpenWorldAdventurePageState
     }
 
     await _onStepCompleted(s);
+    await _loadState(preserveCarPosition: true);
+  }
+
+  /// Day 1 contiguous 19-step launcher (Steps 5..19 after removing Letter & Word Hunt and Email & WhatsApp Lab).
+  Future<void> _launchDay1ShiftedStep(int s, String? uid) async {
+    const int day = 1;
+    if (s == 5) {
+      await PocketUsefulPhrasesGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(5),
+      );
+      await _syncStepCompletionIfDone(5);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (_adultModePreview && s >= 6 && s <= 10) {
+      final mode = switch (s) {
+        6 => AdultCareerStepMode.listeningQuiz,
+        7 => AdultCareerStepMode.interviewHr,
+        8 => AdultCareerStepMode.prepositionsPhrasal,
+        9 => AdultCareerStepMode.commonMistakes,
+        _ => AdultCareerStepMode.officeRoleplay,
+      };
+      await PocketAdultCareerStepPage.show(
+        context,
+        day: day,
+        stepIndex: s,
+        mode: mode,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(s),
+      );
+      await _syncStepCompletionIfDone(s);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (s == 6) {
+      await StudentDiaryEntryGamePage.show(
+        context,
+        day: day,
+        stepIndex: 6,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(6),
+      );
+    } else if (s == 7) {
+      await StudentBioCreatorGamePage.show(
+        context,
+        day: day,
+        stepIndex: 7,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(7),
+      );
+    } else if (s == 8) {
+      await StudentNoticeGamePage.show(
+        context,
+        day: day,
+        stepIndex: 8,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(8),
+      );
+    } else if (s == 9) {
+      await StudentEmailGamePage.show(
+        context,
+        day: day,
+        stepIndex: 9,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(9),
+      );
+    } else if (s == 10) {
+      await StudentSpellingDetectiveGamePage.show(
+        context,
+        day: day,
+        stepIndex: 10,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(10),
+      );
+    } else if (s == 11) {
+      await PocketDay1Step4AvatarChatPage.show(
+        context,
+        day: day,
+        stepIndex: 11,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(11),
+      );
+    } else if (s == 12) {
+      await PocketDay1Step5AvatarChatPage.show(
+        context,
+        day: day,
+        stepIndex: 12,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(12),
+      );
+    } else if (s == 13) {
+      await PocketVerbTimelineGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(13),
+      );
+    } else if (s == 14) {
+      await PocketChatReplyBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(14),
+      );
+    } else if (s == 15) {
+      await PocketNegativeSentenceBuilderPage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(15),
+      );
+    } else if (s == 16) {
+      await PocketMiniSpeechPracticePage.show(
+        context,
+        day: day,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(16),
+      );
+    } else if (s == 17) {
+      await PocketHouseAttackPage.show(
+        context,
+        day: day,
+        stepIndex: 17,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(17),
+      );
+    } else if (s == 18) {
+      await PocketPatternPhraseBuilderPage.show(
+        context,
+        day: day,
+        stepIndex: 18,
+        onStepFinished: (_) => _onStepCompleted(18),
+      );
+    } else if (s == 19) {
+      await PocketDay21WritingFeedbackModal.show(
+        context,
+        day: day,
+        onStepCompleted: () => _onStepCompleted(19),
+      );
+      await _syncStepCompletionIfDone(19);
+      await _loadState(preserveCarPosition: true);
+      if (mounted && _subStepFlags['step_19'] == true) {
+        final shouldExitToHub = await PocketTomorrowBriefPage.show(
+          context,
+          completedDay: day,
+          userId: uid,
+        );
+        if (mounted && shouldExitToHub == true) {
+          Navigator.of(context).pop(true);
+        }
+      }
+      return;
+    }
+    await _syncStepCompletionIfDone(s);
     await _loadState(preserveCarPosition: true);
   }
 }

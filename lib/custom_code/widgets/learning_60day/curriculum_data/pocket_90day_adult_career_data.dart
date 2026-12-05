@@ -416,17 +416,17 @@ class Pocket90DayAdultCareerData {
   // ─────────────────────────────────────────────────────────────────────────
   static const List<AdultCareerChallenge> _listeningPoolA = [
     AdultCareerChallenge(
-      title: 'Office Call Schedule',
-      contextMl: 'ഓഡിയോ ശ്രദ്ധിച്ച് കേട്ട് ശരിയായ സമയം തിരഞ്ഞെടുക്കുക:',
-      prompt:
-          'Hi team, our client review has been moved from 11 AM to 2:30 PM in Conference Room B.',
-      correctAnswer: '2:30 PM in Conference Room B',
+      title: 'Friend Asks How You Are',
+      contextMl:
+          'ഒരാൾ പെട്ടെന്ന് "Hey, how are you doing today?" എന്ന് ചോദിച്ചാൽ എങ്ങനെ സ്വാഭാവികമായി മറുപടി പറയും?',
+      prompt: 'Hey! Long time no see — how are you doing today?',
+      correctAnswer: 'I am doing great, thanks! How about you?',
       options: [
-        '2:30 PM in Conference Room B',
-        '11:00 AM in Conference Room A',
-        'Cancelled until tomorrow',
+        'I am doing great, thanks! How about you?',
+        'Yes, tomorrow morning at 9 AM.',
+        'I am going to the market yesterday.',
       ],
-      tip: 'Listen carefully for time changes ("moved from X to Y").',
+      tip: 'In real life, answer warmly and ask "How about you?" back.',
     ),
     AdultCareerChallenge(
       title: 'HR Interview Call',
@@ -558,17 +558,17 @@ class Pocket90DayAdultCareerData {
 
   static const List<AdultCareerChallenge> _listeningPoolB = [
     AdultCareerChallenge(
-      title: 'Zoom Audio Check',
-      contextMl: 'മീറ്റിംഗിൽ കേൾക്കുന്നത്:',
-      prompt:
-          'Riya, you are on mute. Could you unmute your mic and share your screen?',
-      correctAnswer: 'Unmute microphone and share screen',
+      title: 'Asking Someone to Repeat',
+      contextMl:
+          'ഒരാൾ വേഗത്തിൽ സംസാരിച്ചത് വ്യക്തമായില്ലെങ്കിൽ മാന്യമായി എങ്ങനെ മറുപടി പറയും?',
+      prompt: 'We can meet near the metro station at 5:30 PM sharp.',
+      correctAnswer: 'Sorry, could you say that again please?',
       options: [
-        'Unmute microphone and share screen',
-        'Leave the Zoom call',
-        'Turn off the camera',
+        'Sorry, could you say that again please?',
+        'No, I do not like the metro.',
+        'You are speaking too fast, stop.',
       ],
-      tip: 'Common remote work phrases: "on mute", "share screen".',
+      tip: 'Politely say "Sorry, could you say that again please?" anytime.',
     ),
     AdultCareerChallenge(
       title: 'Client Budget Feedback',
@@ -734,16 +734,15 @@ class Pocket90DayAdultCareerData {
   static const List<AdultCareerChallenge> _interviewPoolA = [
     AdultCareerChallenge(
       title: 'Tell Me About Yourself',
-      contextMl: 'ഇന്റർവ്യൂവിലെ ആദ്യ ചോദ്യത്തിന് ഏറ്റവും മികച്ച പ്രൊഫഷണൽ ഉത്തരം:',
+      contextMl: 'ഇന്റർവ്യൂവിലെ ആദ്യ ചോദ്യം: നിങ്ങളെക്കുറിച്ച് ചുരുക്കി എങ്ങനെ പറയാം?',
       prompt: 'HR: "Tell me a little about yourself."',
-      correctAnswer:
-          'I am a graduate with 2 years of experience in customer support, focused on solving client issues quickly.',
+      correctAnswer: 'I am a hard-working graduate ready to learn.',
       options: [
-        'I am a graduate with 2 years of experience in customer support, focused on solving client issues quickly.',
+        'I am a hard-working graduate ready to learn.',
         'My name is Arun, my father is a businessman, I like cricket.',
         'Everything is already written in my resume sir.',
       ],
-      tip: 'Follow Present → Past Experience → Why you fit this role.',
+      tip: 'Keep it minimal, clear, and confident.',
     ),
     AdultCareerChallenge(
       title: 'Why Should We Hire You?',
@@ -880,16 +879,15 @@ class Pocket90DayAdultCareerData {
   static const List<AdultCareerChallenge> _interviewPoolB = [
     AdultCareerChallenge(
       title: 'Why This Company?',
-      contextMl: 'എന്തുകൊണ്ട് ഞങ്ങളുടെ കമ്പനി തിരഞ്ഞെടുത്തു?',
+      contextMl: 'എന്തുകൊണ്ട് ഈ ജോലിക്ക് അപേക്ഷിച്ചു എന്ന് ചോദിക്കുമ്പോൾ ചെറിയ ഉത്തരം:',
       prompt: 'HR: "Why do you want to work here?"',
-      correctAnswer:
-          'I admire your company’s growth and want to contribute to your customer-first culture.',
+      correctAnswer: 'I want to grow and help your team.',
       options: [
-        'I admire your company’s growth and want to contribute to your customer-first culture.',
+        'I want to grow and help your team.',
         'Your office is very close to my bus stop.',
         'I applied everywhere and you called first.',
       ],
-      tip: 'Mention one specific thing you respect about the company.',
+      tip: 'Short, positive, and team-focused.',
     ),
     AdultCareerChallenge(
       title: 'Disagreeing With Manager',
@@ -1453,14 +1451,14 @@ class Pocket90DayAdultCareerData {
   // ─────────────────────────────────────────────────────────────────────────
   static const List<AdultCareerChallenge> _roleplayPoolA = [
     AdultCareerChallenge(
-      title: 'HR Screening Call',
-      contextMl: 'HR ഫോണിൽ വിളിക്കുമ്പോൾ ആത്മവിശ്വാസത്തോടെ സംസാരിക്കുക:',
-      prompt:
-          'Good morning, this is [Name]. Yes, this is a good time to talk about the role.',
+      title: 'Client Greeting',
+      contextMl:
+          'ക്ലൈന്റ് "Good morning! How are you today?" എന്ന് ചോദിക്കുന്നു. Tap to Speak അമർത്തി മറുപടി പറയൂ!',
+      prompt: 'Client: "Good morning! How are you today?"',
       correctAnswer:
-          'Good morning, this is [Name]. Yes, this is a good time to talk about the role.',
+          'Good morning! I am doing great, thank you. How are you?',
       options: [],
-      tip: 'Speak clearly and warmly on phone screenings.',
+      tip: 'Speak warmly and ask "How are you?" back.',
     ),
     AdultCareerChallenge(
       title: 'Joining a Zoom Meeting',
@@ -1560,14 +1558,13 @@ class Pocket90DayAdultCareerData {
 
   static const List<AdultCareerChallenge> _roleplayPoolB = [
     AdultCareerChallenge(
-      title: 'Closing an Interview',
-      contextMl: 'ഇന്റർവ്യൂ കഴിഞ്ഞ് ആത്മവിശ്വാസത്തോടെ യാത്ര പറയുമ്പോൾ:',
-      prompt:
-          'Thank you for the great conversation. I would love to join your team.',
-      correctAnswer:
-          'Thank you for the great conversation. I would love to join your team.',
+      title: 'Quick Client Question',
+      contextMl:
+          'ക്ലൈന്റ് ചോദിക്കുന്നു: "Can we start the meeting now?" — Tap to Speak അമർത്തി മറുപടി പറയൂ!',
+      prompt: 'Client: "Can we start the meeting now?"',
+      correctAnswer: 'Yes, sure! I am ready. Please go ahead.',
       options: [],
-      tip: 'Sound enthusiastic, not desperate.',
+      tip: 'A polite, confident yes keeps the conversation smooth.',
     ),
     AdultCareerChallenge(
       title: 'Sharing Opinion Politely',
