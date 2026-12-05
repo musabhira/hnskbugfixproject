@@ -37,7 +37,7 @@ class Pocket90DayAdultCareerData {
       case AdultCareerStepMode.emailLab:
         return _buildUniquePair(d, _emailPoolA, _emailPoolB);
       case AdultCareerStepMode.listeningQuiz:
-        return _buildUniquePair(d, _listeningPoolA, _listeningPoolB);
+        return _buildUniqueQuad(d, _listeningPoolA, _listeningPoolB);
       case AdultCareerStepMode.interviewHr:
         return _buildUniquePair(d, _interviewPoolA, _interviewPoolB);
       case AdultCareerStepMode.prepositionsPhrasal:
@@ -45,7 +45,7 @@ class Pocket90DayAdultCareerData {
       case AdultCareerStepMode.commonMistakes:
         return _buildUniquePair(d, _mistakesPoolA, _mistakesPoolB);
       case AdultCareerStepMode.officeRoleplay:
-        return _buildUniquePair(d, _roleplayPoolA, _roleplayPoolB);
+        return _buildUniqueQuad(d, _roleplayPoolA, _roleplayPoolB);
     }
   }
 
@@ -59,6 +59,23 @@ class Pocket90DayAdultCareerData {
     final idxA = (day - 1) % poolA.length;
     final idxB = ((day - 1) + ((day - 1) ~/ poolA.length)) % poolB.length;
     return [poolA[idxA], poolB[idxB]];
+  }
+
+  /// Returns 4 challenges (2 from poolA + 2 from poolB) for richer practice
+  /// in Listening Studio and Client Reply.
+  static List<AdultCareerChallenge> _buildUniqueQuad(
+    int day,
+    List<AdultCareerChallenge> poolA,
+    List<AdultCareerChallenge> poolB,
+  ) {
+    final idxA = (day - 1) % poolA.length;
+    final idxB = ((day - 1) + ((day - 1) ~/ poolA.length)) % poolB.length;
+    return [
+      poolA[idxA],
+      poolB[idxB],
+      poolA[(idxA + 1) % poolA.length],
+      poolB[(idxB + 1) % poolB.length],
+    ];
   }
 
   static List<AdultCareerChallenge> _buildPrepositionsAndPhrasal(int day) {

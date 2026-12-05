@@ -110,7 +110,22 @@ class Pocket90DayVerbTimelineData {
   static List<VerbTimelineItem> getVerbsForDay(int day) {
     if (day < 1) day = 1;
     if (day > 90) day = 90;
-    return _curriculum[day] ?? _curriculum[1] ?? const [];
+    final primary = _curriculum[day] ?? _curriculum[1] ?? const <VerbTimelineItem>[];
+    if (primary.length >= 7) return primary;
+
+    final result = List<VerbTimelineItem>.from(primary);
+    final seen = primary.map((v) => v.baseVerb.toLowerCase()).toSet();
+    for (int offset = 1; offset < 90 && result.length < 7; offset++) {
+      final nextDay = ((day - 1 + offset) % 90) + 1;
+      final candidates = _curriculum[nextDay] ?? const <VerbTimelineItem>[];
+      for (final item in candidates) {
+        if (seen.add(item.baseVerb.toLowerCase())) {
+          result.add(item);
+          if (result.length >= 7) break;
+        }
+      }
+    }
+    return result;
   }
 
   static String getTenseCategoryForDay(int day) {

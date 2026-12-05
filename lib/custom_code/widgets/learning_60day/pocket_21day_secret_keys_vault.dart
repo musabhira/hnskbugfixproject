@@ -1210,7 +1210,7 @@ class _PocketSecretCodeFullScreenPageState
             const SizedBox(height: 22),
 
             Text(
-              '⚡ Try This Secret Code (10 Practice MCQs)',
+              '⚡ Try This Secret Code',
               style: GoogleFonts.outfit(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
@@ -1283,6 +1283,52 @@ class _PocketSecretCodeFullScreenPageState
                         ),
                       );
                     }),
+                    if (answered) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: (picked == d.ans
+                                  ? Colors.green
+                                  : Colors.amber)
+                              .withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: (picked == d.ans
+                                    ? Colors.greenAccent
+                                    : Colors.amberAccent)
+                                .withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              picked == d.ans
+                                  ? '✅ Correct! Answer: ${d.opts[d.ans]}'
+                                  : '💡 Correct Answer: ${d.opts[d.ans]}',
+                              style: GoogleFonts.outfit(
+                                color: picked == d.ans
+                                    ? Colors.greenAccent
+                                    : Colors.amberAccent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Rule (${item.code}): ${item.breakdown}\n${item.tipMl}',
+                              style: GoogleFonts.inter(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontSize: 11.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               );
