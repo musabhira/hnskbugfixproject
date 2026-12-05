@@ -8,6 +8,7 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_d
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_chat_reply_builder_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_negative_sentence_builder_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_mini_speech_practice_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
 
 /// 🌙 Arabic Day 1 Curriculum Adapter for Exact English Day 1 UIs
 /// Expanded rich datasets (8–10+ items per step) with authentic Arabic script
@@ -1147,6 +1148,60 @@ class ArabicDay1EnglishUiData {
       futureSentence: 'شَرِبُوا (Sharibuu — അവർ കുടിച്ചു)',
       rhythmChant: 'شَرِبَ → شَرِبَا → شَرِبُوا',
       grammarTrapMl: 'ഏത് ക്രിയയ്ക്കും فَعَلَ • فَعَلَا • فَعَلُوا എന്ന സീക്രട്ട് പാറ്റേൺ ഉപയോഗിക്കാം!',
+    ),
+  ];
+
+  /// 1️⃣3️⃣ Arabic House Attack Questions (Step 13)
+  static const List<HouseShieldQuestion> day1HouseAttackQuestions = [
+    HouseShieldQuestion(
+      id: 'ar_atk_1',
+      question: 'What does "أَنَا بِخَيْر" (Ana bikhair) mean?',
+      options: ['I am fine', 'Who are you?', 'Good night', 'Where is the house?'],
+      correctIndex: 0,
+      explanation: 'أَنَا بِخَيْر (Ana bikhair) means "I am fine".',
+      category: 'vocab',
+      trapType: 'vocab_gate',
+      gameFormat: 'chat_reply',
+    ),
+    HouseShieldQuestion(
+      id: 'ar_atk_2',
+      question: 'How do you say "Who is he?" in Arabic?',
+      options: ['مَنْ هُوَ؟ (Man huwa?)', 'كَيْفَ حَالُكَ؟ (Kayfa haluk?)', 'مَاذَا؟ (Matha?)', 'أَيْنَ؟ (Ayna?)'],
+      correctIndex: 0,
+      explanation: 'مَنْ (Man) = Who, هُوَ (Huwa) = He.',
+      category: 'grammar',
+      trapType: 'grammar_sentry',
+      gameFormat: 'sentence_builder',
+    ),
+    HouseShieldQuestion(
+      id: 'ar_atk_3',
+      question: 'Choose the Future tense of ذَهَبَ (to go):',
+      options: ['سَيَذْهَبُ (Sayathhabu)', 'ذَهَبَ (Thahaba)', 'لَا يَذْهَبُ', 'مَا ذَهَبَ'],
+      correctIndex: 0,
+      explanation: 'Adding سَـ (Sa) before the present verb makes it Future tense.',
+      category: 'tense',
+      trapType: 'tense_fortress',
+      gameFormat: 'verb_timeline',
+    ),
+    HouseShieldQuestion(
+      id: 'ar_atk_4',
+      question: 'Which word means "Thank you very much" in Arabic?',
+      options: ['شُكْرًا جَزِيلًا (Shukran jazeelan)', 'عَفْوًا (Afwan)', 'نَعَمْ (Naaam)', 'صَبَاحُ الخَيْر'],
+      correctIndex: 0,
+      explanation: 'شُكْرًا جَزِيلًا (Shukran jazeelan) means "Thank you very much".',
+      category: 'vocab',
+      trapType: 'vocab_gate',
+      gameFormat: 'chat_reply',
+    ),
+    HouseShieldQuestion(
+      id: 'ar_atk_5',
+      question: 'How do you negate "أَنَا أَعْرِفُ" (I know)?',
+      options: ['أَنَا لَا أَعْرِفُ (Ana laa aarifu)', 'أَنَا نَعَمْ أَعْرِفُ', 'أَنَا سَأَعْرِفُ', 'مَنْ أَعْرِفُ'],
+      correctIndex: 0,
+      explanation: 'Put لَا (Laa) before the present verb to say "I do not know".',
+      category: 'negative',
+      trapType: 'syntax_wall',
+      gameFormat: 'negative_sentence',
     ),
   ];
 }

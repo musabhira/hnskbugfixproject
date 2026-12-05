@@ -82,6 +82,7 @@ import '../german_90day/games/german_day_concept_chat_page.dart';
 import 'arabic_day1_step1_avatar_chat_page.dart';
 import 'curriculum_data/arabic_day1_english_ui_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 
 /// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
 ///
@@ -290,7 +291,7 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => widget.day == 1 ? 12 : 20;
+  int get _totalSteps => widget.day == 1 ? 15 : 20;
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -3985,22 +3986,27 @@ class _ArabicDayOpenWorldAdventurePageState
       case 13:
         return _StepInfo(
           widget.day == 1
-              ? 'Spoken Arabic Dialogue'
+              ? 'Arabic House Attack'
               : 'Arabic Speech Simulator',
-          '🎙️',
-          const Color(0xFFEC4899),
+          widget.day == 1 ? '⚔️' : '🎙️',
+          const Color(0xFFEF4444),
         );
       case 14:
         return _StepInfo(
           widget.day == 1
-              ? 'Arabic Reading Room: Day 1'
+              ? 'Arabic Pattern Exam (مَنْ)'
               : 'Arabic Vocab Open-World Drive',
-          '📖',
+          widget.day == 1 ? '🧩' : '📖',
           const Color(0xFF60A5FA),
         );
       case 15:
-        return const _StepInfo(
-            'Arabic Verb Tenses (الماضي والمضارع)', '⏳', Color(0xFFFF9100));
+        return _StepInfo(
+          widget.day == 1
+              ? 'Arabic Speak Practice'
+              : 'Arabic Verb Tenses (الماضي والمضارع)',
+          widget.day == 1 ? '🎙️' : '⏳',
+          const Color(0xFFFF9100),
+        );
       case 16:
         return const _StepInfo(
             'Arabic Chat Replies', '💬', Color(0xFF00E676));
@@ -4433,6 +4439,44 @@ class _ArabicDayOpenWorldAdventurePageState
       await _loadState(preserveCarPosition: true);
       return;
     }
+    if (day == 1 && s == 13) {
+      await PocketHouseAttackPage.show(
+        context,
+        day: day,
+        stepIndex: 13,
+        userId: uid,
+        isArabicMode: true,
+        customQuestions: ArabicDay1EnglishUiData.day1HouseAttackQuestions,
+        onStepFinished: (_) => _onStepCompleted(13),
+      );
+      await _syncStepCompletionIfDone(13);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 14) {
+      await PocketPatternPhraseBuilderPage.show(
+        context,
+        day: day,
+        stepIndex: 14,
+        isArabicMode: true,
+        onStepFinished: (_) => _onStepCompleted(14),
+      );
+      await _syncStepCompletionIfDone(14);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 15) {
+      await PocketDay21WritingFeedbackModal.show(
+        context,
+        day: day,
+        speakOnly: true,
+        isArabicMode: true,
+        onStepCompleted: () => _onStepCompleted(15),
+      );
+      await _syncStepCompletionIfDone(15);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
     if (s == 7 || s == 10) {
       await GermanArticleGenderGamePage.show(
         context,
@@ -4664,6 +4708,44 @@ class _ArabicDayOpenWorldAdventurePageState
         onStepFinished: (_) => _onStepCompleted(12),
       );
       await _syncStepCompletionIfDone(12);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 13) {
+      await PocketHouseAttackPage.show(
+        context,
+        day: day,
+        stepIndex: 13,
+        userId: uid,
+        isArabicMode: true,
+        customQuestions: ArabicDay1EnglishUiData.day1HouseAttackQuestions,
+        onStepFinished: (_) => _onStepCompleted(13),
+      );
+      await _syncStepCompletionIfDone(13);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 14) {
+      await PocketPatternPhraseBuilderPage.show(
+        context,
+        day: day,
+        stepIndex: 14,
+        isArabicMode: true,
+        onStepFinished: (_) => _onStepCompleted(14),
+      );
+      await _syncStepCompletionIfDone(14);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 15) {
+      await PocketDay21WritingFeedbackModal.show(
+        context,
+        day: day,
+        speakOnly: true,
+        isArabicMode: true,
+        onStepCompleted: () => _onStepCompleted(15),
+      );
+      await _syncStepCompletionIfDone(15);
       await _loadState(preserveCarPosition: true);
       return;
     }

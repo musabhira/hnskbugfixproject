@@ -22,23 +22,31 @@ import 'package:record/record.dart';
 class PocketDay21WritingFeedbackModal extends StatefulWidget {
   final int day;
   final Future<void> Function() onStepCompleted;
+  final bool speakOnly;
+  final bool isArabicMode;
 
   const PocketDay21WritingFeedbackModal({
     super.key,
     required this.day,
     required this.onStepCompleted,
+    this.speakOnly = false,
+    this.isArabicMode = false,
   });
 
   static Future<void> show(
     BuildContext context, {
     required int day,
     required Future<void> Function() onStepCompleted,
+    bool speakOnly = false,
+    bool isArabicMode = false,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => PocketDay21WritingFeedbackModal(
           day: day,
           onStepCompleted: onStepCompleted,
+          speakOnly: speakOnly,
+          isArabicMode: isArabicMode,
         ),
       ),
     );
@@ -83,6 +91,9 @@ class _PocketDay21WritingFeedbackModalState
   @override
   void initState() {
     super.initState();
+    if (widget.speakOnly) {
+      _phase = 1;
+    }
     _isBgmMuted = PocketGameAudioService.instance.isMuted;
     _loadUserName();
   }
@@ -221,6 +232,12 @@ class _PocketDay21WritingFeedbackModalState
 
   /// Non-repeating daily speaking prompts (Malayalam + English) for Days 1–90.
   ({String ml, String en}) get _speakPrompt {
+    if (widget.isArabicMode) {
+      return (
+        ml: 'നിങ്ങൾ ഒരാളെ പുതുതായി പരിചയപ്പെടുകയാണ് — നിങ്ങളുടെ പേര് (اِسْمِي...), സ്ഥലം (أَنَا مِنْ...), വിശേഷങ്ങൾ (أَنَا بِخَيْر) എന്നൊക്കെ പറഞ്ഞ് നിങ്ങൾക്ക് അറിയാവുന്ന രീതിയിൽ ഒരു ചെറിയ Self-Introduction അറബിയിൽ പറയൂ! മിസ്റ്റേക്ക് വന്നാൽ ഒരു കുഴപ്പവുമില്ല.',
+        en: 'Imagine you are meeting someone new. Introduce yourself in Arabic — say your name (Ismi...), where you are from (Ana min...), and how you are (Ana bikhair)!'
+      );
+    }
     const prompts = [
       (
         ml: 'നിങ്ങൾ ഒരാളെ പുതുതായി പരിചയപ്പെടുകയാണ് — നിങ്ങളുടെ പേര്, സ്ഥലം, എന്താണ് ചെയ്യുന്നത് എന്നൊക്കെ പറഞ്ഞ് നിങ്ങൾക്ക് അറിയാവുന്ന രീതിയിൽ ഒരു ചെറിയ Self-Introduction ഇംഗ്ലീഷിൽ പറയൂ! മിസ്റ്റേക്ക് വന്നാൽ ഒരു കുഴപ്പവുമില്ല.',

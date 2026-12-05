@@ -62,12 +62,14 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
   final int day;
   final int stepIndex;
   final void Function(int finishedStep)? onStepFinished;
+  final bool isArabicMode;
 
   const PocketPatternPhraseBuilderPage({
     super.key,
     this.day = 1,
     this.stepIndex = 20,
     this.onStepFinished,
+    this.isArabicMode = false,
   });
 
   static Future<bool?> show(
@@ -75,6 +77,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
     int day = 1,
     int stepIndex = 20,
     void Function(int finishedStep)? onStepFinished,
+    bool isArabicMode = false,
   }) {
     return Navigator.push<bool>(
       context,
@@ -83,6 +86,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
           day: day,
           stepIndex: stepIndex,
           onStepFinished: onStepFinished,
+          isArabicMode: isArabicMode,
         ),
       ),
     );
@@ -105,10 +109,83 @@ class _PocketPatternPhraseBuilderPageState
   String? _wrongOption;
   bool _isCompleted = false;
 
+  static const _PatternFamily _arabicDay1PatternFamily = _PatternFamily(
+    rootWord: 'مَنْ (Man)',
+    title: 'Arabic "مَنْ" (Who) Pattern',
+    items: [
+      _PatternPhraseItem(
+        en: 'مَنْ هُوَ؟  (Man huwa?)',
+        ml: 'അവൻ ആരാണ്?',
+        ta: 'அவர் யார்?',
+        hi: 'वह कौन है?',
+        kn: 'ಅವನು ಯಾರು?',
+        te: 'అతను ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَنْ هِيَ؟  (Man hiya?)',
+        ml: 'അവൾ ആരാണ്?',
+        ta: 'அவள் யார்?',
+        hi: 'वह कौन है?',
+        kn: 'ಅವಳು ಯಾರು?',
+        te: 'ఆమె ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَنْ هَذَا؟  (Man hatha?)',
+        ml: 'ഇത് ആരാണ്? (പു.)',
+        ta: 'இவர் யார்?',
+        hi: 'यह कौन है?',
+        kn: 'ಇವರು ಯಾರು?',
+        te: 'ఇతను ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَنْ هَذِهِ؟  (Man hathihi?)',
+        ml: 'ഇത് ആരാണ്? (സ്ത്രീ.)',
+        ta: 'இவள் யார்?',
+        hi: 'यह कौन है?',
+        kn: 'ಇವಳು ಯಾರು?',
+        te: 'ఈమె ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَنْ أَنْتَ؟  (Man anta?)',
+        ml: 'നീ ആരാണ്? (പു.)',
+        ta: 'நீ யார்?',
+        hi: 'तुम कौन हो?',
+        kn: 'ನೀನು ಯಾರು?',
+        te: 'నువ్వు ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَنْ أَنْتِ؟  (Man anti?)',
+        ml: 'നീ ആരാണ്? (സ്ത്രീ.)',
+        ta: 'நீ யார்?',
+        hi: 'तुम कौन हो?',
+        kn: 'ನೀನು ಯಾರು?',
+        te: 'నువ్వు ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَنْ مَعَكَ؟  (Man ma\'ak?)',
+        ml: 'നിന്റെ കൂടെ ആരാണ്?',
+        ta: 'உன்னுடன் யார் இருக்கிறார்?',
+        hi: 'तुम्हारे साथ कौन है?',
+        kn: 'ನಿನ್ನ ಜೊತೆ ಯಾರಿದ್ದಾರೆ?',
+        te: 'నీతో ఎవరున్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَنْ فِي البَيْتِ؟  (Man fi al-bayt?)',
+        ml: 'വീട്ടിൽ ആരാണുള്ളത്?',
+        ta: 'வீட்டில் யார் இருக்கிறார்?',
+        hi: 'घर में कौन है?',
+        kn: 'ಮನೆಯಲ್ಲಿ ಯಾರಿದ್ದಾರೆ?',
+        te: 'ఇంట్లో ఎవరున్నారు?',
+      ),
+    ],
+  );
+
   @override
   void initState() {
     super.initState();
-    _family = _getFamilyForDay(widget.day);
+    _family = widget.isArabicMode
+        ? _arabicDay1PatternFamily
+        : _getFamilyForDay(widget.day);
     _examQueue = List<_PatternPhraseItem>.from(_family.items)..shuffle();
     _prepareOptions();
     _initTts();
@@ -415,47 +492,96 @@ class _PocketPatternPhraseBuilderPageState
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: Row(
+                    child: widget.isArabicMode
+                        ? Row(
                             children: [
-                              const Icon(Icons.volume_up_rounded,
-                                  color: Color(0xFFD95D39), size: 17),
-                              const SizedBox(width: 8),
                               Expanded(
+                                flex: 5,
                                 child: Text(
-                                  _family.items[i].en,
-                                  style: GoogleFonts.outfit(
-                                    color: const Color(0xFF1C1917),
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
+                                  _family.items[i].forLang(activeLang),
+                                  style: GoogleFonts.inter(
+                                    color: const Color(0xFF57534E),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 22,
+                                color: const Color(0xFFD4A373)
+                                    .withValues(alpha: 0.4),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 10),
+                              ),
+                              Expanded(
+                                flex: 5,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _family.items[i].en,
+                                        textDirection: TextDirection.rtl,
+                                        textAlign: TextAlign.right,
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFF1C1917),
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.volume_up_rounded,
+                                        color: Color(0xFFD95D39), size: 17),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.volume_up_rounded,
+                                        color: Color(0xFFD95D39), size: 17),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _family.items[i].en,
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFF1C1917),
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 22,
+                                color: const Color(0xFFD4A373)
+                                    .withValues(alpha: 0.4),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 10),
+                              ),
+                              Expanded(
+                                flex: 5,
+                                child: Text(
+                                  _family.items[i].forLang(activeLang),
+                                  style: GoogleFonts.inter(
+                                    color: const Color(0xFF57534E),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 22,
-                          color: const Color(0xFFD4A373).withValues(alpha: 0.4),
-                          margin: const EdgeInsets.symmetric(horizontal: 10),
-                        ),
-                        Expanded(
-                          flex: 5,
-                          child: Text(
-                            _family.items[i].forLang(activeLang),
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF57534E),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
                 if (i < _family.items.length - 1)

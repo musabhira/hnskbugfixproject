@@ -33,6 +33,8 @@ class PocketHouseAttackPage extends StatefulWidget {
   final int stepIndex;
   final String? userId;
   final Function(int stepIndex)? onStepFinished;
+  final bool isArabicMode;
+  final List<HouseShieldQuestion>? customQuestions;
 
   const PocketHouseAttackPage({
     super.key,
@@ -40,6 +42,8 @@ class PocketHouseAttackPage extends StatefulWidget {
     this.stepIndex = 11,
     this.userId,
     this.onStepFinished,
+    this.isArabicMode = false,
+    this.customQuestions,
   });
 
   static Future<void> show(
@@ -48,6 +52,8 @@ class PocketHouseAttackPage extends StatefulWidget {
     int stepIndex = 11,
     String? userId,
     Function(int stepIndex)? onStepFinished,
+    bool isArabicMode = false,
+    List<HouseShieldQuestion>? customQuestions,
   }) {
     return Navigator.push(
       context,
@@ -57,6 +63,8 @@ class PocketHouseAttackPage extends StatefulWidget {
           stepIndex: stepIndex,
           userId: userId,
           onStepFinished: onStepFinished,
+          isArabicMode: isArabicMode,
+          customQuestions: customQuestions,
         ),
       ),
     );
@@ -143,8 +151,9 @@ class _PocketHouseAttackPageState extends State<PocketHouseAttackPage>
       }
     } catch (_) {}
     if (_soundEnabled) {
+      final langWord = widget.isArabicMode ? 'Arabic' : 'English';
       _speak(
-        'Hi $_userName! We are going to attack a rival house now! Here we don\'t attack with weapons, we attack with English power! Are you ready?',
+        'Hi $_userName! We are going to attack a rival house now! Here we don\'t attack with weapons, we attack with $langWord power! Are you ready?',
       );
     }
   }
@@ -206,11 +215,14 @@ class _PocketHouseAttackPageState extends State<PocketHouseAttackPage>
           ? await PocketFortressDefenseService.getPresidentialProtectionMinutesRemaining(neighbor.id)
           : 0;
 
-      // Load battle defense questions for this target
-      final questions = await PocketFortressDefenseService.loadGauntletQuestionsForStage(
-        neighbor.day,
-        isNeighbor: true,
-      );
+      // Load battle defense questions for this target (or custom Arabic questions)
+      final questions = (widget.customQuestions != null &&
+              widget.customQuestions!.isNotEmpty)
+          ? widget.customQuestions!
+          : await PocketFortressDefenseService.loadGauntletQuestionsForStage(
+              neighbor.day,
+              isNeighbor: true,
+            );
 
       // If attacking a robot (fallback), question count strictly equals robot level (day)
       final List<HouseShieldQuestion> selectedQuestions;
