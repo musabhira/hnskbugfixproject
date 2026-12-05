@@ -213,6 +213,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
   List<Map<String, dynamic>> _habits = [];
   List<Map<String, dynamic>> _flashcards = [];
   List<Map<String, dynamic>> _notes = [];
+  String _selectedPetId = 'elephant';
 
   String get _uid {
     try {
@@ -258,6 +259,8 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     final prefs = await SharedPreferences.getInstance();
     final savedTheme = prefs.getInt('poket_focus_theme_idx') ?? 0;
     final savedTarget = prefs.getInt('poket_focus_daily_target_$_uid') ?? 120;
+    final savedPet = prefs.getString('poket_focus_selected_pet_$_scopeKey') ?? 'elephant';
+    _selectedPetId = savedPet;
     bool vip = false;
     try {
       vip = await PocketAdMobService.instance.isUserVip();
@@ -566,7 +569,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
                           currentUserId: _uid,
                           coupleTheme: t,
                         ),
-                        _buildHabitsTab(),
+                        _buildPetsTab(),
                       ],
                     ),
                   ),
@@ -605,8 +608,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
             BottomNavigationBarItem(
                 icon: Icon(Icons.hub_rounded), label: 'Diagram'),
             BottomNavigationBarItem(
-                icon: Icon(Icons.local_fire_department_rounded),
-                label: 'Habits'),
+                icon: Icon(Icons.pets_rounded), label: 'Pets'),
           ],
         ),
       ),
@@ -1112,11 +1114,12 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        // 🐾 Interactive Flame Pixel Focus Pet Habitat (~half screen)
+        // 🐾 Interactive Flame Focus Pet Habitat (~half screen)
         _PixelFocusPetCard(
           theme: t,
           scopeKey: _scopeKey,
           isFocusRunning: _isRunning,
+          selectedPetId: _selectedPetId,
         ),
         const SizedBox(height: 10),
 
@@ -2717,6 +2720,152 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     );
   }
 
+  Future<void> _selectStudyPet(String petId) async {
+    HapticFeedback.selectionClick();
+    setState(() => _selectedPetId = petId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('poket_focus_selected_pet_$_scopeKey', petId);
+    } catch (_) {}
+  }
+
+  Widget _buildPetsTab() {
+    final t = _theme;
+    const pets = _StudyPetCatalog.all;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: t.cardColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: t.borderColor),
+          ),
+          child: Row(
+            children: [
+              const Text('🐾', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Choose Your Study Pet (10 Companions)',
+                      style: GoogleFonts.outfit(
+                        color: t.textColor,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Illustrated Flame companions & Pixel Buddy — reacts to your theme & Focus Timer!',
+                      style: GoogleFonts.inter(
+                        color: t.subTextColor,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.92,
+          ),
+          itemCount: pets.length,
+          itemBuilder: (_, idx) {
+            final pet = pets[idx];
+            final isSel = _selectedPetId == pet.id;
+            return GestureDetector(
+              onTap: () => _selectStudyPet(pet.id),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: t.cardColor,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isSel ? t.accent : t.borderColor,
+                    width: isSel ? 2.0 : 1.0,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: pet.primaryColor.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: pet.primaryColor.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(pet.emoji, style: const TextStyle(fontSize: 32)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      pet.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: t.textColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      pet.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color: t.subTextColor,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: isSel
+                            ? t.accent
+                            : t.bgGradient.first.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSel ? t.accent : t.borderColor,
+                        ),
+                      ),
+                      child: Text(
+                        isSel ? 'Selected ✓' : 'Select',
+                        style: GoogleFonts.outfit(
+                          color: isSel ? t.onAccentTextColor : t.textColor,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _statTile(String title, String value, String sub, Color color) {
     final t = _theme;
     return Container(
@@ -2907,16 +3056,128 @@ class _FullScreenQuickNotePageState extends State<_FullScreenQuickNotePage> {
   }
 }
 
-/// 🐾 Flame-Powered Scenic Focus Pet World (~half screen, mountains, clouds, sleep Zzz, & study focus mode!)
+class _StudyPetInfo {
+  final String id;
+  final String name;
+  final String subtitle;
+  final String emoji;
+  final Color primaryColor;
+  final Color secondaryColor;
+
+  const _StudyPetInfo({
+    required this.id,
+    required this.name,
+    required this.subtitle,
+    required this.emoji,
+    required this.primaryColor,
+    required this.secondaryColor,
+  });
+}
+
+class _StudyPetCatalog {
+  static const List<_StudyPetInfo> all = [
+    _StudyPetInfo(
+      id: 'elephant',
+      name: 'Gajendra',
+      subtitle: 'Baby Elephant • Calm',
+      emoji: '🐘',
+      primaryColor: Color(0xFF94A3B8),
+      secondaryColor: Color(0xFFFDA4AF),
+    ),
+    _StudyPetInfo(
+      id: 'tiger',
+      name: 'Sheru',
+      subtitle: 'Tiger Cub • Bold',
+      emoji: '🐯',
+      primaryColor: Color(0xFFF97316),
+      secondaryColor: Color(0xFF1E293B),
+    ),
+    _StudyPetInfo(
+      id: 'lion',
+      name: 'Simba',
+      subtitle: 'Lion Cub • Royal',
+      emoji: '🦁',
+      primaryColor: Color(0xFFF59E0B),
+      secondaryColor: Color(0xFF92400E),
+    ),
+    _StudyPetInfo(
+      id: 'puppy',
+      name: 'Milo',
+      subtitle: 'Golden Puppy • Loyal',
+      emoji: '🐶',
+      primaryColor: Color(0xFFFBBF24),
+      secondaryColor: Color(0xFFB45309),
+    ),
+    _StudyPetInfo(
+      id: 'kitten',
+      name: 'Luna',
+      subtitle: 'Cozy Kitten • Smart',
+      emoji: '🐱',
+      primaryColor: Color(0xFFE2E8F0),
+      secondaryColor: Color(0xFFF472B6),
+    ),
+    _StudyPetInfo(
+      id: 'panda',
+      name: 'Bobo',
+      subtitle: 'Study Panda • Zen',
+      emoji: '🐼',
+      primaryColor: Color(0xFFF8FAFC),
+      secondaryColor: Color(0xFF0F172A),
+    ),
+    _StudyPetInfo(
+      id: 'bunny',
+      name: 'Coco',
+      subtitle: 'Bunny • Quick',
+      emoji: '🐰',
+      primaryColor: Color(0xFFFCE7F3),
+      secondaryColor: Color(0xFFFB7185),
+    ),
+    _StudyPetInfo(
+      id: 'owl',
+      name: 'Athena',
+      subtitle: 'Scholar Owl • Wise',
+      emoji: '🦉',
+      primaryColor: Color(0xFFA16207),
+      secondaryColor: Color(0xFFFEF3C7),
+    ),
+    _StudyPetInfo(
+      id: 'penguin',
+      name: 'Pingu',
+      subtitle: 'Penguin • Cool',
+      emoji: '🐧',
+      primaryColor: Color(0xFF1E293B),
+      secondaryColor: Color(0xFFFB923C),
+    ),
+    _StudyPetInfo(
+      id: 'pixel_fox',
+      name: 'Pixel Buddy',
+      subtitle: 'Retro Pixel Fox',
+      emoji: '🦊',
+      primaryColor: Color(0xFFFBBF24),
+      secondaryColor: Color(0xFFD97706),
+    ),
+  ];
+
+  static _StudyPetInfo byId(String id) {
+    return all.firstWhere(
+      (p) => p.id == id,
+      orElse: () => all.first,
+    );
+  }
+}
+
+/// 🐾 Flame-Powered Scenic Focus Pet World (~half screen, 10 selectable pets, study desk, & sleep Zzz!)
 class _PixelFocusPetCard extends StatefulWidget {
   final PocketSpendCoupleTheme theme;
   final String scopeKey;
   final bool isFocusRunning;
+  final String selectedPetId;
 
   const _PixelFocusPetCard({
     required this.theme,
     required this.scopeKey,
     this.isFocusRunning = false,
+    this.selectedPetId = 'elephant',
   });
 
   @override
@@ -2933,6 +3194,7 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard> {
     _game = _FocusPetFlameGame(
       theme: widget.theme,
       isFocusRunning: widget.isFocusRunning,
+      petId: widget.selectedPetId,
     );
     _loadLoveCount();
   }
@@ -2942,6 +3204,7 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard> {
     super.didUpdateWidget(oldWidget);
     _game.theme = widget.theme;
     _game.isFocusRunning = widget.isFocusRunning;
+    _game.petId = widget.selectedPetId;
   }
 
   Future<void> _loadLoveCount() async {
@@ -2998,8 +3261,8 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard> {
                       ),
                       child: Text(
                         widget.isFocusRunning
-                            ? '🐾 Focus Pet • Focusing'
-                            : '🐾 Focus Pet',
+                            ? '${_StudyPetCatalog.byId(widget.selectedPetId).emoji} ${_StudyPetCatalog.byId(widget.selectedPetId).name} • Focusing'
+                            : '${_StudyPetCatalog.byId(widget.selectedPetId).emoji} ${_StudyPetCatalog.byId(widget.selectedPetId).name}',
                         style: GoogleFonts.outfit(
                           color: Colors.white,
                           fontSize: 11.5,
@@ -3041,6 +3304,7 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard> {
 class _FocusPetFlameGame extends FlameGame {
   PocketSpendCoupleTheme theme;
   bool isFocusRunning;
+  String petId;
 
   double _time = 0.0;
   double _petX = 0.52;
@@ -3055,6 +3319,7 @@ class _FocusPetFlameGame extends FlameGame {
   _FocusPetFlameGame({
     required this.theme,
     required this.isFocusRunning,
+    this.petId = 'elephant',
   });
 
   void triggerHappyJump() {
@@ -3315,8 +3580,7 @@ class _FocusPetFlameGame extends FlameGame {
       );
     }
 
-    // 8. Bigger Expressive Pixel Pet (12x10 grid at 6.5px per pixel)
-    const px = 6.5;
+    // 8. Illustrated Flame Study Pet (or Classic Pixel Buddy)
     final cx = _petX * w;
     final jumpY = _jumpTimer > 0
         ? math.sin((_jumpTimer / 0.45) * math.pi) * 34.0
@@ -3331,80 +3595,85 @@ class _FocusPetFlameGame extends FlameGame {
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(cx, groundY + 3),
-        width: (64 - jumpY * 0.45).clamp(28, 64),
-        height: 9,
+        width: (68 - jumpY * 0.45).clamp(30, 68),
+        height: 10,
       ),
       Paint()..color = Colors.black.withValues(alpha: 0.35),
     );
 
-    void drawPixel(int gx, int gy, Color c) {
-      final dx = _facingRight ? gx : (11 - gx);
-      canvas.drawRect(
-        Rect.fromLTWH(cx - 6 * px + dx * px, baseY - 10 * px + gy * px, px, px),
-        Paint()..color = c,
-      );
-    }
-
-    final body = Color.lerp(const Color(0xFFFBBF24), accent, 0.32)!;
-    final belly = Color.lerp(const Color(0xFFFEF3C7), Colors.white, 0.45)!;
-    final ear = Color.lerp(const Color(0xFFD97706), secondary, 0.38)!;
-    const eye = Color(0xFF0F172A);
-    const cheek = Color(0xFFFB7185);
-
-    // Ears
-    drawPixel(2, 0, ear);
-    drawPixel(3, 1, body);
-    drawPixel(7, 0, ear);
-    drawPixel(6, 1, body);
-    // Head
-    for (int x = 2; x <= 8; x++) {
-      for (int y = 2; y <= 5; y++) {
-        drawPixel(x, y, body);
-      }
-    }
-    // Eyes (closed when napping or blinking)
     final blinking = (_time * 10).floor() % 40 == 0;
-    if (isNapping || blinking) {
-      drawPixel(4, 3, ear);
-      drawPixel(7, 3, ear);
-    } else {
-      drawPixel(4, 3, eye);
-      drawPixel(7, 3, eye);
-    }
-    drawPixel(3, 4, cheek);
-    drawPixel(8, 4, cheek);
-
-    // Study Glasses + Desk + Glowing Book + Floating A/B/C Study Bubbles when Focus Timer is ON!
-    if (isFocusRunning) {
-      drawPixel(3, 3, Colors.white);
-      drawPixel(5, 3, Colors.white);
-      drawPixel(6, 3, Colors.white);
-      drawPixel(8, 3, Colors.white);
-    }
-
-    // Body + Collar
-    for (int x = 2; x <= 8; x++) {
-      for (int y = 6; y <= 8; y++) {
-        drawPixel(
-          x,
-          y,
-          y == 6 ? accent : ((x >= 4 && x <= 6) ? belly : body),
+    if (petId == 'pixel_fox') {
+      const px = 6.5;
+      void drawPixel(int gx, int gy, Color c) {
+        final dx = _facingRight ? gx : (11 - gx);
+        canvas.drawRect(
+          Rect.fromLTWH(cx - 6 * px + dx * px, baseY - 10 * px + gy * px, px, px),
+          Paint()..color = c,
         );
       }
-    }
-    // Tail
-    final wag = (_time * 4).floor() % 2 == 0 ? 0 : -1;
-    drawPixel(0, 6 + wag, ear);
-    drawPixel(1, 7, body);
-    // Legs
-    if (!isNapping) {
-      if (isFocusRunning || stepPhase == 0) {
-        drawPixel(3, 9, ear);
-        drawPixel(7, 9, ear);
-      } else {
-        drawPixel(2, 9, ear);
-        drawPixel(8, 9, ear);
+
+      final body = Color.lerp(const Color(0xFFFBBF24), accent, 0.32)!;
+      final belly = Color.lerp(const Color(0xFFFEF3C7), Colors.white, 0.45)!;
+      final ear = Color.lerp(const Color(0xFFD97706), secondary, 0.38)!;
+      const eye = Color(0xFF0F172A);
+      const cheek = Color(0xFFFB7185);
+
+      drawPixel(2, 0, ear);
+      drawPixel(3, 1, body);
+      drawPixel(7, 0, ear);
+      drawPixel(6, 1, body);
+      for (int x = 2; x <= 8; x++) {
+        for (int y = 2; y <= 5; y++) {
+          drawPixel(x, y, body);
+        }
       }
+      if (isNapping || blinking) {
+        drawPixel(4, 3, ear);
+        drawPixel(7, 3, ear);
+      } else {
+        drawPixel(4, 3, eye);
+        drawPixel(7, 3, eye);
+      }
+      drawPixel(3, 4, cheek);
+      drawPixel(8, 4, cheek);
+      if (isFocusRunning) {
+        drawPixel(3, 3, Colors.white);
+        drawPixel(5, 3, Colors.white);
+        drawPixel(6, 3, Colors.white);
+        drawPixel(8, 3, Colors.white);
+      }
+      for (int x = 2; x <= 8; x++) {
+        for (int y = 6; y <= 8; y++) {
+          drawPixel(
+            x,
+            y,
+            y == 6 ? accent : ((x >= 4 && x <= 6) ? belly : body),
+          );
+        }
+      }
+      final wag = (_time * 4).floor() % 2 == 0 ? 0 : -1;
+      drawPixel(0, 6 + wag, ear);
+      drawPixel(1, 7, body);
+      if (!isNapping) {
+        if (isFocusRunning || stepPhase == 0) {
+          drawPixel(3, 9, ear);
+          drawPixel(7, 9, ear);
+        } else {
+          drawPixel(2, 9, ear);
+          drawPixel(8, 9, ear);
+        }
+      }
+    } else {
+      _renderIllustratedPet(
+        canvas: canvas,
+        cx: cx,
+        baseY: baseY,
+        accent: accent,
+        secondary: secondary,
+        isNapping: isNapping,
+        blinking: blinking,
+        stepPhase: stepPhase,
+      );
     }
 
     if (isFocusRunning) {
@@ -3490,5 +3759,260 @@ class _FocusPetFlameGame extends FlameGame {
         );
       }
     }
+  }
+
+  /// Smooth illustrated vector Flame renderer for Elephant, Tiger, Lion, Puppy, Kitten, Panda, Bunny, Owl & Penguin!
+  void _renderIllustratedPet({
+    required Canvas canvas,
+    required double cx,
+    required double baseY,
+    required Color accent,
+    required Color secondary,
+    required bool isNapping,
+    required bool blinking,
+    required int stepPhase,
+  }) {
+    final spec = _StudyPetCatalog.byId(petId);
+    final dir = _facingRight ? 1.0 : -1.0;
+    final bodyColor = Color.lerp(spec.primaryColor, accent, 0.14)!;
+    final secColor = spec.secondaryColor;
+    final wag = math.sin(_time * 6) * 5.0;
+
+    canvas.save();
+    canvas.translate(cx, baseY);
+    canvas.scale(dir, 1.0);
+
+    // Tail (not for penguin/owl)
+    if (petId != 'owl' && petId != 'penguin') {
+      final tailPaint = Paint()
+        ..color = petId == 'tiger' || petId == 'lion' ? secColor : bodyColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = petId == 'bunny' ? 8 : 5
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(
+        Path()
+          ..moveTo(-20, -18)
+          ..quadraticBezierTo(-34, -28 + wag, -28, -42 + wag),
+        tailPaint,
+      );
+    }
+
+    // Body
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-22, -34, 44, 30),
+        const Radius.circular(18),
+      ),
+      Paint()..color = bodyColor,
+    );
+    // Belly
+    canvas.drawOval(
+      const Rect.fromLTWH(-13, -28, 26, 20),
+      Paint()
+        ..color = petId == 'penguin' || petId == 'panda'
+            ? Colors.white
+            : Color.lerp(bodyColor, Colors.white, 0.55)!,
+    );
+    // Collar
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-16, -35, 32, 5),
+        const Radius.circular(3),
+      ),
+      Paint()..color = accent,
+    );
+
+    // Walking Feet
+    if (!isNapping) {
+      final f1 = (isFocusRunning || stepPhase == 0) ? 0.0 : -4.0;
+      final f2 = (isFocusRunning || stepPhase == 0) ? -4.0 : 0.0;
+      final footColor = petId == 'penguin' ? secColor : bodyColor;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(-16, -6 + f1, 11, 8),
+          const Radius.circular(4),
+        ),
+        Paint()..color = footColor,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(5, -6 + f2, 11, 8),
+          const Radius.circular(4),
+        ),
+        Paint()..color = footColor,
+      );
+    }
+
+    // Species-specific Ears / Mane / Wings
+    if (petId == 'elephant') {
+      canvas.drawOval(
+        const Rect.fromLTWH(-36, -66, 20, 28),
+        Paint()..color = bodyColor,
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(-32, -62, 12, 20),
+        Paint()..color = secColor,
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(16, -66, 20, 28),
+        Paint()..color = bodyColor,
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(20, -62, 12, 20),
+        Paint()..color = secColor,
+      );
+    } else if (petId == 'lion') {
+      canvas.drawCircle(
+        const Offset(0, -52),
+        27,
+        Paint()..color = secColor,
+      );
+    } else if (petId == 'bunny') {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-15, -94, 11, 32),
+          const Radius.circular(6),
+        ),
+        Paint()..color = bodyColor,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(4, -94, 11, 32),
+          const Radius.circular(6),
+        ),
+        Paint()..color = bodyColor,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-12, -88, 5, 22),
+          const Radius.circular(3),
+        ),
+        Paint()..color = secColor,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(7, -88, 5, 22),
+          const Radius.circular(3),
+        ),
+        Paint()..color = secColor,
+      );
+    } else if (petId == 'puppy') {
+      canvas.drawOval(
+        const Rect.fromLTWH(-27, -60, 12, 24),
+        Paint()..color = secColor,
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(15, -60, 12, 24),
+        Paint()..color = secColor,
+      );
+    } else if (petId == 'owl' || petId == 'penguin') {
+      final flap = isFocusRunning ? math.sin(_time * 8) * 3 : 0.0;
+      canvas.drawOval(
+        Rect.fromLTWH(-28, -32 + flap, 10, 22),
+        Paint()..color = Color.lerp(bodyColor, Colors.black, 0.15)!,
+      );
+      canvas.drawOval(
+        Rect.fromLTWH(18, -32 + flap, 10, 22),
+        Paint()..color = Color.lerp(bodyColor, Colors.black, 0.15)!,
+      );
+    } else {
+      final earC = petId == 'panda' ? secColor : bodyColor;
+      canvas.drawCircle(const Offset(-16, -70), 9, Paint()..color = earC);
+      canvas.drawCircle(const Offset(16, -70), 9, Paint()..color = earC);
+    }
+
+    // Head
+    canvas.drawCircle(
+      const Offset(0, -52),
+      22,
+      Paint()..color = bodyColor,
+    );
+
+    // Tiger Stripes / Panda Eye Patches
+    if (petId == 'tiger') {
+      final stripe = Paint()..color = secColor;
+      canvas.drawRect(const Rect.fromLTWH(-3, -72, 6, 7), stripe);
+      canvas.drawRect(const Rect.fromLTWH(-18, -55, 7, 3), stripe);
+      canvas.drawRect(const Rect.fromLTWH(11, -55, 7, 3), stripe);
+    } else if (petId == 'panda') {
+      canvas.drawOval(
+        const Rect.fromLTWH(-15, -60, 10, 12),
+        Paint()..color = secColor,
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(5, -60, 10, 12),
+        Paint()..color = secColor,
+      );
+    }
+
+    // Eyes
+    final eyePaint = Paint()..color = petId == 'panda' ? Colors.white : const Color(0xFF0F172A);
+    if (isNapping || blinking) {
+      final lid = Paint()
+        ..color = const Color(0xFF0F172A)
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke;
+      canvas.drawLine(const Offset(-12, -54), const Offset(-4, -54), lid);
+      canvas.drawLine(const Offset(4, -54), const Offset(12, -54), lid);
+    } else {
+      canvas.drawCircle(const Offset(-8, -54), 3.4, eyePaint);
+      canvas.drawCircle(const Offset(8, -54), 3.4, eyePaint);
+      canvas.drawCircle(const Offset(-7, -55), 1.2, Paint()..color = Colors.white);
+      canvas.drawCircle(const Offset(9, -55), 1.2, Paint()..color = Colors.white);
+    }
+
+    // Study Glasses when Focus Timer is ON!
+    if (isFocusRunning) {
+      final glassPaint = Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0;
+      canvas.drawCircle(const Offset(-8, -54), 6.2, glassPaint);
+      canvas.drawCircle(const Offset(8, -54), 6.2, glassPaint);
+      canvas.drawLine(const Offset(-2, -54), const Offset(2, -54), glassPaint);
+    }
+
+    // Rosy Cheeks
+    canvas.drawCircle(
+      const Offset(-14, -46),
+      3.5,
+      Paint()..color = const Color(0xFFFB7185).withValues(alpha: 0.6),
+    );
+    canvas.drawCircle(
+      const Offset(14, -46),
+      3.5,
+      Paint()..color = const Color(0xFFFB7185).withValues(alpha: 0.6),
+    );
+
+    // Trunk / Beak / Cute Snout
+    if (petId == 'elephant') {
+      final trunkSwing = math.sin(_time * 3) * 3;
+      canvas.drawPath(
+        Path()
+          ..moveTo(2, -46)
+          ..quadraticBezierTo(16, -42, 14 + trunkSwing, -26),
+        Paint()
+          ..color = bodyColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..strokeCap = StrokeCap.round,
+      );
+    } else if (petId == 'owl' || petId == 'penguin') {
+      canvas.drawPath(
+        Path()
+          ..moveTo(-4, -48)
+          ..lineTo(4, -48)
+          ..lineTo(0, -41)
+          ..close(),
+        Paint()..color = const Color(0xFFFB923C),
+      );
+    } else {
+      canvas.drawOval(
+        const Rect.fromLTWH(-4, -48, 8, 5),
+        Paint()..color = const Color(0xFFFB7185),
+      );
+    }
+
+    canvas.restore();
   }
 }
