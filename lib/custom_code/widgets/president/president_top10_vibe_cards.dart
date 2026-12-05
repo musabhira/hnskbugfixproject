@@ -80,7 +80,7 @@ class PresidentTop10Entry {
 
 /// Minimal Scrapbook Story-Card style "Today's Global Rank" Top 10 Card
 /// Uses the signature Kraft paper texture + cream notebook card + PocketTopRankTheme colors (1-10).
-class PresidentTop10GraphCard extends StatelessWidget {
+class PresidentTop10GraphCard extends StatefulWidget {
   final List<PresidentTop10Entry> entries;
   final ValueChanged<PresidentTop10Entry>? onUserTap;
   final EdgeInsetsGeometry? padding;
@@ -93,8 +93,37 @@ class PresidentTop10GraphCard extends StatelessWidget {
   });
 
   @override
+  State<PresidentTop10GraphCard> createState() =>
+      _PresidentTop10GraphCardState();
+}
+
+class _PresidentTop10GraphCardState extends State<PresidentTop10GraphCard> {
+  List<PresidentTop10Entry>? _liveEntries;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLiveTop10();
+  }
+
+  Future<void> _fetchLiveTop10() async {
+    try {
+      final ranked = await PocketRankingService.fetchGlobalLeaderboard(
+        limit: 20,
+        forceRefresh: true,
+      );
+      if (!mounted || ranked.isEmpty) return;
+      final live = <PresidentTop10Entry>[];
+      for (int i = 0; i < ranked.length && i < 10; i++) {
+        live.add(PresidentTop10Entry.fromRankedUser(ranked[i], i + 1));
+      }
+      setState(() => _liveEntries = live);
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final top10 = entries.take(10).toList();
+    final top10 = (_liveEntries ?? widget.entries).take(10).toList();
     final int maxScore = top10.isNotEmpty
         ? top10
             .map((e) => e.pocketScore)
@@ -113,7 +142,8 @@ class PresidentTop10GraphCard extends StatelessWidget {
           CustomPaint(painter: _Top10KraftPaperTexturePainter()),
           SafeArea(
             child: Padding(
-              padding: padding ?? const EdgeInsets.fromLTRB(14, 62, 14, 78),
+              padding:
+                  widget.padding ?? const EdgeInsets.fromLTRB(14, 62, 14, 78),
               child: Container(
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFFDF9),
@@ -205,7 +235,7 @@ class PresidentTop10GraphCard extends StatelessWidget {
                                           child: GestureDetector(
                                             onTap: () {
                                               HapticFeedback.selectionClick();
-                                              onUserTap?.call(entry);
+                                              widget.onUserTap?.call(entry);
                                             },
                                             child: Row(
                                               children: [

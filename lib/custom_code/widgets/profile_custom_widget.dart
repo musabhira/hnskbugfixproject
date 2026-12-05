@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_studio_page.dart';
@@ -492,29 +493,36 @@ class _ProfileCustomWidgetState extends State<ProfileCustomWidget> {
       }
 
       // Sanitize content before saving
-      final sanitizedName = _sanitizeContent(_nameController.text);
-      final internalShopName = sanitizedName.toLowerCase().replaceAll(RegExp(r'\s+'), '-');
+      final sanitizedName = _sanitizeContent(_nameController.text).trim();
       final sanitizedBio = _sanitizeContent(_bioController.text);
 
-      // Ensure public.users row exists without failing if email constraint is touched
+      // Ensure public.users row exists and sync display_name/name without failing if email constraint is touched
       try {
-        final userRow = <String, dynamic>{'id': _currentUserId};
+        final userRow = <String, dynamic>{
+          'id': _currentUserId,
+          'display_name': sanitizedName,
+          'name': sanitizedName,
+        };
         if (currentUser.email != null && currentUser.email!.trim().isNotEmpty) {
           userRow['email'] = currentUser.email!.trim();
         }
         await _supabase.from('users').upsert(userRow, onConflict: 'id');
       } catch (e) {
+        try {
+          await _supabase
+              .from('users')
+              .upsert({'id': _currentUserId}, onConflict: 'id');
+        } catch (_) {}
         debugPrint('Non-critical: users table upsert: $e');
       }
 
-      // Determine robust, collision-free slug
-      String targetSlug = _loadedSlug ?? '';
-      if (targetSlug.isEmpty) {
-        final base = _sanitizeSlug(internalShopName);
-        final baseSlug = base.isNotEmpty ? base : 'mate';
-        final shortUid = _currentUserId!.replaceAll('-', '').substring(0, 5).toLowerCase();
-        targetSlug = '$baseSlug-$shortUid';
-      }
+      // Always regenerate slug from current "Your Name" so username/slug stays 100% synced
+      final base = _sanitizeSlug(
+          sanitizedName.toLowerCase().replaceAll(RegExp(r'\s+'), '-'));
+      final baseSlug = base.isNotEmpty ? base : 'mate';
+      final shortUid =
+          _currentUserId!.replaceAll('-', '').substring(0, 5).toLowerCase();
+      String targetSlug = '$baseSlug-$shortUid';
       try {
         final existingWithSlug = await _supabase
             .from('profile')
@@ -534,8 +542,10 @@ class _ProfileCustomWidgetState extends State<ProfileCustomWidget> {
       final profilePayload = <String, dynamic>{
         'user_id': _currentUserId,
         'name': sanitizedName,
+        'display_name': sanitizedName,
+        'first_name': sanitizedName,
         'profile_image_url': _imageUrl,
-        'shop_name': internalShopName,
+        'shop_name': sanitizedName,
         'slug': targetSlug,
         'phone_no': _phoneNumberController.text.trim().isEmpty ? null : _phoneNumberController.text.trim(),
         'bio': sanitizedBio,
@@ -618,6 +628,7 @@ class _ProfileCustomWidgetState extends State<ProfileCustomWidget> {
         await prefs.setString('cached_profile_$_currentUserId', jsonEncode(profilePayload));
         await prefs.setString('profile_cache_$_currentUserId', jsonEncode(profilePayload));
         await prefs.remove('cached_stats_$_currentUserId');
+        PocketRankingService.invalidateCache();
         await PocketLanguageService.setNativeLanguage(selectedNativeLanguage, userId: _currentUserId);
         await PocketLearningTrackService.setTrack(
           selectedTargetLanguage == 'German'
@@ -842,6 +853,7 @@ class _ProfileCustomWidgetState extends State<ProfileCustomWidget> {
         await prefs.remove('profile_cache_$_currentUserId');
         await prefs.remove('cached_profile_$_currentUserId');
         await prefs.remove('cached_stats_$_currentUserId');
+        PocketRankingService.invalidateCache();
 
         // Clear controllers locally
         _nameController.clear();
