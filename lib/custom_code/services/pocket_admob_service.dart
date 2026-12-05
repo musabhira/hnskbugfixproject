@@ -985,8 +985,25 @@ class PocketAdMobService {
   bool isUserVipSync() {
     if (_adminAdPreviewOverride) return false;
     final currentUid = SupaFlow.client.auth.currentUser?.id;
-    if (currentUid == null || currentUid.isEmpty) return false;
-    if (_cachedVipUid == currentUid && _cachedIsVip != null) {
+    if (currentUid == null || currentUid.isEmpty) {
+      if (_cachedVipUid != null) {
+        _cachedVipUid = null;
+        _cachedIsVip = false;
+        _cachedVipTimestamp = null;
+        vipEntitlementNotifier.value = false;
+      }
+      return false;
+    }
+    if (_cachedVipUid != currentUid) {
+      // Account changed synchronously before onAuthStateChange fired:
+      // immediately reset to Free (false) so Free users never inherit VIP cache!
+      _cachedVipUid = currentUid;
+      _cachedIsVip = null;
+      _cachedVipTimestamp = null;
+      vipEntitlementNotifier.value = false;
+      return false;
+    }
+    if (_cachedIsVip != null) {
       return _cachedIsVip!;
     }
     return false;
@@ -1035,9 +1052,14 @@ class PocketAdMobService {
         if (!isVip) {
           preloadAds();
           preloadAppOpenAds();
+        } else {
+          PocketAdPreloadManager.instance.disposePreloadedAds();
         }
       });
     });
+    // Start preloading immediately for Free accounts (disposed if DB confirms VIP)
+    preloadAds();
+    preloadAppOpenAds();
   }
 
   /// 🚪 Called when user signs out
@@ -2943,6 +2965,8 @@ class _PocketNativeAdCardState extends State<PocketNativeAdCard>
   @override
   void initState() {
     super.initState();
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .addListener(_onVipEntitlementChanged);
     // 👑 Synchronous VIP check: if already confirmed VIP, skip immediately
     if (!widget.forceFreeMode && PocketAdMobService.instance.isUserVipSync()) {
       _isVip = true;
@@ -2959,6 +2983,22 @@ class _PocketNativeAdCardState extends State<PocketNativeAdCard>
       widget.onStatusChange?.call('LOADED',
           'From Persistent Cache (${reusable.size.width}x${reusable.size.height})');
     } else {
+      _checkVipAndLoad();
+    }
+  }
+
+  void _onVipEntitlementChanged() {
+    if (!mounted || widget.forceFreeMode) return;
+    final vip = PocketAdMobService.instance.vipEntitlementNotifier.value;
+    if (vip && !_isVip) {
+      _bannerAd?.dispose();
+      _bannerAd = null;
+      setState(() {
+        _isVip = true;
+        _isLoaded = false;
+      });
+    } else if (!vip && _isVip) {
+      setState(() => _isVip = false);
       _checkVipAndLoad();
     }
   }
@@ -3074,6 +3114,8 @@ class _PocketNativeAdCardState extends State<PocketNativeAdCard>
 
   @override
   void dispose() {
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .removeListener(_onVipEntitlementChanged);
     PocketAdPreloadManager.instance.releaseAd(widget.placement, _bannerAd);
     super.dispose();
   }
@@ -4633,6 +4675,8 @@ class _PocketBannerAdWidgetState extends State<PocketBannerAdWidget> {
   @override
   void initState() {
     super.initState();
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .addListener(_onVipChanged);
     // ⚡ Fast synchronous check: if confirmed VIP, suppress immediately
     if (PocketAdMobService.instance.isUserVipSync()) {
       _isVip = true;
@@ -4650,19 +4694,44 @@ class _PocketBannerAdWidgetState extends State<PocketBannerAdWidget> {
     }
   }
 
-  Future<void> _initBanner() async {
-    final vip = await PocketAdMobService.instance.isUserVip();
-    if (vip) {
-      if (mounted) setState(() => _isVip = true);
-      return;
+  void _onVipChanged() {
+    if (!mounted) return;
+    final vip = PocketAdMobService.instance.vipEntitlementNotifier.value;
+    if (vip && !_isVip) {
+      _bannerAd?.dispose();
+      _bannerAd = null;
+      setState(() {
+        _isVip = true;
+        _isLoaded = false;
+      });
+    } else if (!vip && _isVip) {
+      setState(() => _isVip = false);
+      _initBanner();
     }
+  }
 
+  Future<void> _initBanner() async {
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
       if (mounted) setState(() => _isLoaded = true);
       return;
     }
 
-    _loadBanner(PocketAdMobService.instance.bannerAdUnitId);
+    if (!PocketAdMobService.instance.isUserVipSync()) {
+      _loadBanner(PocketAdMobService.instance.bannerAdUnitId);
+      PocketAdMobService.instance.isUserVip().then((vip) {
+        if (vip && mounted) {
+          _bannerAd?.dispose();
+          _bannerAd = null;
+          setState(() {
+            _isVip = true;
+            _isLoaded = false;
+          });
+        }
+      });
+      return;
+    }
+
+    if (mounted) setState(() => _isVip = true);
   }
 
   void _loadBanner(String unitId) {
@@ -4712,6 +4781,8 @@ class _PocketBannerAdWidgetState extends State<PocketBannerAdWidget> {
 
   @override
   void dispose() {
+    PocketAdMobService.instance.vipEntitlementNotifier
+        .removeListener(_onVipChanged);
     PocketAdPreloadManager.instance
         .releaseAd(PocketAdPlacement.banner, _bannerAd);
     super.dispose();
