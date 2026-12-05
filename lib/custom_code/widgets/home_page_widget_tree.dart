@@ -400,33 +400,56 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
       _checkEulaAndRedirect();
       _loadVibesFilterInitial();
       _checkOnboarding();
-      _promptSyncContactsOnce();
       AppStoreReviewService.fetchRemoteReviewConfig();
       PocketConnectivityGuardService.ensureConnected(context,
           isBlocking: false);
-      Future.delayed(const Duration(seconds: 4), () {
+      () async {
+        final showedContactsPrompt = await _promptSyncContactsOnce();
+        if (showedContactsPrompt || !mounted) return;
+        await Future.delayed(const Duration(seconds: 4));
+        if (!mounted) return;
+        final uid = supabase.auth.currentUser?.id;
+        if (uid != null) {
+          final prefs = await SharedPreferences.getInstance();
+          final eulaOk = prefs.getBool('eula_accepted_$uid') ?? false;
+          final firstVisitDone =
+              prefs.getBool('pocket_contacts_first_visit_seen_$uid') ?? false;
+          if (!eulaOk || !firstVisitDone) return;
+        }
         if (mounted) {
           PocketVipPromoInterstitialDialog.maybeShowOnHome(context);
         }
-      });
+      }();
     });
   }
 
-  Future<void> _promptSyncContactsOnce() async {
+  Future<bool> _promptSyncContactsOnce() async {
     final uid = supabase.auth.currentUser?.id;
-    if (uid == null) return;
+    if (uid == null) return false;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool('pocket_contacts_sync_prompted_$uid') == true) return;
+      // Never stack on top of EULA or show on the user's very first entry
+      final eulaAccepted = prefs.getBool('eula_accepted_$uid') ?? false;
+      if (!eulaAccepted) {
+        await prefs.setBool('pocket_contacts_first_visit_seen_$uid', true);
+        return false;
+      }
+      if (prefs.getBool('pocket_contacts_first_visit_seen_$uid') != true) {
+        await prefs.setBool('pocket_contacts_first_visit_seen_$uid', true);
+        return false;
+      }
+      if (prefs.getBool('pocket_contacts_sync_prompted_$uid') == true) {
+        return false;
+      }
       final alreadySynced =
           await ContactsNameService().hasContactsSyncedOrPermitted();
       if (alreadySynced) {
         await prefs.setBool('pocket_contacts_sync_prompted_$uid', true);
-        return;
+        return false;
       }
       await prefs.setBool('pocket_contacts_sync_prompted_$uid', true);
       await Future.delayed(const Duration(seconds: 2));
-      if (!mounted) return;
+      if (!mounted) return false;
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -476,7 +499,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
           ],
         ),
       );
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _checkOnboarding() async {
@@ -551,13 +577,24 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     }
 
     if (mounted) {
-      await NewUserOnboardingDialog.checkAndShow(
-        context,
-        userId: user?.id,
-        onStartCall: () {
-          _showMatchmakingModal(context, profileId ?? '');
-        },
-      );
+      bool allowNewUserDialog = true;
+      if (user != null) {
+        final prefs = await SharedPreferences.getInstance();
+        final eulaAccepted = prefs.getBool('eula_accepted_${user.id}') ?? false;
+        final firstVisitDone =
+            prefs.getBool('pocket_contacts_first_visit_seen_${user.id}') ??
+                false;
+        allowNewUserDialog = eulaAccepted && firstVisitDone;
+      }
+      if (allowNewUserDialog && mounted) {
+        await NewUserOnboardingDialog.checkAndShow(
+          context,
+          userId: user?.id,
+          onStartCall: () {
+            _showMatchmakingModal(context, profileId ?? '');
+          },
+        );
+      }
     }
   }
 
