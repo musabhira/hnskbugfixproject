@@ -81,6 +81,7 @@ import '../german_90day/games/german_spoken_avatar_simulator_page.dart';
 import '../german_90day/games/german_day_concept_chat_page.dart';
 import 'arabic_day1_step1_avatar_chat_page.dart';
 import 'curriculum_data/arabic_day1_english_ui_data.dart';
+import 'curriculum_data/arabic_day2_english_ui_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 
@@ -291,7 +292,8 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => widget.day == 1 ? 15 : 20;
+  int get _totalSteps =>
+      widget.day == 1 ? 15 : (widget.day == 2 ? 14 : 20);
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -1570,6 +1572,13 @@ class _ArabicDayOpenWorldAdventurePageState
                 day: day,
                 customKey: ArabicDay1EnglishUiData.day1SecretKey,
                 customDrills: ArabicDay1EnglishUiData.day1SecretDrills,
+              );
+            } else if (day == 2) {
+              PocketSecretCodeFullScreenPage.open(
+                context,
+                day: day,
+                customKey: ArabicDay2EnglishUiData.day2SecretKey,
+                customDrills: ArabicDay2EnglishUiData.day2SecretDrills,
               );
             } else {
               ArabicSecretCodeFullScreenPage.open(context, day: day);
@@ -3847,45 +3856,34 @@ class _ArabicDayOpenWorldAdventurePageState
     if (widget.day == 2) {
       switch (s) {
         case 1:
-          return const _StepInfo('Arabic Numbers 1–10 (واحد – عشرة)', '🔢', Color(0xFFFFCE00));
+          return const _StepInfo('Arabic Numbers Spelling (1–10)', '🔢', Color(0xFFFFCE00));
         case 2:
-          return const _StepInfo('Arabic Numbers 11–20 (أحد عشر – عشرون)', '🔢', Color(0xFF00E5FF));
+          return const _StepInfo('Arabic Sentence Builder', '🧩', Color(0xFF00E5FF));
         case 3:
-          return const _StepInfo('Number Balloon Pop (1–20)', '🎈', Color(0xFF38BDF8));
-        case 4:
-          return const _StepInfo('Arabic Number Spelling', '⌨️', Color(0xFF10B981));
-        case 5:
-          return const _StepInfo('Pronouns (أنا، أنتَ، نحن)', '🗣️', Color(0xFFF59E0B));
-        case 6:
-          return const _StepInfo('Write Arabic Numbers 1–10', '✍️', Color(0xFF06B6D4), isNew: true);
-        case 7:
           return const _StepInfo('Everyday Objects Drive', '🚗', Color(0xFF38BDF8));
+        case 4:
+          return const _StepInfo('Spoken Arabic Practice', '🎙️', Color(0xFFF59E0B));
+        case 5:
+          return const _StepInfo('Useful Arabic Phrases', '💬', Color(0xFF06B6D4));
+        case 6:
+          return const _StepInfo('Arabic Reading', '📖', Color(0xFF10B981));
+        case 7:
+          return const _StepInfo('Arabic Verb', '⏳', Color(0xFFFF9100));
         case 8:
-          return const _StepInfo('Gender Lab (مذكر / مؤنث)', '⚖️', Color(0xFFFFCE00));
+          return const _StepInfo('Arabic Chat Reply', '💬', Color(0xFF00E676));
         case 9:
-          return const _StepInfo('Arabic Reading Room: Day 2', '📖', Color(0xFF10B981));
+          return const _StepInfo('Arabic Negative', '🔄', Color(0xFF38BDF8));
         case 10:
-          return const _StepInfo('Nominal Sentences (أنا طالب)', '⏳', Color(0xFFFF9100));
+          return const _StepInfo('Arabic Speech', '🎙️', Color(0xFFEC4899));
         case 11:
-          return const _StepInfo('Possession (عندي، لديك)', '💬', Color(0xFF38BDF8));
+          return const _StepInfo('Arabic Grammar (أَفْعَلُ / يَفْعَلُ)', '📜', Color(0xFFFFD700));
         case 12:
-          return const _StepInfo('2–3 Word Arabic Builder', '🧩', Color(0xFFFFD700));
+          return const _StepInfo('Arabic House Attack', '⚔️', Color(0xFFEF4444));
         case 13:
-          return const _StepInfo('Pattern Phrase (اسمي...)', '🧱', Color(0xFFEC4899));
+          return const _StepInfo('Arabic Pattern Exam (مَاذَا)', '🧩', Color(0xFF60A5FA));
         case 14:
-          return const _StepInfo('Simple Negation (لا / ليس)', '🔄', Color(0xFF60A5FA));
-        case 15:
-          return const _StepInfo('Quick Arabic Chat Reply', '💬', Color(0xFF00E676));
-        case 16:
-          return const _StepInfo('Polite Phrases (من فضلك، شكراً)', '🙏', Color(0xFF06B6D4));
-        case 17:
-          return const _StepInfo('Simple Questions (ما اسمك؟)', '❓', Color(0xFFA855F7));
-        case 18:
-          return const _StepInfo('Spoken Arabic Avatar Chat', '🎙️', Color(0xFFE11D48));
-        case 19:
-          return const _StepInfo('Citadel Quest: Arabic Day 2', '⚔️', Color(0xFFEF4444));
-        case 20:
-          return const _StepInfo('Day 2 Final Mastery & Gate Prep', '🏆', Color(0xFFD95D39));
+        default:
+          return const _StepInfo('Arabic Speak Practice', '🎙️', Color(0xFFA855F7));
       }
     }
     switch (s) {
@@ -4066,181 +4064,133 @@ class _ArabicDayOpenWorldAdventurePageState
     const int day = 2;
     switch (s) {
       case 1:
-        await GermanDayConceptChatPage.show(
+        await PocketEssentialSpellingPage.show(
           context,
           day: day,
-          stepIndex: 1,
-          mode: GermanConceptChatMode.conceptRoom,
           userId: uid,
+          customWords: ArabicDay2EnglishUiData.day2SpellingWords,
           onStepFinished: (_) => _onStepCompleted(1),
         );
         return;
       case 2:
-        await GermanDayConceptChatPage.show(
+        await PocketSentenceBuilderGamePage.show(
           context,
           day: day,
-          stepIndex: 2,
-          mode: GermanConceptChatMode.day1Vocab20,
           userId: uid,
+          customRounds: ArabicDay2EnglishUiData.day2SentenceRounds,
           onStepFinished: (_) => _onStepCompleted(2),
         );
         return;
       case 3:
-        await GermanAlphabetBalloonSkyGamePage.show(
+        await PocketDay1Step2AvatarChatPage.show(
           context,
           userId: uid,
-          onCompleted: () => _onStepCompleted(3),
+          stepIndex: 3,
+          customCheckpoints: ArabicDay2EnglishUiData.day2VocabCheckpoints,
+          onStepFinished: (_) => _onStepCompleted(3),
         );
         return;
       case 4:
-        await GermanEssentialSpellingPage.show(
+        final res = await PocketSpokenAvatarSimulatorPage.launch(
           context,
           day: day,
-          userId: uid,
-          onStepFinished: (_) => _onStepCompleted(4),
+          customPlan: ArabicDay2EnglishUiData.day2SpokenPlan,
+          onCompleted: () => _onStepCompleted(4),
         );
+        if (res == true) await _onStepCompleted(4);
         return;
       case 5:
-        await GermanDayConceptChatPage.show(
+        await PocketUsefulPhrasesGamePage.show(
           context,
           day: day,
-          stepIndex: 5,
-          mode: GermanConceptChatMode.conceptRoom,
           userId: uid,
+          customDayPhrases: ArabicDay2EnglishUiData.day2UsefulPhrases,
           onStepFinished: (_) => _onStepCompleted(5),
         );
         return;
       case 6:
-        await GermanAlphabetWritingGamePage.show(
+        await PocketDay1Step5AvatarChatPage.show(
           context,
           day: day,
           stepIndex: 6,
-          range: 'NUMBERS',
           userId: uid,
+          customPassages: ArabicDay2EnglishUiData.day2ReadingPassages,
           onStepFinished: (_) => _onStepCompleted(6),
         );
         return;
       case 7:
-        await GermanVocabOpenWorldDrivePage.show(
+        await PocketVerbTimelineGamePage.show(
           context,
           day: day,
-          stepIndex: 7,
           userId: uid,
-          onCompleted: () => _onStepCompleted(7),
+          customItems: ArabicDay2EnglishUiData.day2VerbTimelines,
+          onStepFinished: (_) => _onStepCompleted(7),
         );
         return;
       case 8:
-        await GermanArticleGenderGamePage.show(
+        await PocketChatReplyBuilderPage.show(
           context,
           day: day,
-          stepIndex: 8,
           userId: uid,
+          customScenarios: ArabicDay2EnglishUiData.day2ChatReplyScenarios,
           onStepFinished: (_) => _onStepCompleted(8),
         );
         return;
       case 9:
-        await GermanReadingRoomPage.show(
+        await PocketNegativeSentenceBuilderPage.show(
           context,
           day: day,
-          stepIndex: 9,
           userId: uid,
+          customRounds: ArabicDay2EnglishUiData.day2NegativeRounds,
           onStepFinished: (_) => _onStepCompleted(9),
         );
         return;
       case 10:
-        await GermanVerbTimelineGamePage.show(
+        await PocketMiniSpeechPracticePage.show(
           context,
           day: day,
           userId: uid,
+          customTopics: ArabicDay2EnglishUiData.day2MiniSpeechTopics,
           onStepFinished: (_) => _onStepCompleted(10),
         );
         return;
       case 11:
-        await GermanDayConceptChatPage.show(
+        await PocketVerbTimelineGamePage.show(
           context,
           day: day,
-          stepIndex: 11,
-          mode: GermanConceptChatMode.conceptRoom,
           userId: uid,
+          customItems: ArabicDay2EnglishUiData.day2GrammarTimelines,
           onStepFinished: (_) => _onStepCompleted(11),
         );
         return;
       case 12:
-        await GermanSentenceBuilderGamePage.show(
+        await PocketHouseAttackPage.show(
           context,
           day: day,
+          stepIndex: 12,
           userId: uid,
+          isArabicMode: true,
+          customQuestions: ArabicDay2EnglishUiData.day2HouseAttackQuestions,
           onStepFinished: (_) => _onStepCompleted(12),
         );
         return;
       case 13:
-        await GermanPatternPhraseBuilderPage.show(
+        await PocketPatternPhraseBuilderPage.show(
           context,
           day: day,
           stepIndex: 13,
+          isArabicMode: true,
           onStepFinished: (_) => _onStepCompleted(13),
         );
         return;
       case 14:
-        await GermanNegativeSentenceBuilderPage.show(
-          context,
-          day: day,
-          userId: uid,
-          onStepFinished: (_) => _onStepCompleted(14),
-        );
-        return;
-      case 15:
-        await GermanChatReplyBuilderPage.show(
-          context,
-          day: day,
-          userId: uid,
-          onStepFinished: (_) => _onStepCompleted(15),
-        );
-        return;
-      case 16:
-        await GermanUsefulPhrasesGamePage.show(
-          context,
-          day: day,
-          userId: uid,
-          onStepFinished: (_) => _onStepCompleted(16),
-        );
-        return;
-      case 17:
-        await GermanDayConceptChatPage.show(
-          context,
-          day: day,
-          stepIndex: 17,
-          mode: GermanConceptChatMode.spokenDialogue,
-          userId: uid,
-          onStepFinished: (_) => _onStepCompleted(17),
-        );
-        return;
-      case 18:
-        final res = await GermanSpokenAvatarSimulatorPage.launch(
-          context,
-          day: day,
-          onCompleted: () => _onStepCompleted(18),
-        );
-        if (res == true) {
-          await _onStepCompleted(18);
-        }
-        return;
-      case 19:
-        await GermanArticleGenderGamePage.show(
-          context,
-          day: day,
-          stepIndex: 19,
-          userId: uid,
-          onStepFinished: (_) => _onStepCompleted(19),
-        );
-        return;
-      case 20:
       default:
-        await GermanPatternPhraseBuilderPage.show(
+        await PocketDay21WritingFeedbackModal.show(
           context,
           day: day,
-          stepIndex: 20,
-          onStepFinished: (_) => _onStepCompleted(20),
+          speakOnly: true,
+          isArabicMode: true,
+          onStepCompleted: () => _onStepCompleted(14),
         );
         return;
     }

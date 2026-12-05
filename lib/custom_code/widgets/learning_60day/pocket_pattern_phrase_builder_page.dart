@@ -180,11 +180,84 @@ class _PocketPatternPhraseBuilderPageState
     ],
   );
 
+  static const _PatternFamily _arabicDay2PatternFamily = _PatternFamily(
+    rootWord: 'مَاذَا (Matha)',
+    title: 'Arabic "مَاذَا" (What) Pattern',
+    items: [
+      _PatternPhraseItem(
+        en: 'مَاذَا تَفْعَلُ؟  (Matha tafaal?)',
+        ml: 'നീ എന്താണ് ചെയ്യുന്നത്?',
+        ta: 'நீ என்ன செய்கிறாய்?',
+        hi: 'तुम क्या कर रहे हो?',
+        kn: 'ನೀನು ಏನು ಮಾಡುತ್ತಿದ್ದೀಯಾ?',
+        te: 'నువ్వు ఏం చేస్తున్నావు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَاذَا تَأْكُلُ؟  (Matha takul?)',
+        ml: 'നീ എന്താണ് കഴിക്കുന്നത്?',
+        ta: 'நீ என்ன சாப்பிடுகிறாய்?',
+        hi: 'तुम क्या खा रहे हो?',
+        kn: 'ನೀನು ಏನು ತಿನ್ನುತ್ತಿದ್ದೀಯಾ?',
+        te: 'నువ్వు ఏం తింటున్నావు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَاذَا تَشْرَبُ؟  (Matha tashrab?)',
+        ml: 'നീ എന്താണ് കുടിക്കുന്നത്?',
+        ta: 'நீ என்ன குடிக்கிறாய்?',
+        hi: 'तुम क्या पी रहे हो?',
+        kn: 'ನೀನು ಏನು ಕುಡಿಯುತ್ತಿದ್ದೀಯಾ?',
+        te: 'నువ్వు ఏం తాగుతున్నావు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَاذَا تَقْرَأُ؟  (Matha taqra?)',
+        ml: 'നീ എന്താണ് വായിക്കുന്നത്?',
+        ta: 'நீ என்ன படிக்கிறாய்?',
+        hi: 'तुम क्या पढ़ रहे हो?',
+        kn: 'ನೀನು ಏನು ಓದುತ್ತಿದ್ದೀಯಾ?',
+        te: 'నువ్వు ఏం చదువుతున్నావు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَاذَا تَكْتُبُ؟  (Matha taktub?)',
+        ml: 'നീ എന്താണ് എഴുതുന്നത്?',
+        ta: 'நீ என்ன எழுதுகிறாய்?',
+        hi: 'तुम क्या लिख रहे हो?',
+        kn: 'ನೀನು ಏನು ಬರೆಯುತ್ತಿದ್ದೀಯಾ?',
+        te: 'నువ్వు ఏం రాస్తున్నావు?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَاذَا تُرِيدُ؟  (Matha tureed?)',
+        ml: 'നിനക്ക് എന്താണ് വേണ്ടത്?',
+        ta: 'உனக்கு என்ன வேண்டும்?',
+        hi: 'तुम्हें क्या चाहिए?',
+        kn: 'ನಿನಗೆ ಏನು ಬೇಕು?',
+        te: 'నీకు ఏం కావాలి?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَاذَا عِنْدَكَ؟  (Matha indak?)',
+        ml: 'നിന്റെ കയ്യിൽ എന്താണ് ഉള്ളത്?',
+        ta: 'உன்னிடம் என்ன உள்ளது?',
+        hi: 'तुम्हारे पास क्या है?',
+        kn: 'ನಿನ್ನ ಬಳಿ ಏನಿದೆ?',
+        te: 'నీ దగ్గర ఏముంది?',
+      ),
+      _PatternPhraseItem(
+        en: 'مَاذَا تَرَى؟  (Matha tara?)',
+        ml: 'നീ എന്താണ് കാണുന്നത്?',
+        ta: 'நீ என்ன பார்க்கிறாய்?',
+        hi: 'तुम क्या देख रहे हो?',
+        kn: 'ನೀನು ಏನು ನೋಡುತ್ತಿದ್ದೀಯಾ?',
+        te: 'నువ్వు ఏం చూస్తున్నావు?',
+      ),
+    ],
+  );
+
   @override
   void initState() {
     super.initState();
     _family = widget.isArabicMode
-        ? _arabicDay1PatternFamily
+        ? (widget.day == 2
+            ? _arabicDay2PatternFamily
+            : _arabicDay1PatternFamily)
         : _getFamilyForDay(widget.day);
     _examQueue = List<_PatternPhraseItem>.from(_family.items)..shuffle();
     _prepareOptions();
