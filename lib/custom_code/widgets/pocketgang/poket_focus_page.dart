@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:flame/game.dart' show FlameGame, GameWidget;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -1111,15 +1112,19 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        // 🐾 Interactive Pixel Focus Pet Habitat
+        // 🐾 Interactive Flame Pixel Focus Pet Habitat (~half screen)
         _PixelFocusPetCard(
           theme: t,
           scopeKey: _scopeKey,
           isFocusRunning: _isRunning,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
-        // 📝 Minimal Quick Notes Card
+        // ⏱️ Minimal Start Focus Strip right above Quick Notes
+        _buildMinimalTimerStrip(t, mins, secs),
+        const SizedBox(height: 10),
+
+        // 📝 Minimal Quick Notes Card (Full-Screen Note Editor)
         _buildQuickNotesCard(t),
         const SizedBox(height: 14),
 
@@ -2466,6 +2471,123 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     );
   }
 
+  Widget _buildMinimalTimerStrip(
+      PocketSpendCoupleTheme t, String mins, String secs) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: t.cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: (_isRunning ? t.accent : t.borderColor),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            _isRunning ? Icons.auto_stories_rounded : Icons.timer_outlined,
+            color: t.accent,
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '$mins:$secs',
+            style: GoogleFonts.robotoMono(
+              color: t.textColor,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _isRunning ? 'Focusing • $_selectedSubject' : _selectedSubject,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                color: t.subTextColor,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: _toggleTimer,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: t.accent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    color: t.onAccentTextColor,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    _isRunning ? 'Pause' : 'Start Focus',
+                    style: GoogleFonts.outfit(
+                      color: t.onAccentTextColor,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openFullScreenNoteEditor({Map<String, dynamic>? existing}) async {
+    final result = await Navigator.of(context).push<Map<String, String>>(
+      MaterialPageRoute(
+        builder: (_) => _FullScreenQuickNotePage(
+          theme: _theme,
+          initialTitle: existing?['title']?.toString() ?? '',
+          initialContent: existing?['content']?.toString() ?? '',
+        ),
+      ),
+    );
+    if (result == null) return;
+    final title = (result['title'] ?? '').trim();
+    final content = (result['content'] ?? '').trim();
+    if (title.isEmpty && content.isEmpty) return;
+
+    List<Map<String, dynamic>> updated;
+    if (existing != null) {
+      updated = _notes.map((n) {
+        if (n['id'] == existing['id']) {
+          return {
+            ...n,
+            'title': title.isEmpty ? 'Note' : title,
+            'content': content,
+            'updated_at': DateTime.now().toIso8601String(),
+          };
+        }
+        return n;
+      }).toList();
+    } else {
+      final entry = {
+        'id': DateTime.now().millisecondsSinceEpoch.toString(),
+        'subject': _selectedSubject,
+        'title': title.isEmpty ? 'Quick Note' : title,
+        'content': content,
+        'date': _todayKey,
+        'created_at': DateTime.now().toIso8601String(),
+      };
+      updated = [entry, ..._notes];
+    }
+    setState(() => _notes = updated);
+    await _persist('notes', updated);
+  }
+
   Widget _buildQuickNotesCard(PocketSpendCoupleTheme t) {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -2483,7 +2605,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Quick Notes',
+                  'Quick Notes (${_notes.length})',
                   style: GoogleFonts.outfit(
                     color: t.textColor,
                     fontSize: 14,
@@ -2492,7 +2614,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
                 ),
               ),
               GestureDetector(
-                onTap: _openAddNoteDialog,
+                onTap: () => _openFullScreenNoteEditor(),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -2523,7 +2645,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
           if (_notes.isEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'Tap + Add to jot down quick study notes or ideas.',
+              'Tap + Add to open a full-screen note pad.',
               style: GoogleFonts.inter(
                 color: t.subTextColor,
                 fontSize: 11.5,
@@ -2531,58 +2653,61 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
             ),
           ] else ...[
             const SizedBox(height: 8),
-            ..._notes.take(3).map((n) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: t.bgGradient.first.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: t.borderColor),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if ((n['title']?.toString() ?? '').isNotEmpty)
-                            Text(
-                              n['title'].toString(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: t.textColor,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+            ..._notes.map((n) {
+              return GestureDetector(
+                onTap: () => _openFullScreenNoteEditor(existing: n),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: t.bgGradient.first.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: t.borderColor),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if ((n['title']?.toString() ?? '').isNotEmpty)
+                              Text(
+                                n['title'].toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  color: t.textColor,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          if ((n['content']?.toString() ?? '').isNotEmpty)
-                            Text(
-                              n['content'].toString(),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                color: t.subTextColor,
-                                fontSize: 11.5,
+                            if ((n['content']?.toString() ?? '').isNotEmpty)
+                              Text(
+                                n['content'].toString(),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  color: t.subTextColor,
+                                  fontSize: 11.5,
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.delete_outline_rounded,
-                          color: t.subTextColor, size: 16),
-                      onPressed: () async {
-                        final copy = List<Map<String, dynamic>>.from(_notes)
-                          ..removeWhere((item) => item['id'] == n['id']);
-                        setState(() => _notes = copy);
-                        await _persist('notes', copy);
-                      },
-                    ),
-                  ],
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: t.subTextColor, size: 16),
+                        onPressed: () async {
+                          final copy = List<Map<String, dynamic>>.from(_notes)
+                            ..removeWhere((item) => item['id'] == n['id']);
+                          setState(() => _notes = copy);
+                          await _persist('notes', copy);
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               );
             }),
@@ -2632,7 +2757,157 @@ class _FloatingPixelHeart {
   });
 }
 
-/// 🐾 Interactive Pixel Focus Pet Habitat (home objects, theme-synced pet & atmosphere, focus mode!)
+/// 📝 Full-Screen Plain Note Pad (Save bar sits cleanly above the keyboard!)
+class _FullScreenQuickNotePage extends StatefulWidget {
+  final PocketSpendCoupleTheme theme;
+  final String initialTitle;
+  final String initialContent;
+
+  const _FullScreenQuickNotePage({
+    required this.theme,
+    this.initialTitle = '',
+    this.initialContent = '',
+  });
+
+  @override
+  State<_FullScreenQuickNotePage> createState() =>
+      _FullScreenQuickNotePageState();
+}
+
+class _FullScreenQuickNotePageState extends State<_FullScreenQuickNotePage> {
+  late final TextEditingController _titleCtrl;
+  late final TextEditingController _contentCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl = TextEditingController(text: widget.initialTitle);
+    _contentCtrl = TextEditingController(text: widget.initialContent);
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _contentCtrl.dispose();
+    super.dispose();
+  }
+
+  void _saveAndClose() {
+    Navigator.of(context).pop({
+      'title': _titleCtrl.text,
+      'content': _contentCtrl.text,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.theme;
+    return Scaffold(
+      backgroundColor: t.bgGradient.first,
+      resizeToAvoidBottomInset: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.close_rounded, color: t.textColor),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'Quick Note',
+          style: GoogleFonts.outfit(
+            color: t.textColor,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _titleCtrl,
+                      style: GoogleFonts.outfit(
+                        color: t.textColor,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Title (optional)',
+                        hintStyle: GoogleFonts.outfit(
+                          color: t.subTextColor.withValues(alpha: 0.6),
+                        ),
+                        border: InputBorder.none,
+                      ),
+                    ),
+                    Divider(color: t.borderColor, height: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: _contentCtrl,
+                        autofocus: true,
+                        maxLines: null,
+                        expands: true,
+                        textAlignVertical: TextAlignVertical.top,
+                        style: GoogleFonts.inter(
+                          color: t.textColor,
+                          fontSize: 15,
+                          height: 1.55,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Write your notes, ideas, or study points here...',
+                          hintStyle: GoogleFonts.inter(
+                            color: t.subTextColor.withValues(alpha: 0.55),
+                          ),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Sticky Save Bar directly above the keyboard
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              decoration: BoxDecoration(
+                color: t.cardColor,
+                border: Border(top: BorderSide(color: t.borderColor)),
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton.icon(
+                  onPressed: _saveAndClose,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: t.accent,
+                    foregroundColor: t.onAccentTextColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.check_rounded, size: 20),
+                  label: Text(
+                    'Save Note',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 🐾 Flame-Powered Scenic Focus Pet World (~half screen, mountains, clouds, sleep Zzz, & study focus mode!)
 class _PixelFocusPetCard extends StatefulWidget {
   final PocketSpendCoupleTheme theme;
   final String scopeKey;
@@ -2648,65 +2923,25 @@ class _PixelFocusPetCard extends StatefulWidget {
   State<_PixelFocusPetCard> createState() => _PixelFocusPetCardState();
 }
 
-class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
-    with TickerProviderStateMixin {
-  late final AnimationController _walkCtrl;
-  late final AnimationController _jumpCtrl;
-  final List<_FloatingPixelHeart> _hearts = [];
-  double _petX = 0.5;
-  bool _facingRight = true;
+class _PixelFocusPetCardState extends State<_PixelFocusPetCard> {
+  late final _FocusPetFlameGame _game;
   int _loveCount = 0;
-  int _heartSeq = 0;
-  int _tick = 0;
-  int _pauseTicks = 0;
-  final math.Random _rng = math.Random();
 
   @override
   void initState() {
     super.initState();
-    _loadLoveCount();
-    _walkCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 50),
-    )..addListener(() {
-        if (!mounted) return;
-        setState(() {
-          _tick++;
-          if (_pauseTicks > 0 && !widget.isFocusRunning) {
-            _pauseTicks--;
-          } else {
-            final speed = widget.isFocusRunning ? 0.0085 : 0.0048;
-            if (_facingRight) {
-              _petX += speed;
-              if (_petX >= 0.82) {
-                _petX = 0.82;
-                _facingRight = false;
-                if (!widget.isFocusRunning) _pauseTicks = 24;
-              }
-            } else {
-              _petX -= speed;
-              if (_petX <= 0.22) {
-                _petX = 0.22;
-                _facingRight = true;
-                if (!widget.isFocusRunning) _pauseTicks = 24;
-              }
-            }
-            if (!widget.isFocusRunning && _tick % 140 == 0) {
-              _pauseTicks = 20;
-            }
-          }
-          for (final h in _hearts) {
-            h.progress += 0.038;
-          }
-          _hearts.removeWhere((h) => h.progress >= 1.0);
-        });
-      });
-    _walkCtrl.repeat();
-
-    _jumpCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 420),
+    _game = _FocusPetFlameGame(
+      theme: widget.theme,
+      isFocusRunning: widget.isFocusRunning,
     );
+    _loadLoveCount();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PixelFocusPetCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _game.theme = widget.theme;
+    _game.isFocusRunning = widget.isFocusRunning;
   }
 
   Future<void> _loadLoveCount() async {
@@ -2719,28 +2954,12 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
 
   Future<void> _onTapPet() async {
     HapticFeedback.lightImpact();
-    _jumpCtrl.forward(from: 0);
-    setState(() {
-      _loveCount++;
-      for (int i = 0; i < 4; i++) {
-        _hearts.add(_FloatingPixelHeart(
-          id: _heartSeq++,
-          startX: _petX + (_rng.nextDouble() - 0.5) * 0.12,
-          driftX: (_rng.nextDouble() - 0.5) * 0.08,
-        ));
-      }
-    });
+    _game.triggerHappyJump();
+    setState(() => _loveCount++);
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('poket_focus_pet_love_${widget.scopeKey}', _loveCount);
     } catch (_) {}
-  }
-
-  @override
-  void dispose() {
-    _walkCtrl.dispose();
-    _jumpCtrl.dispose();
-    super.dispose();
   }
 
   @override
@@ -2749,49 +2968,19 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
     return GestureDetector(
       onTap: _onTapPet,
       child: Container(
-        height: 172,
+        height: 285,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              t.bgGradient.first,
-              t.cardColor,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: t.accent.withValues(alpha: 0.55),
-            width: 1.5,
+            color: t.accent.withValues(alpha: 0.6),
+            width: 1.6,
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(19),
+          borderRadius: BorderRadius.circular(21),
           child: Stack(
             children: [
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _jumpCtrl,
-                  builder: (context, _) {
-                    final jumpY =
-                        math.sin(_jumpCtrl.value * math.pi) * 28.0;
-                    return CustomPaint(
-                      painter: _PixelFocusPetPainter(
-                        petX: _petX,
-                        facingRight: _facingRight,
-                        jumpY: jumpY,
-                        stepPhase: (_petX * 45).floor() % 2,
-                        isBlinking: (_tick % 75) < 4,
-                        isPaused: _pauseTicks > 0 && !widget.isFocusRunning,
-                        isFocusRunning: widget.isFocusRunning,
-                        tick: _tick,
-                        hearts: _hearts,
-                        theme: t,
-                      ),
-                    );
-                  },
-                ),
-              ),
+              Positioned.fill(child: GameWidget(game: _game)),
               Positioned(
                 top: 10,
                 left: 12,
@@ -2800,20 +2989,20 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 4),
+                          horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.42),
+                        color: Colors.black.withValues(alpha: 0.45),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                            color: t.accent.withValues(alpha: 0.45)),
+                            color: t.accent.withValues(alpha: 0.5)),
                       ),
                       child: Text(
                         widget.isFocusRunning
-                            ? '🐾 Focus Pet • Studying'
+                            ? '🐾 Focus Pet • Focusing'
                             : '🐾 Focus Pet',
                         style: GoogleFonts.outfit(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -2821,19 +3010,19 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                          horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF43F5E).withValues(alpha: 0.2),
+                        color: const Color(0xFFF43F5E).withValues(alpha: 0.25),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                             color: const Color(0xFFF43F5E)
-                                .withValues(alpha: 0.6)),
+                                .withValues(alpha: 0.65)),
                       ),
                       child: Text(
                         '❤️ $_loveCount',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFFFDA4AF),
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -2849,143 +3038,251 @@ class _PixelFocusPetCardState extends State<_PixelFocusPetCard>
   }
 }
 
-class _PixelFocusPetPainter extends CustomPainter {
-  final double petX;
-  final bool facingRight;
-  final double jumpY;
-  final int stepPhase;
-  final bool isBlinking;
-  final bool isPaused;
-  final bool isFocusRunning;
-  final int tick;
-  final List<_FloatingPixelHeart> hearts;
-  final PocketSpendCoupleTheme theme;
+class _FocusPetFlameGame extends FlameGame {
+  PocketSpendCoupleTheme theme;
+  bool isFocusRunning;
 
-  _PixelFocusPetPainter({
-    required this.petX,
-    required this.facingRight,
-    required this.jumpY,
-    required this.stepPhase,
-    required this.isBlinking,
-    required this.isPaused,
-    required this.isFocusRunning,
-    required this.tick,
-    required this.hearts,
+  double _time = 0.0;
+  double _petX = 0.52;
+  bool _facingRight = true;
+  double _jumpTimer = 0.0;
+  double _napTimer = 0.0;
+  double _walkCooldown = 4.0;
+  final List<_FloatingPixelHeart> _hearts = [];
+  int _heartSeq = 0;
+  final math.Random _rng = math.Random();
+
+  _FocusPetFlameGame({
     required this.theme,
+    required this.isFocusRunning,
   });
 
+  void triggerHappyJump() {
+    _jumpTimer = 0.45;
+    _napTimer = 0.0;
+    for (int i = 0; i < 5; i++) {
+      _hearts.add(_FloatingPixelHeart(
+        id: _heartSeq++,
+        startX: _petX + (_rng.nextDouble() - 0.5) * 0.14,
+        driftX: (_rng.nextDouble() - 0.5) * 0.1,
+      ));
+    }
+  }
+
   @override
-  void paint(Canvas canvas, Size size) {
-    final groundY = size.height - 26.0;
+  void update(double dt) {
+    super.update(dt);
+    _time += dt;
+    if (_jumpTimer > 0) {
+      _jumpTimer = (_jumpTimer - dt).clamp(0.0, 1.0);
+    }
+
+    if (isFocusRunning) {
+      // During Focus Timer: pet settles calmly at its study spot in the center!
+      _napTimer = 0.0;
+      final diff = 0.5 - _petX;
+      if (diff.abs() > 0.006) {
+        _facingRight = diff > 0;
+        _petX += diff.sign * dt * 0.18;
+      }
+    } else if (_napTimer > 0) {
+      _napTimer = (_napTimer - dt).clamp(0.0, 10.0);
+    } else {
+      final speed = 0.09 * dt;
+      if (_facingRight) {
+        _petX += speed;
+        if (_petX >= 0.80) {
+          _petX = 0.80;
+          _facingRight = false;
+        }
+      } else {
+        _petX -= speed;
+        if (_petX <= 0.24) {
+          _petX = 0.24;
+          _facingRight = true;
+        }
+      }
+      _walkCooldown -= dt;
+      if (_walkCooldown <= 0) {
+        _napTimer = 3.2;
+        _walkCooldown = 5.5 + _rng.nextDouble() * 3.0;
+      }
+    }
+
+    for (final h in _hearts) {
+      h.progress += dt * 0.9;
+    }
+    _hearts.removeWhere((h) => h.progress >= 1.0);
+  }
+
+  @override
+  void render(Canvas canvas) {
+    super.render(canvas);
+    final w = size.x;
+    final h = size.y;
+    if (w <= 0 || h <= 0) return;
+
     final accent = theme.accent;
     final secondary = theme.secondaryAccent;
+    final groundY = h - 42.0;
 
-    // Theme-reactive Fireflies / Stars in the sky
-    for (int i = 0; i < 8; i++) {
-      final sx = ((i * 53 + 22) % (size.width - 24)).toDouble() + 12;
-      final sy = 26.0 + ((i * 29) % 58) + math.sin((tick + i * 12) * 0.08) * 3;
-      final glow = (0.35 + 0.5 * math.sin((tick + i * 9) * 0.1).abs());
+    // 1. Theme-synced Sky Gradient
+    final skyRect = Rect.fromLTWH(0, 0, w, groundY);
+    canvas.drawRect(
+      skyRect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [theme.bgGradient.first, theme.cardColor],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(skyRect),
+    );
+
+    // 2. Glowing Sun / Moon + Twinkling Stars
+    canvas.drawCircle(
+      Offset(w * 0.82, 52),
+      22,
+      Paint()..color = accent.withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.82, 52),
+      13,
+      Paint()..color = accent.withValues(alpha: 0.85),
+    );
+    for (int i = 0; i < 10; i++) {
+      final sx = ((i * 61 + 18) % (w - 20)) + 10;
+      final sy = 24.0 + ((i * 37) % 72);
+      final alpha = 0.25 + 0.55 * math.sin(_time * 2.5 + i).abs();
       canvas.drawRect(
         Rect.fromLTWH(sx, sy, 3, 3),
-        Paint()..color = accent.withValues(alpha: glow),
+        Paint()..color = Colors.white.withValues(alpha: alpha),
       );
     }
 
-    // Theme-synced Floor / Grass
-    final grassDark = Color.lerp(const Color(0xFF064E3B), theme.cardColor, 0.45)!;
+    // 3. Drifting Pixel Clouds
+    for (int c = 0; c < 2; c++) {
+      final cx = ((w * (0.25 + c * 0.5) + _time * (10 + c * 4)) % (w + 80)) - 40;
+      final cy = 48.0 + c * 26.0;
+      final cp = Paint()..color = Colors.white.withValues(alpha: 0.16);
+      canvas.drawRect(Rect.fromLTWH(cx, cy, 42, 10), cp);
+      canvas.drawRect(Rect.fromLTWH(cx + 8, cy - 8, 24, 10), cp);
+    }
+
+    // 4. Layered Rolling Mountains (Theme-tinted)
+    final backMtn = Path()
+      ..moveTo(0, groundY)
+      ..lineTo(0, groundY - 58)
+      ..quadraticBezierTo(w * 0.25, groundY - 108, w * 0.52, groundY - 54)
+      ..quadraticBezierTo(w * 0.78, groundY - 100, w, groundY - 62)
+      ..lineTo(w, groundY)
+      ..close();
+    canvas.drawPath(
+      backMtn,
+      Paint()..color = Color.lerp(theme.cardColor, accent, 0.18)!,
+    );
+
+    final frontHill = Path()
+      ..moveTo(0, groundY)
+      ..lineTo(0, groundY - 32)
+      ..quadraticBezierTo(w * 0.35, groundY - 60, w * 0.65, groundY - 26)
+      ..quadraticBezierTo(w * 0.85, groundY - 46, w, groundY - 24)
+      ..lineTo(w, groundY)
+      ..close();
+    canvas.drawPath(
+      frontHill,
+      Paint()..color = Color.lerp(const Color(0xFF064E3B), secondary, 0.22)!,
+    );
+
+    // 5. Grassy Garden Floor & Fence
+    final grassDark = Color.lerp(const Color(0xFF064E3B), theme.cardColor, 0.4)!;
     final grassTop = Color.lerp(const Color(0xFF10B981), accent, 0.35)!;
     canvas.drawRect(
-      Rect.fromLTWH(0, groundY, size.width, 26),
+      Rect.fromLTWH(0, groundY, w, 42),
       Paint()..color = grassDark,
     );
     canvas.drawRect(
-      Rect.fromLTWH(0, groundY, size.width, 4.5),
+      Rect.fromLTWH(0, groundY, w, 6),
       Paint()..color = grassTop,
     );
-
-    // Cozy Wooden Pen Fence Posts
     final fencePaint = Paint()..color = const Color(0xFF78350F);
-    for (double x = 14; x < size.width; x += 30) {
-      canvas.drawRect(Rect.fromLTWH(x, groundY - 16, 4, 16), fencePaint);
+    for (double x = 14; x < w; x += 32) {
+      canvas.drawRect(Rect.fromLTWH(x, groundY - 20, 4.5, 20), fencePaint);
     }
-    canvas.drawRect(
-        Rect.fromLTWH(0, groundY - 11, size.width, 3), fencePaint);
+    canvas.drawRect(Rect.fromLTWH(0, groundY - 13, w, 3.5), fencePaint);
 
-    // Cozy Pixel Pet House (Left side)
-    final houseX = 18.0;
-    final houseY = groundY - 40.0;
+    // 6. Cozy Pixel Pet House (Left)
+    final houseX = 16.0;
+    final houseY = groundY - 54.0;
     canvas.drawRect(
-      Rect.fromLTWH(houseX + 4, houseY + 14, 34, 26),
-      Paint()..color = Color.lerp(const Color(0xFF92400E), secondary, 0.25)!,
+      Rect.fromLTWH(houseX + 6, houseY + 18, 46, 36),
+      Paint()..color = Color.lerp(const Color(0xFF92400E), secondary, 0.22)!,
     );
-    // Roof
     canvas.drawRect(
-      Rect.fromLTWH(houseX, houseY + 8, 42, 8),
+      Rect.fromLTWH(houseX, houseY + 10, 58, 10),
       Paint()..color = accent.withValues(alpha: 0.9),
     );
     canvas.drawRect(
-      Rect.fromLTWH(houseX + 6, houseY + 2, 30, 7),
+      Rect.fromLTWH(houseX + 10, houseY + 2, 38, 9),
       Paint()..color = accent,
     );
-    // Doorway
     canvas.drawRect(
-      Rect.fromLTWH(houseX + 14, houseY + 22, 14, 18),
-      Paint()..color = const Color(0xFF1E293B),
+      Rect.fromLTWH(houseX + 20, houseY + 30, 18, 24),
+      Paint()..color = const Color(0xFF0F172A),
     );
 
-    // Potted Pixel Plant & Toy Ball & Bowl (Right side)
-    final rightBase = size.width - 66.0;
-    // Plant pot
+    // 7. Garden Objects (Right: Plant, Food Bowl, Toy Ball)
+    final rightX = w - 76.0;
     canvas.drawRect(
-      Rect.fromLTWH(rightBase + 38, groundY - 12, 12, 12),
+      Rect.fromLTWH(rightX + 42, groundY - 16, 16, 16),
       Paint()..color = const Color(0xFFB45309),
     );
     canvas.drawRect(
-      Rect.fromLTWH(rightBase + 40, groundY - 22, 8, 10),
+      Rect.fromLTWH(rightX + 45, groundY - 30, 10, 14),
       Paint()..color = const Color(0xFF34D399),
     );
-    // Food & Water Bowl
     canvas.drawRect(
-      Rect.fromLTWH(rightBase + 8, groundY - 7, 18, 7),
+      Rect.fromLTWH(rightX + 8, groundY - 9, 22, 9),
       Paint()..color = secondary,
     );
     canvas.drawRect(
-      Rect.fromLTWH(rightBase + 10, groundY - 9, 14, 3),
+      Rect.fromLTWH(rightX + 11, groundY - 12, 16, 4),
       Paint()..color = const Color(0xFFFDE68A),
     );
-    // Bouncing Toy Ball
-    final ballBounce = isFocusRunning ? math.sin(tick * 0.25).abs() * 5 : 0.0;
     canvas.drawCircle(
-      Offset(rightBase - 14, groundY - 6 - ballBounce),
-      6,
+      Offset(rightX - 14, groundY - 8),
+      8,
       Paint()..color = accent,
     );
 
-    // Pixel Pet Sprite (12x10 grid at 3.8px per pixel)
-    const px = 3.8;
-    final cx = petX * size.width;
-    final idleBob = (!isPaused && jumpY == 0 && stepPhase == 1) ? 2.0 : 0.0;
-    final baseY = groundY - jumpY - idleBob;
+    // 8. Bigger Expressive Pixel Pet (12x10 grid at 5.2px per pixel)
+    const px = 5.2;
+    final cx = _petX * w;
+    final jumpY = _jumpTimer > 0
+        ? math.sin((_jumpTimer / 0.45) * math.pi) * 34.0
+        : 0.0;
+    final isNapping = !isFocusRunning && _napTimer > 0 && jumpY == 0;
+    final stepPhase = (_petX * 42).floor() % 2;
+    final walkBob = (!isNapping && !isFocusRunning && stepPhase == 1) ? 2.5 : 0.0;
+    final baseY = groundY - jumpY - walkBob + (isNapping ? 6.0 : 0.0);
 
     // Shadow
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(cx, groundY + 2),
-        width: (38 - jumpY * 0.4).clamp(16, 38),
-        height: 6,
+        center: Offset(cx, groundY + 3),
+        width: (52 - jumpY * 0.45).clamp(22, 52),
+        height: 8,
       ),
       Paint()..color = Colors.black.withValues(alpha: 0.35),
     );
 
     void drawPixel(int gx, int gy, Color c) {
-      final dx = facingRight ? gx : (11 - gx);
+      final dx = _facingRight ? gx : (11 - gx);
       canvas.drawRect(
         Rect.fromLTWH(cx - 6 * px + dx * px, baseY - 10 * px + gy * px, px, px),
         Paint()..color = c,
       );
     }
 
-    // Theme-reactive Pet Coat & Ear colors!
     final body = Color.lerp(const Color(0xFFFBBF24), accent, 0.32)!;
     final belly = Color.lerp(const Color(0xFFFEF3C7), Colors.white, 0.45)!;
     final ear = Color.lerp(const Color(0xFFD97706), secondary, 0.38)!;
@@ -3003,10 +3300,11 @@ class _PixelFocusPetPainter extends CustomPainter {
         drawPixel(x, y, body);
       }
     }
-    // Eyes (blink support) & Blush
-    if (isBlinking) {
-      drawPixel(4, 3, body);
-      drawPixel(7, 3, body);
+    // Eyes (closed when napping or blinking)
+    final blinking = (_time * 10).floor() % 40 == 0;
+    if (isNapping || blinking) {
+      drawPixel(4, 3, ear);
+      drawPixel(7, 3, ear);
     } else {
       drawPixel(4, 3, eye);
       drawPixel(7, 3, eye);
@@ -3014,12 +3312,21 @@ class _PixelFocusPetPainter extends CustomPainter {
     drawPixel(3, 4, cheek);
     drawPixel(8, 4, cheek);
 
-    // Tiny Pixel Study Glasses when Focus Timer is running!
+    // Study Glasses + Open Book when Focus Timer is ON!
     if (isFocusRunning) {
       drawPixel(3, 3, Colors.white);
       drawPixel(5, 3, Colors.white);
       drawPixel(6, 3, Colors.white);
       drawPixel(8, 3, Colors.white);
+      // Glowing open study book right in front of the pet
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 18, groundY - 12, 36, 12),
+        Paint()..color = Colors.white,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 18, groundY - 12, 36, 3),
+        Paint()..color = accent,
+      );
     }
 
     // Body + Collar
@@ -3028,35 +3335,49 @@ class _PixelFocusPetPainter extends CustomPainter {
         drawPixel(
           x,
           y,
-          y == 6
-              ? accent
-              : ((x >= 4 && x <= 6) ? belly : body),
+          y == 6 ? accent : ((x >= 4 && x <= 6) ? belly : body),
         );
       }
     }
-    // Wagging Tail
-    final wag = (tick ~/ 6) % 2 == 0 ? 0 : -1;
+    // Tail
+    final wag = (_time * 4).floor() % 2 == 0 ? 0 : -1;
     drawPixel(0, 6 + wag, ear);
     drawPixel(1, 7, body);
-    // Walking / Standing Legs
-    if (isPaused) {
-      drawPixel(3, 9, ear);
-      drawPixel(7, 9, ear);
-    } else if (stepPhase == 0) {
-      drawPixel(3, 9, ear);
-      drawPixel(7, 9, ear);
-    } else {
-      drawPixel(2, 9, ear);
-      drawPixel(8, 9, ear);
+    // Legs
+    if (!isNapping) {
+      if (isFocusRunning || stepPhase == 0) {
+        drawPixel(3, 9, ear);
+        drawPixel(7, 9, ear);
+      } else {
+        drawPixel(2, 9, ear);
+        drawPixel(8, 9, ear);
+      }
+    }
+
+    // Floating Zzz Bubbles while Napping!
+    if (isNapping) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: 'Zzz',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.78),
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final floatY = (math.sin(_time * 3) * 4);
+      tp.paint(canvas, Offset(cx + 18, baseY - 64 + floatY));
     }
 
     // Floating Pixel Hearts on Tap
-    for (final h in hearts) {
-      final hx = (h.startX + h.driftX * h.progress) * size.width;
-      final hy = groundY - 46 - h.progress * 74;
-      final alpha = (1.0 - h.progress).clamp(0.0, 1.0);
+    for (final heart in _hearts) {
+      final hx = (heart.startX + heart.driftX * heart.progress) * w;
+      final hy = groundY - 66 - heart.progress * 90;
+      final alpha = (1.0 - heart.progress).clamp(0.0, 1.0);
       final hp = Paint()..color = const Color(0xFFF43F5E).withValues(alpha: alpha);
-      const hpSize = 3.4;
+      const hpSize = 3.8;
       const heartPixels = [
         [1, 0], [3, 0],
         [0, 1], [1, 1], [2, 1], [3, 1], [4, 1],
@@ -3072,7 +3393,4 @@ class _PixelFocusPetPainter extends CustomPainter {
       }
     }
   }
-
-  @override
-  bool shouldRepaint(covariant _PixelFocusPetPainter oldDelegate) => true;
 }
