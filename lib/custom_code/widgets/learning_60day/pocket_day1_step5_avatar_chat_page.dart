@@ -539,10 +539,13 @@ class _PocketDay1Step5AvatarChatPageState
   // =========================================================================
 
   void _startReadingIntroFlow() {
-    final introEn =
-        'Hi $_userName! Today we have a story reading session. Please read this.';
-    final introMl =
-        'ഹായ് $_userName! ഇന്ന് നമുക്ക് ഒരു സ്റ്റോറി റീഡിങ് സെഷൻ ഉണ്ട്. ദയവായി ഇത് വായിക്കൂ.';
+    final isArabic = widget.customPassages != null;
+    final introEn = isArabic
+        ? 'مَرْحَبًا $_userName! هَيَّا نَقْرَأُ قِصَّةً عَرَبِيَّةً جَمِيلَةً! 📖'
+        : 'Hi $_userName! Today we have a story reading session. Please read this.';
+    final introMl = isArabic
+        ? 'ഹായ് $_userName! നമുക്ക് ഒരു അറബി കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
+        : 'ഹായ് $_userName! ഇന്ന് നമുക്ക് ഒരു സ്റ്റോറി റീഡിങ് സെഷൻ ഉണ്ട്. ദയവായി ഇത് വായിക്കൂ.';
 
     _currentExpectedVoicePhrase = 'Let\'s Read';
 
@@ -554,11 +557,14 @@ class _PocketDay1Step5AvatarChatPageState
           isAvatar: true,
           textEn: introEn,
           textNative: introMl,
-          audioText:
-              'Hi $_userName! Today we have a story reading session. Please read this.',
+          audioText: isArabic
+              ? 'Marhaban $_userName! Let us read an Arabic story together.'
+              : 'Hi $_userName! Today we have a story reading session. Please read this.',
           inBubbleOptions: [
             Step5InBubbleOption(
-              labelEn: '📖 OPEN STORYBOOK READING ➔',
+              labelEn: isArabic
+                  ? '📖 اِفْتَحِ القِصَّةَ (START READING) ➔'
+                  : '📖 OPEN STORYBOOK READING ➔',
               labelNative: 'കഥ വായിച്ചു തുടങ്ങാം',
               icon: '📚',
               isHighlighted: true,
@@ -568,7 +574,9 @@ class _PocketDay1Step5AvatarChatPageState
               onTap: () => _presentFirstStoryPassage(false),
             ),
             Step5InBubbleOption(
-              labelEn: '🐣 EASY STARTER READING ➔',
+              labelEn: isArabic
+                  ? '🐣 قِرَاءَةٌ سَهْلَةٌ (EASY READING) ➔'
+                  : '🐣 EASY STARTER READING ➔',
               labelNative: 'ലളിതമായി വായിച്ചു തുടങ്ങാം',
               icon: '🌱',
               backgroundColor: const Color(0xFF1E293B),
@@ -581,8 +589,9 @@ class _PocketDay1Step5AvatarChatPageState
       );
     });
 
-    _speak(
-        'Hi $_userName! Today we have a story reading session. Please read this.');
+    _speak(isArabic
+        ? 'Marhaban $_userName! Let us read an Arabic story together.'
+        : 'Hi $_userName! Today we have a story reading session. Please read this.');
     _scrollToBottom();
   }
 
@@ -611,14 +620,21 @@ class _PocketDay1Step5AvatarChatPageState
 
     _currentExpectedVoicePhrase = target;
 
+    final isArabic = widget.customPassages != null;
     setState(() {
       _messages.add(
         Step5ChatMessage(
           id: 'reading_part_$_currentStoryPartIndex',
           isAvatar: true,
-          textEn:
-              'Part ${_currentStoryPartIndex + 1} of ${activeList.length}: Please read aloud.',
-          audioText: 'Please read this paragraph.',
+          textEn: isArabic
+              ? 'الجُزْءُ ${_currentStoryPartIndex + 1} مِنْ ${activeList.length}: اِقْرَأْ بِصَوْتٍ عَالٍ 📖'
+              : 'Part ${_currentStoryPartIndex + 1} of ${activeList.length}: Please read aloud.',
+          textNative: isArabic
+              ? 'ഭാഗം ${_currentStoryPartIndex + 1}/${activeList.length}: ദയവായി ഉച്ചത്തിൽ വായിക്കൂ'
+              : null,
+          audioText: isArabic
+              ? 'Part ${_currentStoryPartIndex + 1}. Please read aloud.'
+              : 'Please read this paragraph.',
           storyCard: _buildRichStoryBookCard(
             partIndex: _currentStoryPartIndex,
             totalParts: activeList.length,

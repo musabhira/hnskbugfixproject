@@ -49,12 +49,14 @@ class PocketChatReplyBuilderPage extends StatefulWidget {
   final int day;
   final String? userId;
   final Function(int)? onStepFinished;
+  final List<ChatReplyScenario>? customScenarios;
 
   const PocketChatReplyBuilderPage({
     super.key,
     this.day = 1,
     this.userId,
     this.onStepFinished,
+    this.customScenarios,
   });
 
   static Future<void> show(
@@ -62,6 +64,7 @@ class PocketChatReplyBuilderPage extends StatefulWidget {
     int day = 1,
     String? userId,
     Function(int)? onStepFinished,
+    List<ChatReplyScenario>? customScenarios,
   }) {
     return Navigator.push(
       context,
@@ -70,6 +73,7 @@ class PocketChatReplyBuilderPage extends StatefulWidget {
           day: day,
           userId: userId,
           onStepFinished: onStepFinished,
+          customScenarios: customScenarios,
         ),
       ),
     );
@@ -104,7 +108,10 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.review);
 
-    _scenarios = Pocket90DayChatReplyData.getScenariosForDay(widget.day);
+    _scenarios = (widget.customScenarios != null &&
+            widget.customScenarios!.isNotEmpty)
+        ? widget.customScenarios!
+        : Pocket90DayChatReplyData.getScenariosForDay(widget.day);
     _initTts();
 
     _shakeAnimController = AnimationController(
@@ -727,41 +734,47 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
                 width: 1.2,
               ),
             ),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (_selectedWords.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(
-                      'Tap the first word below to start typing...',
-                      style: GoogleFonts.inter(
-                          color: Colors.white30, fontSize: 12),
-                    ),
-                  )
-                else
-                  for (final word in _selectedWords)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF065F46),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                            color: const Color(0xFF34D399), width: 1.0),
-                      ),
+            child: Directionality(
+              textDirection: RegExp(r'[\u0600-\u06FF]')
+                      .hasMatch(_scenarios[_currentScenarioIndex].expectedReply)
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (_selectedWords.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Text(
-                        word,
-                        style: GoogleFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                        'Tap the first word below to start typing...',
+                        style: GoogleFonts.inter(
+                            color: Colors.white30, fontSize: 12),
+                      ),
+                    )
+                  else
+                    for (final word in _selectedWords)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF065F46),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                              color: const Color(0xFF34D399), width: 1.0),
+                        ),
+                        child: Text(
+                          word,
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -775,7 +788,12 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
       color: const Color(0xFF0F172A),
-      child: Wrap(
+      child: Directionality(
+        textDirection: RegExp(r'[\u0600-\u06FF]')
+                .hasMatch(_scenarios[_currentScenarioIndex].expectedReply)
+            ? TextDirection.rtl
+            : TextDirection.ltr,
+        child: Wrap(
         spacing: 8,
         runSpacing: 10,
         alignment: WrapAlignment.center,
@@ -834,6 +852,7 @@ class _PocketChatReplyBuilderPageState extends State<PocketChatReplyBuilderPage>
 
           return chip;
         }).toList(),
+        ),
       ),
     );
   }

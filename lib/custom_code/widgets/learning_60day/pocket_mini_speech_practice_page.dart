@@ -49,12 +49,14 @@ class PocketMiniSpeechPracticePage extends StatefulWidget {
   final int day;
   final String? userId;
   final Function(int)? onStepFinished;
+  final List<MiniSpeechTopic>? customTopics;
 
   const PocketMiniSpeechPracticePage({
     super.key,
     this.day = 1,
     this.userId,
     this.onStepFinished,
+    this.customTopics,
   });
 
   static Future<void> show(
@@ -62,6 +64,7 @@ class PocketMiniSpeechPracticePage extends StatefulWidget {
     int day = 1,
     String? userId,
     Function(int)? onStepFinished,
+    List<MiniSpeechTopic>? customTopics,
   }) {
     return Navigator.push(
       context,
@@ -70,6 +73,7 @@ class PocketMiniSpeechPracticePage extends StatefulWidget {
           day: day,
           userId: userId,
           onStepFinished: onStepFinished,
+          customTopics: customTopics,
         ),
       ),
     );
@@ -104,8 +108,12 @@ class _PocketMiniSpeechPracticePageState
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.review);
 
-    _topics = Pocket90DaySpeechPracticeData.getTopicsForDay(widget.day);
-    _personalizeIntroTopic();
+    _topics = (widget.customTopics != null && widget.customTopics!.isNotEmpty)
+        ? widget.customTopics!
+        : Pocket90DaySpeechPracticeData.getTopicsForDay(widget.day);
+    if (widget.customTopics == null || widget.customTopics!.isEmpty) {
+      _personalizeIntroTopic();
+    }
     _initTts();
     _initStt();
   }

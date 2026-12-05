@@ -290,7 +290,7 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => widget.day == 1 ? 16 : 20;
+  int get _totalSteps => widget.day == 1 ? 11 : 20;
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -1590,30 +1590,28 @@ class _ArabicDayOpenWorldAdventurePageState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Exact Red Postbox UI matching English Day 1 Secret Code Box
             Container(
-              width: boxW,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              width: 158,
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isUnlocked
-                      ? [const Color(0xFF312E81), const Color(0xFF1E1B4B)]
-                      : [const Color(0xFF2563EB), const Color(0xFF1D4ED8)],
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(36),
-                  bottom: Radius.circular(12),
+                  bottom: Radius.circular(14),
                 ),
                 border: Border.all(
-                  color: isUnlocked ? const Color(0xFFFFD700) : Colors.white,
-                  width: 2.2,
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.9),
+                  width: 2.4,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: const Color(0xFFFFD700).withValues(alpha: 0.28),
+                    blurRadius: 14,
                   ),
                 ],
               ),
@@ -1621,66 +1619,70 @@ class _ArabicDayOpenWorldAdventurePageState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 48,
-                    height: 6,
-                    margin: const EdgeInsets.only(bottom: 8),
+                    width: 78,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF450A0A),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: isUnlocked
                           ? const Color(0xFFFFD700)
-                          : Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(4),
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      isUnlocked
+                          ? Icons.lock_open_rounded
+                          : Icons.lock_rounded,
+                      color: const Color(0xFFDC2626),
+                      size: 20,
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        isUnlocked
-                            ? Icons.lock_open_rounded
-                            : Icons.lock_rounded,
-                        color: isUnlocked
-                            ? const Color(0xFFFFD700)
-                            : Colors.white,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'SECRET CODE $day',
-                        style: GoogleFonts.outfit(
-                          color: isUnlocked
-                              ? const Color(0xFFFFD700)
-                              : Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 8),
+                  Text(
+                    'SECRET',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4,
+                      height: 1.0,
+                    ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 2),
+                  Text(
+                    'CODE $day',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFFFEF08A),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
                   Text(
                     isUnlocked
-                        ? 'Arabic Secret Code • Tap to Train!'
-                        : 'Reach Step $secretStep to Unlock',
-                    textAlign: TextAlign.center,
+                        ? 'Tap to Unlock 🎁'
+                        : 'Step $secretStep • Locked',
                     style: GoogleFonts.inter(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      fontSize: 10.5,
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
               ),
             ),
+            // Sturdy Post Stand planted on ground (matching English Box)
             Container(
-              width: 11,
-              height: 54,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF94A3B8), Color(0xFF475569)],
-                ),
-                borderRadius: BorderRadius.circular(3),
-              ),
+              width: 22,
+              height: 26,
+              color: const Color(0xFF7F1D1D),
             ),
           ],
         ),
@@ -3938,7 +3940,7 @@ class _ArabicDayOpenWorldAdventurePageState
       case 7:
         return _StepInfo(
           widget.day == 1
-              ? 'Arabic Reading Hall'
+              ? 'Arabic Reading'
               : 'Gender Lab (مذكر / مؤنث)',
           widget.day == 1 ? '📖' : '⚖️',
           const Color(0xFF38BDF8),
@@ -3947,7 +3949,7 @@ class _ArabicDayOpenWorldAdventurePageState
       case 10:
         return _StepInfo(
           widget.day == 1
-              ? 'Arabic Negation (لا / ما / ليس)'
+              ? 'Arabic Negative'
               : 'Gender Lab (مذكر / مؤنث)',
           widget.day == 1 ? '🔄' : '⚖️',
           const Color(0xFF38BDF8),
@@ -3955,20 +3957,20 @@ class _ArabicDayOpenWorldAdventurePageState
       case 8:
         return _StepInfo(
           widget.day == 1
-              ? 'Arabic Verb Tenses (الماضي والمضارع)'
+              ? 'Arabic Verb'
               : 'Arabic Reading Hall',
           widget.day == 1 ? '⏳' : '📖',
           const Color(0xFFFFCE00),
         );
       case 11:
         return _StepInfo(
-          widget.day == 1 ? 'Short Arabic Speech' : 'Arabic Reading Hall',
+          widget.day == 1 ? 'Arabic Speech' : 'Arabic Reading Hall',
           widget.day == 1 ? '🎙️' : '📖',
           const Color(0xFFFFCE00),
         );
       case 9:
         return _StepInfo(
-          widget.day == 1 ? 'Arabic Chat Replies' : 'Arabic Sentence Patterns',
+          widget.day == 1 ? 'Arabic Chat Reply' : 'Arabic Sentence Patterns',
           widget.day == 1 ? '💬' : '🧩',
           const Color(0xFF10B981),
         );
@@ -4367,10 +4369,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 8) {
-      await GermanVerbTimelineGamePage.show(
+      await PocketVerbTimelineGamePage.show(
         context,
         day: day,
         userId: uid,
+        customItems: ArabicDay1EnglishUiData.day1VerbTimelines,
         onStepFinished: (_) => _onStepCompleted(8),
       );
       await _syncStepCompletionIfDone(8);
@@ -4378,10 +4381,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 9) {
-      await GermanChatReplyBuilderPage.show(
+      await PocketChatReplyBuilderPage.show(
         context,
         day: day,
         userId: uid,
+        customScenarios: ArabicDay1EnglishUiData.day1ChatReplyScenarios,
         onStepFinished: (_) => _onStepCompleted(9),
       );
       await _syncStepCompletionIfDone(9);
@@ -4389,10 +4393,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 10) {
-      await GermanNegativeSentenceBuilderPage.show(
+      await PocketNegativeSentenceBuilderPage.show(
         context,
         day: day,
         userId: uid,
+        customRounds: ArabicDay1EnglishUiData.day1NegativeRounds,
         onStepFinished: (_) => _onStepCompleted(10),
       );
       await _syncStepCompletionIfDone(10);
@@ -4400,10 +4405,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 11) {
-      await GermanMiniSpeechPracticePage.show(
+      await PocketMiniSpeechPracticePage.show(
         context,
         day: day,
         userId: uid,
+        customTopics: ArabicDay1EnglishUiData.day1MiniSpeechTopics,
         onStepFinished: (_) => _onStepCompleted(11),
       );
       await _syncStepCompletionIfDone(11);
@@ -4585,10 +4591,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 8) {
-      await GermanVerbTimelineGamePage.show(
+      await PocketVerbTimelineGamePage.show(
         context,
         day: day,
         userId: uid,
+        customItems: ArabicDay1EnglishUiData.day1VerbTimelines,
         onStepFinished: (_) => _onStepCompleted(8),
       );
       await _syncStepCompletionIfDone(8);
@@ -4596,10 +4603,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 9) {
-      await GermanChatReplyBuilderPage.show(
+      await PocketChatReplyBuilderPage.show(
         context,
         day: day,
         userId: uid,
+        customScenarios: ArabicDay1EnglishUiData.day1ChatReplyScenarios,
         onStepFinished: (_) => _onStepCompleted(9),
       );
       await _syncStepCompletionIfDone(9);
@@ -4607,10 +4615,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 10) {
-      await GermanNegativeSentenceBuilderPage.show(
+      await PocketNegativeSentenceBuilderPage.show(
         context,
         day: day,
         userId: uid,
+        customRounds: ArabicDay1EnglishUiData.day1NegativeRounds,
         onStepFinished: (_) => _onStepCompleted(10),
       );
       await _syncStepCompletionIfDone(10);
@@ -4618,10 +4627,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 11) {
-      await GermanMiniSpeechPracticePage.show(
+      await PocketMiniSpeechPracticePage.show(
         context,
         day: day,
         userId: uid,
+        customTopics: ArabicDay1EnglishUiData.day1MiniSpeechTopics,
         onStepFinished: (_) => _onStepCompleted(11),
       );
       await _syncStepCompletionIfDone(11);

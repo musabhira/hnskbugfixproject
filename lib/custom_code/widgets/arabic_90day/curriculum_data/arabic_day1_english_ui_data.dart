@@ -4,6 +4,10 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_useful_phrases_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/spoken/pocket_90day_spoken_simulator_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_verb_timeline_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_chat_reply_builder_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_negative_sentence_builder_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_mini_speech_practice_page.dart';
 
 /// 🌙 Arabic Day 1 Curriculum Adapter for Exact English Day 1 UIs
 /// Primary display & word/letter banks use authentic Arabic script,
@@ -517,5 +521,221 @@ class ArabicDay1EnglishUiData {
               'മലയാളം: ഞാൻ സുഖമായിരിക്കുന്നു, അൽഹംദുലില്ലാഹ്. വളരെയധികം നന്ദി സുഹൃത്തേ! വീണ്ടും കാണാം!',
       'readAloudTarget': 'Ana bikhair walhamdulillah. Shukran jazeelan!',
     },
+  ];
+
+  /// 8️⃣ Arabic Verb Timeline Items (Step 8 — 6 core Arabic verbs)
+  static const List<VerbTimelineItem> day1VerbTimelines = [
+    VerbTimelineItem(
+      id: 201,
+      baseVerb: 'ذَهَبَ',
+      meaningMl: 'പോകുക (To go — Thahaba)',
+      past: 'ذَهَبَ',
+      present: 'يَذْهَبُ',
+      future: 'سَيَذْهَبُ',
+      pastSentence: 'ذَهَبَ إِلَى البَيْت (Thahaba ila al-bayt)',
+      presentSentence: 'يَذْهَبُ إِلَى البَيْت (Yathhabu ila al-bayt)',
+      futureSentence: 'سَيَذْهَبُ إِلَى البَيْت (Sayathhabu ila al-bayt)',
+      rhythmChant: 'ذَهَبَ (പോയി) → يَذْهَبُ (പോകുന്നു) → سَيَذْهَبُ (പോകും)',
+      grammarTrapMl: 'ഭാവികാലത്തിന് (Future) മുന്നിൽ "سَـ" (Sa) ചേർത്താൽ മതി!',
+    ),
+    VerbTimelineItem(
+      id: 202,
+      baseVerb: 'كَتَبَ',
+      meaningMl: 'എഴുതുക (To write — Kataba)',
+      past: 'كَتَبَ',
+      present: 'يَكْتُبُ',
+      future: 'سَيَكْتُبُ',
+      pastSentence: 'كَتَبَ الدَّرْس (Kataba al-dars)',
+      presentSentence: 'يَكْتُبُ الدَّرْس (Yaktubu al-dars)',
+      futureSentence: 'سَيَكْتُبُ الدَّرْس (Sayaktubu al-dars)',
+      rhythmChant: 'كَتَبَ (എഴുതി) → يَكْتُبُ (എഴുതുന്നു) → سَيَكْتُبُ (എഴുതും)',
+      grammarTrapMl: 'വർത്തമാനകാലത്തിന് മുന്നിൽ "يَـ" (Ya), ഭാവികാലത്തിന് "سَيَـ" (Saya)!',
+    ),
+    VerbTimelineItem(
+      id: 203,
+      baseVerb: 'شَرِبَ',
+      meaningMl: 'കുടിക്കുക (To drink — Shariba)',
+      past: 'شَرِبَ',
+      present: 'يَشْرَبُ',
+      future: 'سَيَشْرَبُ',
+      pastSentence: 'شَرِبَ المَاء (Shariba al-maa)',
+      presentSentence: 'يَشْرَبُ المَاء (Yashrabu al-maa)',
+      futureSentence: 'سَيَشْرَبُ المَاء (Sayashrabu al-maa)',
+      rhythmChant: 'شَرِبَ (കുടിച്ചു) → يَشْرَبُ (കുടിക്കുന്നു) → سَيَشْرَبُ (കുടിക്കും)',
+      grammarTrapMl: '"يَشْرَبُ" (കുടിക്കുന്നു) + "سَـ" = "سَيَشْرَبُ" (കുടിക്കും)!',
+    ),
+    VerbTimelineItem(
+      id: 204,
+      baseVerb: 'أَكَلَ',
+      meaningMl: 'കഴിക്കുക (To eat — Akala)',
+      past: 'أَكَلَ',
+      present: 'يَأْكُلُ',
+      future: 'سَيَأْكُلُ',
+      pastSentence: 'أَكَلَ الطَّعَام (Akala al-taam)',
+      presentSentence: 'يَأْكُلُ الطَّعَام (Yakulu al-taam)',
+      futureSentence: 'سَيَأْكُلُ الطَّعَام (Sayakulu al-taam)',
+      rhythmChant: 'أَكَلَ (കഴിച്ചു) → يَأْكُلُ (കഴിക്കുന്നു) → سَيَأْكُلُ (കഴിക്കും)',
+      grammarTrapMl: 'ഭൂതകാലം: أَكَلَ • വർത്തമാനം: يَأْكُلُ • ഭാവി: سَيَأْكُلُ',
+    ),
+    VerbTimelineItem(
+      id: 205,
+      baseVerb: 'قَرَأَ',
+      meaningMl: 'വായിക്കുക (To read — Qaraa)',
+      past: 'قَرَأَ',
+      present: 'يَقْرَأُ',
+      future: 'سَيَقْرَأُ',
+      pastSentence: 'قَرَأَ الكِتَاب (Qaraa al-kitab)',
+      presentSentence: 'يَقْرَأُ الكِتَاب (Yaqrau al-kitab)',
+      futureSentence: 'سَيَقْرَأُ الكِتَاب (Sayaqrau al-kitab)',
+      rhythmChant: 'قَرَأَ (വായിച്ചു) → يَقْرَأُ (വായിക്കുന്നു) → سَيَقْرَأُ (വായിക്കും)',
+      grammarTrapMl: 'എല്ലാ ക്രിയകൾക്കും "سَـ" ചേർത്താൽ Future Tense ആകും!',
+    ),
+    VerbTimelineItem(
+      id: 206,
+      baseVerb: 'رَأَى',
+      meaningMl: 'കാണുക (To see — Raa)',
+      past: 'رَأَى',
+      present: 'يَرَى',
+      future: 'سَيَرَى',
+      pastSentence: 'رَأَى الصَّدِيق (Raa al-sadeeq)',
+      presentSentence: 'يَرَى الصَّدِيق (Yara al-sadeeq)',
+      futureSentence: 'سَيَرَى الصَّدِيق (Sayara al-sadeeq)',
+      rhythmChant: 'رَأَى (കണ്ടു) → يَرَى (കാണുന്നു) → سَيَرَى (കാണും)',
+      grammarTrapMl: 'ലളിതമായ 3 കാലങ്ങൾ: رَأَى → يَرَى → سَيَرَى',
+    ),
+  ];
+
+  /// 9️⃣ Arabic Chat Reply Scenarios (Step 9 — Simple, Minimal Word Bank)
+  static const List<ChatReplyScenario> day1ChatReplyScenarios = [
+    ChatReplyScenario(
+      id: 301,
+      avatarPrompt: 'أَيْنَ أَنْتَ الآنَ؟ (Ayna anta al-aan?)',
+      avatarPromptMl: 'നീ ഇപ്പോൾ എവിടെയാണ്?',
+      expectedReply: 'أَنَا فِي البَيْت',
+      expectedReplyMl: 'Ana fi al-bayt — ഞാൻ വീട്ടിലാണ്',
+      wordBank: ['أَنَا', 'فِي', 'البَيْت'],
+      topicTag: 'Location',
+    ),
+    ChatReplyScenario(
+      id: 302,
+      avatarPrompt: 'هَلْ تَشْرَبُ الشَّايَ؟ (Hal tashrabu al-shay?)',
+      avatarPromptMl: 'നിങ്ങൾക്ക് ചായ കുടിക്കണോ?',
+      expectedReply: 'نَعَمْ شُكْرًا',
+      expectedReplyMl: 'Naaam shukran — അതെ, നന്ദി',
+      wordBank: ['نَعَمْ', 'شُكْرًا'],
+      topicTag: 'Drinks',
+    ),
+    ChatReplyScenario(
+      id: 303,
+      avatarPrompt: 'مَا هَذَا؟ (Ma hatha?)',
+      avatarPromptMl: 'ഇതെന്താണ്?',
+      expectedReply: 'هَذَا كِتَابِي الجَدِيد',
+      expectedReplyMl: 'Hatha kitabi al-jadeed — ഇത് എന്റെ പുതിയ പുസ്തകമാണ്',
+      wordBank: ['هَذَا', 'كِتَابِي', 'الجَدِيد'],
+      topicTag: 'Objects',
+    ),
+    ChatReplyScenario(
+      id: 304,
+      avatarPrompt: 'مَتَى تَذْهَبُ؟ (Mata tathhabu?)',
+      avatarPromptMl: 'നീ എപ്പോഴാണ് പോകുന്നത്?',
+      expectedReply: 'أَذْهَبُ غَدًا صَبَاحًا',
+      expectedReplyMl: 'Athhabu ghadan sabahan — ഞാൻ നാളെ രാവിലെ പോകും',
+      wordBank: ['أَذْهَبُ', 'غَدًا', 'صَبَاحًا'],
+      topicTag: 'Time',
+    ),
+    ChatReplyScenario(
+      id: 305,
+      avatarPrompt: 'هَلْ فَهِمْتَ الدَّرْسَ؟ (Hal fahimta al-dars?)',
+      avatarPromptMl: 'നിനക്ക് പാഠം മനസ്സിലായോ?',
+      expectedReply: 'نَعَمْ فَهِمْتُ جَيِّدًا',
+      expectedReplyMl: 'Naaam fahimtu jayyidan — അതെ, നന്നായി മനസ്സിലായി',
+      wordBank: ['نَعَمْ', 'فَهِمْتُ', 'جَيِّدًا'],
+      topicTag: 'Learning',
+    ),
+  ];
+
+  /// 🔟 Arabic Negative Sentence Rounds (Step 10 — Arabic + Native only)
+  static const List<NegativeSentenceRound> day1NegativeRounds = [
+    NegativeSentenceRound(
+      id: 401,
+      positiveSentence: 'أَنَا أَعْرِفُ (Ana aarifu)',
+      positiveSentenceMl: 'എനിക്കറിയാം',
+      negativeSentence: 'أَنَا لَا أَعْرِفُ',
+      negativeSentenceMl: 'Ana laa aarifu — എനിക്കറിയില്ല',
+      ruleTipEn: 'Put "لَا" (Laa) before a present verb to make it negative.',
+      ruleTipMl: 'വർത്തമാനകാല ക്രിയയ്ക്ക് മുന്നിൽ "لَا" (Laa) ചേർത്താൽ മതി!',
+      wordBank: ['أَنَا', 'لَا', 'أَعْرِفُ'],
+    ),
+    NegativeSentenceRound(
+      id: 402,
+      positiveSentence: 'ذَهَبْتُ أَمْسِ (Thahabtu ams)',
+      positiveSentenceMl: 'ഞാൻ ഇന്നലെ പോയി',
+      negativeSentence: 'مَا ذَهَبْتُ أَمْسِ',
+      negativeSentenceMl: 'Maa thahabtu ams — ഞാൻ ഇന്നലെ പോയില്ല',
+      ruleTipEn: 'Use "مَا" (Maa) before a past verb to say "did not".',
+      ruleTipMl: 'ഭൂതകാല ക്രിയയ്ക്ക് മുന്നിൽ "مَا" (Maa) ചേർത്താൽ "ചെയ്തില്ല" എന്നാകും!',
+      wordBank: ['مَا', 'ذَهَبْتُ', 'أَمْسِ'],
+    ),
+    NegativeSentenceRound(
+      id: 403,
+      positiveSentence: 'أُرِيدُ مَاءً (Ureedu maa)',
+      positiveSentenceMl: 'എനിക്ക് വെള്ളം വേണം',
+      negativeSentence: 'لَا أُرِيدُ مَاءً',
+      negativeSentenceMl: 'Laa ureedu maa — എനിക്ക് വെള്ളം വേണ്ട',
+      ruleTipEn: 'Add "لَا" (Laa) before أُرِيدُ (want) = do not want.',
+      ruleTipMl: '"لَا أُرِيدُ" (Laa ureedu) = എനിക്ക് വേണ്ട.',
+      wordBank: ['لَا', 'أُرِيدُ', 'مَاءً'],
+    ),
+    NegativeSentenceRound(
+      id: 404,
+      positiveSentence: 'هُوَ هُنَا (Huwa huna)',
+      positiveSentenceMl: 'അവൻ ഇവിടെയുണ്ട്',
+      negativeSentence: 'لَيْسَ هُوَ هُنَا',
+      negativeSentenceMl: 'Laysa huwa huna — അവൻ ഇവിടെയില്ല',
+      ruleTipEn: 'Use "لَيْسَ" (Laysa) to negate "is / are" sentences.',
+      ruleTipMl: '"ഇല്ല / അല്ല" എന്ന് പറയാൻ "لَيْسَ" (Laysa) ഉപയോഗിക്കാം!',
+      wordBank: ['لَيْسَ', 'هُوَ', 'هُنَا'],
+    ),
+    NegativeSentenceRound(
+      id: 405,
+      positiveSentence: 'أَنَا تَعْبَان (Ana taaban)',
+      positiveSentenceMl: 'എനിക്ക് ക്ഷീണമാണ്',
+      negativeSentence: 'لَسْتُ تَعْبَان',
+      negativeSentenceMl: 'Lastu taaban — എനിക്ക് ക്ഷീണമില്ല',
+      ruleTipEn: 'Use "لَسْتُ" (Lastu) for "I am not".',
+      ruleTipMl: '"ഞാൻ അല്ല / എനിക്കില്ല" എന്ന് പറയാൻ "لَسْتُ" (Lastu) ഉപയോഗിക്കുക!',
+      wordBank: ['لَسْتُ', 'تَعْبَان'],
+    ),
+  ];
+
+  /// 1️⃣1️⃣ Arabic Mini Speech Practice Topics (Step 11)
+  static const List<MiniSpeechTopic> day1MiniSpeechTopics = [
+    MiniSpeechTopic(
+      id: 501,
+      title: 'تَعْرِيفُ النَّفْس (Introducing Myself)',
+      emoji: '👋',
+      passageEn: 'أَنَا بِخَيْرٍ. اِسْمِي عَلِي. أَنَا مِنْ كِيرَالَا.\n(Ana bikhair. Ismi Ali. Ana min Kerala.)',
+      passageMl: 'ഞാൻ സുഖമായിരിക്കുന്നു. എന്റെ പേര് അലി. ഞാൻ കേരളത്തിൽ നിന്നാണ്.',
+      speechTipEn: 'Speak clearly and pause briefly after each short Arabic sentence.',
+      speechTipMl: 'ഓരോ ചെറിയ അറബി വാക്യത്തിന് ശേഷവും ചെറിയൊരു ഇടവേള നൽകി വ്യക്തമായി പറയൂ.',
+    ),
+    MiniSpeechTopic(
+      id: 502,
+      title: 'فِي المَقْهَى (At the Café)',
+      emoji: '☕',
+      passageEn: 'أُرِيدُ شَايًا مِنْ فَضْلِكَ. شُكْرًا جَزِيلًا!\n(Ureedu shayan min fadlak. Shukran jazeelan!)',
+      passageMl: 'ദയവായി എനിക്ക് ചായ തരൂ. വളരെയധികം നന്ദി!',
+      speechTipEn: '"Min fadlak" (مِنْ فَضْلِكَ) is the polite way to say "please".',
+      speechTipMl: 'വിനയത്തോടെ "ദയവായി" എന്ന് പറയാൻ "مِنْ فَضْلِكَ" (Min fadlak) ഉപയോഗിക്കാം.',
+    ),
+    MiniSpeechTopic(
+      id: 503,
+      title: 'مَعَ صَدِيقِي (With My Friend)',
+      emoji: '🤝',
+      passageEn: 'كَيْفَ حَالُكَ؟ هَذَا كِتَابٌ جَمِيلٌ. إِلَى اللِّقَاءِ!\n(Kayfa haluk? Hatha kitab jameel. Ila al-liqa!)',
+      passageMl: 'നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്? ഇത് നല്ലൊരു പുസ്തകമാണ്. വീണ്ടും കാണാം!',
+      speechTipEn: 'End conversations warmly with "Ila al-liqa!" (See you!).',
+      speechTipMl: 'സംഭാഷണം അവസാനിപ്പിക്കുമ്പോൾ "إِلَى اللِّقَاءِ!" (Ila al-liqa!) എന്ന് പറയൂ.',
+    ),
   ];
 }

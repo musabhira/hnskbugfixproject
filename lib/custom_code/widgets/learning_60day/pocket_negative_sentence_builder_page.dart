@@ -50,12 +50,14 @@ class PocketNegativeSentenceBuilderPage extends StatefulWidget {
   final int day;
   final String? userId;
   final Function(int)? onStepFinished;
+  final List<NegativeSentenceRound>? customRounds;
 
   const PocketNegativeSentenceBuilderPage({
     super.key,
     this.day = 1,
     this.userId,
     this.onStepFinished,
+    this.customRounds,
   });
 
   static Future<void> show(
@@ -63,6 +65,7 @@ class PocketNegativeSentenceBuilderPage extends StatefulWidget {
     int day = 1,
     String? userId,
     Function(int)? onStepFinished,
+    List<NegativeSentenceRound>? customRounds,
   }) {
     return Navigator.push(
       context,
@@ -71,6 +74,7 @@ class PocketNegativeSentenceBuilderPage extends StatefulWidget {
           day: day,
           userId: userId,
           onStepFinished: onStepFinished,
+          customRounds: customRounds,
         ),
       ),
     );
@@ -106,7 +110,9 @@ class _PocketNegativeSentenceBuilderPageState
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.review);
 
-    _rounds = Pocket90DayNegativeSentenceData.getRoundsForDay(widget.day);
+    _rounds = (widget.customRounds != null && widget.customRounds!.isNotEmpty)
+        ? widget.customRounds!
+        : Pocket90DayNegativeSentenceData.getRoundsForDay(widget.day);
     _initTts();
 
     _shakeAnimController = AnimationController(
@@ -830,7 +836,12 @@ class _PocketNegativeSentenceBuilderPageState
             ),
         ],
       ),
-      child: Wrap(
+      child: Directionality(
+        textDirection: RegExp(r'[\u0600-\u06FF]')
+                .hasMatch(_rounds[_currentIndex].negativeSentence)
+            ? TextDirection.rtl
+            : TextDirection.ltr,
+        child: Wrap(
         spacing: 8,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -875,12 +886,18 @@ class _PocketNegativeSentenceBuilderPageState
                 ),
               ),
         ],
+        ),
       ),
     );
   }
 
   Widget _buildWordBankWrap() {
-    return Wrap(
+    return Directionality(
+      textDirection: RegExp(r'[\u0600-\u06FF]')
+              .hasMatch(_rounds[_currentIndex].negativeSentence)
+          ? TextDirection.rtl
+          : TextDirection.ltr,
+      child: Wrap(
       spacing: 10,
       runSpacing: 10,
       children: _activeWordBank.map((word) {
@@ -937,6 +954,7 @@ class _PocketNegativeSentenceBuilderPageState
 
         return chip;
       }).toList(),
+      ),
     );
   }
 }

@@ -130,12 +130,14 @@ class PocketVerbTimelineGamePage extends StatefulWidget {
   final int day;
   final String? userId;
   final Function(int stepIndex)? onStepFinished;
+  final List<VerbTimelineItem>? customItems;
 
   const PocketVerbTimelineGamePage({
     super.key,
     this.day = 1,
     this.userId,
     this.onStepFinished,
+    this.customItems,
   });
 
   static Future<bool?> show(
@@ -143,6 +145,7 @@ class PocketVerbTimelineGamePage extends StatefulWidget {
     int day = 1,
     String? userId,
     Function(int stepIndex)? onStepFinished,
+    List<VerbTimelineItem>? customItems,
   }) {
     return Navigator.push<bool>(
       context,
@@ -151,6 +154,7 @@ class PocketVerbTimelineGamePage extends StatefulWidget {
           day: day,
           userId: userId,
           onStepFinished: onStepFinished,
+          customItems: customItems,
         ),
       ),
     );
@@ -195,7 +199,9 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
       duration: const Duration(milliseconds: 400),
     );
 
-    _items = Pocket90DayVerbTimelineData.getVerbsForDay(widget.day);
+    _items = (widget.customItems != null && widget.customItems!.isNotEmpty)
+        ? widget.customItems!
+        : Pocket90DayVerbTimelineData.getVerbsForDay(widget.day);
     _loadCurrentVerb();
   }
 
@@ -1278,12 +1284,17 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
             ),
           ),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: _remainingCards.map((word) {
+          Directionality(
+            textDirection: RegExp(r'[\u0600-\u06FF]')
+                    .hasMatch(_items[_currentIndex].baseVerb)
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: _remainingCards.map((word) {
               final isShaking = _shakingCard == word;
 
               // Uniform styling for all cards (avoids giving away answers)
@@ -1338,6 +1349,7 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
                 ),
               );
             }).toList(),
+            ),
           ),
         ],
       ),
