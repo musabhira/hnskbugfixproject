@@ -188,11 +188,11 @@ class PocketVipPromoInterstitialDialog extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 11),
                                 _benefitItem(
-                                  icon: Icons.call_rounded,
+                                  icon: Icons.videogame_asset_rounded,
                                   color: const Color(0xFFA855F7),
-                                  title: 'Unlimited Poket Talk, Fight & Calls',
+                                  title: 'All Arcade, Quest & 3D World Games',
                                   subtitle:
-                                      'Priority global voice/video matchmaking & duels',
+                                      'Play every open-world adventure & word game freely',
                                 ),
                                 const SizedBox(height: 11),
                                 _benefitItem(
