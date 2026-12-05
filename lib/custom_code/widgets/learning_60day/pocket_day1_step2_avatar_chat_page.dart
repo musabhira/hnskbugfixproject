@@ -72,12 +72,14 @@ class PocketDay1Step2AvatarChatPage extends StatefulWidget {
   final String? userId;
   final int stepIndex;
   final Function(int stepIndex)? onStepFinished;
+  final List<Map<String, dynamic>>? customCheckpoints;
 
   const PocketDay1Step2AvatarChatPage({
     super.key,
     this.userId,
     this.stepIndex = 4,
     this.onStepFinished,
+    this.customCheckpoints,
   });
 
   static Future<void> show(
@@ -85,6 +87,7 @@ class PocketDay1Step2AvatarChatPage extends StatefulWidget {
     String? userId,
     int stepIndex = 4,
     Function(int stepIndex)? onStepFinished,
+    List<Map<String, dynamic>>? customCheckpoints,
   }) {
     return Navigator.push(
       context,
@@ -93,6 +96,7 @@ class PocketDay1Step2AvatarChatPage extends StatefulWidget {
           userId: userId,
           stepIndex: stepIndex,
           onStepFinished: onStepFinished,
+          customCheckpoints: customCheckpoints,
         ),
       ),
     );
@@ -750,6 +754,7 @@ class _PocketDay1Step2AvatarChatPageState
     await PocketVocabOpenWorldDrivePage.show(
       context,
       userId: widget.userId,
+      customCheckpoints: widget.customCheckpoints,
       onCompleted: () {
         if (!mounted) return;
         _showFinalCompletionDialogue();

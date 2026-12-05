@@ -896,13 +896,29 @@ class PocketMilestoneBriefSheet {
 /// 🔐 Full-Screen Secret Code Reveal + Mini Practice + VIP Instant Unlock Page
 class PocketSecretCodeFullScreenPage extends StatefulWidget {
   final int day;
-  const PocketSecretCodeFullScreenPage({super.key, required this.day});
+  final SecretKeyMnemonic? customKey;
+  final List<({String q, List<String> opts, int ans})>? customDrills;
+  const PocketSecretCodeFullScreenPage({
+    super.key,
+    required this.day,
+    this.customKey,
+    this.customDrills,
+  });
 
-  static Future<void> open(BuildContext context, {required int day}) {
+  static Future<void> open(
+    BuildContext context, {
+    required int day,
+    SecretKeyMnemonic? customKey,
+    List<({String q, List<String> opts, int ans})>? customDrills,
+  }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => PocketSecretCodeFullScreenPage(day: day),
+        builder: (_) => PocketSecretCodeFullScreenPage(
+          day: day,
+          customKey: customKey,
+          customDrills: customDrills,
+        ),
       ),
     );
   }
@@ -917,6 +933,7 @@ class _PocketSecretCodeFullScreenPageState
   final Map<int, int> _answers = {};
 
   SecretKeyMnemonic get _item {
+    if (widget.customKey != null) return widget.customKey!;
     final keys = Pocket21DaySecretKeysVault.allKeys;
     final idx = ((widget.day - 1) % keys.length);
     return keys[idx];
@@ -924,6 +941,9 @@ class _PocketSecretCodeFullScreenPageState
 
   List<({String q, List<String> opts, int ans})> _build10Drills(
       SecretKeyMnemonic item) {
+    if (widget.customDrills != null && widget.customDrills!.isNotEmpty) {
+      return _shuffleDrillOptions(widget.customDrills!, widget.day);
+    }
     if (widget.day == 1) {
       return _shuffleDrillOptions(const [
         (q: '1. "___ she speak English?"', opts: ['Does', 'Do', 'Are', 'Am'], ans: 0),

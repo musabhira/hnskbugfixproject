@@ -71,6 +71,7 @@ class PocketVocabOpenWorldDrivePage extends StatefulWidget {
   final String? initialRideMode;
   final String? userId;
   final VoidCallback? onCompleted;
+  final List<Map<String, dynamic>>? customCheckpoints;
 
   const PocketVocabOpenWorldDrivePage({
     super.key,
@@ -79,6 +80,7 @@ class PocketVocabOpenWorldDrivePage extends StatefulWidget {
     this.initialRideMode,
     this.userId,
     this.onCompleted,
+    this.customCheckpoints,
   });
 
   static Future<void> show(
@@ -88,6 +90,7 @@ class PocketVocabOpenWorldDrivePage extends StatefulWidget {
     String? initialRideMode,
     String? userId,
     VoidCallback? onCompleted,
+    List<Map<String, dynamic>>? customCheckpoints,
   }) {
     return Navigator.push(
       context,
@@ -98,6 +101,7 @@ class PocketVocabOpenWorldDrivePage extends StatefulWidget {
           initialRideMode: initialRideMode,
           userId: userId,
           onCompleted: onCompleted,
+          customCheckpoints: customCheckpoints,
         ),
       ),
     );
@@ -316,26 +320,30 @@ class _PocketVocabOpenWorldDrivePageState
   void initState() {
     super.initState();
 
-    // Populate day-specific unique vocabulary items (User Audio Directive!)
-    final dayItems = Pocket90DayVocabCurriculum.getVocabForDay(widget.day);
-    if (dayItems.isNotEmpty) {
-      final emojis = ['💎', '🚀', '🌟', '🏆', '🎯', '⚡', '🔥', '📚', '🎨', '✨', '🌍', '🔮', '🛡️', '🔑', '🌈', '💡'];
-      _checkpoints = dayItems.asMap().entries.map((entry) {
-        final idx = entry.key;
-        final v = entry.value;
-        final nativeMeaning = v.getMeaning(PocketLanguageService.currentLanguage);
-        return {
-          'word': v.word,
-          'meaningEn': v.definition,
-          'meaningMl': v.malayalamMeaning,
-          'meaningNative': nativeMeaning,
-          'emoji': emojis[idx % emojis.length],
-          'sentence': v.exampleSentence.isNotEmpty ? v.exampleSentence : 'This is ${v.word}.',
-          'sentenceMl': nativeMeaning,
-        };
-      }).toList();
+    // Populate day-specific unique vocabulary items (or custom Arabic checkpoints!)
+    if (widget.customCheckpoints != null && widget.customCheckpoints!.isNotEmpty) {
+      _checkpoints = widget.customCheckpoints!;
     } else {
-      _checkpoints = vocabCheckpoints;
+      final dayItems = Pocket90DayVocabCurriculum.getVocabForDay(widget.day);
+      if (dayItems.isNotEmpty) {
+        final emojis = ['💎', '🚀', '🌟', '🏆', '🎯', '⚡', '🔥', '📚', '🎨', '✨', '🌍', '🔮', '🛡️', '🔑', '🌈', '💡'];
+        _checkpoints = dayItems.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final v = entry.value;
+          final nativeMeaning = v.getMeaning(PocketLanguageService.currentLanguage);
+          return {
+            'word': v.word,
+            'meaningEn': v.definition,
+            'meaningMl': v.malayalamMeaning,
+            'meaningNative': nativeMeaning,
+            'emoji': emojis[idx % emojis.length],
+            'sentence': v.exampleSentence.isNotEmpty ? v.exampleSentence : 'This is ${v.word}.',
+            'sentenceMl': nativeMeaning,
+          };
+        }).toList();
+      } else {
+        _checkpoints = vocabCheckpoints;
+      }
     }
 
     // 1 dedicated game theme per day (User Audio Directive!)

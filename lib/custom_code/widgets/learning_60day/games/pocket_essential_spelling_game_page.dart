@@ -114,6 +114,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
   final String? userId;
   final Function(int stepIndex)? onStepFinished;
   final bool isKidsMode;
+  final List<EssentialWordModel>? customWords;
 
   const PocketEssentialSpellingPage({
     super.key,
@@ -121,6 +122,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     this.userId,
     this.onStepFinished,
     this.isKidsMode = false,
+    this.customWords,
   });
 
   static Future<void> show(
@@ -129,6 +131,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     String? userId,
     Function(int stepIndex)? onStepFinished,
     bool isKidsMode = false,
+    List<EssentialWordModel>? customWords,
   }) {
     return Navigator.push(
       context,
@@ -138,6 +141,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
           userId: userId,
           onStepFinished: onStepFinished,
           isKidsMode: isKidsMode,
+          customWords: customWords,
         ),
       ),
     );
@@ -300,7 +304,9 @@ class _PocketEssentialSpellingPageState
     _initTts();
 
     // Dynamically populate words for widget.day with 0 duplicates!
-    if (widget.isKidsMode) {
+    if (widget.customWords != null && widget.customWords!.isNotEmpty) {
+      _words = widget.customWords!;
+    } else if (widget.isKidsMode) {
       _words =
           PocketKidsCurriculumAdapter.getKidsSpellingWordsForDay(widget.day);
     } else if (widget.day == 1) {

@@ -38,12 +38,14 @@ class PocketUsefulPhrasesGamePage extends StatefulWidget {
   final int day;
   final String? userId;
   final Function(int stepIndex)? onStepFinished;
+  final DayUsefulPhrases? customDayPhrases;
 
   const PocketUsefulPhrasesGamePage({
     super.key,
     required this.day,
     this.userId,
     this.onStepFinished,
+    this.customDayPhrases,
   });
 
   static Future<void> show(
@@ -51,6 +53,7 @@ class PocketUsefulPhrasesGamePage extends StatefulWidget {
     required int day,
     String? userId,
     Function(int stepIndex)? onStepFinished,
+    DayUsefulPhrases? customDayPhrases,
   }) {
     return Navigator.push(
       context,
@@ -59,6 +62,7 @@ class PocketUsefulPhrasesGamePage extends StatefulWidget {
           day: day,
           userId: userId,
           onStepFinished: onStepFinished,
+          customDayPhrases: customDayPhrases,
         ),
       ),
     );
@@ -89,7 +93,8 @@ class _PocketUsefulPhrasesGamePageState
   @override
   void initState() {
     super.initState();
-    _dayData = Pocket90DayUsefulPhrasesData.getDayPhrases(widget.day);
+    _dayData = widget.customDayPhrases ??
+        Pocket90DayUsefulPhrasesData.getDayPhrases(widget.day);
 
     _shakeController = AnimationController(
       vsync: this,

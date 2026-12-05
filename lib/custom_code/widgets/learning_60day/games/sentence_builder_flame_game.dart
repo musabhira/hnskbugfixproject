@@ -205,6 +205,7 @@ class PocketSentenceBuilderGamePage extends StatefulWidget {
   final String? userId;
   final Function(int stepIndex)? onStepFinished;
   final bool isKidsMode;
+  final List<SentenceChallengeRound>? customRounds;
 
   const PocketSentenceBuilderGamePage({
     super.key,
@@ -212,6 +213,7 @@ class PocketSentenceBuilderGamePage extends StatefulWidget {
     this.userId,
     this.onStepFinished,
     this.isKidsMode = false,
+    this.customRounds,
   });
 
   static Future<void> show(
@@ -220,6 +222,7 @@ class PocketSentenceBuilderGamePage extends StatefulWidget {
     String? userId,
     Function(int stepIndex)? onStepFinished,
     bool isKidsMode = false,
+    List<SentenceChallengeRound>? customRounds,
   }) {
     return Navigator.push(
       context,
@@ -229,6 +232,7 @@ class PocketSentenceBuilderGamePage extends StatefulWidget {
           userId: userId,
           onStepFinished: onStepFinished,
           isKidsMode: isKidsMode,
+          customRounds: customRounds,
         ),
       ),
     );
@@ -278,9 +282,11 @@ class _PocketSentenceBuilderGamePageState
       duration: const Duration(milliseconds: 400),
     );
 
-    _rounds = widget.isKidsMode
-        ? PocketKidsCurriculumAdapter.getKidsSentencesForDay(widget.day)
-        : Pocket90DaySentenceBuilderData.getSentencesForDay(widget.day);
+    _rounds = widget.customRounds != null && widget.customRounds!.isNotEmpty
+        ? widget.customRounds!
+        : (widget.isKidsMode
+            ? PocketKidsCurriculumAdapter.getKidsSentencesForDay(widget.day)
+            : Pocket90DaySentenceBuilderData.getSentencesForDay(widget.day));
     _loadRound(_currentRoundIdx);
 
     // ⚡ Preload Standard Banner Ad for Sentence Builder (Adult non-Kids only)
