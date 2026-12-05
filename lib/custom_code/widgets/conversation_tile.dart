@@ -712,6 +712,41 @@ class _ConversationTileState extends State<ConversationTile> {
       );
     }
 
+    // 3c. Master Admin (PoketMates Official) — Strictly show real Profile Logo/Photo directly (no avatar flip)
+    if (widget.conversation.id == PocketMateService.masterAdminUserId &&
+        widget.conversation.imageUrl != null &&
+        widget.conversation.imageUrl!.trim().isNotEmpty) {
+      return Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: const Color(0xFFFFD700),
+            width: 1.5,
+          ),
+        ),
+        child: ClipOval(
+          child: CachedNetworkImage(
+            imageUrl: widget.conversation.imageUrl!.trim(),
+            width: 50,
+            height: 50,
+            memCacheWidth: 140,
+            memCacheHeight: 140,
+            fit: BoxFit.cover,
+            placeholder: (_, __) => Container(
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+            ),
+            errorWidget: (_, __, ___) => const CircleAvatar(
+              backgroundColor: Color(0xFF1E293B),
+              child:
+                  Icon(Icons.verified_user_rounded, color: Color(0xFFFFD700)),
+            ),
+          ),
+        ),
+      );
+    }
+
     // 4. Tools with Minimal, Calm Background Aura Spread
     if (widget.conversation.isTool) {
       final toolColor = _getIconColor(isDark);
@@ -1106,10 +1141,13 @@ class _ConversationTileState extends State<ConversationTile> {
                                     builder: (context) {
                                       final isPresident = PocketPresidentService.isPresidentId(widget.conversation.id);
                                       final isTutorial = PocketTutorialService.isTutorialId(widget.conversation.id);
+                                      final isMasterAdmin = widget.conversation.id ==
+                                          PocketMateService.masterAdminUserId;
                                       final isVip = widget.conversation.name.toLowerCase().contains('vip') ||
                                           widget.conversation.name.toLowerCase().contains('president') ||
                                           isPresident ||
-                                          isTutorial;
+                                          isTutorial ||
+                                          isMasterAdmin;
                                       if (isVip) {
                                         return const Padding(
                                           padding: EdgeInsets.only(left: 4.5),

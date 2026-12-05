@@ -11,6 +11,7 @@ import 'package:pocket_mates_app/custom_code/services/local_sync_server.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:pocket_mates_app/custom_code/services/vibes_seen_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_island_group_service.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
@@ -935,6 +936,81 @@ class Conversations extends _$Conversations {
         ));
       } catch (e) {
         debugPrint('Error adding Tutorial conversation: $e');
+      }
+
+      // 👑 Master Admin (PoketMates Official) — Always present in All / Chat list for every user
+      if (userId != PocketMateService.masterAdminUserId) {
+        try {
+          const adminUid = PocketMateService.masterAdminUserId;
+          final existingAdminIdx =
+              updatedPersonal.indexWhere((c) => c.id == adminUid);
+
+          final adminProf = await _supabase
+              .from('profile')
+              .select('name, profile_image_url')
+              .eq('user_id', adminUid)
+              .maybeSingle();
+          final adminName =
+              (adminProf?['name']?.toString().trim().isNotEmpty == true)
+                  ? adminProf!['name'].toString().trim()
+                  : 'Poketmates';
+          final adminImg = adminProf?['profile_image_url']?.toString();
+
+          if (existingAdminIdx == -1) {
+            String lastMsg =
+                'Hello! Welcome to PoketMates! 👋 We are the PoketMates Team.';
+            DateTime lastTime = DateTime.now();
+            try {
+              final msgRow = await _supabase
+                  .from('messages')
+                  .select('message_text, content, created_at')
+                  .or('and(sender_id.eq.$adminUid,receiver_id.eq.$userId),and(sender_id.eq.$userId,receiver_id.eq.$adminUid)')
+                  .order('created_at', ascending: false)
+                  .limit(1)
+                  .maybeSingle();
+              if (msgRow != null) {
+                final t = (msgRow['message_text'] ?? msgRow['content'])
+                    ?.toString();
+                if (t != null && t.isNotEmpty) lastMsg = t;
+                final dt = DateTime.tryParse(
+                    msgRow['created_at']?.toString() ?? '');
+                if (dt != null) lastTime = dt;
+              }
+            } catch (_) {}
+
+            updatedPersonal.add(ChatConversation(
+              id: adminUid,
+              name: adminName,
+              imageUrl: adminImg,
+              lastMessage: lastMsg,
+              lastMessageTime: lastTime,
+              unreadCount: 0,
+              isGroup: false,
+              isOnline: true,
+              isPinned: pinnedIds.contains(adminUid),
+            ));
+          } else {
+            final cur = updatedPersonal[existingAdminIdx];
+            updatedPersonal[existingAdminIdx] = ChatConversation(
+              id: cur.id,
+              name: adminName,
+              imageUrl: (adminImg != null && adminImg.isNotEmpty)
+                  ? adminImg
+                  : cur.imageUrl,
+              lastMessage: cur.lastMessage,
+              lastMessageTime: cur.lastMessageTime,
+              unreadCount: cur.unreadCount,
+              isGroup: cur.isGroup,
+              isOnline: true,
+              isPinned: cur.isPinned,
+              hasStatus: cur.hasStatus,
+              hasUnwatchedStatus: cur.hasUnwatchedStatus,
+              statusData: cur.statusData,
+            );
+          }
+        } catch (e) {
+          debugPrint('Error adding Master Admin conversation: $e');
+        }
       }
 
       // 🏝️ Cosmos Island Neighbors Group (Guaranteed in Chat List for Citizen's Island)
