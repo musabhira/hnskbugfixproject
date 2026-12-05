@@ -4665,7 +4665,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
               ),
             ],
             const SizedBox(height: 14),
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
@@ -4679,7 +4681,21 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                       style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold)),
                   onPressed: () => PocketAppUpdateService.showPreviewDialog(context, activeRelease),
                 ),
-                const SizedBox(width: 10),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF38BDF8),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                  label: Text('Preview Chat Tile',
+                      style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold)),
+                  onPressed: () => PocketAppUpdateService.showChatTilePreview(
+                    context,
+                    storeUrl: activeRelease.storeUrl,
+                  ),
+                ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white70,
@@ -4692,7 +4708,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                       style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold)),
                   onPressed: () => _openAlertConfigModal(activeRelease),
                 ),
-                const SizedBox(width: 10),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.orangeAccent,

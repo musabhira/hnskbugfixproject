@@ -57,6 +57,59 @@ class PocketAppUpdateService {
     );
   }
 
+  /// Show a live preview of the minimal Chat-Tab Update Tile (Admin Panel demo)
+  static Future<void> showChatTilePreview(
+    BuildContext context, {
+    String? storeUrl,
+  }) async {
+    final resolved = (storeUrl != null && storeUrl.trim().isNotEmpty)
+        ? storeUrl.trim()
+        : defaultAndroidPlayStoreUrl;
+    await showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: const Color(0xFF0E131B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Colors.white12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Chat Tile Demo Preview',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close_rounded,
+                        color: Colors.white54, size: 18),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              PocketAppUpdateChatTile(
+                storeUrl: resolved,
+                isDark: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Check for update on app startup (Mobile ONLY)
   static Future<void> checkForUpdate(BuildContext context) async {
     try {
@@ -503,6 +556,100 @@ class _MinimalUpdateDialog extends StatelessWidget {
                   ),
                 ),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 🚀 Ultra-minimal Chat-Tab Update Tile (shown below Poket Cards & Get Premium when outdated)
+class PocketAppUpdateChatTile extends StatelessWidget {
+  final String storeUrl;
+  final bool isDark;
+
+  const PocketAppUpdateChatTile({
+    super.key,
+    required this.storeUrl,
+    this.isDark = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () async {
+          HapticFeedback.lightImpact();
+          final uri = Uri.tryParse(storeUrl);
+          if (uri != null) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF161D2A) : const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+              width: 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.system_update_rounded,
+                color: Color(0xFF38BDF8),
+                size: 18,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Please App Update',
+                      style: GoogleFonts.outfit(
+                        color: isDark ? Colors.white : Colors.black,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      'Tap to update now',
+                      style: GoogleFonts.inter(
+                        color: isDark ? Colors.white60 : Colors.black54,
+                        fontSize: 10.5,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF38BDF8),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Update',
+                  style: GoogleFonts.outfit(
+                    color: Colors.black,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
