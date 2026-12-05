@@ -76,114 +76,154 @@ class PocketVipPromoInterstitialDialog extends StatelessWidget {
               ),
             ),
 
-            // Main Content
+            // Main Content (Clean Standard Premium UI)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 68, 24, 28),
+              padding: const EdgeInsets.fromLTRB(20, 62, 20, 20),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Spacer(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Column(
+                        children: [
+                          // Subtle refined gold premium emblem (clean, standard)
+                          Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: const Color(0xFFFFD700)
+                                    .withValues(alpha: 0.65),
+                                width: 1.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFFFD700)
+                                      .withValues(alpha: 0.16),
+                                  blurRadius: 20,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.workspace_premium_rounded,
+                              color: Color(0xFFFFD700),
+                              size: 30,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'POKET VIP',
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFFFFD700),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 2.2,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Go Ad-Free & Unlock\nEverything for ₹99/mo',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'One membership for English, German, Arabic & Kerala PSC — zero ads, zero waiting.',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              color: Colors.white70,
+                              fontSize: 13.5,
+                              height: 1.45,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
 
-                  // Crown Icon Badge
-                  Container(
-                    width: 86,
-                    height: 86,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFC00).withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFFFFC00),
-                        width: 2,
+                          // Detailed ₹99 Premium Benefits Card
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF151E2E),
+                              borderRadius: BorderRadius.circular(18),
+                              border:
+                                  Border.all(color: const Color(0xFF243047)),
+                            ),
+                            child: Column(
+                              children: [
+                                _benefitItem(
+                                  icon: Icons.block_rounded,
+                                  color: const Color(0xFFEF4444),
+                                  title: '100% Ad-Free Everywhere',
+                                  subtitle:
+                                      'Remove all video, banner & interstitial ads',
+                                ),
+                                const SizedBox(height: 11),
+                                _benefitItem(
+                                  icon: Icons.school_rounded,
+                                  color: const Color(0xFF34D399),
+                                  title:
+                                      'English, German, Arabic & Kerala PSC',
+                                  subtitle:
+                                      'Instant 90-Day Open-World access with no wait',
+                                ),
+                                const SizedBox(height: 11),
+                                _benefitItem(
+                                  icon: Icons.headphones_rounded,
+                                  color: const Color(0xFF38BDF8),
+                                  title: '35+ Library Books & Audio Hearing',
+                                  subtitle:
+                                      'Unlock all stories, speaking keys & hearing tracks',
+                                ),
+                                const SizedBox(height: 11),
+                                _benefitItem(
+                                  icon: Icons.call_rounded,
+                                  color: const Color(0xFFA855F7),
+                                  title: 'Unlimited Poket Talk, Fight & Calls',
+                                  subtitle:
+                                      'Priority global voice/video matchmaking & duels',
+                                ),
+                                const SizedBox(height: 11),
+                                _benefitItem(
+                                  icon: Icons.verified_rounded,
+                                  color: const Color(0xFFFFD700),
+                                  title: 'Golden Tick & Direct President Chat',
+                                  subtitle:
+                                      '2-way President support + Gold badge in Ranking',
+                                ),
+                                const SizedBox(height: 11),
+                                _benefitItem(
+                                  icon: Icons.shield_rounded,
+                                  color: const Color(0xFFF59E0B),
+                                  title: 'VIP Escort Shield & +250 PS Daily',
+                                  subtitle:
+                                      'Extra Citadel defense + daily Pocket Score bonus',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFFFFFC00).withValues(alpha: 0.25),
-                          blurRadius: 28,
-                        ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Text('👑', style: TextStyle(fontSize: 42)),
-                    ),
-                  ),
-
-                  const SizedBox(height: 22),
-
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFC00).withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: const Color(0xFFFFFC00).withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: Text(
-                      'POKET VIP • AD-FREE OFFER',
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFFFFFC00),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  Text(
-                    'Remove All Ads\nfor Just ₹99/mo',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      height: 1.15,
                     ),
                   ),
 
                   const SizedBox(height: 14),
 
-                  Text(
-                    'Learn English & PSC without interruptions. Unlock all 90 Days, Unlimited Poket Talk & Direct President Chat.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      color: Colors.white70,
-                      fontSize: 14,
-                      height: 1.5,
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Offer Highlights Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF151E2E),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFF243047)),
-                    ),
-                    child: Column(
-                      children: [
-                        _benefitRow('🚫', '100% Ad-Free Everywhere'),
-                        const SizedBox(height: 10),
-                        _benefitRow('⚡', 'Instant 90-Day Access (No Waiting)'),
-                        const SizedBox(height: 10),
-                        _benefitRow('💬', 'Unlimited Poket Talk & Fight'),
-                      ],
-                    ),
-                  ),
-
-                  const Spacer(),
-
                   // Primary CTA -> Opens SubscriptionPage
                   SizedBox(
                     width: double.infinity,
-                    height: 54,
+                    height: 52,
                     child: ElevatedButton(
                       onPressed: () {
                         HapticFeedback.heavyImpact();
@@ -203,16 +243,16 @@ class PocketVipPromoInterstitialDialog extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        'Get Subscription • ₹99/mo ➔',
+                        'Unlock Poket VIP • ₹99/mo ➔',
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.w900,
-                          fontSize: 16.5,
+                          fontSize: 16,
                         ),
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 6),
 
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
@@ -262,19 +302,47 @@ class PocketVipPromoInterstitialDialog extends StatelessWidget {
     );
   }
 
-  Widget _benefitRow(String emoji, String text) {
+  Widget _benefitItem({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+  }) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(emoji, style: const TextStyle(fontSize: 18)),
-        const SizedBox(width: 10),
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: color, size: 17),
+        ),
+        const SizedBox(width: 11),
         Expanded(
-          child: Text(
-            text,
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 1.5),
+              Text(
+                subtitle,
+                style: GoogleFonts.inter(
+                  color: Colors.white60,
+                  fontSize: 11.5,
+                  height: 1.3,
+                ),
+              ),
+            ],
           ),
         ),
       ],
