@@ -17,6 +17,10 @@ import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.da
 class InAppNotificationService {
   static OverlayEntry? _currentEntry;
   static Timer? _dismissTimer;
+  static Timer? _coalesceTimer;
+  static DateTime? _lastBannerShownAt;
+  static const Duration _kCoalesceWindow = Duration(milliseconds: 600);
+  static const Duration _kGlobalBannerCooldown = Duration(seconds: 5);
 
   /// Tracks the chat currently open on screen so we don't show redundant notifications
   /// for the conversation the user is actively viewing!
@@ -56,6 +60,8 @@ class InAppNotificationService {
     _liveMessageSubscription?.cancel();
     _liveMessageSubscription = null;
     _isListening = false;
+    _coalesceTimer?.cancel();
+    _coalesceTimer = null;
     _dismissCurrent();
   }
 
@@ -262,8 +268,43 @@ class InAppNotificationService {
     }
   }
 
-  /// Show a floating notification banner from anywhere in the app
+  /// Show a floating notification banner from anywhere in the app.
+  /// Coalesces rapid bursts (600ms) so only the latest notification is shown,
+  /// and enforces a 5s cooldown between banners so they never fire back-to-back.
   static void show({
+    required String title,
+    required String message,
+    String? avatarUrl,
+    VectorAvatarConfig? avatarConfig,
+    bool isRobot = false,
+    String badgeText = 'NOW',
+    Color? badgeColor,
+    VoidCallback? onTap,
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    final now = DateTime.now();
+    if (_lastBannerShownAt != null &&
+        now.difference(_lastBannerShownAt!) < _kGlobalBannerCooldown) {
+      return;
+    }
+
+    _coalesceTimer?.cancel();
+    _coalesceTimer = Timer(_kCoalesceWindow, () {
+      _showImmediate(
+        title: title,
+        message: message,
+        avatarUrl: avatarUrl,
+        avatarConfig: avatarConfig,
+        isRobot: isRobot,
+        badgeText: badgeText,
+        badgeColor: badgeColor,
+        onTap: onTap,
+        duration: duration,
+      );
+    });
+  }
+
+  static void _showImmediate({
     required String title,
     required String message,
     String? avatarUrl,
@@ -276,6 +317,8 @@ class InAppNotificationService {
   }) {
     final overlayState = appNavigatorKey.currentState?.overlay;
     if (overlayState == null) return;
+
+    _lastBannerShownAt = DateTime.now();
 
     // Dismiss existing notification if one is currently visible
     _dismissCurrent();
