@@ -78,6 +78,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
   final String? userId;
   final Function(int stepIndex)? onStepFinished;
   final List<Map<String, dynamic>>? customPassages;
+  final bool isGermanMode;
 
   const PocketDay1Step5AvatarChatPage({
     super.key,
@@ -86,6 +87,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
     this.userId,
     this.onStepFinished,
     this.customPassages,
+    this.isGermanMode = false,
   });
 
   static Future<void> show(
@@ -95,6 +97,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
     String? userId,
     Function(int stepIndex)? onStepFinished,
     List<Map<String, dynamic>>? customPassages,
+    bool isGermanMode = false,
   }) {
     return Navigator.push(
       context,
@@ -105,6 +108,7 @@ class PocketDay1Step5AvatarChatPage extends StatefulWidget {
           userId: userId,
           onStepFinished: onStepFinished,
           customPassages: customPassages,
+          isGermanMode: isGermanMode,
         ),
       ),
     );
@@ -447,7 +451,7 @@ class _PocketDay1Step5AvatarChatPageState
   Future<void> _initAudioEngines() async {
     _tts = FlutterTts();
     try {
-      await _tts.setLanguage('en-IN');
+      await _tts.setLanguage(widget.isGermanMode ? 'de-DE' : 'en-IN');
       await _tts.setSpeechRate(0.43); // Clear, expressive storytelling pace
       await _tts.setPitch(1.05);
       await PocketVoiceService.instance.configureOptimalFemaleVoice(_tts);
@@ -539,13 +543,18 @@ class _PocketDay1Step5AvatarChatPageState
   // =========================================================================
 
   void _startReadingIntroFlow() {
-    final isArabic = widget.customPassages != null;
-    final introEn = isArabic
-        ? 'مَرْحَبًا $_userName! هَيَّا نَقْرَأُ قِصَّةً عَرَبِيَّةً جَمِيلَةً! 📖'
-        : 'Hi $_userName! Today we have a story reading session. Please read this.';
-    final introMl = isArabic
-        ? 'ഹായ് $_userName! നമുക്ക് ഒരു അറബി കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
-        : 'ഹായ് $_userName! ഇന്ന് നമുക്ക് ഒരു സ്റ്റോറി റീഡിങ് സെഷൻ ഉണ്ട്. ദയവായി ഇത് വായിക്കൂ.';
+    final isGerman = widget.isGermanMode;
+    final isArabic = !isGerman && widget.customPassages != null;
+    final introEn = isGerman
+        ? 'Hallo $_userName! Lass uns eine schöne deutsche Geschichte lesen! 📖'
+        : isArabic
+            ? 'مَرْحَبًا $_userName! هَيَّا نَقْرَأُ قِصَّةً عَرَبِيَّةً جَمِيلَةً! 📖'
+            : 'Hi $_userName! Today we have a story reading session. Please read this.';
+    final introMl = isGerman
+        ? 'ഹായ് $_userName! നമുക്ക് ഒരു ജർമ്മൻ കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
+        : isArabic
+            ? 'ഹായ് $_userName! നമുക്ക് ഒരു അറബി കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
+            : 'ഹായ് $_userName! ഇന്ന് നമുക്ക് ഒരു സ്റ്റോറി റീഡിങ് സെഷൻ ഉണ്ട്. ദയവായി ഇത് വായിക്കൂ.';
 
     _currentExpectedVoicePhrase = 'Let\'s Read';
 
@@ -557,14 +566,18 @@ class _PocketDay1Step5AvatarChatPageState
           isAvatar: true,
           textEn: introEn,
           textNative: introMl,
-          audioText: isArabic
-              ? 'Marhaban $_userName! Let us read an Arabic story together.'
-              : 'Hi $_userName! Today we have a story reading session. Please read this.',
+          audioText: isGerman
+              ? 'Hallo $_userName! Lass uns zusammen lesen.'
+              : isArabic
+                  ? 'Marhaban $_userName! Let us read an Arabic story together.'
+                  : 'Hi $_userName! Today we have a story reading session. Please read this.',
           inBubbleOptions: [
             Step5InBubbleOption(
-              labelEn: isArabic
-                  ? '📖 اِفْتَحِ القِصَّةَ (START READING) ➔'
-                  : '📖 OPEN STORYBOOK READING ➔',
+              labelEn: isGerman
+                  ? '📖 GESCHICHTE ÖFFNEN (START READING) ➔'
+                  : isArabic
+                      ? '📖 اِفْتَحِ القِصَّةَ (START READING) ➔'
+                      : '📖 OPEN STORYBOOK READING ➔',
               labelNative: 'കഥ വായിച്ചു തുടങ്ങാം',
               icon: '📚',
               isHighlighted: true,
@@ -574,9 +587,11 @@ class _PocketDay1Step5AvatarChatPageState
               onTap: () => _presentFirstStoryPassage(false),
             ),
             Step5InBubbleOption(
-              labelEn: isArabic
-                  ? '🐣 قِرَاءَةٌ سَهْلَةٌ (EASY READING) ➔'
-                  : '🐣 EASY STARTER READING ➔',
+              labelEn: isGerman
+                  ? '🐣 EINFACH LESEN (EASY READING) ➔'
+                  : isArabic
+                      ? '🐣 قِرَاءَةٌ سَهْلَةٌ (EASY READING) ➔'
+                      : '🐣 EASY STARTER READING ➔',
               labelNative: 'ലളിതമായി വായിച്ചു തുടങ്ങാം',
               icon: '🌱',
               backgroundColor: const Color(0xFF1E293B),
@@ -589,9 +604,11 @@ class _PocketDay1Step5AvatarChatPageState
       );
     });
 
-    _speak(isArabic
-        ? 'Marhaban $_userName! Let us read an Arabic story together.'
-        : 'Hi $_userName! Today we have a story reading session. Please read this.');
+    _speak(isGerman
+        ? 'Hallo $_userName! Lass uns zusammen lesen.'
+        : isArabic
+            ? 'Marhaban $_userName! Let us read an Arabic story together.'
+            : 'Hi $_userName! Today we have a story reading session. Please read this.');
     _scrollToBottom();
   }
 
@@ -620,21 +637,26 @@ class _PocketDay1Step5AvatarChatPageState
 
     _currentExpectedVoicePhrase = target;
 
-    final isArabic = widget.customPassages != null;
+    final isGerman = widget.isGermanMode;
+    final isArabic = !isGerman && widget.customPassages != null;
     setState(() {
       _messages.add(
         Step5ChatMessage(
           id: 'reading_part_$_currentStoryPartIndex',
           isAvatar: true,
-          textEn: isArabic
-              ? 'الجُزْءُ ${_currentStoryPartIndex + 1} مِنْ ${activeList.length}: اِقْرَأْ بِصَوْتٍ عَالٍ 📖'
-              : 'Part ${_currentStoryPartIndex + 1} of ${activeList.length}: Please read aloud.',
-          textNative: isArabic
+          textEn: isGerman
+              ? 'Teil ${_currentStoryPartIndex + 1} von ${activeList.length}: Lies laut vor! 📖'
+              : isArabic
+                  ? 'الجُزْءُ ${_currentStoryPartIndex + 1} مِنْ ${activeList.length}: اِقْرَأْ بِصَوْتٍ عَالٍ 📖'
+                  : 'Part ${_currentStoryPartIndex + 1} of ${activeList.length}: Please read aloud.',
+          textNative: (isGerman || isArabic)
               ? 'ഭാഗം ${_currentStoryPartIndex + 1}/${activeList.length}: ദയവായി ഉച്ചത്തിൽ വായിക്കൂ'
               : null,
-          audioText: isArabic
-              ? 'Part ${_currentStoryPartIndex + 1}. Please read aloud.'
-              : 'Please read this paragraph.',
+          audioText: isGerman
+              ? 'Teil ${_currentStoryPartIndex + 1}. Lies bitte laut vor.'
+              : isArabic
+                  ? 'Part ${_currentStoryPartIndex + 1}. Please read aloud.'
+                  : 'Please read this paragraph.',
           storyCard: _buildRichStoryBookCard(
             partIndex: _currentStoryPartIndex,
             totalParts: activeList.length,

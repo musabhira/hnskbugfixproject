@@ -4295,6 +4295,7 @@ class _GermanDayOpenWorldAdventurePageState
         day: day,
         stepIndex: 7,
         userId: uid,
+        isGermanMode: true,
         customPassages: GermanDay1EnglishUiData.day1ReadingPassages,
         onStepFinished: (_) => _onStepCompleted(7),
       );
