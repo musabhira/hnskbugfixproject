@@ -176,21 +176,7 @@ class PscThemeSelectorPill extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: theme.accent.withValues(alpha: 0.8), width: 1.2),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(theme.emoji, style: const TextStyle(fontSize: 13)),
-                const SizedBox(width: 5),
-                Text(
-                  theme.name,
-                  style: GoogleFonts.outfit(
-                    color: theme.accent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
+            child: Text(theme.emoji, style: const TextStyle(fontSize: 15)),
           ),
         );
       },
