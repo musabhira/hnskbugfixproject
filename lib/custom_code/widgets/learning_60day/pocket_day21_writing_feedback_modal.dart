@@ -677,7 +677,10 @@ class _PocketDay21WritingFeedbackModalState
             size: 18,
           ),
           onPressed: () {
-            if (_phase == 1 && !_isRecording && !_isUploadingVoice) {
+            if (!widget.speakOnly &&
+                _phase == 1 &&
+                !_isRecording &&
+                !_isUploadingVoice) {
               setState(() => _phase = 0);
             } else {
               Navigator.of(context).maybePop();

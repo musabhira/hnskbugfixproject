@@ -115,6 +115,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
   final Function(int stepIndex)? onStepFinished;
   final bool isKidsMode;
   final List<EssentialWordModel>? customWords;
+  final String? customTitle;
 
   const PocketEssentialSpellingPage({
     super.key,
@@ -123,6 +124,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     this.onStepFinished,
     this.isKidsMode = false,
     this.customWords,
+    this.customTitle,
   });
 
   static Future<void> show(
@@ -132,6 +134,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     Function(int stepIndex)? onStepFinished,
     bool isKidsMode = false,
     List<EssentialWordModel>? customWords,
+    String? customTitle,
   }) {
     return Navigator.push(
       context,
@@ -142,6 +145,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
           onStepFinished: onStepFinished,
           isKidsMode: isKidsMode,
           customWords: customWords,
+          customTitle: customTitle,
         ),
       ),
     );
@@ -986,9 +990,13 @@ class _PocketEssentialSpellingPageState
                   ],
                 ),
                 child: Text(
-                  _isPracticeExamMode
-                      ? 'DAY ${widget.day} • SPELLING EXAM 🎮'
-                      : 'DAY ${widget.day} • SPELLING 🔤',
+                  widget.customTitle != null
+                      ? (_isPracticeExamMode
+                          ? '${widget.customTitle!} EXAM 🎮'
+                          : widget.customTitle!)
+                      : (_isPracticeExamMode
+                          ? 'DAY ${widget.day} • SPELLING EXAM 🎮'
+                          : 'DAY ${widget.day} • SPELLING 🔤'),
                   style: GoogleFonts.outfit(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,

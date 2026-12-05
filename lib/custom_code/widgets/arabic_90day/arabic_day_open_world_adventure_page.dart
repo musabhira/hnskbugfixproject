@@ -293,7 +293,7 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
   int get _totalSteps =>
-      widget.day == 1 ? 15 : (widget.day == 2 ? 14 : 20);
+      widget.day == 1 ? 16 : (widget.day == 2 ? 14 : 20);
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -3886,6 +3886,43 @@ class _ArabicDayOpenWorldAdventurePageState
           return const _StepInfo('Arabic Speak Practice', '🎙️', Color(0xFFA855F7));
       }
     }
+    if (widget.day == 1) {
+      switch (s) {
+        case 1:
+          return const _StepInfo('Alif–Baa–Taa (Alphabet)', '🔤', Color(0xFFFFCE00));
+        case 2:
+          return const _StepInfo('Arabic Spelling Master', '⌨️', Color(0xFF00E5FF));
+        case 3:
+          return const _StepInfo('Arabic Daily Use Content', '💬', Color(0xFF06B6D4), isNew: true);
+        case 4:
+          return const _StepInfo('Arabic Sentence Builder', '🧩', Color(0xFF38BDF8));
+        case 5:
+          return const _StepInfo('Arabic Vocabulary Drive', '🚗', Color(0xFF10B981));
+        case 6:
+          return const _StepInfo('Spoken Arabic Practice', '🎙️', Color(0xFFF59E0B));
+        case 7:
+          return const _StepInfo('Useful Arabic Phrases', '💬', Color(0xFF06B6D4), isNew: true);
+        case 8:
+          return const _StepInfo('Arabic Reading', '📖', Color(0xFF38BDF8), isNew: true);
+        case 9:
+          return const _StepInfo('Arabic Verb', '⏳', Color(0xFFFF9100));
+        case 10:
+          return const _StepInfo('Arabic Chat Reply', '💬', Color(0xFF00E676));
+        case 11:
+          return const _StepInfo('Arabic Negative', '🔄', Color(0xFF38BDF8));
+        case 12:
+          return const _StepInfo('Arabic Speech', '🎙️', Color(0xFFEC4899));
+        case 13:
+          return const _StepInfo('Arabic Grammar (فعل / فعلوا)', '📜', Color(0xFFFFD700));
+        case 14:
+          return const _StepInfo('Arabic House Attack', '⚔️', Color(0xFFEF4444));
+        case 15:
+          return const _StepInfo('Arabic Pattern Exam (مَنْ)', '🧩', Color(0xFF60A5FA));
+        case 16:
+        default:
+          return const _StepInfo('Arabic Speak Practice', '🎙️', Color(0xFFA855F7));
+      }
+    }
     switch (s) {
       case 1:
         return _StepInfo(
@@ -4245,96 +4282,104 @@ class _ArabicDayOpenWorldAdventurePageState
       await _loadState(preserveCarPosition: true);
       return;
     }
+    if (day == 1 && s == 3) {
+      await PocketEssentialSpellingPage.show(
+        context,
+        day: day,
+        userId: uid,
+        customWords: ArabicDay1EnglishUiData.day1DailyUseWords,
+        customTitle: 'DAY 1 • DAILY USE CONTENT 💬',
+        onStepFinished: (_) => _onStepCompleted(3),
+      );
+      await _syncStepCompletionIfDone(3);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
     if (s == 3) {
-      if (day == 1) {
-        await PocketSentenceBuilderGamePage.show(
-          context,
-          day: day,
-          userId: uid,
-          customRounds: ArabicDay1EnglishUiData.day1SentenceRounds,
-          onStepFinished: (_) => _onStepCompleted(3),
-        );
-      } else {
-        await ArabicSecretCodeFullScreenPage.open(context, day: day);
-      }
+      await ArabicSecretCodeFullScreenPage.open(context, day: day);
       await _onStepCompleted(3);
       await _syncStepCompletionIfDone(3);
       await _loadState(preserveCarPosition: true);
       return;
     }
-    if (s == 4) {
-      if (day == 1) {
-        await PocketDay1Step2AvatarChatPage.show(
-          context,
-          userId: uid,
-          stepIndex: 4,
-          customCheckpoints: ArabicDay1EnglishUiData.day1VocabCheckpoints,
-          onStepFinished: (_) => _onStepCompleted(4),
-        );
-      } else {
-        await ArabicSentenceBuilderPage.show(
-          context,
-          day: day,
-          onStepFinished: (_) => _onStepCompleted(4),
-        );
-      }
+    if (day == 1 && s == 4) {
+      await PocketSentenceBuilderGamePage.show(
+        context,
+        day: day,
+        userId: uid,
+        customRounds: ArabicDay1EnglishUiData.day1SentenceRounds,
+        onStepFinished: (_) => _onStepCompleted(4),
+      );
+      await _onStepCompleted(4);
       await _syncStepCompletionIfDone(4);
       await _loadState(preserveCarPosition: true);
       return;
     }
-    if (s == 5) {
-      if (day == 1) {
-        final res = await PocketSpokenAvatarSimulatorPage.launch(
-          context,
-          day: day,
-          customPlan: ArabicDay1EnglishUiData.day1SpokenPlan,
-          onCompleted: () => _onStepCompleted(5),
-        );
-        if (res == true) {
-          await _onStepCompleted(5);
-        }
-      } else {
-        await ArabicSpokenPracticePage.show(
-          context,
-          day: day,
-          onStepFinished: (_) => _onStepCompleted(5),
-        );
-      }
+    if (s == 4) {
+      await ArabicSentenceBuilderPage.show(
+        context,
+        day: day,
+        onStepFinished: (_) => _onStepCompleted(4),
+      );
+      await _syncStepCompletionIfDone(4);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 5) {
+      await PocketDay1Step2AvatarChatPage.show(
+        context,
+        userId: uid,
+        stepIndex: 5,
+        customCheckpoints: ArabicDay1EnglishUiData.day1VocabCheckpoints,
+        onStepFinished: (_) => _onStepCompleted(5),
+      );
       await _syncStepCompletionIfDone(5);
       await _loadState(preserveCarPosition: true);
       return;
     }
-    if (s == 6 && day == 1) {
-      await PocketUsefulPhrasesGamePage.show(
+    if (s == 5) {
+      await ArabicSpokenPracticePage.show(
         context,
         day: day,
-        userId: uid,
-        customDayPhrases: ArabicDay1EnglishUiData.day1UsefulPhrases,
-        onStepFinished: (_) => _onStepCompleted(6),
+        onStepFinished: (_) => _onStepCompleted(5),
       );
+      await _syncStepCompletionIfDone(5);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 6) {
+      final res = await PocketSpokenAvatarSimulatorPage.launch(
+        context,
+        day: day,
+        customPlan: ArabicDay1EnglishUiData.day1SpokenPlan,
+        onCompleted: () => _onStepCompleted(6),
+      );
+      if (res == true) {
+        await _onStepCompleted(6);
+      }
       await _syncStepCompletionIfDone(6);
       await _loadState(preserveCarPosition: true);
       return;
     }
     if (s == 7 && day == 1) {
-      await PocketDay1Step5AvatarChatPage.show(
+      await PocketUsefulPhrasesGamePage.show(
         context,
         day: day,
-        stepIndex: 7,
         userId: uid,
-        customPassages: ArabicDay1EnglishUiData.day1ReadingPassages,
+        customDayPhrases: ArabicDay1EnglishUiData.day1UsefulPhrases,
         onStepFinished: (_) => _onStepCompleted(7),
       );
       await _syncStepCompletionIfDone(7);
       await _loadState(preserveCarPosition: true);
       return;
     }
-    if (day == 1 && s == 8) {
-      await PocketVerbTimelineGamePage.show(
+    if (s == 8 && day == 1) {
+      await PocketDay1Step5AvatarChatPage.show(
         context,
         day: day,
+        stepIndex: 8,
         userId: uid,
-        customItems: ArabicDay1EnglishUiData.day1VerbTimelines,
+        customPassages: ArabicDay1EnglishUiData.day1ReadingPassages,
         onStepFinished: (_) => _onStepCompleted(8),
       );
       await _syncStepCompletionIfDone(8);
@@ -4342,11 +4387,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 9) {
-      await PocketChatReplyBuilderPage.show(
+      await PocketVerbTimelineGamePage.show(
         context,
         day: day,
         userId: uid,
-        customScenarios: ArabicDay1EnglishUiData.day1ChatReplyScenarios,
+        customItems: ArabicDay1EnglishUiData.day1VerbTimelines,
         onStepFinished: (_) => _onStepCompleted(9),
       );
       await _syncStepCompletionIfDone(9);
@@ -4354,11 +4399,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 10) {
-      await PocketNegativeSentenceBuilderPage.show(
+      await PocketChatReplyBuilderPage.show(
         context,
         day: day,
         userId: uid,
-        customRounds: ArabicDay1EnglishUiData.day1NegativeRounds,
+        customScenarios: ArabicDay1EnglishUiData.day1ChatReplyScenarios,
         onStepFinished: (_) => _onStepCompleted(10),
       );
       await _syncStepCompletionIfDone(10);
@@ -4366,11 +4411,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 11) {
-      await PocketMiniSpeechPracticePage.show(
+      await PocketNegativeSentenceBuilderPage.show(
         context,
         day: day,
         userId: uid,
-        customTopics: ArabicDay1EnglishUiData.day1MiniSpeechTopics,
+        customRounds: ArabicDay1EnglishUiData.day1NegativeRounds,
         onStepFinished: (_) => _onStepCompleted(11),
       );
       await _syncStepCompletionIfDone(11);
@@ -4378,11 +4423,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 12) {
-      await PocketVerbTimelineGamePage.show(
+      await PocketMiniSpeechPracticePage.show(
         context,
         day: day,
         userId: uid,
-        customItems: ArabicDay1EnglishUiData.day1GrammarTimelines,
+        customTopics: ArabicDay1EnglishUiData.day1MiniSpeechTopics,
         onStepFinished: (_) => _onStepCompleted(12),
       );
       await _syncStepCompletionIfDone(12);
@@ -4390,13 +4435,11 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 13) {
-      await PocketHouseAttackPage.show(
+      await PocketVerbTimelineGamePage.show(
         context,
         day: day,
-        stepIndex: 13,
         userId: uid,
-        isArabicMode: true,
-        customQuestions: ArabicDay1EnglishUiData.day1HouseAttackQuestions,
+        customItems: ArabicDay1EnglishUiData.day1GrammarTimelines,
         onStepFinished: (_) => _onStepCompleted(13),
       );
       await _syncStepCompletionIfDone(13);
@@ -4404,11 +4447,13 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 14) {
-      await PocketPatternPhraseBuilderPage.show(
+      await PocketHouseAttackPage.show(
         context,
         day: day,
         stepIndex: 14,
+        userId: uid,
         isArabicMode: true,
+        customQuestions: ArabicDay1EnglishUiData.day1HouseAttackQuestions,
         onStepFinished: (_) => _onStepCompleted(14),
       );
       await _syncStepCompletionIfDone(14);
@@ -4416,14 +4461,26 @@ class _ArabicDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 15) {
+      await PocketPatternPhraseBuilderPage.show(
+        context,
+        day: day,
+        stepIndex: 15,
+        isArabicMode: true,
+        onStepFinished: (_) => _onStepCompleted(15),
+      );
+      await _syncStepCompletionIfDone(15);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 16) {
       await PocketDay21WritingFeedbackModal.show(
         context,
         day: day,
         speakOnly: true,
         isArabicMode: true,
-        onStepCompleted: () => _onStepCompleted(15),
+        onStepCompleted: () => _onStepCompleted(16),
       );
-      await _syncStepCompletionIfDone(15);
+      await _syncStepCompletionIfDone(16);
       await _loadState(preserveCarPosition: true);
       return;
     }

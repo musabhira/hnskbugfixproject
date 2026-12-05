@@ -285,7 +285,7 @@ class _GermanDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => widget.day == 1 ? 15 : 20;
+  int get _totalSteps => widget.day == 1 ? 16 : 20;
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -3692,30 +3692,32 @@ class _GermanDayOpenWorldAdventurePageState
         case 2:
           return const _StepInfo('German Spelling Master', '⌨️', Color(0xFF00E5FF));
         case 3:
-          return const _StepInfo('German Sentence Builder', '🧩', Color(0xFF38BDF8));
+          return const _StepInfo('German Daily Use Content', '💬', Color(0xFF06B6D4), isNew: true);
         case 4:
-          return const _StepInfo('German Vocabulary Drive', '🚗', Color(0xFF10B981));
+          return const _StepInfo('German Sentence Builder', '🧩', Color(0xFF38BDF8));
         case 5:
-          return const _StepInfo('Spoken German Practice', '🎙️', Color(0xFFF59E0B));
+          return const _StepInfo('German Vocabulary Drive', '🚗', Color(0xFF10B981));
         case 6:
-          return const _StepInfo('Useful German Phrases', '💬', Color(0xFF06B6D4), isNew: true);
+          return const _StepInfo('Spoken German Practice', '🎙️', Color(0xFFF59E0B));
         case 7:
-          return const _StepInfo('German Reading', '📖', Color(0xFF38BDF8), isNew: true);
+          return const _StepInfo('Useful German Phrases', '💬', Color(0xFF06B6D4), isNew: true);
         case 8:
-          return const _StepInfo('German Verb', '⏳', Color(0xFFFF9100));
+          return const _StepInfo('German Reading', '📖', Color(0xFF38BDF8), isNew: true);
         case 9:
-          return const _StepInfo('German Chat Reply', '💬', Color(0xFF00E676));
+          return const _StepInfo('German Verb', '⏳', Color(0xFFFF9100));
         case 10:
-          return const _StepInfo('German Negative', '🔄', Color(0xFF38BDF8));
+          return const _StepInfo('German Chat Reply', '💬', Color(0xFF00E676));
         case 11:
-          return const _StepInfo('German Speech', '🎙️', Color(0xFFEC4899));
+          return const _StepInfo('German Negative', '🔄', Color(0xFF38BDF8));
         case 12:
-          return const _StepInfo('German Grammar (ich / du / er)', '📜', Color(0xFFFFD700));
+          return const _StepInfo('German Speech', '🎙️', Color(0xFFEC4899));
         case 13:
-          return const _StepInfo('German House Attack', '⚔️', Color(0xFFEF4444));
+          return const _StepInfo('German Grammar (ich / du / er)', '📜', Color(0xFFFFD700));
         case 14:
-          return const _StepInfo('German Pattern Exam (Wer)', '🧩', Color(0xFF60A5FA));
+          return const _StepInfo('German House Attack', '⚔️', Color(0xFFEF4444));
         case 15:
+          return const _StepInfo('German Pattern Exam (Wer)', '🧩', Color(0xFF60A5FA));
+        case 16:
         default:
           return const _StepInfo('German Speak Practice', '🎙️', Color(0xFFA855F7));
       }
@@ -4240,11 +4242,12 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 3) {
-      await PocketSentenceBuilderGamePage.show(
+      await PocketEssentialSpellingPage.show(
         context,
         day: day,
         userId: uid,
-        customRounds: GermanDay1EnglishUiData.day1SentenceRounds,
+        customWords: GermanDay1EnglishUiData.day1DailyUseWords,
+        customTitle: 'DAY 1 • DAILY USE CONTENT 💬',
         onStepFinished: (_) => _onStepCompleted(3),
       );
       await _syncStepCompletionIfDone(3);
@@ -4252,11 +4255,11 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 4) {
-      await PocketDay1Step2AvatarChatPage.show(
+      await PocketSentenceBuilderGamePage.show(
         context,
+        day: day,
         userId: uid,
-        stepIndex: 4,
-        customCheckpoints: GermanDay1EnglishUiData.day1VocabCheckpoints,
+        customRounds: GermanDay1EnglishUiData.day1SentenceRounds,
         onStepFinished: (_) => _onStepCompleted(4),
       );
       await _syncStepCompletionIfDone(4);
@@ -4264,39 +4267,37 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 5) {
-      final res = await PocketSpokenAvatarSimulatorPage.launch(
+      await PocketDay1Step2AvatarChatPage.show(
         context,
-        day: day,
-        customPlan: GermanDay1EnglishUiData.day1SpokenPlan,
-        onCompleted: () => _onStepCompleted(5),
+        userId: uid,
+        stepIndex: 5,
+        customCheckpoints: GermanDay1EnglishUiData.day1VocabCheckpoints,
+        onStepFinished: (_) => _onStepCompleted(5),
       );
-      if (res == true) {
-        await _onStepCompleted(5);
-      }
       await _syncStepCompletionIfDone(5);
       await _loadState(preserveCarPosition: true);
       return;
     }
     if (day == 1 && s == 6) {
-      await PocketUsefulPhrasesGamePage.show(
+      final res = await PocketSpokenAvatarSimulatorPage.launch(
         context,
         day: day,
-        userId: uid,
-        customDayPhrases: GermanDay1EnglishUiData.day1UsefulPhrases,
-        onStepFinished: (_) => _onStepCompleted(6),
+        customPlan: GermanDay1EnglishUiData.day1SpokenPlan,
+        onCompleted: () => _onStepCompleted(6),
       );
+      if (res == true) {
+        await _onStepCompleted(6);
+      }
       await _syncStepCompletionIfDone(6);
       await _loadState(preserveCarPosition: true);
       return;
     }
     if (day == 1 && s == 7) {
-      await PocketDay1Step5AvatarChatPage.show(
+      await PocketUsefulPhrasesGamePage.show(
         context,
         day: day,
-        stepIndex: 7,
         userId: uid,
-        isGermanMode: true,
-        customPassages: GermanDay1EnglishUiData.day1ReadingPassages,
+        customDayPhrases: GermanDay1EnglishUiData.day1UsefulPhrases,
         onStepFinished: (_) => _onStepCompleted(7),
       );
       await _syncStepCompletionIfDone(7);
@@ -4304,11 +4305,13 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 8) {
-      await PocketVerbTimelineGamePage.show(
+      await PocketDay1Step5AvatarChatPage.show(
         context,
         day: day,
+        stepIndex: 8,
         userId: uid,
-        customItems: GermanDay1EnglishUiData.day1VerbTimelines,
+        isGermanMode: true,
+        customPassages: GermanDay1EnglishUiData.day1ReadingPassages,
         onStepFinished: (_) => _onStepCompleted(8),
       );
       await _syncStepCompletionIfDone(8);
@@ -4316,11 +4319,11 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 9) {
-      await PocketChatReplyBuilderPage.show(
+      await PocketVerbTimelineGamePage.show(
         context,
         day: day,
         userId: uid,
-        customScenarios: GermanDay1EnglishUiData.day1ChatReplyScenarios,
+        customItems: GermanDay1EnglishUiData.day1VerbTimelines,
         onStepFinished: (_) => _onStepCompleted(9),
       );
       await _syncStepCompletionIfDone(9);
@@ -4328,11 +4331,11 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 10) {
-      await PocketNegativeSentenceBuilderPage.show(
+      await PocketChatReplyBuilderPage.show(
         context,
         day: day,
         userId: uid,
-        customRounds: GermanDay1EnglishUiData.day1NegativeRounds,
+        customScenarios: GermanDay1EnglishUiData.day1ChatReplyScenarios,
         onStepFinished: (_) => _onStepCompleted(10),
       );
       await _syncStepCompletionIfDone(10);
@@ -4340,11 +4343,11 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 11) {
-      await PocketMiniSpeechPracticePage.show(
+      await PocketNegativeSentenceBuilderPage.show(
         context,
         day: day,
         userId: uid,
-        customTopics: GermanDay1EnglishUiData.day1MiniSpeechTopics,
+        customRounds: GermanDay1EnglishUiData.day1NegativeRounds,
         onStepFinished: (_) => _onStepCompleted(11),
       );
       await _syncStepCompletionIfDone(11);
@@ -4352,11 +4355,11 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 12) {
-      await PocketVerbTimelineGamePage.show(
+      await PocketMiniSpeechPracticePage.show(
         context,
         day: day,
         userId: uid,
-        customItems: GermanDay1EnglishUiData.day1GrammarTimelines,
+        customTopics: GermanDay1EnglishUiData.day1MiniSpeechTopics,
         onStepFinished: (_) => _onStepCompleted(12),
       );
       await _syncStepCompletionIfDone(12);
@@ -4364,12 +4367,11 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 13) {
-      await PocketHouseAttackPage.show(
+      await PocketVerbTimelineGamePage.show(
         context,
         day: day,
-        stepIndex: 13,
         userId: uid,
-        customQuestions: GermanDay1EnglishUiData.day1HouseAttackQuestions,
+        customItems: GermanDay1EnglishUiData.day1GrammarTimelines,
         onStepFinished: (_) => _onStepCompleted(13),
       );
       await _syncStepCompletionIfDone(13);
@@ -4377,11 +4379,12 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 14) {
-      await PocketPatternPhraseBuilderPage.show(
+      await PocketHouseAttackPage.show(
         context,
         day: day,
         stepIndex: 14,
-        isGermanMode: true,
+        userId: uid,
+        customQuestions: GermanDay1EnglishUiData.day1HouseAttackQuestions,
         onStepFinished: (_) => _onStepCompleted(14),
       );
       await _syncStepCompletionIfDone(14);
@@ -4389,14 +4392,26 @@ class _GermanDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 15) {
+      await PocketPatternPhraseBuilderPage.show(
+        context,
+        day: day,
+        stepIndex: 15,
+        isGermanMode: true,
+        onStepFinished: (_) => _onStepCompleted(15),
+      );
+      await _syncStepCompletionIfDone(15);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+    if (day == 1 && s == 16) {
       await PocketDay21WritingFeedbackModal.show(
         context,
         day: day,
         speakOnly: true,
         isGermanMode: true,
-        onStepCompleted: () => _onStepCompleted(15),
+        onStepCompleted: () => _onStepCompleted(16),
       );
-      await _syncStepCompletionIfDone(15);
+      await _syncStepCompletionIfDone(16);
       await _loadState(preserveCarPosition: true);
       return;
     }
