@@ -822,6 +822,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
   double _savedGroundY = 920.0;
   int? _fetchedDefenderGlobalRank;
   int? _dynamicDefenderLevel;
+  String _defenderTrackCode = 'EN';
   int get _effectiveDefenderLevel =>
       _dynamicDefenderLevel ??
       (widget.neighbor.day > 0 ? widget.neighbor.day : 1);
@@ -1130,13 +1131,17 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
             prefs.getInt('day') ??
             prefs.getInt('kCurrentLearningDay');
         int? dbDay;
+        final localTrackMap =
+            await PocketLearningTrackService.getLocalTrackLevels(myId);
+        Map<String, dynamic>? profData;
         try {
           final prof = await SupaFlow.client
               .from('profile')
-              .select('learning_day, learning_stage, pocket_score')
+              .select('learning_day, learning_stage, pocket_score, avatar_config')
               .or('user_id.eq.$myId,id.eq.$myId')
               .maybeSingle();
           if (prof != null) {
+            profData = Map<String, dynamic>.from(prof);
             dbDay = (prof['learning_day'] as num?)?.toInt() ??
                 (prof['day'] as num?)?.toInt() ??
                 (prof['stage'] as num?)?.toInt() ??
@@ -1147,33 +1152,79 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
             }
           }
         } catch (_) {}
-        final resolved = (dbDay != null && dbDay > 0)
-            ? dbDay
-            : ((localDay != null && localDay > 0)
-                ? localDay
-                : (widget.neighbor.day > 0 ? widget.neighbor.day : 1));
+        final mergedTracks =
+            PocketLearningTrackService.extractTrackLevelsFromProfile(
+          profData,
+          localFallback: localTrackMap,
+        );
+        final highestTrack =
+            PocketLearningTrackService.getHighestTrackLevel(
+          mergedTracks,
+          fallbackLevel: (dbDay != null && dbDay > 0)
+              ? dbDay
+              : ((localDay != null && localDay > 0)
+                  ? localDay
+                  : (widget.neighbor.day > 0 ? widget.neighbor.day : 1)),
+        );
+        final resolved = highestTrack.level;
         if (mounted) {
           setState(() {
             _dynamicDefenderLevel = resolved;
+            _defenderTrackCode = highestTrack.trackCode;
             _attackerDay = resolved;
           });
         }
       } catch (_) {}
-    } else if (_attackerDay <= 1) {
+    } else {
       try {
-        final myId = SupaFlow.client.auth.currentUser?.id;
-        if (myId != null) {
-          final myProf = await SupaFlow.client
+        final targetUid = widget.neighbor.id;
+        final isBot = widget.neighbor.isPocketRobo ||
+            PocketRobotService.isRobotId(targetUid) ||
+            widget.neighbor.isPresident;
+        if (!isBot && targetUid.isNotEmpty) {
+          final defProf = await SupaFlow.client
               .from('profile')
-              .select('learning_day')
-              .eq('user_id', myId)
+              .select('learning_day, learning_stage, pocket_score, avatar_config')
+              .or('user_id.eq.$targetUid,id.eq.$targetUid')
               .maybeSingle();
-          if (myProf != null && myProf['learning_day'] != null) {
-            final ld = (myProf['learning_day'] as num).toInt();
-            if (mounted) setState(() => _attackerDay = ld);
+          if (defProf != null) {
+            final defMap = Map<String, dynamic>.from(defProf);
+            final defTracks =
+                PocketLearningTrackService.extractTrackLevelsFromProfile(defMap);
+            final highestDef =
+                PocketLearningTrackService.getHighestTrackLevel(
+              defTracks,
+              fallbackLevel: widget.neighbor.day > 0 ? widget.neighbor.day : 1,
+            );
+            if (mounted) {
+              setState(() {
+                _dynamicDefenderLevel = highestDef.level;
+                _defenderTrackCode = highestDef.trackCode;
+                if (defProf['pocket_score'] != null) {
+                  final ps = (defProf['pocket_score'] as num).toInt();
+                  if (ps > 0) _defenderScore = ps;
+                }
+              });
+            }
           }
         }
       } catch (_) {}
+      if (_attackerDay <= 1) {
+        try {
+          final myId = SupaFlow.client.auth.currentUser?.id;
+          if (myId != null) {
+            final myProf = await SupaFlow.client
+                .from('profile')
+                .select('learning_day')
+                .eq('user_id', myId)
+                .maybeSingle();
+            if (myProf != null && myProf['learning_day'] != null) {
+              final ld = (myProf['learning_day'] as num).toInt();
+              if (mounted) setState(() => _attackerDay = ld);
+            }
+          }
+        } catch (_) {}
+      }
     }
 
     final targetId = widget.neighbor.id;
@@ -6280,7 +6331,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Level $effectiveDay',
+                      'LVL $effectiveDay $_defenderTrackCode',
                       style: GoogleFonts.outfit(
                         color: Colors.white,
                         fontSize: 12,

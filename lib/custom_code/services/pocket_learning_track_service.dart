@@ -343,8 +343,164 @@ class PocketLearningTrackService {
         currentDay: savedDay,
         forceReschedule: true,
       ));
+      if (uid.isNotEmpty) {
+        unawaited(syncTrackLevelsToSupabase(uid));
+      }
     } catch (e) {
       debugPrint('PocketLearningTrackService setTrack error: $e');
     }
+  }
+
+  /// 📊 Reads all active track levels (EN, DE, AR, PSC) from SharedPreferences for [uid].
+  /// Only includes tracks where the user has actually started/played (or the active track).
+  static Future<Map<String, int>> getLocalTrackLevels(String uid) async {
+    final Map<String, int> result = {};
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final active = prefs.getString('pm_active_learning_track_$uid') ??
+          prefs.getString('pm_active_learning_track') ??
+          activeTrackNotifier.value;
+
+      int readTrackDay(String curKey, String dayKey, String stageKey, String lastKey) {
+        final c = prefs.getInt(curKey) ?? 0;
+        final d = prefs.getInt(dayKey) ?? 0;
+        final s = prefs.getInt(stageKey) ?? 0;
+        final l = prefs.getInt(lastKey) ?? 0;
+        int best = c;
+        if (d > best) best = d;
+        if (s > best) best = s;
+        if (l > 0 && l + 1 > best) best = l + 1;
+        return best;
+      }
+
+      final en = readTrackDay(
+        'learning_current_day_$uid',
+        'learning_day_$uid',
+        'pocket_learning_user_stage_$uid',
+        'learning_last_completed_day_$uid',
+      );
+      final de = readTrackDay(
+        'learning_de_current_day_$uid',
+        'learning_de_day_$uid',
+        'pocket_learning_de_stage_$uid',
+        'learning_de_last_completed_day_$uid',
+      );
+      final ar = readTrackDay(
+        'learning_ar_current_day_$uid',
+        'learning_ar_day_$uid',
+        'pocket_learning_ar_stage_$uid',
+        'learning_ar_last_completed_day_$uid',
+      );
+      final psc = readTrackDay(
+        'learning_psc_current_day_$uid',
+        'learning_psc_day_$uid',
+        'pocket_learning_psc_stage_$uid',
+        'learning_psc_last_completed_day_$uid',
+      );
+
+      final enScore = prefs.getInt('learning_score_$uid') ?? 0;
+      final deScore = prefs.getInt('learning_de_score_$uid') ?? 0;
+      final arScore = prefs.getInt('learning_ar_score_$uid') ?? 0;
+      final pscScore = prefs.getInt('learning_psc_score_$uid') ?? 0;
+
+      if (en > 1 || enScore > 0 || active == trackEnglish) {
+        result['EN'] = en.clamp(1, 90);
+      }
+      if (de > 1 || deScore > 0 || active == trackGerman) {
+        result['DE'] = de.clamp(1, 90);
+      }
+      if (ar > 1 || arScore > 0 || active == trackArabic) {
+        result['AR'] = ar.clamp(1, 90);
+      }
+      if (psc > 1 || pscScore > 0 || active == trackPsc) {
+        result['PSC'] = psc.clamp(1, 90);
+      }
+      if (result.isEmpty) {
+        result['EN'] = 1;
+      }
+    } catch (_) {
+      result['EN'] = 1;
+    }
+    return result;
+  }
+
+  /// Extracts `{EN, DE, AR, PSC}` levels from a Supabase profile row (`avatar_config['track_levels']`),
+  /// merging optional [localFallback] and falling back to `learning_day`/`level`.
+  static Map<String, int> extractTrackLevelsFromProfile(
+    Map<String, dynamic>? profile, {
+    Map<String, int>? localFallback,
+  }) {
+    final Map<String, int> levels = {};
+    if (localFallback != null) {
+      levels.addAll(localFallback);
+    }
+    if (profile != null) {
+      final cfg = profile['avatar_config'];
+      if (cfg is Map && cfg['track_levels'] is Map) {
+        final rawMap = cfg['track_levels'] as Map;
+        for (final entry in rawMap.entries) {
+          final k = entry.key.toString().toUpperCase();
+          final v = (entry.value as num?)?.toInt();
+          if (v != null && v > 0 && ['EN', 'DE', 'AR', 'PSC'].contains(k)) {
+            final prev = levels[k] ?? 0;
+            if (v > prev) levels[k] = v.clamp(1, 90);
+          }
+        }
+      }
+      if (levels.isEmpty) {
+        final explicitDay = (profile['learning_day'] as num?)?.toInt() ??
+            (profile['learning_stage'] as num?)?.toInt() ??
+            (profile['level'] as num?)?.toInt() ??
+            1;
+        levels['EN'] = explicitDay.clamp(1, 90);
+      }
+    }
+    return levels;
+  }
+
+  /// Returns the highest level and its short track code (`EN`, `DE`, `AR`, `PSC`).
+  static ({String trackCode, int level}) getHighestTrackLevel(
+    Map<String, int> trackLevels, {
+    int fallbackLevel = 1,
+  }) {
+    if (trackLevels.isEmpty) {
+      return (trackCode: 'EN', level: fallbackLevel.clamp(1, 90));
+    }
+    String bestCode = trackLevels.keys.first;
+    int bestLvl = trackLevels.values.first;
+    for (final entry in trackLevels.entries) {
+      if (entry.value > bestLvl) {
+        bestLvl = entry.value;
+        bestCode = entry.key;
+      }
+    }
+    return (trackCode: bestCode, level: bestLvl.clamp(1, 90));
+  }
+
+  /// Syncs local multi-track levels into `profile.avatar_config.track_levels` & `learning_day` (highest).
+  static Future<void> syncTrackLevelsToSupabase(String uid) async {
+    if (uid.isEmpty) return;
+    try {
+      final levels = await getLocalTrackLevels(uid);
+      final highest = getHighestTrackLevel(levels);
+      final existing = await SupaFlow.client
+          .from('profile')
+          .select('avatar_config, learning_day')
+          .or('user_id.eq.$uid,id.eq.$uid')
+          .maybeSingle();
+      if (existing == null) return;
+      final Map<String, dynamic> cfg = existing['avatar_config'] is Map
+          ? Map<String, dynamic>.from(existing['avatar_config'] as Map)
+          : <String, dynamic>{};
+      cfg['track_levels'] = levels;
+      final prevDay = (existing['learning_day'] as num?)?.toInt() ?? 1;
+      await SupaFlow.client
+          .from('profile')
+          .update({
+            'avatar_config': cfg,
+            if (highest.level > prevDay) 'learning_day': highest.level,
+          })
+          .or('user_id.eq.$uid,id.eq.$uid');
+    } catch (_) {}
   }
 }

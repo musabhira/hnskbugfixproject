@@ -95,7 +95,32 @@ class _PoketCosmosNavigatorPageState extends State<PoketCosmosNavigatorPage>
     _refreshCosmosWaves();
     if (widget.initialPlanetCode != null &&
         widget.initialPlanetCode!.isNotEmpty) {
-      final code = widget.initialPlanetCode!.toUpperCase();
+      final rawInput = widget.initialPlanetCode!.trim();
+      final upperRaw = rawInput.toUpperCase();
+      const knownCodes = {
+        'MER',
+        'VEN',
+        'EP',
+        'MAR',
+        'JUP',
+        'SAT',
+        'URA',
+        'NEP',
+        'PLT',
+        'PLU',
+        'KEP',
+        'LUN',
+        'EUR',
+        'GAN',
+        'TTN',
+        'TRI',
+      };
+      final code = knownCodes.contains(upperRaw)
+          ? upperRaw
+          : PoketCosmosAllocationService.instance
+              .getColonyByPlanetName(rawInput)
+              .code
+              .toUpperCase();
       PoketPlanet? matched;
       for (final p in _planets) {
         // Direct major/dwarf/exoplanet matches

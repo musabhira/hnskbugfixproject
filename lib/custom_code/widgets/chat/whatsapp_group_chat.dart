@@ -1,4 +1,6 @@
 import 'package:pocket_mates_app/custom_code/services/pocket_pinned_group_messages_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/admin_auth_service.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart' show DefaultCacheManager;
 import 'package:pocket_mates_app/custom_code/widgets/pocketgang/pocket_diagram_studio_editor_page.dart';
 // Automatic FlutterFlow imports
 
@@ -11632,11 +11634,10 @@ Draft: "$draft"''';
                       child: Icon(Icons.send, color: Colors.black, size: 18),
                     ),
                   );
-                } else if (_isEnglishHubGroup ||
-                    (widget.groupId.startsWith('p:') &&
-                        PocketRobotService.isRobotId(
-                            widget.groupId.substring(2)))) {
-                  // English Hub & Pocket Robots: Direct Voice-To-English Speech-To-Text Transcriber
+                } else if (widget.groupId.startsWith('p:') &&
+                    PocketRobotService.isRobotId(
+                        widget.groupId.substring(2))) {
+                  // Pocket Robots 1-on-1: Direct Voice-To-English Speech-To-Text Transcriber
                   return GestureDetector(
                     onTap: _toggleEnglishSpeechDictation,
                     child: AnimatedContainer(
@@ -14141,6 +14142,13 @@ Draft: "$draft"''';
       final url =
           _supabase.storage.from('voice-messages').getPublicUrl(storagePath);
 
+      try {
+        await DefaultCacheManager().putFile(url, await file.readAsBytes());
+      } catch (_) {}
+
+      final bool isAdminVoice =
+          AdminAuthService.isMasterAdminEmail(_supabase.auth.currentUser?.email);
+
       final currentDraft = _messageController.text.trim();
       if (currentDraft.isNotEmpty) {
         _messageController.clear();
@@ -14153,6 +14161,9 @@ Draft: "$draft"''';
         voiceDuration: duration,
         metadata: {
           if (currentDraft.isNotEmpty) 'transcript': currentDraft,
+          'is_admin_voice': isAdminVoice,
+          'storage_path': storagePath,
+          'hub_name': _currentGroupName,
         },
       );
     } catch (e) {

@@ -8,6 +8,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/voice_player.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_day_curriculum_service.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -296,7 +297,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 29, vsync: this);
+    _tabController = TabController(length: 30, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1372,6 +1373,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.play_circle_fill_rounded, size: 16),
                         text: 'Tutorial 🎓'),
+                    Tab(
+                        icon: Icon(Icons.groups_rounded, size: 16),
+                        text: 'Hubs & Voices 🎙️'),
                   ],
                 ),
               ),
@@ -1411,6 +1415,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const _AdminPocketScoreTab(),
           const _AdminWeeklyPscTab(),
           const _AdminTutorialManagerTab(),
+          const _AdminHubsAndVoicesTab(),
         ],
       ),
     ),
@@ -22408,6 +22413,322 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
                     ],
                   ),
                 )),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminHubsAndVoicesTab extends StatefulWidget {
+  const _AdminHubsAndVoicesTab();
+
+  @override
+  State<_AdminHubsAndVoicesTab> createState() => _AdminHubsAndVoicesTabState();
+}
+
+class _AdminHubsAndVoicesTabState extends State<_AdminHubsAndVoicesTab> {
+  final _supabase = SupaFlow.client;
+  bool _loading = true;
+  List<Map<String, dynamic>> _hubGroups = const [];
+  List<Map<String, dynamic>> _adminVoices = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final groupsRes = await _supabase
+          .from('whatsapp_groups')
+          .select('id, name, image_url, description')
+          .or('name.ilike.%english hub%,name.ilike.%german hub%,name.ilike.%psc hub%,name.ilike.%arabic hub%')
+          .order('name', ascending: true);
+
+      final voicesRes = await _supabase
+          .from('whatsapp_group_messages')
+          .select('id, group_id, message_text, file_url, voice_duration, metadata, created_at')
+          .eq('message_type', 'voice')
+          .order('created_at', ascending: false)
+          .limit(80);
+
+      final adminOnlyVoices = <Map<String, dynamic>>[];
+      for (final row in voicesRes) {
+        final m = Map<String, dynamic>.from(row);
+        final meta = m['metadata'];
+        if (meta is Map && meta['is_admin_voice'] == true) {
+          adminOnlyVoices.add(m);
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _hubGroups = List<Map<String, dynamic>>.from(groupsRes);
+        _adminVoices = adminOnlyVoices;
+        _loading = false;
+      });
+    } catch (e) {
+      debugPrint('AdminHubsAndVoicesTab load error: $e');
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _deleteAdminVoice(Map<String, dynamic> row) async {
+    try {
+      final id = row['id']?.toString();
+      final meta = row['metadata'];
+      String? sPath = meta is Map ? meta['storage_path']?.toString() : null;
+      if (sPath == null || sPath.isEmpty) {
+        final fileUrl = row['file_url']?.toString() ?? '';
+        const marker = '/voice-messages/';
+        final idx = fileUrl.indexOf(marker);
+        if (idx != -1) sPath = fileUrl.substring(idx + marker.length);
+      }
+      if (sPath != null && sPath.isNotEmpty) {
+        try {
+          await _supabase.storage.from('voice-messages').remove([sPath]);
+        } catch (_) {}
+      }
+      if (id != null && id.isNotEmpty) {
+        await _supabase.from('whatsapp_group_messages').delete().eq('id', id);
+      }
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Admin voice cleared from Supabase & group chat!'),
+            backgroundColor: Color(0xFF10B981),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error clearing voice: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openHubGroup(String groupId, String groupName, String? img) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => WhatsAppGroupChat(
+          groupId: groupId,
+          groupName: groupName,
+          groupImage: img,
+          isAdminView: true,
+        ),
+      ),
+    );
+    _load();
+  }
+
+  List<Map<String, dynamic>> _defaultHubCards() {
+    const defs = [
+      {'keyword': 'english hub', 'title': 'English Hub', 'emoji': '🇬🇧', 'color': 0xFF38BDF8},
+      {'keyword': 'german hub', 'title': 'German Hub', 'emoji': '🇩🇪', 'color': 0xFFF59E0B},
+      {'keyword': 'psc hub', 'title': 'PSC Hub', 'emoji': '📚', 'color': 0xFF10B981},
+      {'keyword': 'arabic hub', 'title': 'Arabic Hub', 'emoji': '🇦🇪', 'color': 0xFFA855F7},
+    ];
+    final cards = <Map<String, dynamic>>[];
+    for (final d in defs) {
+      final kw = d['keyword'] as String;
+      final matched = _hubGroups.where((g) {
+        final name = (g['name'] ?? '').toString().toLowerCase();
+        return name.contains(kw);
+      }).toList();
+      if (matched.isNotEmpty) {
+        for (final g in matched) {
+          cards.add({
+            'id': g['id'].toString(),
+            'name': g['name'].toString(),
+            'image_url': g['image_url']?.toString(),
+            'emoji': d['emoji'],
+            'color': d['color'],
+          });
+        }
+      } else {
+        cards.add({
+          'id': kw.replaceAll(' ', '_'),
+          'name': d['title'],
+          'image_url': null,
+          'emoji': d['emoji'],
+          'color': d['color'],
+        });
+      }
+    }
+    return cards;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hubCards = _defaultHubCards();
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.groups_rounded, color: Color(0xFFFFD700), size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Community Hubs (English, German, PSC, Arabic)',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else ...[
+            ...hubCards.map((c) {
+              final accent = Color(c['color'] as int);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF131B2E),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: accent.withValues(alpha: 0.4)),
+                ),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: accent.withValues(alpha: 0.18),
+                    child: Text(
+                      c['emoji'].toString(),
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                  ),
+                  title: Text(
+                    c['name'].toString(),
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Voice enabled • Tap to enter as Admin',
+                    style: GoogleFonts.inter(color: Colors.white54, fontSize: 11.5),
+                  ),
+                  trailing: ElevatedButton.icon(
+                    onPressed: () => _openHubGroup(
+                      c['id'].toString(),
+                      c['name'].toString(),
+                      c['image_url']?.toString(),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    ),
+                    icon: const Icon(Icons.login_rounded, size: 16),
+                    label: const Text(
+                      'Open',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                    ),
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const Icon(Icons.mic_rounded, color: Color(0xFF34D399), size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Admin Voices (${_adminVoices.length}) — Protected from 3h Auto-Delete',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_adminVoices.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF131B2E),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Text(
+                  'No active admin voice messages right now.',
+                  style: GoogleFonts.inter(color: Colors.white54, fontSize: 12.5),
+                ),
+              )
+            else
+              ..._adminVoices.map((v) {
+                final meta = v['metadata'];
+                final hubName =
+                    (meta is Map ? meta['hub_name']?.toString() : null) ??
+                        v['group_id']?.toString() ??
+                        'Hub';
+                final fileUrl = v['file_url']?.toString() ?? '';
+                final dur = (v['voice_duration'] as num?)?.toInt() ?? 0;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF131B2E),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF34D399).withValues(alpha: 0.35)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '🎙️ $hubName',
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFF34D399),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => _deleteAdminVoice(v),
+                            icon: const Icon(Icons.delete_outline_rounded,
+                                color: Colors.redAccent),
+                            tooltip: 'Clear Admin Voice',
+                          ),
+                        ],
+                      ),
+                      if (fileUrl.isNotEmpty)
+                        VoiceMessagePlayer(
+                          fileUrl: fileUrl,
+                          duration: dur,
+                          isFromCurrentUser: false,
+                        ),
+                    ],
+                  ),
+                );
+              }),
+          ],
         ],
       ),
     );

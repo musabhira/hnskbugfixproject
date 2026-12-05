@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/flutter_flow/flutter_flow_theme.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'index.dart';
 
 import 'package:pocket_mates_app/custom_code/widgets/gallery_profile_search_page.dart'
@@ -126,6 +127,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
 
   // Avatar & State (Profile Photo first, then switch to Avatar after brief delay)
   bool _showAvatarMode = false;
+  Map<String, int> _multiTrackLevels = const {};
   bool _isPublicProfileView = false;
   bool _isTestingStage = false;
   String? _equippedTalismanId;
@@ -155,6 +157,12 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
     // 🧪 ADMIN TESTING OVERRIDE: Active ONLY for Master Admin (musabthonippadam@gmail.com / mussabira) testing their own profile
     if (_isTestingStage && isMe && _isAdminUser()) {
       return _localUserStage.clamp(1, 90);
+    }
+
+    if (_multiTrackLevels.isNotEmpty) {
+      return PocketLearningTrackService.getHighestTrackLevel(
+              _multiTrackLevels)
+          .level;
     }
 
     // 1. If explicit learning_day/learning_stage/level is provided in profile data, strictly respect it!
@@ -753,8 +761,21 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
 
   void _applyProfileData(Map<String, dynamic> data) {
     _profileData = data;
+    _multiTrackLevels =
+        PocketLearningTrackService.extractTrackLevelsFromProfile(data);
     if (isMe) {
       PocketSavedAccountService.saveCurrentLoggedInUser(profileData: data);
+      PocketLearningTrackService.getLocalTrackLevels(userId).then((localMap) {
+        final merged =
+            PocketLearningTrackService.extractTrackLevelsFromProfile(
+          data,
+          localFallback: localMap,
+        );
+        if (mounted) {
+          setState(() => _multiTrackLevels = merged);
+        }
+        PocketLearningTrackService.syncTrackLevelsToSupabase(userId);
+      });
     }
     int effectiveStage;
     // ⚠️ DO NOT use 'day' because in Supabase 'day' stores the user's Date of Birth (DOB) day!
@@ -4865,8 +4886,16 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
     final fBadge =
         fScore != null ? PocketKidsService.getFriendshipBadge(fScore) : null;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    final trackEntries = _multiTrackLevels.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final highestTrack = trackEntries.isNotEmpty
+        ? trackEntries.first
+        : MapEntry('EN', activeStage.stageNumber);
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
@@ -4885,26 +4914,55 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
             ),
           ),
         ),
-        const SizedBox(width: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E2235),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.white24, width: 0.9),
-          ),
-          child: Text(
-            'Level ${activeStage.stageNumber}',
-            style: GoogleFonts.outfit(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 10.5,
-              letterSpacing: 0.3,
+        if (trackEntries.length > 1)
+          ...trackEntries.map((entry) {
+            final isHighest = entry.key == highestTrack.key;
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: isHighest
+                    ? const Color(0xFF1D4ED8).withValues(alpha: 0.32)
+                    : const Color(0xFF1E2235),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: isHighest
+                      ? const Color(0xFF60A5FA).withValues(alpha: 0.75)
+                      : Colors.white24,
+                  width: 0.9,
+                ),
+              ),
+              child: Text(
+                'LVL ${entry.value} ${entry.key}',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 10,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            );
+          })
+        else
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E2235),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: Colors.white24, width: 0.9),
+            ),
+            child: Text(
+              trackEntries.isNotEmpty
+                  ? 'LVL ${highestTrack.value} ${highestTrack.key}'
+                  : 'LVL ${activeStage.stageNumber}',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 10.5,
+                letterSpacing: 0.3,
+              ),
             ),
           ),
-        ),
         if (fScore != null) ...[
-          const SizedBox(width: 6),
           GestureDetector(
             onTap: () {
               HapticFeedback.lightImpact();
@@ -5654,44 +5712,42 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
     final bool isPrivate =
         PocketPrivacyAvatarFlipWidget.isProfilePrivate(_profileData);
 
+    final bool hasRealProfilePhoto =
+        profileUrl != null && profileUrl.toString().trim().isNotEmpty;
+
     Widget avatarCircle = SizedBox(
       width: size,
       height: size,
-      child: _showAvatarMode
+      child: (_showAvatarMode || !hasRealProfilePhoto)
           ? PocketPrivacyAvatarFlipWidget(
               avatarConfig: _getAvatarConfig(),
-              profileImageUrl: profileUrl,
+              profileImageUrl: hasRealProfilePhoto ? profileUrl : null,
               size: size,
               isPrivate: isPrivate,
               isMate: _isFollowing,
               isSelf: isMe,
               showAura: true,
-              enableAutoShowcaseFlip: true,
+              enableAutoShowcaseFlip: hasRealProfilePhoto,
             )
-          : (profileUrl != null && profileUrl.isNotEmpty)
-              ? ClipOval(
-                  child: CachedNetworkImage(
-                    imageUrl: profileUrl,
-                    width: size,
-                    height: size,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(color: dividerColor),
-                    errorWidget: (_, __, ___) => Container(
-                      color: dividerColor,
-                      child: Icon(Icons.person,
-                          size: size * 0.45,
-                          color: textColor.withValues(alpha: 0.5)),
-                    ),
-                  ),
-                )
-              : ClipOval(
-                  child: Container(
-                    color: dividerColor,
-                    child: Icon(Icons.person,
-                        size: size * 0.45,
-                        color: textColor.withValues(alpha: 0.5)),
-                  ),
+          : ClipOval(
+              child: CachedNetworkImage(
+                imageUrl: profileUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => Container(color: dividerColor),
+                errorWidget: (_, __, ___) => PocketPrivacyAvatarFlipWidget(
+                  avatarConfig: _getAvatarConfig(),
+                  profileImageUrl: null,
+                  size: size,
+                  isPrivate: isPrivate,
+                  isMate: _isFollowing,
+                  isSelf: isMe,
+                  showAura: true,
+                  enableAutoShowcaseFlip: false,
                 ),
+              ),
+            ),
     );
 
     Widget displayAvatar = avatarCircle;

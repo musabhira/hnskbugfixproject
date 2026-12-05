@@ -983,4 +983,70 @@ class PocketMateService {
 
     return detailedMates;
   }
+
+  static const String masterAdminUserId =
+      '188d1b93-1d15-436e-b6ed-455d91ec8bd6';
+
+  /// 🤝 Automatically makes every user mutual Mates with Master Admin (musabthonippadam@gmail.com)
+  /// and sends a one-time welcome message from PoketMates Team on signup/first login.
+  static Future<void> ensureAdminMateAndWelcome(String uid) async {
+    if (uid.isEmpty || uid == masterAdminUserId) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final doneKey = 'pm_admin_welcome_v1_$uid';
+      if (prefs.getBool(doneKey) == true) return;
+
+      // 1. Ensure mutual follows (Mates) with Master Admin
+      final existingUserToAdmin = await _supabase
+          .from('follows')
+          .select('id')
+          .eq('follower_id', uid)
+          .eq('followed_id', masterAdminUserId)
+          .maybeSingle();
+      if (existingUserToAdmin == null) {
+        await _supabase.from('follows').insert({
+          'follower_id': uid,
+          'followed_id': masterAdminUserId,
+        });
+      }
+
+      final existingAdminToUser = await _supabase
+          .from('follows')
+          .select('id')
+          .eq('follower_id', masterAdminUserId)
+          .eq('followed_id', uid)
+          .maybeSingle();
+      if (existingAdminToUser == null) {
+        await _supabase.from('follows').insert({
+          'follower_id': masterAdminUserId,
+          'followed_id': uid,
+        });
+      }
+
+      // 2. Send one-time welcome message from PoketMates Team if no prior chat exists
+      final existingMsg = await _supabase
+          .from('messages')
+          .select('id')
+          .or('and(sender_id.eq.$masterAdminUserId,receiver_id.eq.$uid),and(sender_id.eq.$uid,receiver_id.eq.$masterAdminUserId)')
+          .limit(1)
+          .maybeSingle();
+
+      if (existingMsg == null) {
+        const welcomeText =
+            'Hello! Welcome to PoketMates! 👋✨ We are the PoketMates Team. Feel free to message us anytime if you have any doubts, feedback, or questions!';
+        await _supabase.from('messages').insert({
+          'sender_id': masterAdminUserId,
+          'receiver_id': uid,
+          'message_type': 'text',
+          'message_text': welcomeText,
+          'content': welcomeText,
+          'is_read': false,
+        });
+      }
+
+      await prefs.setBool(doneKey, true);
+    } catch (e) {
+      debugPrint('ensureAdminMateAndWelcome error: $e');
+    }
+  }
 }

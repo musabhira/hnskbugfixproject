@@ -26,6 +26,7 @@ import 'custom_code/services/pocket_learning_track_service.dart';
 import 'custom_code/services/app_store_review_service.dart';
 import 'services/iap_service.dart';
 import 'custom_code/services/pocket_admob_service.dart';
+import 'custom_code/services/pocket_mate_service.dart';
 import 'custom_code/services/contacts_name_service.dart';
 import 'custom_code/services/pocket_saved_account_service.dart';
 import 'custom_code/services/pocket_personal_chat_language_service.dart';
@@ -272,6 +273,7 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
             // ⏰ Setup / Refresh multi-slot daily study reminders for active user's current day & native language
             final uid = user.uid;
             if (uid != null && uid.isNotEmpty) {
+              unawaited(PocketMateService.ensureAdminMateAndWelcome(uid));
               unawaited(() async {
                 try {
                   await PocketLanguageService.init(force: true, userId: uid);

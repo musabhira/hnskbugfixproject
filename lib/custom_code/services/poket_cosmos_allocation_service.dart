@@ -322,7 +322,10 @@ class PoketCosmosAllocationService {
       final baseClean =
           c.planetName.toLowerCase().replaceAll(RegExp(r'[^\w\s-]'), '').trim();
       final words = baseClean.split(' ');
-      final mainWord = words.first;
+      final mainWord = words.firstWhere(
+        (w) => w.isNotEmpty && w != 'the',
+        orElse: () => baseClean,
+      );
       if (lower.contains(baseClean) ||
           baseClean.contains(lower) ||
           lower.contains(mainWord) ||

@@ -646,11 +646,64 @@ class ChatMessages extends _$ChatMessages {
             .lt('created_at', cutoffTime.toIso8601String())
             .or('and(sender_id.eq.$uid,receiver_id.eq.$actualId),and(sender_id.eq.$actualId,receiver_id.eq.$uid)');
       } else {
+        // 1. Text/media messages cleanup (15m for hubs, 12h for regular groups) — exclude voice notes so voices stay for 3h (and admin voices stay until manually cleared)
         await _supabase
             .from(_groupMessagesTable)
             .delete()
             .eq('group_id', actualId)
+            .neq('message_type', 'voice')
             .lt('created_at', cutoffTime.toIso8601String());
+
+        // 2. 3-hour Supabase Storage + DB cleanup for non-admin voice messages
+        final voiceCutoff =
+            DateTime.now().subtract(const Duration(hours: 3)).toUtc();
+        final oldVoices = await _supabase
+            .from(_groupMessagesTable)
+            .select('id, file_url, metadata')
+            .eq('group_id', actualId)
+            .eq('message_type', 'voice')
+            .lt('created_at', voiceCutoff.toIso8601String());
+
+        final List<String> storagePathsToDelete = [];
+        final List<String> dbIdsToDelete = [];
+        for (final row in oldVoices) {
+          final meta = row['metadata'];
+          final bool isAdminVoice =
+              meta is Map && meta['is_admin_voice'] == true;
+          if (isAdminVoice) continue; // Keep admin voices until cleared in Admin Panel
+
+          final idStr = row['id']?.toString();
+          if (idStr != null && idStr.isNotEmpty) {
+            dbIdsToDelete.add(idStr);
+          }
+
+          String? sPath =
+              meta is Map ? meta['storage_path']?.toString() : null;
+          if (sPath == null || sPath.isEmpty) {
+            final fileUrl = row['file_url']?.toString() ?? '';
+            const marker = '/voice-messages/';
+            final idx = fileUrl.indexOf(marker);
+            if (idx != -1) {
+              sPath = fileUrl.substring(idx + marker.length);
+            }
+          }
+          if (sPath != null && sPath.isNotEmpty) {
+            storagePathsToDelete.add(sPath);
+          }
+        }
+
+        if (storagePathsToDelete.isNotEmpty) {
+          try {
+            await _supabase.storage
+                .from('voice-messages')
+                .remove(storagePathsToDelete);
+          } catch (e) {
+            debugPrint('Voice storage 3h cleanup note: $e');
+          }
+        }
+        for (final msgId in dbIdsToDelete) {
+          await _supabase.from(_groupMessagesTable).delete().eq('id', msgId);
+        }
       }
 
       debugPrint('Supabase ${_isEnglishHubGroup ? "15m English Hub" : "12h"} cleanup completed for: $groupId');
