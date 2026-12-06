@@ -6,8 +6,10 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pocket_mates_app/services/iap_service.dart';
 import 'package:pocket_mates_app/services/push_notification_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/whats_app_groups_provider.dart';
 import 'package:pocket_mates_app/custom_code/services/monetization_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
@@ -1616,6 +1618,19 @@ class _SubscriptionPageState extends State<SubscriptionPage>
           messageText: question,
           receiverId: PocketMateService.masterAdminUserId,
         );
+        if (mounted) {
+          try {
+            final container =
+                ProviderScope.containerOf(context, listen: false);
+            container.read(conversationsProvider.notifier).updateLastMessage(
+                  conversationId: PocketMateService.masterAdminUserId,
+                  message: question,
+                  time: DateTime.now(),
+                  senderId: myId,
+                );
+            container.read(conversationsProvider.notifier).refreshNow();
+          } catch (_) {}
+        }
       }
     } catch (_) {}
     if (mounted) {

@@ -381,7 +381,32 @@ class Conversations extends _$Conversations {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'messages',
-          callback: (payload) => _debouncedRefresh(),
+          callback: (payload) {
+            try {
+              final rec = payload.newRecord;
+              if (rec.isNotEmpty) {
+                final sId = rec['sender_id']?.toString() ?? '';
+                final rId = rec['receiver_id']?.toString() ?? '';
+                if (sId == userId || rId == userId) {
+                  final partnerId = (sId == userId) ? rId : sId;
+                  final msgText =
+                      (rec['message_text'] ?? rec['content'])?.toString() ?? '';
+                  final dt = DateTime.tryParse(
+                          rec['created_at']?.toString() ?? '') ??
+                      DateTime.now();
+                  if (partnerId.isNotEmpty && msgText.isNotEmpty) {
+                    updateLastMessage(
+                      conversationId: partnerId,
+                      message: msgText,
+                      time: dt,
+                      senderId: sId,
+                    );
+                  }
+                }
+              }
+            } catch (_) {}
+            _debouncedRefresh();
+          },
         )
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
@@ -412,7 +437,7 @@ class Conversations extends _$Conversations {
 
   void _debouncedRefresh() {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 500), () async {
+    _debounceTimer = Timer(const Duration(milliseconds: 150), () async {
       if (ref.mounted) {
         // Manually refresh instead of invalidating to prevent loading flash
         final userId = ref.read(currentUserIdProvider);
