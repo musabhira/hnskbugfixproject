@@ -2846,18 +2846,26 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                 ),
               ],
 
-              // 2. Two Police Officers Standing Guard (Left & Right of Office/Entrance)
+              // 2. Two Animated Patrolling Police Officers (Left & Right Perimeter)
               Positioned(
-                left: guardInset,
-                top: _isDefenderVip ? 6 : 12,
+                left: guardInset + math.sin(prog * math.pi * 2) * 10.0,
+                top: (_isDefenderVip ? 6 : 12) -
+                    math.sin(prog * math.pi * 8).abs() * 1.8,
                 child: _buildPoliceOfficerSprite(
-                    isLeft: true, hasEscortBoard: _isDefenderVip),
+                  isLeft: true,
+                  hasEscortBoard: _isDefenderVip,
+                  ambientProg: prog,
+                ),
               ),
               Positioned(
-                right: guardInset,
-                top: _isDefenderVip ? 6 : 12,
+                right: guardInset + math.sin((prog + 0.5) * math.pi * 2) * 10.0,
+                top: (_isDefenderVip ? 6 : 12) -
+                    math.sin((prog + 0.25) * math.pi * 8).abs() * 1.8,
                 child: _buildPoliceOfficerSprite(
-                    isLeft: false, hasEscortBoard: _isDefenderVip),
+                  isLeft: false,
+                  hasEscortBoard: _isDefenderVip,
+                  ambientProg: prog,
+                ),
               ),
 
               // 3. Hazard Barricade & Police Protection Notice (Centered under house)
@@ -2962,9 +2970,12 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
     );
   }
 
-  /// 👮‍♂️ Detailed Police Officer Sprite
-  Widget _buildPoliceOfficerSprite(
-      {required bool isLeft, bool hasEscortBoard = false}) {
+  /// 👮‍♂️ Detailed Animated Armed Police Officer Sprite
+  Widget _buildPoliceOfficerSprite({
+    required bool isLeft,
+    bool hasEscortBoard = false,
+    double ambientProg = 0.0,
+  }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -3010,7 +3021,10 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
           width: 68,
           height: 92,
           child: CustomPaint(
-            painter: _RealisticPoliceOfficerPainter(isLeft: isLeft),
+            painter: _RealisticPoliceOfficerPainter(
+              isLeft: isLeft,
+              ambientProg: ambientProg,
+            ),
           ),
         ),
       ],
@@ -10371,13 +10385,24 @@ class _PresidentialDispatchDialogState
 /// Used for ALL VIP Escort & 24h Protection perimeters.
 class _RealisticPoliceOfficerPainter extends CustomPainter {
   final bool isLeft;
+  final double ambientProg;
 
-  const _RealisticPoliceOfficerPainter({required this.isLeft});
+  const _RealisticPoliceOfficerPainter({
+    required this.isLeft,
+    this.ambientProg = 0.0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+
+    final double phase = isLeft ? ambientProg : (ambientProg + 0.35) % 1.0;
+    final double stepCycle = math.sin(phase * math.pi * 8);
+    final double breathY = math.sin(phase * math.pi * 4) * 1.1;
+    final double headScanX = math.sin(phase * math.pi * 2) * 1.6;
+    final double rifleTilt = -0.22 + math.sin(phase * math.pi * 2) * 0.07;
+    final bool radioBlinkOn = math.sin(phase * math.pi * 12) > 0.25;
 
     canvas.save();
     // Mirror horizontally when on right so both guards face inward toward perimeter
@@ -10400,20 +10425,22 @@ class _RealisticPoliceOfficerPainter extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: 0.35),
     );
 
-    // 1. Tactical Boots & Muscular Trouser Legs
+    // 1. Tactical Boots & Stepping Trouser Legs
     final legPaint = Paint()..color = navyDark;
     final bootPaint = Paint()..color = Colors.black;
-    // Left & Right Legs
+    final double leftLegDy = stepCycle > 0 ? -stepCycle * 2.2 : 0.0;
+    final double rightLegDy = stepCycle < 0 ? stepCycle * 2.2 : 0.0;
+
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 10.5, h * 0.58, 8.5, h * 0.30),
+        Rect.fromLTWH(cx - 10.5, h * 0.58 + leftLegDy, 8.5, h * 0.30),
         const Radius.circular(3),
       ),
       legPaint,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 2.0, h * 0.58, 8.5, h * 0.30),
+        Rect.fromLTWH(cx + 2.0, h * 0.58 + rightLegDy, 8.5, h * 0.30),
         const Radius.circular(3),
       ),
       legPaint,
@@ -10421,14 +10448,14 @@ class _RealisticPoliceOfficerPainter extends CustomPainter {
     // Knee pads
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 10.0, h * 0.69, 7.5, 5.5),
+        Rect.fromLTWH(cx - 10.0, h * 0.69 + leftLegDy, 7.5, 5.5),
         const Radius.circular(2),
       ),
       Paint()..color = const Color(0xFF334155),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 2.5, h * 0.69, 7.5, 5.5),
+        Rect.fromLTWH(cx + 2.5, h * 0.69 + rightLegDy, 7.5, 5.5),
         const Radius.circular(2),
       ),
       Paint()..color = const Color(0xFF334155),
@@ -10436,21 +10463,21 @@ class _RealisticPoliceOfficerPainter extends CustomPainter {
     // Polished tactical boots
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 11.5, h * 0.87, 10.5, 7.5),
+        Rect.fromLTWH(cx - 11.5, h * 0.87 + leftLegDy, 10.5, 7.5),
         const Radius.circular(3),
       ),
       bootPaint,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 2.0, h * 0.87, 11.0, 7.5),
+        Rect.fromLTWH(cx + 2.0, h * 0.87 + rightLegDy, 11.0, 7.5),
         const Radius.circular(3),
       ),
       bootPaint,
     );
 
     // 2. Tactical Torso + High-Vis POLICE Vest + Gold Epaulets + Utility Belt
-    final torsoRect = Rect.fromLTWH(cx - 14, h * 0.27, 28, h * 0.33);
+    final torsoRect = Rect.fromLTWH(cx - 14, h * 0.27 + breathY, 28, h * 0.33);
     canvas.drawRRect(
       RRect.fromRectAndRadius(torsoRect, const Radius.circular(6)),
       Paint()..color = navyUniform,
@@ -10458,20 +10485,20 @@ class _RealisticPoliceOfficerPainter extends CustomPainter {
     // Gold shoulder epaulets
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 14, h * 0.275, 7, 3),
+        Rect.fromLTWH(cx - 14, h * 0.275 + breathY, 7, 3),
         const Radius.circular(1.5),
       ),
       Paint()..color = gold,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 7, h * 0.275, 7, 3),
+        Rect.fromLTWH(cx + 7, h * 0.275 + breathY, 7, 3),
         const Radius.circular(1.5),
       ),
       Paint()..color = gold,
     );
     // Tactical Vest Plate
-    final vestRect = Rect.fromLTWH(cx - 10, h * 0.30, 20, h * 0.24);
+    final vestRect = Rect.fromLTWH(cx - 10, h * 0.30 + breathY, 20, h * 0.24);
     canvas.drawRRect(
       RRect.fromRectAndRadius(vestRect, const Radius.circular(4)),
       Paint()..color = const Color(0xFFFACC15),
@@ -10495,90 +10522,99 @@ class _RealisticPoliceOfficerPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, Offset(cx - tp.width / 2, h * 0.345));
+    tp.paint(canvas, Offset(cx - tp.width / 2, h * 0.345 + breathY));
 
-    // Shoulder Radio + Antenna
+    // Shoulder Radio + Antenna + Blinking Status LED
     canvas.drawRect(
-      Rect.fromLTWH(cx - 13, h * 0.30, 3.5, 7),
+      Rect.fromLTWH(cx - 13, h * 0.30 + breathY, 3.5, 7),
       Paint()..color = Colors.black87,
     );
     canvas.drawLine(
-      Offset(cx - 11.2, h * 0.30),
-      Offset(cx - 11.2, h * 0.23),
+      Offset(cx - 11.2, h * 0.30 + breathY),
+      Offset(cx - 11.2, h * 0.23 + breathY),
       Paint()
         ..color = Colors.black87
         ..strokeWidth = 1.2,
     );
+    canvas.drawCircle(
+      Offset(cx - 11.2, h * 0.315 + breathY),
+      1.3,
+      Paint()
+        ..color =
+            radioBlinkOn ? const Color(0xFF22C55E) : const Color(0xFFEF4444),
+    );
 
     // Utility Belt + Gold Buckle
     canvas.drawRect(
-      Rect.fromLTWH(cx - 14, h * 0.545, 28, 5),
+      Rect.fromLTWH(cx - 14, h * 0.545 + breathY, 28, 5),
       Paint()..color = Colors.black,
     );
     canvas.drawRect(
-      Rect.fromLTWH(cx - 3, h * 0.545, 6, 5),
+      Rect.fromLTWH(cx - 3, h * 0.545 + breathY, 6, 5),
       Paint()..color = gold,
     );
 
-    // 3. Head + Aviator Sunglasses + Peaked Police Cap
+    // 3. Head (scanning perimeter) + Aviator Sunglasses + Peaked Police Cap
+    final hx = cx + headScanX;
+    final hy = h * 0.175 + breathY;
     canvas.drawCircle(
-      Offset(cx, h * 0.175),
+      Offset(hx, hy),
       9.2,
       Paint()..color = skin,
     );
     // Aviator sunglasses
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 6.5, h * 0.155, 5.5, 3.8),
+        Rect.fromLTWH(hx - 6.5, hy - 1.8, 5.5, 3.8),
         const Radius.circular(1.5),
       ),
       Paint()..color = Colors.black,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx + 1.0, h * 0.155, 5.5, 3.8),
+        Rect.fromLTWH(hx + 1.0, hy - 1.8, 5.5, 3.8),
         const Radius.circular(1.5),
       ),
       Paint()..color = Colors.black,
     );
     canvas.drawLine(
-      Offset(cx - 1.0, h * 0.168),
-      Offset(cx + 1.0, h * 0.168),
+      Offset(hx - 1.0, hy - 0.6),
+      Offset(hx + 1.0, hy - 0.6),
       Paint()
         ..color = Colors.black
         ..strokeWidth = 1.2,
     );
     // Peaked Police Cap + Visor + Gold Crest
     final capPath = Path()
-      ..moveTo(cx - 11, h * 0.125)
-      ..lineTo(cx - 9.5, h * 0.04)
-      ..lineTo(cx + 9.5, h * 0.04)
-      ..lineTo(cx + 11, h * 0.125)
+      ..moveTo(hx - 11, hy - 4.6)
+      ..lineTo(hx - 9.5, hy - 12.4)
+      ..lineTo(hx + 9.5, hy - 12.4)
+      ..lineTo(hx + 11, hy - 4.6)
       ..close();
     canvas.drawPath(capPath, Paint()..color = navyUniform);
     canvas.drawRect(
-      Rect.fromLTWH(cx - 10, h * 0.115, 20, 2.5),
+      Rect.fromLTWH(hx - 10, hy - 5.5, 20, 2.5),
       Paint()..color = gold,
     );
     // Glossy visor brim
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - 10, h * 0.135, 23, 3.2),
+        Rect.fromLTWH(hx - 10, hy - 3.6, 23, 3.2),
         const Radius.circular(2),
       ),
       Paint()..color = Colors.black,
     );
     // Cap gold badge
     canvas.drawCircle(
-      Offset(cx + 1, h * 0.082),
+      Offset(hx + 1, hy - 8.6),
       2.6,
       Paint()..color = gold,
     );
 
-    // 4. Tactical Carbine Rifle Held Ready Across Chest
+    // 4. Tactical Carbine Rifle Held Ready Across Chest (with gentle scan tilt)
     canvas.save();
-    canvas.translate(cx + 3, h * 0.425);
-    canvas.rotate(-0.22);
+    canvas.translate(cx + 3, h * 0.425 + breathY);
+    canvas.rotate(rifleTilt);
 
     // Stock (left)
     final stockPath = Path()
@@ -10648,14 +10684,20 @@ class _RealisticPoliceOfficerPainter extends CustomPainter {
       ..color = navyUniform
       ..strokeWidth = 5.5
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(cx - 12, h * 0.31), Offset(cx - 3, h * 0.44), armPaint);
-    canvas.drawLine(Offset(cx + 12, h * 0.31), Offset(cx + 12, h * 0.40), armPaint);
+    canvas.drawLine(
+        Offset(cx - 12, h * 0.31 + breathY),
+        Offset(cx - 3, h * 0.44 + breathY),
+        armPaint);
+    canvas.drawLine(
+        Offset(cx + 12, h * 0.31 + breathY),
+        Offset(cx + 12, h * 0.40 + breathY),
+        armPaint);
 
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _RealisticPoliceOfficerPainter oldDelegate) =>
-      oldDelegate.isLeft != isLeft;
+      oldDelegate.isLeft != isLeft || oldDelegate.ambientProg != ambientProg;
 }
 
