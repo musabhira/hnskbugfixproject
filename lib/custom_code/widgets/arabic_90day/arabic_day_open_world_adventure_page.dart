@@ -85,6 +85,11 @@ import 'curriculum_data/arabic_day2_english_ui_data.dart';
 import 'curriculum_data/arabic_day_ui_bundle.dart';
 import 'curriculum_data/arabic_days3_to_6_english_ui_data.dart';
 import 'curriculum_data/arabic_days7_to_10_english_ui_data.dart';
+import 'curriculum_data/arabic_days11_to_14_english_ui_data.dart';
+import 'curriculum_data/arabic_days15_to_18_english_ui_data.dart';
+import 'curriculum_data/arabic_days19_to_22_english_ui_data.dart';
+import 'curriculum_data/arabic_days23_to_26_english_ui_data.dart';
+import 'curriculum_data/arabic_days27_to_30_english_ui_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 
@@ -296,11 +301,16 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
   int get _totalSteps =>
-      widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 10) ? 14 : 20);
+      widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 30) ? 14 : 20);
 
   ArabicDayUiBundle? _getBundleForDay(int day) =>
       ArabicDays3To6EnglishUiData.forDay(day) ??
-      ArabicDays7To10EnglishUiData.forDay(day);
+      ArabicDays7To10EnglishUiData.forDay(day) ??
+      ArabicDays11To14EnglishUiData.forDay(day) ??
+      ArabicDays15To18EnglishUiData.forDay(day) ??
+      ArabicDays19To22EnglishUiData.forDay(day) ??
+      ArabicDays23To26EnglishUiData.forDay(day) ??
+      ArabicDays27To30EnglishUiData.forDay(day);
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
