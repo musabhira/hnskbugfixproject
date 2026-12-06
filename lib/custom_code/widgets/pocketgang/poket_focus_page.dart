@@ -259,7 +259,10 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     final prefs = await SharedPreferences.getInstance();
     final savedTheme = prefs.getInt('poket_focus_theme_idx') ?? 0;
     final savedTarget = prefs.getInt('poket_focus_daily_target_$_uid') ?? 120;
-    final savedPet = prefs.getString('poket_focus_selected_pet_$_scopeKey') ?? 'elephant';
+    final savedPet = prefs.getString('poket_focus_selected_pet_$_scopeKey') ??
+        prefs.getString('poket_focus_selected_pet_$_uid') ??
+        prefs.getString('poket_focus_selected_pet_global') ??
+        'elephant';
     _selectedPetId = savedPet;
     bool vip = false;
     try {
@@ -279,6 +282,12 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
 
   Future<void> _loadScopedData() async {
     final prefs = await SharedPreferences.getInstance();
+    final scopedPet = prefs.getString('poket_focus_selected_pet_$_scopeKey') ??
+        prefs.getString('poket_focus_selected_pet_$_uid') ??
+        prefs.getString('poket_focus_selected_pet_global');
+    if (scopedPet != null && scopedPet.isNotEmpty && mounted) {
+      setState(() => _selectedPetId = scopedPet);
+    }
     final useCloudGroup =
         _isSquadMode && widget.groupId != null && widget.groupId!.isNotEmpty;
 
@@ -2726,6 +2735,8 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('poket_focus_selected_pet_$_scopeKey', petId);
+      await prefs.setString('poket_focus_selected_pet_$_uid', petId);
+      await prefs.setString('poket_focus_selected_pet_global', petId);
     } catch (_) {}
   }
 
