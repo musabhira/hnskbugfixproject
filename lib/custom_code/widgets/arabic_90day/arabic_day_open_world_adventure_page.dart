@@ -82,6 +82,9 @@ import '../german_90day/games/german_day_concept_chat_page.dart';
 import 'arabic_day1_step1_avatar_chat_page.dart';
 import 'curriculum_data/arabic_day1_english_ui_data.dart';
 import 'curriculum_data/arabic_day2_english_ui_data.dart';
+import 'curriculum_data/arabic_day_ui_bundle.dart';
+import 'curriculum_data/arabic_days3_to_6_english_ui_data.dart';
+import 'curriculum_data/arabic_days7_to_10_english_ui_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 
@@ -293,7 +296,11 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
   int get _totalSteps =>
-      widget.day == 1 ? 16 : (widget.day == 2 ? 14 : 20);
+      widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 10) ? 14 : 20);
+
+  ArabicDayUiBundle? _getBundleForDay(int day) =>
+      ArabicDays3To6EnglishUiData.forDay(day) ??
+      ArabicDays7To10EnglishUiData.forDay(day);
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -1587,6 +1594,14 @@ class _ArabicDayOpenWorldAdventurePageState
                 day: day,
                 customKey: ArabicDay2EnglishUiData.day2SecretKey,
                 customDrills: ArabicDay2EnglishUiData.day2SecretDrills,
+              );
+            } else if (_getBundleForDay(day) != null) {
+              final bundle = _getBundleForDay(day)!;
+              PocketSecretCodeFullScreenPage.open(
+                context,
+                day: day,
+                customKey: bundle.secretKey,
+                customDrills: bundle.secretDrills,
               );
             } else {
               ArabicSecretCodeFullScreenPage.open(context, day: day);
@@ -3861,6 +3876,11 @@ class _ArabicDayOpenWorldAdventurePageState
   }
 
   _StepInfo _getStepDetails(int s) {
+    final bundle = _getBundleForDay(widget.day);
+    if (bundle != null) {
+      final meta = bundle.stepMeta(s);
+      return _StepInfo(meta.title, meta.emoji, meta.color);
+    }
     if (widget.day == 2) {
       switch (s) {
         case 1:
@@ -4241,12 +4261,157 @@ class _ArabicDayOpenWorldAdventurePageState
     }
   }
 
+  Future<void> _launchBundleStepActivity(
+      ArabicDayUiBundle bundle, int s, String? uid) async {
+    final int day = bundle.day;
+    switch (s) {
+      case 1:
+        await PocketEssentialSpellingPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customWords: bundle.spellingWords,
+          onStepFinished: (_) => _onStepCompleted(1),
+        );
+        return;
+      case 2:
+        await PocketSentenceBuilderGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customRounds: bundle.sentenceRounds,
+          onStepFinished: (_) => _onStepCompleted(2),
+        );
+        return;
+      case 3:
+        await PocketDay1Step2AvatarChatPage.show(
+          context,
+          userId: uid,
+          stepIndex: 3,
+          customCheckpoints: bundle.vocabCheckpoints,
+          onStepFinished: (_) => _onStepCompleted(3),
+        );
+        return;
+      case 4:
+        final res = await PocketSpokenAvatarSimulatorPage.launch(
+          context,
+          day: day,
+          customPlan: bundle.spokenPlan,
+          onCompleted: () => _onStepCompleted(4),
+        );
+        if (res == true) await _onStepCompleted(4);
+        return;
+      case 5:
+        await PocketUsefulPhrasesGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customDayPhrases: bundle.usefulPhrases,
+          onStepFinished: (_) => _onStepCompleted(5),
+        );
+        return;
+      case 6:
+        await PocketDay1Step5AvatarChatPage.show(
+          context,
+          day: day,
+          stepIndex: 6,
+          userId: uid,
+          customPassages: bundle.readingPassages,
+          onStepFinished: (_) => _onStepCompleted(6),
+        );
+        return;
+      case 7:
+        await PocketVerbTimelineGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customItems: bundle.verbTimelines,
+          onStepFinished: (_) => _onStepCompleted(7),
+        );
+        return;
+      case 8:
+        await PocketChatReplyBuilderPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customScenarios: bundle.chatReplyScenarios,
+          onStepFinished: (_) => _onStepCompleted(8),
+        );
+        return;
+      case 9:
+        await PocketNegativeSentenceBuilderPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customRounds: bundle.negativeRounds,
+          onStepFinished: (_) => _onStepCompleted(9),
+        );
+        return;
+      case 10:
+        await PocketMiniSpeechPracticePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customTopics: bundle.miniSpeechTopics,
+          onStepFinished: (_) => _onStepCompleted(10),
+        );
+        return;
+      case 11:
+        await PocketVerbTimelineGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customItems: bundle.grammarTimelines,
+          onStepFinished: (_) => _onStepCompleted(11),
+        );
+        return;
+      case 12:
+        await PocketHouseAttackPage.show(
+          context,
+          day: day,
+          stepIndex: 12,
+          userId: uid,
+          isArabicMode: true,
+          customQuestions: bundle.houseAttackQuestions,
+          onStepFinished: (_) => _onStepCompleted(12),
+        );
+        return;
+      case 13:
+        await PocketPatternPhraseBuilderPage.show(
+          context,
+          day: day,
+          stepIndex: 13,
+          isArabicMode: true,
+          onStepFinished: (_) => _onStepCompleted(13),
+        );
+        return;
+      case 14:
+      default:
+        await PocketDay21WritingFeedbackModal.show(
+          context,
+          day: day,
+          speakOnly: true,
+          isArabicMode: true,
+          onStepCompleted: () => _onStepCompleted(14),
+        );
+        return;
+    }
+  }
+
   Future<void> _launchStepActivity(int s) async {
     final day = widget.day;
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
 
     if (day == 2) {
       await _launchDay2StepActivity(s, uid);
+      await _syncStepCompletionIfDone(s);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+
+    final bundle = _getBundleForDay(day);
+    if (bundle != null) {
+      await _launchBundleStepActivity(bundle, s, uid);
       await _syncStepCompletionIfDone(s);
       await _loadState(preserveCarPosition: true);
       return;
