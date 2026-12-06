@@ -2,6 +2,8 @@
 /// Covers LDC, LGS, Degree Level, Police & Secretariat Syllabus across 90 Days
 /// with zero-duplicate daily combinations and curated historical/landmark visuals.
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
+import 'psc_days2_to_15_unique_data.dart';
+import 'psc_days16_to_30_unique_data.dart';
 
 enum PscStepMode {
   conceptStory, // Steps 1–3: Visual Story Card + Image + Audio
@@ -55,6 +57,17 @@ class Psc90DayCurriculumData {
     final d = day.clamp(1, 90);
     final exam = PocketPscExamCatalog.currentExam;
     final tailored = PocketPscExamCatalog.getExamTailoredFacts(exam);
+    final dedicated = PscDays2To15UniqueData.getItemsForDay(d, mode) ??
+        PscDays16To30UniqueData.getItemsForDay(d, mode);
+    if (dedicated != null && dedicated.isNotEmpty) {
+      if (tailored.isNotEmpty &&
+          (mode == PscStepMode.conceptStory ||
+              mode == PscStepMode.pyqAudio ||
+              mode == PscStepMode.omrGate)) {
+        return [tailored[d % tailored.length], ...dedicated];
+      }
+      return dedicated;
+    }
     List<PscFactItem> base;
     switch (mode) {
       case PscStepMode.conceptStory:
@@ -135,6 +148,11 @@ class Psc90DayCurriculumData {
         PscMatchPair('Malabar Board', 'Kozhikode'),
         PscMatchPair('Koodalmanikyam', 'Irinjalakuda'),
       ];
+    }
+    final dedicatedPairs = PscDays2To15UniqueData.getMatchPairsForDay(d) ??
+        PscDays16To30UniqueData.getMatchPairsForDay(d);
+    if (dedicatedPairs != null && dedicatedPairs.isNotEmpty) {
+      return dedicatedPairs;
     }
     final start = ((d - 1) * 3) % _matchPool.length;
     return List.generate(4, (i) => _matchPool[(start + i) % _matchPool.length]);

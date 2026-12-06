@@ -244,7 +244,97 @@ class Psc21DayMemoryCodes {
       breakdown:
           'P = Previous Year Questions • Y = Your 20,000 Offline Bank • Q = Quick Elimination',
       exampleMl: 'ഓരോ ദിവസവും 200 PYQ പ്രാക്ടീസ് ചെയ്താൽ 21 ദിവസം കൊണ്ട് 4,200+ ചോദ്യങ്ങൾ തീർക്കാം!',
-      tipMl: '21 ദിവസം പൂർത്തിയാക്കി — ഇനി Day 22–90 Rank List Expert മോഡിലേക്ക് കടക്കൂ!',
+      tipMl: '21 ദിവസം പൂർത്തിയാക്കി — ഇനി Day 22–30 Rank List Expert മോഡിലേക്ക് കടക്കൂ!',
+      color: Color(0xFFFFD700),
+    ),
+    PscMemoryCodeItem(
+      day: 22,
+      code: 'T.E.A.R.S. OF O.L.D. P.M.',
+      topic: 'ഭരണഘടനയിലെ 12 ഷെഡ്യൂളുകൾ (1–12)',
+      breakdown:
+          'T(Territories) E(Emoluments) A(Affirmation) R(Rajya Sabha) S(Scheduled Areas) | O(Other Tribal) F(Federal) | O(Official Lang) L(Land Reform) D(Defection) | P(Panchayat) M(Municipality)',
+      exampleMl: '8-ാം ഷെഡ്യൂൾ = 22 ഔദ്യോഗിക ഭാഷകൾ • 10-ാം ഷെഡ്യൂൾ = കൂറുമാറ്റ നിരോധനം (1985).',
+      tipMl: 'TEARS OF OLD PM എന്ന ഒറ്റ വാചകം പഠിച്ചാൽ 12 ഷെഡ്യൂളുകളും 100% ഓർമ്മയിൽ നിൽക്കും!',
+      color: Color(0xFF38BDF8),
+    ),
+    PscMemoryCodeItem(
+      day: 23,
+      code: 'C.M.A.G.',
+      topic: 'ISRO പ്രധാന ദൗത്യങ്ങളും വർഷങ്ങളും',
+      breakdown:
+          'C(Chandrayaan-1: 2008, C-3: 2023 Aug 23) • M(Mangalyaan: 2013) • A(Aditya-L1: 2023 Sep 2) • G(Gaganyaan)',
+      exampleMl: 'ചന്ദ്രയാൻ-3 ചന്ദ്രന്റെ ദക്ഷിണധ്രുവത്തിൽ ഇറങ്ങിയത് 2023 ഓഗസ്റ്റ് 23 (National Space Day)!',
+      tipMl: 'National Space Day = ഓഗസ്റ്റ് 23 (ചന്ദ്രയാൻ-3 വിജയദിനം).',
+      color: Color(0xFF06B6D4),
+    ),
+    PscMemoryCodeItem(
+      day: 24,
+      code: 'H.M.G.R.',
+      topic: 'പഞ്ചവത്സര പദ്ധതികളും നീതി ആയോഗും',
+      breakdown:
+          '1st = Harrod-Domar (കൃഷി) • 2nd = Mahalanobis (വ്യവസായം) • Rolling Plan (1978–80) • NITI Aayog = 2015 Jan 1',
+      exampleMl: 'നീതി ആയോഗിന്റെ അധ്യക്ഷൻ പ്രധാനമന്ത്രിയാണ് (2015 ജനുവരി 1-ന് നിലവിൽ വന്നു).',
+      tipMl: '1-ാം പദ്ധതി കൃഷി (Harrod-Domar), 2-ാം പദ്ധതി വ്യവസായം (Mahalanobis)!',
+      color: Color(0xFF10B981),
+    ),
+    PscMemoryCodeItem(
+      day: 25,
+      code: 'R.R.H.C.',
+      topic: 'കമ്പ്യൂട്ടർ മെമ്മറി & IT Act 2000',
+      breakdown:
+          'RAM = Volatile (താൽക്കാലികം) • ROM = Non-Volatile • HTTP = 80 • Cyber Law = IT Act 2000 (Oct 17)',
+      exampleMl: '1 Byte = 8 Bits • 1 KB = 1024 Bytes • Ctrl + Shift + Esc = Task Manager.',
+      tipMl: 'RAM മാഞ്ഞുപോകും (Volatile), ROM സ്ഥിരമാണ് (Non-Volatile)!',
+      color: Color(0xFFA855F7),
+    ),
+    PscMemoryCodeItem(
+      day: 26,
+      code: 'S.T.O.M.O.A.',
+      topic: 'കേരളത്തിലെ 6 ജ്ഞാനപീഠ ജേതാക്കൾ',
+      breakdown:
+          'S(ശങ്കരക്കുറുപ്പ് 1965) • T(തകഴി 1984) • O(ഒ.എൻ.വി 2007) • M(എം.ടി 1995) • A(അക്കിത്തം 2019)',
+      exampleMl: 'ആദ്യ ജ്ഞാനപീഠ ജേതാവ്: ജി. ശങ്കരക്കുറുപ്പ് (ഓടക്കുഴൽ — 1965).',
+      tipMl: 'ജി. ശങ്കരക്കുറുപ്പ് (1965), എസ്.കെ. പൊറ്റെക്കാട്ട് (1980), തകഴി (1984), എം.ടി (1995), ഒ.എൻ.വി (2007), അക്കിത്തം (2019)!',
+      color: Color(0xFFF59E0B),
+    ),
+    PscMemoryCodeItem(
+      day: 27,
+      code: 'K.M.T.O.',
+      topic: 'കേരള കലാരൂപങ്ങളും ആലാപനവും',
+      breakdown:
+          'കഥകളി (രാമനാട്ടം - കൊട്ടാരക്കര തമ്പുരാൻ) • തുള്ളൽ (കുഞ്ചൻ നമ്പ്യാർ) • മോഹിനിയാട്ടം (സ്വാതി തിരുനാൾ)',
+      exampleMl: 'കഥകളിയുടെ ആദ്യരൂപം രാമനാട്ടമാണ്; കേരള കലാമണ്ഡലം സ്ഥാപിച്ചത് വള്ളത്തോൾ (1930).',
+      tipMl: 'കുഞ്ചൻ നമ്പ്യാർ = ഓട്ടൻതുള്ളൽ • വള്ളത്തോൾ = കലാമണ്ഡലം (ചെറുതുരുത്തി)!',
+      color: Color(0xFFEC4899),
+    ),
+    PscMemoryCodeItem(
+      day: 28,
+      code: 'U.W.U.B.',
+      topic: 'അന്താരാഷ്ട്ര സംഘടനകളും ആസ്ഥാനങ്ങളും',
+      breakdown:
+          'UN (New York, 1945 Oct 24) • WHO (Geneva) • UNESCO (Paris) • BRICS (2009) • SAARC (Kathmandu, 1985)',
+      exampleMl: 'ലോകാരോഗ്യ സംഘടന (WHO) ആസ്ഥാനം ജനീവയാണ്; ഏപ്രിൽ 7 World Health Day.',
+      tipMl: 'Health/Labour/Trade/Weather സംഘടനകൾ മിക്കതും ജനീവ (Geneva)-യിലാണ്!',
+      color: Color(0xFF60A5FA),
+    ),
+    PscMemoryCodeItem(
+      day: 29,
+      code: 'M.A.J.O.',
+      topic: 'പ്രധാന ദിനങ്ങളും അവാർഡുകളും',
+      breakdown:
+          'Jan 12 (Youth) • Feb 28 (Science) • Mar 8 (Women) • Apr 22 (Earth) • Jun 5 (Environment) • Nov 14 (Children)',
+      exampleMl: 'ദേശീയ ശാസ്ത്രദിനം: ഫെബ്രുവരി 28 (രാമൻ ഇഫക്ട് — 1928).',
+      tipMl: 'നോബൽ സമ്മാനം: ഡിസംബർ 10 (മനുഷ്യാവകാശ ദിനം കൂടിയാണ്)!',
+      color: Color(0xFF2DD4BF),
+    ),
+    PscMemoryCodeItem(
+      day: 30,
+      code: 'P.S.C. 30',
+      topic: 'Day-30 PSC Rank List Master Key',
+      breakdown:
+          'P = Precision in OMR • S = Speed in Maths • C = Consistency across 30 Days!',
+      exampleMl: '30 ദിവസത്തെ കേരള ചരിത്രം, ഭരണഘടന, സയൻസ്, കണക്ക്, മലയാളം, ഇംഗ്ലീഷ് എന്നിവ പൂർത്തിയാക്കി!',
+      tipMl: 'അഭിനന്ദനങ്ങൾ! ഇനി 30-ാം ദിന Grand Mock & Citadel Attack വിജയിക്കൂ!',
       color: Color(0xFFFFD700),
     ),
   ];
