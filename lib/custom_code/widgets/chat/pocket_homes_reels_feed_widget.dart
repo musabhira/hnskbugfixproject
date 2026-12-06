@@ -29,6 +29,9 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../learning_60day/pocket_world_street_page.dart';
 import '../../services/pocket_president_service.dart';
 import '../../services/pocket_president_poster_service.dart';
+import '../../services/luxury_home_service.dart';
+import '../learning_60day/painters/luxury_home_painter.dart';
+import '../learning_60day/painters/poket_mates_office_painter.dart';
 import '../president/president_top10_vibe_cards.dart';
 import 'pocket_feed_vibe_share_sheet.dart';
 import 'pocket_reels_game_engine.dart';
@@ -740,6 +743,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
   void initState() {
     super.initState();
     _isVipFuture = PocketAdMobService.instance.isUserVip();
+    LuxuryHomeService.instance.fetchAllLuxuryHomes(forceRefresh: true);
     _userNativeLanguage = PocketLanguageService.currentLanguage;
     PocketLanguageService.activeLanguageNotifier
         .addListener(_onGlobalLanguageChanged);
@@ -3062,7 +3066,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
             ),
           ),
 
-          // 🏠 2. The Fixed 2D Citadel House (Positioned high up so it's completely clear of text!)
+          // 🏠 2. The Fixed 2D Citadel House (Admin Office / Luxury Home / Level House)
           Positioned(
             top: 60,
             left: 0,
@@ -3071,14 +3075,37 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
             child: Center(
               child: SizedBox(
                 width: MediaQuery.of(context).size.width * 0.94,
-                child: FlameEnglishHouseWidget(
-                  currentDay: neighbor.day,
-                  streak: neighbor.streak,
-                  isDamaged: neighbor.isDamaged,
-                  houseId: neighbor.id,
-                  paletteId: neighbor.paletteId,
-                  isPresident: isPresident,
-                ),
+                child: neighbor.id == PocketMateService.masterAdminUserId
+                    ? const CustomPaint(
+                        painter: PoketMatesOfficePainter(
+                          ambientProg: 0.25,
+                          isNight: false,
+                        ),
+                      )
+                    : ValueListenableBuilder<List<LuxuryHomeModel>>(
+                        valueListenable:
+                            LuxuryHomeService.instance.homesNotifier,
+                        builder: (context, homes, _) {
+                          final luxuryHome = isPresident
+                              ? null
+                              : LuxuryHomeService.instance
+                                  .getCachedOwnedHomeForUser(neighbor.id);
+                          if (luxuryHome != null) {
+                            return LuxuryHomeArtworkWidget(
+                              slug: luxuryHome.slug,
+                              isDamaged: neighbor.isDamaged,
+                            );
+                          }
+                          return FlameEnglishHouseWidget(
+                            currentDay: neighbor.day,
+                            streak: neighbor.streak,
+                            isDamaged: neighbor.isDamaged,
+                            houseId: neighbor.id,
+                            paletteId: neighbor.paletteId,
+                            isPresident: isPresident,
+                          );
+                        },
+                      ),
               ),
             ),
           ),

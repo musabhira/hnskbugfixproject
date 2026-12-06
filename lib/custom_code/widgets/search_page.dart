@@ -3065,25 +3065,35 @@ class _SearchResultsWidgetState extends State<SearchResultsWidget> {
                           child: Container(
                             color:
                                 FlutterFlowTheme.of(context).primaryBackground,
-                            child: PocketPrivacyAvatarFlipWidget(
-                              profileImageUrl:
-                                  profile['profile_image_url']?.toString(),
-                              isPrivate:
-                                  PocketPrivacyAvatarFlipWidget.isProfilePrivate(
-                                      profile),
-                              avatarConfig: isRobot
-                                  ? VectorAvatarConfig
-                                      .getEvolutionAvatarForStage(
-                                          (profile['robot_level'] as num?)
-                                                  ?.toInt() ??
-                                              1)
-                                  : ((profile['avatar_config'] != null)
-                                      ? VectorAvatarConfig.fromMap(
-                                          Map<String, dynamic>.from(
-                                              profile['avatar_config']))
-                                      : VectorAvatarConfig
-                                          .getEvolutionAvatarForStage(userDay)),
-                              size: 38,
+                            child: Builder(
+                              builder: (context) {
+                                final imgUrl =
+                                    profile['profile_image_url']?.toString().trim() ?? '';
+                                final isPrivate =
+                                    PocketPrivacyAvatarFlipWidget.isProfilePrivate(
+                                        profile);
+                                final fallbackStage = isRobot
+                                    ? ((profile['robot_level'] as num?)
+                                            ?.toInt() ??
+                                        1)
+                                    : userDay;
+                                final fallbackAvatar = VectorAvatarWidget(
+                                  config: VectorAvatarConfig
+                                      .getEvolutionAvatarForStage(fallbackStage),
+                                  size: 38,
+                                );
+                                if (imgUrl.isNotEmpty && !isPrivate) {
+                                  return Image.network(
+                                    imgUrl,
+                                    width: 38,
+                                    height: 38,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        fallbackAvatar,
+                                  );
+                                }
+                                return fallbackAvatar;
+                              },
                             ),
                           ),
                         ),
