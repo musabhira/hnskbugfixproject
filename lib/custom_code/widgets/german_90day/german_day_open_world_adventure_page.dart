@@ -78,6 +78,14 @@ import 'games/german_negative_sentence_builder_page.dart';
 import 'games/german_mini_speech_practice_page.dart';
 import 'games/german_spoken_avatar_simulator_page.dart';
 import 'games/german_day_concept_chat_page.dart';
+import 'curriculum_data/german_day_ui_bundle.dart';
+import 'curriculum_data/german_days3_to_6_english_ui_data.dart';
+import 'curriculum_data/german_days7_to_10_english_ui_data.dart';
+import 'curriculum_data/german_days11_to_14_english_ui_data.dart';
+import 'curriculum_data/german_days15_to_18_english_ui_data.dart';
+import 'curriculum_data/german_days19_to_22_english_ui_data.dart';
+import 'curriculum_data/german_days23_to_26_english_ui_data.dart';
+import 'curriculum_data/german_days27_to_30_english_ui_data.dart';
 
 /// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
 ///
@@ -285,7 +293,17 @@ class _GermanDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps => widget.day == 1 ? 16 : 20;
+  int get _totalSteps =>
+      widget.day == 1 ? 16 : ((widget.day >= 3 && widget.day <= 30) ? 14 : 20);
+
+  GermanDayUiBundle? _getGermanBundleForDay(int day) =>
+      GermanDays3To6EnglishUiData.forDay(day) ??
+      GermanDays7To10EnglishUiData.forDay(day) ??
+      GermanDays11To14EnglishUiData.forDay(day) ??
+      GermanDays15To18EnglishUiData.forDay(day) ??
+      GermanDays19To22EnglishUiData.forDay(day) ??
+      GermanDays23To26EnglishUiData.forDay(day) ??
+      GermanDays27To30EnglishUiData.forDay(day);
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
@@ -1386,6 +1404,14 @@ class _GermanDayOpenWorldAdventurePageState
                 day: day,
                 customKey: GermanDay1EnglishUiData.day1SecretKey,
                 customDrills: GermanDay1EnglishUiData.day1SecretDrills,
+              );
+            } else if (_getGermanBundleForDay(day) != null) {
+              final bundle = _getGermanBundleForDay(day)!;
+              PocketSecretCodeFullScreenPage.open(
+                context,
+                day: day,
+                customKey: bundle.secretKey,
+                customDrills: bundle.secretDrills,
               );
             } else {
               GermanSecretCodeFullScreenPage.open(context, day: day);
@@ -3649,6 +3675,11 @@ class _GermanDayOpenWorldAdventurePageState
   }
 
   _StepInfo _getStepDetails(int s) {
+    final bundle = _getGermanBundleForDay(widget.day);
+    if (bundle != null) {
+      final meta = bundle.stepMeta(s);
+      return _StepInfo(meta.title, meta.emoji, meta.color);
+    }
     if (widget.day == 2) {
       switch (s) {
         case 1:
@@ -4147,12 +4178,157 @@ class _GermanDayOpenWorldAdventurePageState
     }
   }
 
+  Future<void> _launchBundleStepActivity(
+      GermanDayUiBundle bundle, int s, String? uid) async {
+    final int day = bundle.day;
+    switch (s) {
+      case 1:
+        await PocketEssentialSpellingPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customWords: bundle.spellingWords,
+          onStepFinished: (_) => _onStepCompleted(1),
+        );
+        return;
+      case 2:
+        await PocketSentenceBuilderGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customRounds: bundle.sentenceRounds,
+          onStepFinished: (_) => _onStepCompleted(2),
+        );
+        return;
+      case 3:
+        await PocketDay1Step2AvatarChatPage.show(
+          context,
+          userId: uid,
+          stepIndex: 3,
+          customCheckpoints: bundle.vocabCheckpoints,
+          onStepFinished: (_) => _onStepCompleted(3),
+        );
+        return;
+      case 4:
+        final res = await PocketSpokenAvatarSimulatorPage.launch(
+          context,
+          day: day,
+          customPlan: bundle.spokenPlan,
+          onCompleted: () => _onStepCompleted(4),
+        );
+        if (res == true) await _onStepCompleted(4);
+        return;
+      case 5:
+        await PocketUsefulPhrasesGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customDayPhrases: bundle.usefulPhrases,
+          onStepFinished: (_) => _onStepCompleted(5),
+        );
+        return;
+      case 6:
+        await PocketDay1Step5AvatarChatPage.show(
+          context,
+          day: day,
+          stepIndex: 6,
+          userId: uid,
+          isGermanMode: true,
+          customPassages: bundle.readingPassages,
+          onStepFinished: (_) => _onStepCompleted(6),
+        );
+        return;
+      case 7:
+        await PocketVerbTimelineGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customItems: bundle.verbTimelines,
+          onStepFinished: (_) => _onStepCompleted(7),
+        );
+        return;
+      case 8:
+        await PocketChatReplyBuilderPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customScenarios: bundle.chatReplyScenarios,
+          onStepFinished: (_) => _onStepCompleted(8),
+        );
+        return;
+      case 9:
+        await PocketNegativeSentenceBuilderPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customRounds: bundle.negativeRounds,
+          onStepFinished: (_) => _onStepCompleted(9),
+        );
+        return;
+      case 10:
+        await PocketMiniSpeechPracticePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customTopics: bundle.miniSpeechTopics,
+          onStepFinished: (_) => _onStepCompleted(10),
+        );
+        return;
+      case 11:
+        await PocketVerbTimelineGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customItems: bundle.grammarTimelines,
+          onStepFinished: (_) => _onStepCompleted(11),
+        );
+        return;
+      case 12:
+        await PocketHouseAttackPage.show(
+          context,
+          day: day,
+          stepIndex: 12,
+          userId: uid,
+          customQuestions: bundle.houseAttackQuestions,
+          onStepFinished: (_) => _onStepCompleted(12),
+        );
+        return;
+      case 13:
+        await PocketPatternPhraseBuilderPage.show(
+          context,
+          day: day,
+          stepIndex: 13,
+          isGermanMode: true,
+          onStepFinished: (_) => _onStepCompleted(13),
+        );
+        return;
+      case 14:
+      default:
+        await PocketDay21WritingFeedbackModal.show(
+          context,
+          day: day,
+          speakOnly: true,
+          isGermanMode: true,
+          onStepCompleted: () => _onStepCompleted(14),
+        );
+        return;
+    }
+  }
+
   Future<void> _launchStepActivity(int s) async {
     final day = widget.day;
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
 
     if (day == 2) {
       await _launchDay2StepActivity(s, uid);
+      await _syncStepCompletionIfDone(s);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+
+    final bundle = _getGermanBundleForDay(day);
+    if (bundle != null) {
+      await _launchBundleStepActivity(bundle, s, uid);
       await _syncStepCompletionIfDone(s);
       await _loadState(preserveCarPosition: true);
       return;
