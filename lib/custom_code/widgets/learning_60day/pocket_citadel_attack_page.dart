@@ -28,6 +28,8 @@ import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_serv
 import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
 import 'painters/citadel_scenic_landscape_painter.dart';
 export 'painters/citadel_scenic_landscape_painter.dart';
+import 'painters/poket_mates_office_painter.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_resident_island_view.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_navigator_page.dart';
@@ -2128,8 +2130,31 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                             ),
                           ),
 
-                          // 2. Central Estate: Flame English House (Day 90 + Presidential Upgrades for President)
-                          if (isPresident)
+                          // 2. Central Estate: Admin Poket Mates Office / President Palace / Flame House
+                          if (widget.neighbor.id ==
+                              PocketMateService.masterAdminUserId)
+                            Positioned(
+                              left: (worldW - 520.0) / 2,
+                              top: groundY - 14.0 - 340.0,
+                              width: 520.0,
+                              height: 340.0,
+                              child: IgnorePointer(
+                                child: RepaintBoundary(
+                                  child: AnimatedBuilder(
+                                    animation: _ambientController,
+                                    builder: (context, _) {
+                                      return CustomPaint(
+                                        painter: PoketMatesOfficePainter(
+                                          ambientProg: _ambientController.value,
+                                          isNight: isNight,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (isPresident)
                             Positioned(
                               left: palaceLeft,
                               top: palaceTop,
