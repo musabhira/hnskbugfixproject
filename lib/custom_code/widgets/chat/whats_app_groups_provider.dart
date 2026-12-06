@@ -744,8 +744,7 @@ class Conversations extends _$Conversations {
             lastMessage: couplePartnerName != null
                 ? '💑 Private chat with $couplePartnerName'
                 : '❤️ Tap to add your Couple Partner',
-            lastMessageTime:
-                DateTime.now().subtract(const Duration(minutes: 2)),
+            lastMessageTime: DateTime(2024, 1, 1),
             unreadCount: 0,
             isGroup: true,
             isPinned:
@@ -883,7 +882,7 @@ class Conversations extends _$Conversations {
         final lastTime = presInfo['created_at'] is DateTime
             ? presInfo['created_at'] as DateTime
             : (DateTime.tryParse(presInfo['created_at']?.toString() ?? '') ??
-                DateTime.now());
+                DateTime(2024, 1, 1));
 
         updatedPersonal.add(ChatConversation(
           id: PocketPresidentService.presidentId,
@@ -918,7 +917,7 @@ class Conversations extends _$Conversations {
         final hasUnwatchedStatus = hasStatus && !isSeen;
         final lastTime = tutInfo['created_at'] is DateTime
             ? tutInfo['created_at'] as DateTime
-            : DateTime.now();
+            : DateTime(2024, 1, 1);
 
         updatedPersonal.add(ChatConversation(
           id: PocketTutorialService.tutorialId,
@@ -959,7 +958,7 @@ class Conversations extends _$Conversations {
           if (existingAdminIdx == -1) {
             String lastMsg =
                 'Hello! Welcome to PoketMates! 👋 We are the PoketMates Team.';
-            DateTime lastTime = DateTime.now();
+            DateTime lastTime = DateTime(2024, 1, 1);
             try {
               final msgRow = await _supabase
                   .from('messages')
@@ -1152,7 +1151,7 @@ class Conversations extends _$Conversations {
                   imageUrl: 'assets/images/pocket_mates_logo.png',
                   lastMessage:
                       'Official Neighborhood Group for ${colony.planetName} Island',
-                  lastMessageTime: DateTime.now(),
+                  lastMessageTime: DateTime(2024, 1, 1),
                   unreadCount: 0,
                   isGroup: true,
                   isPinned: pinnedIds.contains(islandGroupId),

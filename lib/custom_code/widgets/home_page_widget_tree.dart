@@ -5788,8 +5788,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                         .map((r) => r['sender_id']?.toString())
                         .whereType<String>()
                         .toSet();
-                    List<ChatConversation> activeFiltered =
-                        filteredConversations
+                    final bool isMasterAdmin = _currentUserId ==
+                        PocketMateService.masterAdminUserId;
+                    List<ChatConversation> activeFiltered = isMasterAdmin
+                        ? filteredConversations.toList()
+                        : filteredConversations
                             .where((c) => !pendingSenderIds.contains(c.id))
                             .toList();
                     if (_chatCategoryFilterIndex == 0) {
@@ -5797,10 +5800,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                       // 1. Groups, President, Tools, Active Timers, Notifications
                       // 2. Verified Mates (_localMateIds.contains(c.id))
                       // 3. Active accepted PoketTalk pacts (_pocketTalkActivePeerIds.contains(c.id))
-                      // NEVER show:
-                      // - Pending sent or incoming mate requests (they belong in Requests tab!)
-                      // - Pending sent or incoming PoketTalk pacts (they belong in Requests / Poket Talk tab!)
-                      // - Expired/completed temporary PoketTalk chats where users are not mutual mates
+                      // 4. For Master Admin: ALL 1-on-1 user chats with messages (so VIP support & user inquiries always show under All!)
                       final sentPendingIds = _sentRequests
                           .map((r) =>
                               r['user_id']?.toString() ??
@@ -5815,6 +5815,12 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                             c.isTool ||
                             c.isNotification ||
                             c.isActiveTimer) {
+                          return true;
+                        }
+
+                        if (isMasterAdmin &&
+                            c.lastMessage != null &&
+                            c.lastMessage!.trim().isNotEmpty) {
                           return true;
                         }
 
