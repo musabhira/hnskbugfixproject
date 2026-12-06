@@ -629,7 +629,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
   bool _isBuyingLuxuryHome = false;
 
   Future<void> _loadDefenderLuxuryHome() async {
-    if (PocketMateService.isMasterAdmin(widget.neighbor.id) ||
+    if (widget.neighbor.id == PocketMateService.masterAdminUserId ||
         widget.neighbor.isPresident) {
       if (mounted && _defenderLuxuryHome != null) {
         setState(() => _defenderLuxuryHome = null);
@@ -7292,8 +7292,8 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                         ),
                       ),
                       if (_defenderLuxuryHome != null &&
-                          !PocketMateService.isMasterAdmin(
-                              widget.neighbor.id) &&
+                          widget.neighbor.id !=
+                              PocketMateService.masterAdminUserId &&
                           !widget.neighbor.isPresident) ...[
                         const SizedBox(width: 8),
                         GestureDetector(
