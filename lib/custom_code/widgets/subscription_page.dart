@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:pocket_mates_app/services/iap_service.dart';
+import 'package:pocket_mates_app/services/push_notification_service.dart';
 import 'package:pocket_mates_app/custom_code/services/monetization_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
@@ -1588,20 +1589,33 @@ class _SubscriptionPageState extends State<SubscriptionPage>
       _sentVipDoubtText = question;
     });
     try {
-      final platform = Platform.isIOS ? 'iOS' : 'Android';
-      final lang = PocketLanguageService.activeLanguageNotifier.value;
       final myId = SupaFlow.client.auth.currentUser?.id;
       if (myId != null && myId.isNotEmpty) {
         await PocketMateService.ensureAdminMateAndWelcome(myId);
-        final msgText = '👑 [VIP Help • $platform • $lang]\n$question';
         await SupaFlow.client.from('messages').insert({
           'sender_id': myId,
           'receiver_id': PocketMateService.masterAdminUserId,
           'message_type': 'text',
-          'message_text': msgText,
-          'content': msgText,
+          'message_text': question,
+          'content': question,
           'is_read': false,
         });
+        String senderName = 'Pocket Mate';
+        try {
+          final prof = await SupaFlow.client
+              .from('profile')
+              .select('name')
+              .eq('user_id', myId)
+              .maybeSingle();
+          final n = prof?['name']?.toString().trim();
+          if (n != null && n.isNotEmpty) senderName = n;
+        } catch (_) {}
+        PushNotificationService.dispatchChatMessagePushNotification(
+          senderId: myId,
+          senderName: senderName,
+          messageText: question,
+          receiverId: PocketMateService.masterAdminUserId,
+        );
       }
     } catch (_) {}
     if (mounted) {

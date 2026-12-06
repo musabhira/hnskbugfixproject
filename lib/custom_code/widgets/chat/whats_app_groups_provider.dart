@@ -1011,6 +1011,70 @@ class Conversations extends _$Conversations {
         } catch (e) {
           debugPrint('Error adding Master Admin conversation: $e');
         }
+      } else {
+        // 👑 Master Admin Inbox Sync: ensure every user who messaged Admin appears in All list
+        try {
+          final recentMsgs = await _supabase
+              .from('messages')
+              .select('sender_id, receiver_id, message_text, content, created_at, is_read')
+              .or('receiver_id.eq.$userId,sender_id.eq.$userId')
+              .order('created_at', ascending: false)
+              .limit(80);
+          final Map<String, Map<String, dynamic>> latestByPartner = {};
+          for (final row in (recentMsgs as List)) {
+            final sId = row['sender_id']?.toString() ?? '';
+            final rId = row['receiver_id']?.toString() ?? '';
+            final partnerId = (sId == userId) ? rId : sId;
+            if (partnerId.isEmpty || partnerId == userId) continue;
+            latestByPartner.putIfAbsent(
+                partnerId, () => Map<String, dynamic>.from(row as Map));
+          }
+          final missingIds = latestByPartner.keys
+              .where((pid) => !updatedPersonal.any((c) => c.id == pid))
+              .toList();
+          if (missingIds.isNotEmpty) {
+            final profRows = await _supabase
+                .from('profile')
+                .select('user_id, name, profile_image_url')
+                .inFilter('user_id', missingIds);
+            final Map<String, Map<String, dynamic>> profByUid = {
+              for (final p in (profRows as List))
+                (p['user_id']?.toString() ?? ''):
+                    Map<String, dynamic>.from(p as Map),
+            };
+            for (final pid in missingIds) {
+              final msg = latestByPartner[pid]!;
+              final prof = profByUid[pid];
+              final name =
+                  (prof?['name']?.toString().trim().isNotEmpty == true)
+                      ? prof!['name'].toString().trim()
+                      : 'Pocket Mate';
+              final img = prof?['profile_image_url']?.toString();
+              final text =
+                  (msg['message_text'] ?? msg['content'])?.toString() ?? '';
+              final dt = DateTime.tryParse(
+                      msg['created_at']?.toString() ?? '') ??
+                  DateTime.now();
+              final unread = (msg['sender_id']?.toString() == pid &&
+                      msg['is_read'] == false)
+                  ? 1
+                  : 0;
+              updatedPersonal.add(ChatConversation(
+                id: pid,
+                name: name,
+                imageUrl: img,
+                lastMessage: text,
+                lastMessageTime: dt,
+                unreadCount: unread,
+                lastSenderId: msg['sender_id']?.toString(),
+                isGroup: false,
+                isPinned: pinnedIds.contains(pid),
+              ));
+            }
+          }
+        } catch (e) {
+          debugPrint('Error syncing Admin inbox messages: $e');
+        }
       }
 
       // 🏝️ Cosmos Island Neighbors Group (Guaranteed in Chat List for Citizen's Island)

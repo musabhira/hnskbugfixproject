@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -19,6 +19,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_language_service.da
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_teaching_notification_data.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
+import 'package:pocket_mates_app/services/pocket_micro_learning_notifications_data.dart';
 
 class PushNotificationService {
   static final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
@@ -702,7 +703,7 @@ class PushNotificationService {
 
     if (groupId != null && groupId.isNotEmpty) {
       final Duration groupCooldown = isRobot
-          ? const Duration(seconds: 180)
+          ? const Duration(minutes: 20)
           : const Duration(seconds: 45);
       final lastGroupSent = _lastOutboundGroupPushAt[groupId];
       if (lastGroupSent != null &&
@@ -964,23 +965,15 @@ class PushNotificationService {
     }
 
     final track = PocketLearningTrackService.currentTrack;
-
-    // Never show Hindi in automated local notifications; use user's selected native language or Malayalam/English.
     final lang = PocketLanguageService.activeLanguageNotifier.value
         .toLowerCase()
         .trim();
-    final bool isMl = lang.contains('malayalam') || lang == 'ml';
-    final bool isTa = lang.contains('tamil') || lang == 'ta';
-    final bool isKn = lang.contains('kannada') || lang == 'kn';
-    final bool isTe = lang.contains('telugu') || lang == 'te';
-
     final int safeDay = currentDay.clamp(1, 90);
-    final int daysLeft = (21 - safeDay + 1).clamp(1, 21);
 
-    // Guard against re-scheduling the exact same 5 reminders multiple times on app update/launch
+    // Guard against re-scheduling the exact same reminders multiple times on app launch
     try {
       final prefs = await SharedPreferences.getInstance();
-      final sig = '$track|$safeDay|$lang';
+      final sig = 'v2|$track|$safeDay|$lang';
       final prevSig = prefs.getString('pm_last_reminder_sig');
       final prevAtMs = prefs.getInt('pm_last_reminder_at') ?? 0;
       final elapsed = DateTime.now().millisecondsSinceEpoch - prevAtMs;
@@ -996,323 +989,42 @@ class PushNotificationService {
           'pm_last_reminder_at', DateTime.now().millisecondsSinceEpoch);
     } catch (_) {}
 
-    String localizeMsg({
-      required String ml,
-      required String ta,
-      required String kn,
-      required String te,
-      required String en,
-    }) {
-      if (isMl) return ml;
-      if (isTa) return ta;
-      if (isKn) return kn;
-      if (isTe) return te;
-      return en;
-    }
-
-    final String levelLabel = safeDay <= 21
-        ? (daysLeft == 1
-            ? 'Day $safeDay/21 • Final Day'
-            : 'Day $safeDay/21 • $daysLeft Days Left')
-        : (safeDay <= 30
-            ? 'Day $safeDay • 30-Day Expert'
-            : safeDay <= 60
-                ? 'Day $safeDay • 60-Day Pro'
-                : 'Day $safeDay • 90-Day Master');
-
-    final List<({
-      int id,
-      int hour,
-      int minute,
-      String title,
-      String body,
-      bool isAlarm,
-    })> slots;
-
-    if (PocketLearningTrackService.isPsc) {
-      slots = [
-        (
-          id: 9101,
-          hour: 7,
-          minute: 30,
-          title: '🏛️ കേരള PSC റാങ്ക് മിഷൻ • $levelLabel',
-          body:
-              'സുപ്രഭാതം! ഇന്നത്തെ മലയാളം, ഇംഗ്ലീഷ്, മാത്‍സ്, ജികെ പിഎസ്‌സി പാഠങ്ങൾ (Day $safeDay) ഇപ്പോൾ തുടങ്ങൂ — റാങ്ക് ലിസ്റ്റിലേക്ക് ഒരു പടി കൂടി!',
-          isAlarm: true,
-        ),
-        (
-          id: 9102,
-          hour: 11,
-          minute: 30,
-          title: '📚 PSC Previous Questions • $levelLabel',
-          body:
-              'ഇന്നത്തെ 10 മിനിറ്റ് PYQ & Memory Code റിവിഷൻ പൂർത്തിയാക്കിയോ? Day $safeDay ഇപ്പോൾ തീർക്കൂ!',
-          isAlarm: false,
-        ),
-        (
-          id: 9103,
-          hour: 15,
-          minute: 30,
-          title: '⚡ PSC Speed & Maths Boost • $levelLabel',
-          body:
-              'നെഗറ്റീവ് മാർക്ക് ഒഴിവാക്കി വേഗത്തിൽ ഉത്തരം കണ്ടെത്താൻ Day $safeDay പിഎസ്‌സി ഡ്രിൽ ഇപ്പോൾ ചെയ്യൂ!',
-          isAlarm: false,
-        ),
-        (
-          id: 9104,
-          hour: 19,
-          minute: 30,
-          title: '📰 Current Affairs & GK • $levelLabel',
-          body:
-              'ഇന്നത്തെ Kerala PSC പ്രധാന ചോദ്യങ്ങളും ആനുകാലിക വിവരങ്ങളും Day $safeDay-ൽ റെഡിയാണ്! 🚀',
-          isAlarm: false,
-        ),
-        (
-          id: 9105,
-          hour: 22,
-          minute: 0,
-          title: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് PSC Day $safeDay തീർക്കൂ!',
-          body:
-              'ഇന്നത്തെ PSC സ്ട്രീക്ക് നഷ്ടപ്പെടുത്തരുത്! Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും 🔥',
-          isAlarm: false,
-        ),
-      ];
-    } else if (PocketLearningTrackService.isArabic) {
-      slots = [
-        (
-          id: 9101,
-          hour: 7,
-          minute: 30,
-          title: '🇸🇦 21 ദിവസം കൊണ്ട് അറബിക് • $levelLabel',
-          body:
-              'السَّلَامُ عَلَيْكُمْ! അലിഫ്-ബാഅ്, فَعَلَ ക്രിയാരൂപങ്ങൾ & സംസാര അറബിക് പഠിക്കാൻ Day $safeDay ഇപ്പോൾ തുടങ്ങൂ!',
-          isAlarm: true,
-        ),
-        (
-          id: 9102,
-          hour: 11,
-          minute: 30,
-          title: '🗣️ Spoken Arabic & Gulf Fluency • $levelLabel',
-          body:
-              'ഗൾഫ് ജോലിസ്ഥലത്തും നിത്യജീവിതത്തിലും ആത്മവിശ്വാസത്തോടെ അറബി സംസാരിക്കാൻ Day $safeDay ഇപ്പോൾ പ്രാക്ടീസ് ചെയ്യൂ!',
-          isAlarm: false,
-        ),
-        (
-          id: 9103,
-          hour: 15,
-          minute: 30,
-          title: '✍️ فَعَلَ & أ-ت-ي-ن Verb Boost • $levelLabel',
-          body:
-              'വെറും 5 മിനിറ്റ് കൊണ്ട് ഇന്നത്തെ അറബിക് ക്രിയാരൂപങ്ങളും Secret Code-ഉം മനഃപാഠമാക്കൂ!',
-          isAlarm: false,
-        ),
-        (
-          id: 9104,
-          hour: 19,
-          minute: 30,
-          title: '⏳ അറബിക് Day $safeDay ഇപ്പോൾ പൂർത്തിയാക്കൂ!',
-          body:
-              'ഇനി $daysLeft ദിവസം മാത്രം! Day $safeDay മിഷൻ തീർത്ത് നിങ്ങളുടെ അറബിക് സ്ട്രീക്ക് സംരക്ഷിക്കൂ 🚀',
-          isAlarm: false,
-        ),
-        (
-          id: 9105,
-          hour: 22,
-          minute: 0,
-          title: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് Arabic Day $safeDay തീർക്കൂ!',
-          body:
-              'Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും — 21 ദിവസം കൊണ്ട് അറബിക് സ്വന്തമാക്കാം! 🔥',
-          isAlarm: false,
-        ),
-      ];
-    } else if (PocketLearningTrackService.isGerman) {
-      slots = [
-        (
-          id: 9101,
-          hour: 7,
-          minute: 30,
-          title: '🇩🇪 21 ദിവസം കൊണ്ട് ജർമൻ A1 • $levelLabel',
-          body:
-              'Guten Morgen! ഇന്നത്തെ German Day $safeDay പാഠങ്ങളും വാക്കുകളും ഇപ്പോൾ 5 മിനിറ്റിൽ പഠിക്കാം!',
-          isAlarm: true,
-        ),
-        (
-          id: 9102,
-          hour: 11,
-          minute: 30,
-          title: '💼 Germany Career & Goethe Prep • $levelLabel',
-          body:
-              'ജർമ്മൻ സംസാരത്തിലും A1–B2 വ്യാകരണത്തിലും മികവ് നേടാൻ Day $safeDay ഇപ്പോൾ പൂർത്തിയാക്കൂ!',
-          isAlarm: false,
-        ),
-        (
-          id: 9103,
-          hour: 15,
-          minute: 30,
-          title: '🎙️ 10-Min Deutsch Speaking • $levelLabel',
-          body:
-              'വെറും 10 മിനിറ്റ് കൊണ്ട് Day $safeDay ജർമ്മൻ വാചകങ്ങൾ പറഞ്ഞ് പരിശീലിക്കൂ!',
-          isAlarm: false,
-        ),
-        (
-          id: 9104,
-          hour: 19,
-          minute: 30,
-          title: '⏳ ഇനി $daysLeft ദിവസം മാത്രം • German Day $safeDay',
-          body:
-              'നിങ്ങളുടെ German Day $safeDay ലെവൽ ഇപ്പോഴും ബാക്കിയാണ്! ഇപ്പോൾ തന്നെ തീർക്കൂ 🚀',
-          isAlarm: false,
-        ),
-        (
-          id: 9105,
-          hour: 22,
-          minute: 0,
-          title: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് German Day $safeDay തീർക്കൂ!',
-          body:
-              'Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും. 21 ദിവസം കൊണ്ട് ജർമൻ A1 സ്വന്തമാക്കാം! 🔥',
-          isAlarm: false,
-        ),
-      ];
-    } else {
-      slots = <({
-      int id,
-      int hour,
-      int minute,
-      String title,
-      String body,
-      bool isAlarm,
-    })>[
-      (
-        id: 9101,
-        hour: 7,
-        minute: 30,
-        title: localizeMsg(
-          ml: '🔥 21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് • $levelLabel',
-          ta: '🔥 21 நாளில் ஆங்கிலம் • $levelLabel',
-          kn: '🔥 21 ದಿನಗಳಲ್ಲಿ ಇಂಗ್ಲಿಷ್ • $levelLabel',
-          te: '🔥 21 రోజుల్లో ఇంగ్లీష్ • $levelLabel',
-          en: '🔥 21-Day English Plan • $levelLabel',
-        ),
-        body: localizeMsg(
-          ml: safeDay <= 21
-              ? '21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് പഠിക്കാം! ഇനി $daysLeft ദിവസം ബാക്കി. പേടിയും മടിയും മാറ്റിവെച്ച് ഇപ്പോൾ 5 മിനിറ്റ് തുടങ്ങൂ — നിങ്ങളുടെ സ്വപ്ന ജോലി കാത്തിരിക്കുന്നു!'
-              : 'ഇംഗ്ലീഷ് അറിയാത്തതുകൊണ്ട് ഇനി അവസരങ്ങൾ നഷ്ടപ്പെടുത്തരുത്! Day $safeDay ഇപ്പോൾ തുടങ്ങൂ 🔥',
-          ta: safeDay <= 21
-              ? '21 நாளில் ஆங்கிலம் பேசலாம்! இன்னும் $daysLeft நாட்கள் மட்டுமே. தயக்கத்தை விட்டு இன்று 5 நிமிடம் பயிற்சி செய்யுங்கள்!'
-              : 'ஆங்கிலம் தெரியாததால் வாய்ப்புகளை இழக்காதீர்கள்! Day $safeDay இப்போது தொடங்குங்கள் 🔥',
-          kn: safeDay <= 21
-              ? '21 ದಿನಗಳಲ್ಲಿ ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡಿ! ಇನ್ನೂ $daysLeft ದಿನಗಳು ಬಾಕಿ ಇವೆ. ಭಯ ಬಿಟ್ಟು ಇಂದು 5 ನಿಮಿಷ ಅಭ್ಯಾಸ ಮಾಡಿ!'
-              : 'ಇಂಗ್ಲಿಷ್ ಬಾರದೆ ಅವಕಾಶಗಳನ್ನು ಕಳೆದುಕೊಳ್ಳಬೇಡಿ! Day $safeDay ಈಗಲೇ ಪ್ರಾರಂಭಿಸಿ 🔥',
-          te: safeDay <= 21
-              ? '21 రోజుల్లో ఇంగ్లీష్ మాట్లాడండి! ఇంకా $daysLeft రోజులు మాత్రమే ఉన్నాయి. భయం వదిలి ఈరోజు 5 నిమిషాలు ప్రాక్టీస్ చేయండి!'
-              : 'ఇంగ్లీష్ రాకపోవడం వల్ల అవకాశాలు కోల్పోకండి! Day $safeDay ఇప్పుడే ప్రారంభించండి 🔥',
-          en: safeDay <= 21
-              ? 'Speak English in 21 Days! $daysLeft days left ($levelLabel). Don\'t let hesitation cost you your dream career — take 5 mins right now!'
-              : 'Your fluency journey is waiting! Complete Day $safeDay now and protect your momentum 🔥',
-        ),
-        isAlarm: true,
-      ),
-      (
-        id: 9102,
-        hour: 11,
-        minute: 30,
-        title: localizeMsg(
-          ml: '💼 ഇന്റർവ്യൂ & ഓഫീസ് പേടി മാറ്റാം • $levelLabel',
-          ta: '💼 நேர்காணல் பயம் போக்கலாம் • $levelLabel',
-          kn: '💼 ಇಂಟರ್ವ್ಯೂ ಭಯ ದೂರಮಾಡಿ • $levelLabel',
-          te: '💼 ఇంటర్వ్యూ భయం వదిలేయండి • $levelLabel',
-          en: '💼 Stop Losing Chances to Fear • $levelLabel',
-        ),
-        body: localizeMsg(
-          ml: safeDay <= 21
-              ? 'ഇംഗ്ലീഷ് സംസാരിക്കാൻ മടിയുള്ളതുകൊണ്ട് നല്ല അവസരങ്ങൾ നഷ്ടമാകുന്നുണ്ടോ? 21-Day Plan-ൽ ഇനി $daysLeft ദിവസം മാത്രം — Day $safeDay ഇപ്പോൾ പൂർത്തിയാക്കൂ!'
-              : 'മറ്റുള്ളവരുടെ മുന്നിൽ ആത്മവിശ്വാസത്തോടെ ഇംഗ്ലീഷ് സംസാരിക്കാൻ Day $safeDay ഇപ്പോൾ പ്രാക്ടീസ് ചെയ്യൂ 💪',
-          ta: 'ஆங்கிலம் பேசத் தயங்குவதால் நல்ல வாய்ப்புகளை இழக்கிறீர்களா? $daysLeft நாட்கள் மட்டுமே — Day $safeDay முடித்து நம்பிக்கையை வளர்த்துக்கொள்ளுங்கள்!',
-          kn: 'ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡಲು ಹಿಂಜರಿಯುವುದರಿಂದ ಒಳ್ಳೆಯ ಅವಕಾಶಗಳು ಕೈತಪ್ಪುತ್ತಿವೆಯೇ? $daysLeft ದಿನಗಳು ಬಾಕಿ — Day $safeDay ಈಗಲೇ ಮುಗಿಸಿ!',
-          te: 'ఇంగ్లీష్ మాట్లాడటానికి సంకోచించి మంచి అవకాశాలు కోల్పోతున్నారా? $daysLeft రోజులు మాత్రమే — Day $safeDay ఇప్పుడే పూర్తి చేయండి!',
-          en: 'Still staying quiet when it\'s your turn to speak? $daysLeft days left in your 21-day sprint — finish Day $safeDay today!',
-        ),
-        isAlarm: false,
-      ),
-      (
-        id: 9103,
-        hour: 15,
-        minute: 30,
-        title: localizeMsg(
-          ml: '🎙️ 10 മിനിറ്റ് സ്പോക്കൺ ബൂസ്റ്റ് • $levelLabel',
-          ta: '🎙️ 10 நிமிட ஸ்போக்கன் பூஸ்ட் • $levelLabel',
-          kn: '🎙️ 10 ನಿಮಿಷ ಸ್ಪೋಕನ್ ಬೂಸ್ಟ್ • $levelLabel',
-          te: '🎙️ 10 నిమిషాల స్పోకెన్ బూస్ట్ • $levelLabel',
-          en: '🎙️ 10-Min Spoken Confidence • $levelLabel',
-        ),
-        body: localizeMsg(
-          ml: 'മറ്റുള്ളവരുടെ മുന്നിൽ പേടിയില്ലാതെ ഇംഗ്ലീഷ് സംസാരിക്കണ്ടേ? വെറും 10 മിനിറ്റ് കൊണ്ട് Day $safeDay കംപ്ലീറ്റ് ആക്കൂ — നാളത്തേക്ക് കാത്തിരിക്കരുത്!',
-          ta: 'மற்றவர்கள் முன் தயக்கமின்றி ஆங்கிலம் பேச வேண்டுமா? 10 நிமிடத்தில் Day $safeDay முடிக்கவும்!',
-          kn: 'ಇತರರ ಮುಂದೆ ಭಯವಿಲ್ಲದೆ ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡಬೇಕೇ? ಕೇವಲ 10 ನಿಮಿಷದಲ್ಲಿ Day $safeDay ಮುಗಿಸಿ!',
-          te: 'ఇతరుల ముందు భయం లేకుండా ఇంగ్లీష్ మాట్లాడాలనుకుంటున్నారా? కేవలం 10 నిమిషాల్లో Day $safeDay పూర్తి చేయండి!',
-          en: 'Speak without freezing up! Spend just 10 minutes on Day $safeDay right now and feel the difference 🎙️',
-        ),
-        isAlarm: false,
-      ),
-      (
-        id: 9104,
-        hour: 19,
-        minute: 30,
-        title: localizeMsg(
-          ml: '⏳ ഇനി $daysLeft ദിവസം മാത്രം • Day $safeDay',
-          ta: '⏳ இன்னும் $daysLeft நாட்கள் மட்டுமே • Day $safeDay',
-          kn: '⏳ ಇನ್ನೂ $daysLeft ದಿನಗಳು ಮಾತ್ರ • Day $safeDay',
-          te: '⏳ ఇంకా $daysLeft రోజులు మాత్రమే • Day $safeDay',
-          en: '⏳ $daysLeft Days Left • Level: Day $safeDay',
-        ),
-        body: localizeMsg(
-          ml: safeDay <= 21
-              ? 'നിങ്ങളുടെ ഇന്നത്തെ ലെവൽ (Day $safeDay) ഇപ്പോഴും ബാക്കിയാണ്! 21 ദിവസം കൊണ്ട് ഇംഗ്ലീഷ് നേടാനുള്ള അവസരം കൈവിടരുത് 🚀'
-              : 'നിങ്ങളുടെ Day $safeDay ലെവൽ പൂർത്തിയാക്കി സ്ട്രീക്ക് സുരക്ഷിതമാക്കൂ! 🚀',
-          ta: 'உங்கள் இன்றைய நிலை (Day $safeDay) இன்னும் முடியவில்லை! 21-Day இலக்கிலிருந்து பின்வாங்காதீர்கள் 🚀',
-          kn: 'ನಿಮ್ಮ ಇಂದಿನ ಹಂತ (Day $safeDay) ಇನ್ನೂ ಬಾಕಿ ಇದೆ! 21 ದಿನಗಳ ಗುರಿಯಿಂದ ಹಿಂದೆ ಸರಿಯಬೇಡಿ 🚀',
-          te: 'మీ ఈరోజు స్థాయి (Day $safeDay) ఇంకా పూర్తి కాలేదు! 21 రోజుల లక్ష్యం నుండి వెనుకడుగు వేయకండి 🚀',
-          en: 'Your Day $safeDay mission is still open! Stay locked in — $daysLeft days left to transform your English 🚀',
-        ),
-        isAlarm: false,
-      ),
-      (
-        id: 9105,
-        hour: 22,
-        minute: 0,
-        title: localizeMsg(
-          ml: '🏁 ഉറങ്ങുന്നതിന് മുമ്പ് Day $safeDay തീർക്കൂ!',
-          ta: '🏁 தூங்கும் முன் Day $safeDay முடியுங்கள்!',
-          kn: '🏁 ಮಲಗುವ ಮುನ್ನ Day $safeDay ಮುಗಿಸಿ!',
-          te: '🏁 నిద్రపోయే ముందు Day $safeDay పూర్తి చేయండి!',
-          en: '🏁 Finish Day $safeDay Before Sleep!',
-        ),
-        body: localizeMsg(
-          ml: 'ഇന്നത്തെ ദിവസം വെറുതെ കളയല്ലേ! Day $safeDay കംപ്ലീറ്റ് ചെയ്താൽ നാളെ Day ${safeDay + 1} തുറക്കും. 21 ദിവസം കൊണ്ട് നിങ്ങൾ മാറും! 🔥',
-          ta: 'இன்றைய நாளை வீணாக்காதீர்கள்! Day $safeDay முடித்தால் நாளை Day ${safeDay + 1} திறக்கும் 🔥',
-          kn: 'ಇಂದಿನ ದಿನವನ್ನು ವ್ಯರ್ಥ ಮಾಡಬೇಡಿ! Day $safeDay ಮುಗಿಸಿದರೆ ನಾಳೆ Day ${safeDay + 1} ತೆರೆಯುತ್ತದೆ 🔥',
-          te: 'ఈరోజును వృథా చేయకండి! Day $safeDay పూర్తి చేస్తే రేపు Day ${safeDay + 1} అన్‌లాక్ అవుతుంది 🔥',
-          en: 'Don\'t end today with regret! Finish Day $safeDay in 5 mins to unlock Day ${safeDay + 1} tomorrow 🔥',
-        ),
-        isAlarm: false,
-      ),
+    // 10 crisp micro-learning slots spaced 40 minutes apart (morning + evening)
+    const scheduleTimes = <({int hour, int minute})>[
+      (hour: 9, minute: 0),
+      (hour: 9, minute: 40),
+      (hour: 10, minute: 20),
+      (hour: 11, minute: 0),
+      (hour: 11, minute: 40),
+      (hour: 17, minute: 0),
+      (hour: 17, minute: 40),
+      (hour: 18, minute: 20),
+      (hour: 19, minute: 0),
+      (hour: 19, minute: 40),
     ];
-    }
 
-    for (final s in slots) {
+    final microSlots = PocketMicroLearningNotificationsData.buildDailySlots(
+      track: track,
+      day: safeDay,
+      nativeLang: lang,
+    );
+
+    for (int i = 0; i < scheduleTimes.length && i < microSlots.length; i++) {
+      final t = scheduleTimes[i];
+      final item = microSlots[i];
       await scheduleDailyNotification(
-        id: s.id,
-        title: s.title,
-        body: s.body,
-        hour: s.hour,
-        minute: s.minute,
+        id: 9101 + i,
+        title: item.title,
+        body: item.body,
+        hour: t.hour,
+        minute: t.minute,
         payload: 'mission_$safeDay',
-        isAlarm: s.isAlarm,
+        isAlarm: i == 0,
       );
     }
 
     debugPrint(
-        'PushNotificationService: Scheduled 5 native ($lang) pain-point reminders for Day $safeDay ($daysLeft days left in 21-day plan).');
+        'PushNotificationService: Scheduled 10 minimal micro-learning notifications ($track | $lang | Day $safeDay).');
 
     await scheduleTeachingNotifications(day: safeDay);
     await scheduleWeeklyAppUpdateNotifications();
