@@ -10,6 +10,22 @@ import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_syllabus_repository.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_days3_to_6_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_days7_to_10_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_days11_to_14_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_days15_to_18_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_days19_to_22_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_days23_to_26_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_days27_to_30_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_days3_to_6_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_days7_to_10_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_days11_to_14_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_days15_to_18_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_days19_to_22_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_days23_to_26_english_ui_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/curriculum_data/german_days27_to_30_english_ui_data.dart';
 import 'package:record/record.dart';
 
 /// ✍️🎙️ Step 21: Poket Mates Writing Practice -> Speak Practice (2-Phase)
@@ -34,6 +50,400 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     this.isArabicMode = false,
     this.isGermanMode = false,
   });
+
+  static Future<void> showEndOfDayBriefPreview(
+    BuildContext context, {
+    int day = 1,
+    bool isArabicMode = false,
+    bool isGermanMode = false,
+  }) {
+    return _showEndOfDayBriefDialogImpl(
+      context,
+      day: day,
+      isArabicMode: isArabicMode,
+      isGermanMode: isGermanMode,
+      forceShowVipCard: true,
+    );
+  }
+
+  static String _resolveNextDayTopic(
+    int nextDay, {
+    required bool isArabicMode,
+    required bool isGermanMode,
+  }) {
+    if (isArabicMode) {
+      if (nextDay == 2) {
+        return 'Arabic Numbers (1–10), Family & Everyday Objects';
+      }
+      final bundle = ArabicDays3To6EnglishUiData.forDay(nextDay) ??
+          ArabicDays7To10EnglishUiData.forDay(nextDay) ??
+          ArabicDays11To14EnglishUiData.forDay(nextDay) ??
+          ArabicDays15To18EnglishUiData.forDay(nextDay) ??
+          ArabicDays19To22EnglishUiData.forDay(nextDay) ??
+          ArabicDays23To26EnglishUiData.forDay(nextDay) ??
+          ArabicDays27To30EnglishUiData.forDay(nextDay);
+      if (bundle != null) {
+        return '${bundle.step1Title} • ${bundle.step3Title}';
+      }
+      return 'Arabic Day $nextDay Fluency & Speaking Track';
+    }
+    if (isGermanMode) {
+      if (nextDay == 2) {
+        return 'German Numbers (1–20), Pronouns & Articles (der/die/das)';
+      }
+      final bundle = GermanDays3To6EnglishUiData.forDay(nextDay) ??
+          GermanDays7To10EnglishUiData.forDay(nextDay) ??
+          GermanDays11To14EnglishUiData.forDay(nextDay) ??
+          GermanDays15To18EnglishUiData.forDay(nextDay) ??
+          GermanDays19To22EnglishUiData.forDay(nextDay) ??
+          GermanDays23To26EnglishUiData.forDay(nextDay) ??
+          GermanDays27To30EnglishUiData.forDay(nextDay);
+      if (bundle != null) {
+        return '${bundle.step1Title} • ${bundle.step3Title}';
+      }
+      return 'Deutsch Tag $nextDay Fluency & Grammar Track';
+    }
+    final milestones = PocketSyllabusRepository.getTrack(LearnerLevel.middle).milestones;
+    if (milestones.isNotEmpty) {
+      final m = milestones[(nextDay - 1) % milestones.length];
+      return '${m.titleEn} • ${m.focusAreaEn}';
+    }
+    return 'Day $nextDay English Speaking & Fluency Practice';
+  }
+
+  static ({String price, String countryLabel, String chaiLine})
+      _localizedChaiOffer() {
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
+    final cc = (locale.countryCode ?? '').toUpperCase();
+    if (cc == 'IN' || cc.isEmpty) {
+      return (
+        price: '₹99/month',
+        countryLabel: '🇮🇳 India Special',
+        chaiLine:
+            'If you loved today’s lesson, just ₹99 (the price of a cup of chai & snack ☕) helps our small team keep building all 90 days—and unlocks zero midnight wait + zero ads for you!',
+      );
+    }
+    if (cc == 'AE') {
+      return (
+        price: 'AED 5/month',
+        countryLabel: '🇦🇪 UAE Offer',
+        chaiLine:
+            'If you loved today’s lesson, just AED 5 (one karak chai ☕) supports our small team and unlocks all 90 days with zero midnight wait & zero ads!',
+      );
+    }
+    if (cc == 'SA') {
+      return (
+        price: 'SAR 5/month',
+        countryLabel: '🇸🇦 KSA Offer',
+        chaiLine:
+            'If you loved today’s lesson, just SAR 5 (one cup of chai ☕) supports our small team and unlocks all 90 days with zero midnight wait & zero ads!',
+      );
+    }
+    return (
+      price: '\$1.99/month',
+      countryLabel: '🌍 Global Supporter',
+      chaiLine:
+          'If you loved today’s lesson, less than a cup of coffee ☕ supports our indie team and unlocks all 90 days with zero midnight wait & zero ads!',
+    );
+  }
+
+  static Future<void> _showEndOfDayBriefDialogImpl(
+    BuildContext context, {
+    required int day,
+    required bool isArabicMode,
+    required bool isGermanMode,
+    bool forceShowVipCard = false,
+  }) async {
+    if (!context.mounted) return;
+    final isVip =
+        forceShowVipCard ? false : await PocketAdMobService.instance.isUserVip();
+    if (!context.mounted) return;
+    final nextDay = (day + 1).clamp(1, 90);
+    final nextTopic = _resolveNextDayTopic(
+      nextDay,
+      isArabicMode: isArabicMode,
+      isGermanMode: isGermanMode,
+    );
+    final offer = _localizedChaiOffer();
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dlgCtx) {
+        String? likedChoice;
+        return StatefulBuilder(
+          builder: (ctx, setDlgState) {
+            return Dialog(
+              backgroundColor: const Color(0xFF0E1524),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+                side: BorderSide(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.45),
+                  width: 1.4,
+                ),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color:
+                                const Color(0xFF10B981).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Text('🎉',
+                              style: TextStyle(fontSize: 22)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Day $day Completed!',
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                'Real Tomorrow Study Brief',
+                                style: GoogleFonts.inter(
+                                  color: const Color(0xFF34D399),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF151E2E),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.1)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'TOMORROW • DAY $nextDay (12:00 AM UNLOCK)',
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFFFFFC00),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            nextTopic,
+                            style: GoogleFonts.inter(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Did you like today’s lesson?',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: likedChoice == 'yes'
+                                  ? const Color(0xFF10B981)
+                                      .withValues(alpha: 0.2)
+                                  : Colors.transparent,
+                              side: BorderSide(
+                                color: likedChoice == 'yes'
+                                    ? const Color(0xFF34D399)
+                                    : Colors.white24,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              setDlgState(() => likedChoice = 'yes');
+                            },
+                            child: Text(
+                              '😍 Loved it!',
+                              style: GoogleFonts.inter(
+                                  color: Colors.white, fontSize: 12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: likedChoice == 'ok'
+                                  ? const Color(0xFF38BDF8)
+                                      .withValues(alpha: 0.2)
+                                  : Colors.transparent,
+                              side: BorderSide(
+                                color: likedChoice == 'ok'
+                                    ? const Color(0xFF38BDF8)
+                                    : Colors.white24,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              setDlgState(() => likedChoice = 'ok');
+                            },
+                            child: Text(
+                              '👍 Good',
+                              style: GoogleFonts.inter(
+                                  color: Colors.white, fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (!isVip) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              const Color(0xFFFFD700).withValues(alpha: 0.16),
+                              const Color(0xFFF59E0B).withValues(alpha: 0.08),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color:
+                                const Color(0xFFFFD700).withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFD700),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    offer.countryLabel,
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.black,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  offer.price,
+                                  style: GoogleFonts.outfit(
+                                    color: const Color(0xFFFFD700),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              offer.chaiLine,
+                              style: GoogleFonts.inter(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontSize: 12.2,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFFFD700),
+                                  foregroundColor: Colors.black,
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  Navigator.of(dlgCtx).pop();
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                        builder: (_) =>
+                                            const SubscriptionPage()),
+                                  );
+                                },
+                                child: Text(
+                                  'Support with ${offer.price} & Unlock VIP ☕👑',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(dlgCtx).pop(),
+                        child: Text(
+                          'See You Tomorrow 🌙',
+                          style: GoogleFonts.inter(
+                            color: Colors.white60,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   static Future<void> show(
     BuildContext context, {
@@ -530,6 +940,14 @@ class _PocketDay21WritingFeedbackModalState
       placement: PocketAdPlacement.learningStep,
       onDismissed: () async {
         await widget.onStepCompleted();
+        if (mounted) {
+          await PocketDay21WritingFeedbackModal._showEndOfDayBriefDialogImpl(
+            context,
+            day: widget.day,
+            isArabicMode: widget.isArabicMode,
+            isGermanMode: widget.isGermanMode,
+          );
+        }
         if (mounted) Navigator.of(context).pop();
       },
     );
@@ -747,6 +1165,14 @@ class _PocketDay21WritingFeedbackModalState
     setState(() => _isSubmitting = true);
     HapticFeedback.mediumImpact();
     await widget.onStepCompleted();
+    if (mounted) {
+      await PocketDay21WritingFeedbackModal._showEndOfDayBriefDialogImpl(
+        context,
+        day: widget.day,
+        isArabicMode: widget.isArabicMode,
+        isGermanMode: widget.isGermanMode,
+      );
+    }
     if (mounted) Navigator.of(context).pop();
   }
 

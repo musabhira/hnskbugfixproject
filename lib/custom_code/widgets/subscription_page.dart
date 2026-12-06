@@ -9,6 +9,9 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:pocket_mates_app/services/iap_service.dart';
 import 'package:pocket_mates_app/custom_code/services/monetization_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
 import '/backend/supabase/supabase.dart';
 
 class SubscriptionPage extends StatefulWidget {
@@ -26,6 +29,8 @@ class _SubscriptionPageState extends State<SubscriptionPage>
   String _currentPlan = 'free';
   final bool _isYearly = false;
   late AnimationController _shimmerController;
+  String? _sentVipDoubtText;
+  bool _isSendingVipDoubt = false;
 
   final List<Map<String, dynamic>> _vipAllBenefits = const [
     {'icon': '🚫', 'title': '100% Ad-Free Everywhere', 'desc': 'Zero banners, popups, or video interruptions across the entire app'},
@@ -1229,6 +1234,11 @@ class _SubscriptionPageState extends State<SubscriptionPage>
               ),
             ),
 
+          // 💬 Minimal VIP Doubt Quick-Chat Card right above Poket VIP Monthly
+          SliverToBoxAdapter(
+            child: _buildVipDoubtQuickChatCard(),
+          ),
+
           // 3 Standard Story-Card Plan Cards (Each with full details & direct Buy button)
           SliverList(
             delegate: SliverChildBuilderDelegate(
@@ -1451,6 +1461,314 @@ class _SubscriptionPageState extends State<SubscriptionPage>
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  ({String title, String openLabel, String sentNote, List<String> questions})
+      _getLocalizedVipDoubtCopy() {
+    final lang = PocketLanguageService.activeLanguageNotifier.value.toLowerCase();
+    if (lang == 'malayalam') {
+      return (
+        title: 'VIP എടുക്കുന്നതിൽ എന്തെങ്കിലും സംശയമുണ്ടോ?',
+        openLabel: 'ഫുൾ ചാറ്റ്',
+        sentNote: 'അഡ്മിന് മെസ്സേജ് അയച്ചു! തുറന്ന് സംസാരിക്കാം',
+        questions: [
+          'എനിക്ക് VIP എടുക്കണം, പക്ഷേ പെയ്മെന്റ് ആകുന്നില്ല',
+          'പൈസ കട്ട് ആയി, പക്ഷേ VIP ആക്ടീവ് ആയില്ല',
+          'എനിക്ക് ഏത് VIP പ്ലാനാണ് നല്ലത്?',
+          'വേറെ ഫോണിൽ VIP ഉപയോഗിക്കാൻ പറ്റുമോ?',
+          'എനിക്ക് മറ്റൊരു സംശയം ചോദിക്കാനുണ്ട്',
+        ],
+      );
+    }
+    if (lang == 'tamil') {
+      return (
+        title: 'VIP எடுப்பதில் ஏதேனும் சந்தேகமா?',
+        openLabel: 'முழு சாட்',
+        sentNote: 'அட்மினுக்கு அனுப்பப்பட்டது! சாட் திறக்கவும்',
+        questions: [
+          'VIP எடுக்க வேண்டும், ஆனால் பணம் செலுத்த முடியவில்லை',
+          'பணம் கழிந்தது, ஆனால் VIP இன்னும் ஆக்டிவ் ஆகவில்லை',
+          'எனக்கு எந்த VIP திட்டம் சிறந்தது?',
+          'வேறொரு போனில் VIP பயன்படுத்தலாமா?',
+          'வேறொரு சந்தேகம் கேட்க வேண்டும்',
+        ],
+      );
+    }
+    if (lang == 'hindi') {
+      return (
+        title: 'VIP लेने में कोई सवाल या दिक्कत है?',
+        openLabel: 'फुल चैट',
+        sentNote: 'एडमिन को भेज दिया गया! चैट खोलें',
+        questions: [
+          'मैं VIP लेना चाहता हूँ, लेकिन पेमेंट नहीं हो रहा',
+          'पैसे कट गए, लेकिन VIP अभी तक एक्टिव नहीं हुआ',
+          'मेरे लिए कौन सा VIP प्लान सबसे अच्छा है?',
+          'क्या मैं दूसरे फोन पर VIP इस्तेमाल कर सकता हूँ?',
+          'मुझे एक और सवाल पूछना है',
+        ],
+      );
+    }
+    if (lang == 'kannada') {
+      return (
+        title: 'VIP ಪಡೆಯಲು ಏನಾದರೂ ಸಂದೇಹವಿದೆಯೇ?',
+        openLabel: 'ಫುಲ್ ಚಾಟ್',
+        sentNote: 'ಅಡ್ಮಿನ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ! ಚಾಟ್ ತೆರೆಯಿರಿ',
+        questions: [
+          'ನನಗೆ VIP ಬೇಕು, ಆದರೆ ಪೇಮೆಂಟ್ ಆಗುತ್ತಿಲ್ಲ',
+          'ಹಣ ಕಟ್ ಆಗಿದೆ, ಆದರೆ VIP ಆಕ್ಟಿವ್ ಆಗಿಲ್ಲ',
+          'ನನಗೆ ಯಾವ VIP ಪ್ಲಾನ್ ಉತ್ತಮವಾಗಿದೆ?',
+          'ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿ VIP ಬಳಸಬಹುದೇ?',
+          'ನನಗೆ ಇನ್ನೊಂದು ಸಂದೇಹ ಕೇಳಬೇಕಿದೆ',
+        ],
+      );
+    }
+    if (lang == 'telugu') {
+      return (
+        title: 'VIP తీసుకోవడంలో ఏదైనా సందేహం ఉందా?',
+        openLabel: 'పూర్తి చాట్',
+        sentNote: 'అడ్మిన్‌కు పంపబడింది! చాట్ తెరవండి',
+        questions: [
+          'నేను VIP తీసుకోవాలి, కానీ పేమెంట్ అవ్వట్లేదు',
+          'డబ్బులు కట్ అయ్యాయి, కానీ VIP యాక్టివ్ అవ్వలేదు',
+          'నాకు ఏ VIP ప్లాన్ మంచిది?',
+          'వేరే ఫోన్‌లో VIP వాడవచ్చా?',
+          'నాకు మరో సందేహం అడగాలి',
+        ],
+      );
+    }
+    if (lang == 'arabic') {
+      return (
+        title: 'هل لديك أي استفسار قبل الاشتراك في VIP؟',
+        openLabel: 'فتح المحادثة',
+        sentNote: 'تم الإرسال إلى الإدارة! اضغط لفتح المحادثة',
+        questions: [
+          'أريد الاشتراك في VIP لكن الدفع لا يعمل',
+          'تم خصم المبلغ ولم يتم تفعيل VIP بعد',
+          'ما هي أفضل خطة VIP مناسبة لي؟',
+          'هل يمكنني استخدام VIP على هاتف آخر؟',
+          'لدي استفسار آخر',
+        ],
+      );
+    }
+    return (
+      title: 'Any doubt before going VIP?',
+      openLabel: 'Full Chat',
+      sentNote: 'Sent to Admin! Tap to open full chat',
+      questions: [
+        'I want to buy VIP, but payment is failing',
+        'Money deducted, VIP not activated yet',
+        'Which VIP plan is best for me?',
+        'Can I use VIP on another phone?',
+        'I have another question',
+      ],
+    );
+  }
+
+  void _openAdminSupportChat() {
+    HapticFeedback.lightImpact();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const WhatsAppGroupChat(
+          groupId: 'p:${PocketMateService.masterAdminUserId}',
+          groupName: 'Poket Admin Support 👑',
+          showBackButton: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sendQuickVipDoubt(String question) async {
+    if (_isSendingVipDoubt) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _isSendingVipDoubt = true;
+      _sentVipDoubtText = question;
+    });
+    try {
+      final platform = Platform.isIOS ? 'iOS' : 'Android';
+      final lang = PocketLanguageService.activeLanguageNotifier.value;
+      final myId = SupaFlow.client.auth.currentUser?.id;
+      if (myId != null && myId.isNotEmpty) {
+        await PocketMateService.ensureAdminMateAndWelcome(myId);
+        final msgText = '👑 [VIP Help • $platform • $lang]\n$question';
+        await SupaFlow.client.from('messages').insert({
+          'sender_id': myId,
+          'receiver_id': PocketMateService.masterAdminUserId,
+          'message_type': 'text',
+          'message_text': msgText,
+          'content': msgText,
+          'is_read': false,
+        });
+      }
+    } catch (_) {}
+    if (mounted) {
+      setState(() => _isSendingVipDoubt = false);
+    }
+  }
+
+  Widget _buildVipDoubtQuickChatCard() {
+    final copy = _getLocalizedVipDoubtCopy();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111726),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFF10B981).withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: _openAdminSupportChat,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.support_agent_rounded,
+                    color: Color(0xFF34D399),
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    copy.title,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        copy.openLabel,
+                        style: GoogleFonts.outfit(
+                          color: Colors.black,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        Icons.open_in_full_rounded,
+                        color: Colors.black,
+                        size: 11,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: copy.questions.map((q) {
+              final isSent = _sentVipDoubtText == q;
+              return InkWell(
+                onTap: () => _sendQuickVipDoubt(q),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: isSent
+                        ? const Color(0xFF10B981).withValues(alpha: 0.2)
+                        : Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSent
+                          ? const Color(0xFF34D399)
+                          : Colors.white.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          q,
+                          style: GoogleFonts.inter(
+                            color: isSent
+                                ? const Color(0xFF6EE7B7)
+                                : Colors.white.withValues(alpha: 0.88),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Icon(
+                        isSent
+                            ? Icons.check_circle_rounded
+                            : Icons.send_rounded,
+                        size: 13,
+                        color: isSent
+                            ? const Color(0xFF34D399)
+                            : const Color(0xFFFFD700),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          if (_sentVipDoubtText != null) ...[
+            const SizedBox(height: 9),
+            GestureDetector(
+              onTap: _openAdminSupportChat,
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.mark_chat_read_rounded,
+                        color: Color(0xFF34D399), size: 15),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        copy.sentNote,
+                        style: GoogleFonts.inter(
+                          color: const Color(0xFF6EE7B7),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.arrow_forward_ios_rounded,
+                        color: Color(0xFF34D399), size: 12),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

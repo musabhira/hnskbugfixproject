@@ -5,6 +5,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 
 class IAPService {
   static final IAPService _instance = IAPService._internal();
@@ -435,6 +436,19 @@ class IAPService {
             planName = 'yearly';
           }
 
+          final nowIso = DateTime.now().toIso8601String();
+          final storeName = Platform.isIOS ? 'apple_app_store' : 'google_play';
+          final txId = purchase.purchaseID ??
+              'sub_${DateTime.now().millisecondsSinceEpoch}';
+
+          // Guaranteed core VIP flag update on profile (never fails due to missing optional columns)
+          try {
+            await supabase.from('profile').update({
+              'is_vip': true,
+              'updated_at': nowIso,
+            }).eq('user_id', userId);
+          } catch (_) {}
+
           final iapUpdate = {
             'is_vip': true,
             'is_premium': true,
@@ -443,7 +457,7 @@ class IAPService {
             'subscription_status': 'active',
             'vip_product_id': purchase.productID,
             'has_purchased_c2_certificate': true,
-            'updated_at': DateTime.now().toIso8601String(),
+            'updated_at': nowIso,
           };
           try {
             await supabase.from('profiles').update(iapUpdate).eq('id', userId);
@@ -452,22 +466,30 @@ class IAPService {
             await supabase.from('profile').update(iapUpdate).eq('user_id', userId);
           } catch (_) {}
 
-          // Record transaction in user_subscriptions table if exists
+          // Record in transactions table + notify Admin (musabthonippadam@gmail.com)
           try {
-            String planName = 'monthly';
-            if (pid.contains('quarter') || pid.contains('90day') || pid.contains('pass')) {
-              planName = 'quarterly_90day';
-            } else if (pid.contains('year') || pid.contains('annual')) {
-              planName = 'annual';
-            }
-            await supabase.from('user_subscriptions').upsert({
+            final buyerEmail = supabase.auth.currentUser?.email ?? 'unknown';
+            await supabase.from('transactions').insert({
               'user_id': userId,
-              'plan': planName,
-              'status': 'active',
-              'store': Platform.isIOS ? 'apple_app_store' : 'google_play',
-              'transaction_id': purchase.purchaseID ?? 'sub_${DateTime.now().millisecondsSinceEpoch}',
-              'updated_at': DateTime.now().toIso8601String(),
-            }, onConflict: 'user_id');
+              'type': 'vip_purchase',
+              'status': 'completed',
+              'description':
+                  'VIP $planName (${purchase.productID}) via $storeName | $buyerEmail | tx:$txId',
+              'created_at': nowIso,
+            });
+          } catch (_) {}
+
+          try {
+            final buyerEmail = supabase.auth.currentUser?.email ?? userId;
+            await supabase.from('notifications').insert({
+              'user_id': PocketMateService.masterAdminUserId,
+              'sender_id': userId,
+              'source_id': userId,
+              'type': 'vip_purchase',
+              'message':
+                  '👑 New VIP Buyer ($storeName): $buyerEmail • $planName (${purchase.productID})',
+              'status': 'unread',
+            });
           } catch (_) {}
         }
 
