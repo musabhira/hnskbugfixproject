@@ -2,7 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// 🏛️ Heritage Crimson & White "POKET MATES OFFICE" Mansion Painter
-/// Exclusively rendered on Master Admin's Attacking Profile.
+/// Exclusively rendered on Master Admin's Attacking Profile:
+/// - Waving Black PoketMates Logo Flag
+/// - Realistic Architectural Brass/Slate "POKET MATES OFFICE" Signboard
+/// - Animated Patrolling Security Helicopter above the roof
 class PoketMatesOfficePainter extends CustomPainter {
   final double ambientProg;
   final bool isNight;
@@ -17,15 +20,18 @@ class PoketMatesOfficePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Color palette matching the heritage red/white/gold mansion
-    final crimsonMain = isNight ? const Color(0xFF7F1D1D) : const Color(0xFFA62626);
-    final crimsonDark = isNight ? const Color(0xFF450A0A) : const Color(0xFF7B1616);
+    final crimsonMain =
+        isNight ? const Color(0xFF7F1D1D) : const Color(0xFFA62626);
+    final crimsonDark =
+        isNight ? const Color(0xFF450A0A) : const Color(0xFF7B1616);
     final crimsonDeep = const Color(0xFF3A0A0A);
-    final whiteTrim = isNight ? const Color(0xFFE2E8F0) : const Color(0xFFFDFBF7);
+    final whiteTrim =
+        isNight ? const Color(0xFFE2E8F0) : const Color(0xFFFDFBF7);
     final goldBand = const Color(0xFFEAB308);
     final goldLight = const Color(0xFFFDE047);
     final eaveDark = const Color(0xFF1F242D);
-    final windowGlass = isNight ? const Color(0xFFFDE047) : const Color(0xFF1E292B);
+    final windowGlass =
+        isNight ? const Color(0xFFFDE047) : const Color(0xFF1E292B);
     final stepColor = const Color(0xFF8C7B75);
 
     final baseY = h * 0.96;
@@ -36,7 +42,7 @@ class PoketMatesOfficePainter extends CustomPainter {
         Rect.fromLTWH(w * 0.04, baseY - h * 0.015, w * 0.92, h * 0.04),
         const Radius.circular(12),
       ),
-      Paint()..color = Colors.black.withValues(alpha: 0.22),
+      Paint()..color = Colors.black.withValues(alpha: 0.24),
     );
 
     // -------------------------------------------------------------------------
@@ -45,79 +51,90 @@ class PoketMatesOfficePainter extends CustomPainter {
     final centerLeft = w * 0.27;
     final centerRight = w * 0.73;
     final centerW = centerRight - centerLeft;
-    final centerTop = h * 0.31;
-    final midFloorY = h * 0.62;
+    final centerTop = h * 0.34;
+    final midFloorY = h * 0.64;
 
-    // Deep recessed interior wall behind arches
     canvas.drawRect(
       Rect.fromLTRB(centerLeft, centerTop, centerRight, baseY),
       Paint()..color = crimsonDeep,
     );
 
-    // Central rooftop crenellated parapet & dome + flag
     final parapetPaint = Paint()..color = crimsonMain;
-    canvas.drawRect(
-      Rect.fromLTRB(centerLeft, centerTop - h * 0.045, centerRight, centerTop),
-      parapetPaint,
-    );
-    // White coping & small finials along central parapet
     final trimPaint = Paint()..color = whiteTrim;
     canvas.drawRect(
-      Rect.fromLTRB(centerLeft, centerTop - h * 0.052, centerRight, centerTop - h * 0.042),
+      Rect.fromLTRB(centerLeft, centerTop - h * 0.042, centerRight, centerTop),
+      parapetPaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(
+          centerLeft, centerTop - h * 0.049, centerRight, centerTop - h * 0.039),
       trimPaint,
     );
     for (int i = 0; i < 9; i++) {
       final fx = centerLeft + centerW * (0.06 + i * 0.11);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(fx, centerTop - h * 0.064), width: w * 0.012, height: h * 0.028),
+          Rect.fromCenter(
+            center: Offset(fx, centerTop - h * 0.06),
+            width: w * 0.012,
+            height: h * 0.026,
+          ),
           const Radius.circular(4),
         ),
         trimPaint,
       );
     }
 
-    // Central ornate dome & waving flag
+    // Central ornate dome & Waving Black PoketMates Logo Flag
     final domeCx = w * 0.50;
-    final domeBaseY = centerTop - h * 0.05;
+    final domeBaseY = centerTop - h * 0.048;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(domeCx, domeBaseY - h * 0.025), width: w * 0.055, height: h * 0.05),
+        Rect.fromCenter(
+          center: Offset(domeCx, domeBaseY - h * 0.022),
+          width: w * 0.055,
+          height: h * 0.046,
+        ),
         const Radius.circular(6),
       ),
       parapetPaint,
     );
     canvas.drawArc(
-      Rect.fromCenter(center: Offset(domeCx, domeBaseY - h * 0.05), width: w * 0.045, height: h * 0.055),
+      Rect.fromCenter(
+        center: Offset(domeCx, domeBaseY - h * 0.046),
+        width: w * 0.045,
+        height: h * 0.05,
+      ),
       math.pi,
       math.pi,
       true,
       trimPaint,
     );
-    // Flagpole + waving green/gold PoketMates flag
-    final poleTopY = domeBaseY - h * 0.18;
+
+    // Flagpole + Black Waving PoketMates Flag
+    final poleTopY = domeBaseY - h * 0.21;
     canvas.drawLine(
-      Offset(domeCx, domeBaseY - h * 0.075),
+      Offset(domeCx, domeBaseY - h * 0.07),
       Offset(domeCx, poleTopY),
       Paint()
         ..color = whiteTrim
-        ..strokeWidth = 2.2,
+        ..strokeWidth = 2.4,
     );
-    final wave = math.sin(ambientProg * math.pi * 2) * 3.0;
-    final flagPath = Path()
-      ..moveTo(domeCx, poleTopY + 2)
-      ..quadraticBezierTo(domeCx + w * 0.025, poleTopY - 2 + wave, domeCx + w * 0.052, poleTopY + 3 - wave * 0.5)
-      ..lineTo(domeCx + w * 0.052, poleTopY + h * 0.055 - wave * 0.5)
-      ..quadraticBezierTo(domeCx + w * 0.025, poleTopY + h * 0.05 + wave, domeCx, poleTopY + h * 0.055)
-      ..close();
-    canvas.drawPath(flagPath, Paint()..color = const Color(0xFF15803D));
     canvas.drawCircle(
-      Offset(domeCx + w * 0.025, poleTopY + h * 0.029 + wave * 0.4),
-      w * 0.008,
-      Paint()..color = const Color(0xFFDC2626),
+      Offset(domeCx, poleTopY),
+      3.0,
+      Paint()..color = goldLight,
+    );
+    _drawBlackPoketMatesFlag(
+      canvas,
+      poleX: domeCx,
+      flagTopY: poleTopY + 3,
+      flagW: w * 0.105,
+      flagH: h * 0.105,
+      ambientProg: ambientProg,
     );
 
-    // Draw 5-Arch Colonnade on Upper & Lower central levels
+    // 5-Arch Colonnade on Upper & Lower central levels
     _drawArchRow(
       canvas,
       left: centerLeft + w * 0.012,
@@ -142,13 +159,15 @@ class PoketMatesOfficePainter extends CustomPainter {
       hasCenterDoor: true,
     );
 
-    // Mid-level Gold Frieze Band across central span
+    // Mid-level Gold Frieze Band
     canvas.drawRect(
-      Rect.fromLTRB(centerLeft, midFloorY - h * 0.018, centerRight, midFloorY + h * 0.025),
+      Rect.fromLTRB(
+          centerLeft, midFloorY - h * 0.018, centerRight, midFloorY + h * 0.025),
       Paint()..color = goldBand,
     );
     canvas.drawRect(
-      Rect.fromLTRB(centerLeft, midFloorY - h * 0.022, centerRight, midFloorY - h * 0.015),
+      Rect.fromLTRB(
+          centerLeft, midFloorY - h * 0.022, centerRight, midFloorY - h * 0.015),
       trimPaint,
     );
 
@@ -208,45 +227,194 @@ class PoketMatesOfficePainter extends CustomPainter {
     );
 
     // -------------------------------------------------------------------------
-    // 3. CENTERED "POKET MATES OFFICE" HERITAGE SIGNBOARD
+    // 3. REALISTIC ARCHITECTURAL "POKET MATES OFFICE" NAMEPLATE SIGNBOARD
     // -------------------------------------------------------------------------
-    final signW = w * 0.34;
+    _drawRealisticOfficeBoard(canvas, w: w, h: h, midFloorY: midFloorY);
+
+    // -------------------------------------------------------------------------
+    // 4. PATROLLING SECURITY HELICOPTER ABOVE POKET MATES OFFICE
+    // -------------------------------------------------------------------------
+    _drawPatrolHelicopter(canvas, w: w, h: h, ambientProg: ambientProg);
+  }
+
+  void _drawBlackPoketMatesFlag(
+    Canvas canvas, {
+    required double poleX,
+    required double flagTopY,
+    required double flagW,
+    required double flagH,
+    required double ambientProg,
+  }) {
+    final wave = math.sin(ambientProg * math.pi * 2) * 2.6;
+    final flagPath = Path()
+      ..moveTo(poleX, flagTopY)
+      ..quadraticBezierTo(
+        poleX + flagW * 0.5,
+        flagTopY - 2.5 + wave,
+        poleX + flagW,
+        flagTopY + 1.5 - wave * 0.4,
+      )
+      ..lineTo(poleX + flagW, flagTopY + flagH - wave * 0.4)
+      ..quadraticBezierTo(
+        poleX + flagW * 0.5,
+        flagTopY + flagH + 2.0 + wave,
+        poleX,
+        flagTopY + flagH,
+      )
+      ..close();
+
+    // Black flag cloth + subtle gold trim border
+    canvas.drawPath(flagPath, Paint()..color = const Color(0xFF090B10));
+    canvas.drawPath(
+      flagPath,
+      Paint()
+        ..color = const Color(0xFFF59E0B).withValues(alpha: 0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    // Draw the PoketMates Logo inside the Black Flag (White speech-bubble 'P' + Gold smiling face)
+    final cx = poleX + flagW * 0.52;
+    final cy = flagTopY + flagH * 0.50 + wave * 0.35;
+    final lr = math.min(flagW, flagH) * 0.30;
+
+    // White outer speech-bubble 'P' shape
+    final bubblePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final bubblePath = Path()
+      ..moveTo(cx - lr * 0.72, cy - lr * 0.80)
+      ..lineTo(cx + lr * 0.40, cy - lr * 0.80)
+      ..quadraticBezierTo(
+          cx + lr * 0.90, cy - lr * 0.80, cx + lr * 0.90, cy - lr * 0.15)
+      ..quadraticBezierTo(
+          cx + lr * 0.90, cy + lr * 0.65, cx + lr * 0.15, cy + lr * 0.65)
+      ..lineTo(cx - lr * 0.50, cy + lr * 0.65)
+      ..lineTo(cx - lr * 0.82, cy + lr * 0.95)
+      ..lineTo(cx - lr * 0.82, cy - lr * 0.35);
+    canvas.drawPath(bubblePath, bubblePaint);
+
+    // Gold inner smiling arc
+    const goldColor = Color(0xFFFBBF24);
+    final goldPaint = Paint()
+      ..color = goldColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCenter(
+          center: Offset(cx - lr * 0.05, cy - lr * 0.12),
+          width: lr * 1.05,
+          height: lr * 1.05),
+      math.pi * 0.85,
+      math.pi * 1.25,
+      false,
+      goldPaint,
+    );
+    // Two gold eyes + smile
+    final eyePaint = Paint()..color = goldColor;
+    canvas.drawCircle(Offset(cx - lr * 0.25, cy - lr * 0.18), 1.4, eyePaint);
+    canvas.drawCircle(Offset(cx + lr * 0.14, cy - lr * 0.18), 1.4, eyePaint);
+    canvas.drawArc(
+      Rect.fromCenter(
+          center: Offset(cx - lr * 0.05, cy - lr * 0.04),
+          width: lr * 0.45,
+          height: lr * 0.32),
+      0.15,
+      math.pi - 0.3,
+      false,
+      goldPaint..strokeWidth = 1.4,
+    );
+  }
+
+  void _drawRealisticOfficeBoard(
+    Canvas canvas, {
+    required double w,
+    required double h,
+    required double midFloorY,
+  }) {
+    final signW = w * 0.35;
     final signH = h * 0.095;
     final signRect = Rect.fromCenter(
       center: Offset(w * 0.50, midFloorY + h * 0.004),
       width: signW,
       height: signH,
     );
-    final signRRect = RRect.fromRectAndRadius(signRect, const Radius.circular(8));
+    final outerRRect =
+        RRect.fromRectAndRadius(signRect, const Radius.circular(6));
+
+    // Architectural drop shadow
     canvas.drawRRect(
-      signRRect.shift(const Offset(0, 2)),
-      Paint()..color = Colors.black.withValues(alpha: 0.35),
-    );
-    canvas.drawRRect(
-      signRRect,
-      Paint()..color = const Color(0xFF141824),
-    );
-    canvas.drawRRect(
-      signRRect,
-      Paint()
-        ..color = goldLight
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0,
+      outerRRect.shift(const Offset(0, 3.5)),
+      Paint()..color = Colors.black.withValues(alpha: 0.42),
     );
 
+    // Brushed metallic bronze/slate plaque gradient
+    final plaqueGradient = const LinearGradient(
+      colors: [Color(0xFF1F242E), Color(0xFF0F131A), Color(0xFF232936)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ).createShader(signRect);
+    canvas.drawRRect(outerRRect, Paint()..shader = plaqueGradient);
+
+    // Outer brass/gold bevel frame
+    canvas.drawRRect(
+      outerRRect,
+      Paint()
+        ..color = const Color(0xFFD97706)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+    // Inner fine gold trim inset
+    final innerRRect = RRect.fromRectAndRadius(
+      signRect.deflate(3.5),
+      const Radius.circular(3.5),
+    );
+    canvas.drawRRect(
+      innerRRect,
+      Paint()
+        ..color = const Color(0xFFFDE047).withValues(alpha: 0.72)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9,
+    );
+
+    // 4 Corner brass mounting rivets
+    final rivetPaint = Paint()..color = const Color(0xFFFDE047);
+    final rivetPositions = [
+      Offset(signRect.left + 7, signRect.top + 7),
+      Offset(signRect.right - 7, signRect.top + 7),
+      Offset(signRect.left + 7, signRect.bottom - 7),
+      Offset(signRect.right - 7, signRect.bottom - 7),
+    ];
+    for (final rp in rivetPositions) {
+      canvas.drawCircle(rp, 1.8, rivetPaint);
+    }
+
+    // Crisp engraved "POKET MATES OFFICE" text
     final tp = TextPainter(
       text: TextSpan(
         text: 'POKET MATES OFFICE',
         style: TextStyle(
-          color: goldLight,
-          fontSize: (w * 0.025).clamp(9.0, 16.0),
+          color: const Color(0xFFFEF08A),
+          fontSize: (w * 0.0235).clamp(9.0, 15.0),
           fontWeight: FontWeight.w900,
-          letterSpacing: 1.1,
+          letterSpacing: 1.4,
+          shadows: const [
+            Shadow(
+              color: Colors.black87,
+              offset: Offset(0, 1.2),
+              blurRadius: 2,
+            ),
+          ],
         ),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
-    )..layout(maxWidth: signW - 10);
+    )..layout(maxWidth: signW - 22);
     tp.paint(
       canvas,
       Offset(
@@ -254,6 +422,119 @@ class PoketMatesOfficePainter extends CustomPainter {
         signRect.center.dy - tp.height / 2,
       ),
     );
+  }
+
+  void _drawPatrolHelicopter(
+    Canvas canvas, {
+    required double w,
+    required double h,
+    required double ambientProg,
+  }) {
+    // Smooth figure-8 patrol flight path above the Office roof
+    final angle = ambientProg * math.pi * 2;
+    final hx = w * 0.50 + math.sin(angle) * (w * 0.28);
+    final hy = h * 0.08 + math.cos(angle * 2) * (h * 0.025);
+    final facingRight = math.cos(angle) >= 0;
+
+    canvas.save();
+    canvas.translate(hx, hy);
+    if (!facingRight) {
+      canvas.scale(-1.0, 1.0);
+    }
+
+    // Subtle downward patrol searchlight beam
+    final beamPath = Path()
+      ..moveTo(4, 10)
+      ..lineTo(-18, 52)
+      ..lineTo(26, 52)
+      ..close();
+    canvas.drawPath(
+      beamPath,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            const Color(0xFFFDE047).withValues(alpha: 0.22),
+            const Color(0xFFFDE047).withValues(alpha: 0.0),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(const Rect.fromLTWH(-20, 10, 50, 45)),
+    );
+
+    // Landing skids
+    final skidPaint = Paint()
+      ..color = const Color(0xFF94A3B8)
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(-10, 10), const Offset(12, 10), skidPaint);
+    canvas.drawLine(const Offset(-6, 5), const Offset(-7, 10), skidPaint);
+    canvas.drawLine(const Offset(6, 5), const Offset(7, 10), skidPaint);
+
+    // Tail boom & tail fin
+    canvas.drawLine(
+      const Offset(-12, 0),
+      const Offset(-32, -2),
+      Paint()
+        ..color = const Color(0xFF0F172A)
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawRect(
+      const Rect.fromLTWH(-35, -8, 4, 8),
+      Paint()..color = const Color(0xFFD97706),
+    );
+    // Spinning tail rotor
+    final tailPulse = math.sin(ambientProg * math.pi * 24) * 5.0;
+    canvas.drawLine(
+      Offset(-34, -4 - tailPulse.abs()),
+      Offset(-34, -4 + tailPulse.abs()),
+      Paint()
+        ..color = Colors.white70
+        ..strokeWidth = 1.4,
+    );
+
+    // Sleek dark-navy & gold helicopter fuselage
+    final bodyRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-14, -7, 30, 14),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(bodyRect, Paint()..color = const Color(0xFF0F172A));
+    canvas.drawRRect(
+      bodyRect,
+      Paint()
+        ..color = const Color(0xFFF59E0B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+
+    // Tinted cockpit windshield
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2, -5, 11, 7),
+        const Radius.circular(4),
+      ),
+      Paint()..color = const Color(0xFF38BDF8).withValues(alpha: 0.85),
+    );
+
+    // Mast & spinning main rotor blur
+    canvas.drawLine(
+      const Offset(0, -7),
+      const Offset(0, -12),
+      Paint()
+        ..color = Colors.white70
+        ..strokeWidth = 2.0,
+    );
+    final rotorHalf = 22.0 + math.sin(ambientProg * math.pi * 28) * 6.0;
+    canvas.drawLine(
+      Offset(-rotorHalf, -12),
+      Offset(rotorHalf, -12),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round,
+    );
+
+    canvas.restore();
   }
 
   void _drawArchRow(
@@ -273,7 +554,6 @@ class PoketMatesOfficePainter extends CustomPainter {
     final pillarPaint = Paint()..color = pillarColor;
     final trimPaint = Paint()..color = archTrim;
 
-    // Top spandrel beam
     canvas.drawRect(
       Rect.fromLTRB(left, top, right, top + (bottom - top) * 0.16),
       pillarPaint,
@@ -287,7 +567,6 @@ class PoketMatesOfficePainter extends CustomPainter {
       final archTop = top + (bottom - top) * 0.10;
       final springY = top + (bottom - top) * 0.42;
 
-      // Left & right pillar columns
       canvas.drawRect(
         Rect.fromLTRB(x0, top, x0 + slotW * 0.16, bottom),
         pillarPaint,
@@ -297,7 +576,6 @@ class PoketMatesOfficePainter extends CustomPainter {
         pillarPaint,
       );
 
-      // White arch ring
       final archRect = Rect.fromCenter(
         center: Offset(cx, springY),
         width: archW,
@@ -314,7 +592,6 @@ class PoketMatesOfficePainter extends CustomPainter {
           ..strokeWidth = 3.2,
       );
 
-      // Center grand doorway on lower floor
       if (hasCenterDoor && i == archCount ~/ 2) {
         canvas.drawRRect(
           RRect.fromRectAndCorners(
@@ -330,7 +607,6 @@ class PoketMatesOfficePainter extends CustomPainter {
           Paint()..color = const Color(0xFF0F172A),
         );
       } else {
-        // Balcony railing bars
         final railY = bottom - (bottom - top) * 0.28;
         canvas.drawLine(
           Offset(x0 + slotW * 0.16, railY),
@@ -370,15 +646,13 @@ class PoketMatesOfficePainter extends CustomPainter {
     final frontLeft = isLeft ? w * 0.06 : w * 0.72;
     final frontRight = isLeft ? w * 0.28 : w * 0.94;
     final frontW = frontRight - frontLeft;
-    final wingTop = h * 0.22;
+    final wingTop = h * 0.25;
 
-    // Wing main facade
     canvas.drawRect(
       Rect.fromLTRB(frontLeft, wingTop, frontRight, baseY),
       Paint()..color = crimsonMain,
     );
 
-    // Side perspective wall (inner bevel)
     final innerStart = isLeft ? frontRight : frontLeft - w * 0.05;
     final innerEnd = isLeft ? frontRight + w * 0.05 : frontLeft;
     canvas.drawRect(
@@ -386,23 +660,22 @@ class PoketMatesOfficePainter extends CustomPainter {
       Paint()..color = crimsonDark,
     );
 
-    // Lower crimson plinth
     canvas.drawRect(
       Rect.fromLTRB(frontLeft, baseY - h * 0.05, frontRight, baseY),
       Paint()..color = crimsonDark,
     );
 
-    // Gold decorative mid-level band
     canvas.drawRect(
-      Rect.fromLTRB(frontLeft - 2, midFloorY - h * 0.015, frontRight + 2, midFloorY + h * 0.025),
+      Rect.fromLTRB(
+          frontLeft - 2, midFloorY - h * 0.015, frontRight + 2, midFloorY + h * 0.025),
       Paint()..color = goldBand,
     );
     canvas.drawRect(
-      Rect.fromLTRB(frontLeft - 2, midFloorY - h * 0.02, frontRight + 2, midFloorY - h * 0.012),
+      Rect.fromLTRB(
+          frontLeft - 2, midFloorY - h * 0.02, frontRight + 2, midFloorY - h * 0.012),
       Paint()..color = whiteTrim,
     );
 
-    // Dark pitched overhang eave
     final eavePath = Path();
     if (isLeft) {
       eavePath
@@ -421,35 +694,40 @@ class PoketMatesOfficePainter extends CustomPainter {
     }
     canvas.drawPath(eavePath, Paint()..color = eaveDark);
 
-    // Upper rooftop parapet & white finials
-    final roofTop = wingTop - h * 0.075;
+    final roofTop = wingTop - h * 0.072;
     canvas.drawRect(
-      Rect.fromLTRB(frontLeft + frontW * 0.05, roofTop, frontRight - frontW * 0.05, wingTop),
+      Rect.fromLTRB(
+          frontLeft + frontW * 0.05, roofTop, frontRight - frontW * 0.05, wingTop),
       Paint()..color = crimsonMain,
     );
     canvas.drawRect(
-      Rect.fromLTRB(frontLeft + frontW * 0.04, roofTop - 3, frontRight - frontW * 0.04, roofTop + 3),
+      Rect.fromLTRB(
+          frontLeft + frontW * 0.04, roofTop - 3, frontRight - frontW * 0.04, roofTop + 3),
       Paint()..color = whiteTrim,
     );
     for (int f = 0; f < 4; f++) {
       final fx = frontLeft + frontW * (0.12 + f * 0.25);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(fx, roofTop - h * 0.022), width: w * 0.013, height: h * 0.032),
+          Rect.fromCenter(
+            center: Offset(fx, roofTop - h * 0.02),
+            width: w * 0.013,
+            height: h * 0.03,
+          ),
           const Radius.circular(4),
         ),
         Paint()..color = whiteTrim,
       );
     }
 
-    // Two upper rectangular windows + white frames
     for (int i = 0; i < 2; i++) {
       final wx = frontLeft + frontW * (0.28 + i * 0.44);
       final wy = wingTop + (midFloorY - wingTop) * 0.48;
       final winW = frontW * 0.24;
       final winH = (midFloorY - wingTop) * 0.50;
       canvas.drawRect(
-        Rect.fromCenter(center: Offset(wx, wy), width: winW + 6, height: winH + 6),
+        Rect.fromCenter(
+            center: Offset(wx, wy), width: winW + 6, height: winH + 6),
         Paint()..color = whiteTrim,
       );
       canvas.drawRect(
@@ -458,7 +736,6 @@ class PoketMatesOfficePainter extends CustomPainter {
       );
     }
 
-    // Two lower arched windows + white frames
     for (int i = 0; i < 2; i++) {
       final wx = frontLeft + frontW * (0.28 + i * 0.44);
       final wy = midFloorY + (baseY - midFloorY) * 0.48;
@@ -466,7 +743,8 @@ class PoketMatesOfficePainter extends CustomPainter {
       final winH = (baseY - midFloorY) * 0.50;
       canvas.drawRRect(
         RRect.fromRectAndCorners(
-          Rect.fromCenter(center: Offset(wx, wy), width: winW + 6, height: winH + 6),
+          Rect.fromCenter(
+              center: Offset(wx, wy), width: winW + 6, height: winH + 6),
           topLeft: const Radius.circular(14),
           topRight: const Radius.circular(14),
         ),

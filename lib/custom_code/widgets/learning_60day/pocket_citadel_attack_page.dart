@@ -2781,10 +2781,15 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         final prog = _ambientController.value;
         final isRedFlash = math.sin(prog * 10 * math.pi) > 0;
 
+        final bool isAdminOffice =
+            widget.neighbor.id == PocketMateService.masterAdminUserId;
+        final double layerWidth = isAdminOffice ? 640.0 : 480.0;
+        final double guardInset = isAdminOffice ? 10.0 : 36.0;
+
         return Positioned(
-          left: 900.0 - 240.0,
+          left: 900.0 - (layerWidth / 2),
           top: houseTop + houseH - 95.0,
-          width: 480.0,
+          width: layerWidth,
           height: 190.0,
           child: Stack(
             clipBehavior: Clip.none,
@@ -2843,15 +2848,15 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                 ),
               ],
 
-              // 2. Two Police Officers Standing Guard (Left & Right of River/Entrance)
+              // 2. Two Police Officers Standing Guard (Left & Right of Office/Entrance)
               Positioned(
-                left: 36,
+                left: guardInset,
                 top: _isDefenderVip ? 6 : 12,
                 child: _buildPoliceOfficerSprite(
                     isLeft: true, hasEscortBoard: _isDefenderVip),
               ),
               Positioned(
-                right: 36,
+                right: guardInset,
                 top: _isDefenderVip ? 6 : 12,
                 child: _buildPoliceOfficerSprite(
                     isLeft: false, hasEscortBoard: _isDefenderVip),
@@ -3002,53 +3007,143 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
             color: const Color(0xFFFFD700),
           ),
         ],
-        // Peaked Police Cap with Gold Badge
-        Container(
-          width: 22,
-          height: 8,
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E3A8A),
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: const Color(0xFFFFD700), width: 0.8),
-          ),
-          child: Center(
-            child: Container(
-              width: 4,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFD700),
-                shape: BoxShape.circle,
+        // Peaked Police Cap with Visor Brim & Gold Crest
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 24,
+              height: 9,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+                border: Border.all(color: const Color(0xFFFFD700), width: 0.9),
+              ),
+              child: Center(
+                child: Container(
+                  width: 5,
+                  height: 5,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFD700),
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
             ),
-          ),
+            Container(
+              width: 26,
+              height: 2.5,
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
         ),
-        // Head / Face
+        // Head / Face with Tactical Aviator Sunglasses
         Container(
-          width: 14,
-          height: 14,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFDFBA),
-            shape: BoxShape.circle,
-          ),
-        ),
-        // Torso with High-Vis Safety Vest & Radio
-        Container(
-          width: 26,
-          height: 24,
+          width: 16,
+          height: 15,
           decoration: BoxDecoration(
-            color: const Color(0xFF1E3A8A),
-            borderRadius: BorderRadius.circular(4),
+            color: const Color(0xFFF3C69F),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.black26, width: 0.5),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                top: 4.5,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5.5,
+                      height: 3.5,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(1.5),
+                      ),
+                    ),
+                    Container(width: 2, height: 1, color: Colors.black87),
+                    Container(
+                      width: 5.5,
+                      height: 3.5,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(1.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                bottom: 2.5,
+                child: Container(
+                  width: 5,
+                  height: 1.4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7C2D12),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Torso with Gold Epaulets, High-Vis Tactical Vest, Badge & Utility Belt
+        Container(
+          width: 30,
+          height: 27,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1E3A8A), Color(0xFF172554)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: Colors.white24, width: 0.6),
           ),
           child: Stack(
             children: [
-              // High-vis yellow safety vest
+              // Left & Right Gold Shoulder Epaulets
+              Positioned(
+                left: 1,
+                top: 1,
+                child: Container(
+                  width: 6,
+                  height: 2.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFD700),
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 1,
+                top: 1,
+                child: Container(
+                  width: 6,
+                  height: 2.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFD700),
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+              ),
+              // High-vis yellow tactical vest
               Center(
                 child: Container(
-                  width: 16,
-                  height: 22,
+                  width: 17,
+                  height: 21,
                   decoration: BoxDecoration(
                     color: const Color(0xFFFACC15),
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(2.5),
+                    border: Border.all(color: Colors.black26, width: 0.5),
                   ),
                   child: const Center(
                     child: Text(
@@ -3057,41 +3152,93 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                         fontSize: 4.5,
                         fontWeight: FontWeight.w900,
                         color: Colors.black,
+                        letterSpacing: 0.3,
                       ),
                     ),
                   ),
                 ),
               ),
-              // Shoulder Radio / Badge
+              // Shoulder Radio + Antenna
               Positioned(
-                right: isLeft ? 1 : null,
-                left: isLeft ? null : 1,
-                top: 2,
+                right: isLeft ? 1.5 : null,
+                left: isLeft ? null : 1.5,
+                top: 4,
                 child: Container(
                   width: 4,
-                  height: 6,
+                  height: 7,
                   decoration: BoxDecoration(
                     color: Colors.black87,
                     borderRadius: BorderRadius.circular(1),
                   ),
                 ),
               ),
+              // Tactical Utility Belt with Gold Buckle
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  height: 4,
+                  decoration: const BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(4)),
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 5,
+                      height: 3,
+                      color: const Color(0xFFFFD700),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
-        // Dark Pants
-        Container(
-          width: 18,
-          height: 20,
-          color: const Color(0xFF0F172A),
-        ),
-        // Polished Black Boots
+        // Tactical Pants with Leg Holster Accent
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(width: 8, height: 6, color: Colors.black),
+            Container(
+              width: 8.5,
+              height: 20,
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
             const SizedBox(width: 2),
-            Container(width: 8, height: 6, color: Colors.black),
+            Container(
+              width: 8.5,
+              height: 20,
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ),
+        // Polished Tactical Boots
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 9,
+              height: 6,
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 2),
+            Container(
+              width: 9,
+              height: 6,
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
           ],
         ),
       ],
@@ -6735,41 +6882,16 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                               ),
                             ],
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text('⚔️', style: TextStyle(fontSize: 14)),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'ES ATTACK',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.outfit(
-                                        color: Colors.white,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.6,
-                                      ),
-                                    ),
-                                    Text(
-                                      '10 Escort Tasks • Defeat to Unlock',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        color: const Color(0xFFFEE2E2),
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'ES ATTACK',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       )
@@ -6856,24 +6978,16 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                             ],
                           ),
                           alignment: Alignment.center,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('⚔️', style: TextStyle(fontSize: 14)),
-                              const SizedBox(width: 6),
-                              Text(
-                                (_isDefenderVip && !_isEscortDefeated)
-                                    ? 'ES ATTACK'
-                                    : 'ATTACK',
-                                style: GoogleFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 13.0,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            (_isDefenderVip && !_isEscortDefeated)
+                                ? 'ES ATTACK'
+                                : 'ATTACK',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ),
@@ -6914,22 +7028,14 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           ],
                         ),
                         alignment: Alignment.center,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text('🥊', style: TextStyle(fontSize: 14)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'FIGHT',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF0F172A),
-                                fontSize: 13.0,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'FIGHT',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF0F172A),
+                            fontSize: 13.0,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
                     ),
@@ -7058,24 +7164,16 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                             ],
                           ),
                           alignment: Alignment.center,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('⚔️', style: TextStyle(fontSize: 14)),
-                              const SizedBox(width: 6),
-                              Text(
-                                (_isDefenderVip && !_isEscortDefeated)
-                                    ? 'ES ATTACK'
-                                    : 'ATTACK',
-                                style: GoogleFonts.outfit(
-                                  color: Colors.white,
-                                  fontSize: 13.0,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            (_isDefenderVip && !_isEscortDefeated)
+                                ? 'ES ATTACK'
+                                : 'ATTACK',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ),
@@ -7116,22 +7214,14 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           ],
                         ),
                         alignment: Alignment.center,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text('🥊', style: TextStyle(fontSize: 14)),
-                            const SizedBox(width: 6),
-                            Text(
-                              'FIGHT',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFF0F172A),
-                                fontSize: 13.0,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'FIGHT',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF0F172A),
+                            fontSize: 13.0,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
                     ),
