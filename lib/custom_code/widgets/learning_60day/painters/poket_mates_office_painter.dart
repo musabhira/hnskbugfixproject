@@ -394,15 +394,15 @@ class PoketMatesOfficePainter extends CustomPainter {
       canvas.drawCircle(rp, 1.8, rivetPaint);
     }
 
-    // Crisp engraved "POKET MATES OFFICE" text
+    // Crisp engraved "POKET MATES" text centered inside plaque
     final tp = TextPainter(
       text: TextSpan(
-        text: 'POKET MATES OFFICE',
+        text: 'POKET MATES',
         style: TextStyle(
           color: const Color(0xFFFEF08A),
-          fontSize: (w * 0.0235).clamp(9.0, 15.0),
+          fontSize: (w * 0.025).clamp(9.5, 16.0),
           fontWeight: FontWeight.w900,
-          letterSpacing: 1.4,
+          letterSpacing: 1.6,
           shadows: const [
             Shadow(
               color: Colors.black87,
@@ -412,9 +412,10 @@ class PoketMatesOfficePainter extends CustomPainter {
           ],
         ),
       ),
+      textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
       maxLines: 1,
-    )..layout(maxWidth: signW - 22);
+    )..layout(maxWidth: signW - 16);
     tp.paint(
       canvas,
       Offset(

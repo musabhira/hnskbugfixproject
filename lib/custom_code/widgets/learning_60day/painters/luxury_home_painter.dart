@@ -1371,6 +1371,6 @@ class LuxuryHomePainter extends CustomPainter {
     return oldDelegate.slug != slug ||
         oldDelegate.isDamaged != isDamaged ||
         oldDelegate.isNight != isNight ||
-        (oldDelegate.ambientProg - ambientProg).abs() > 0.005;
+        oldDelegate.ambientProg != ambientProg;
   }
 }
