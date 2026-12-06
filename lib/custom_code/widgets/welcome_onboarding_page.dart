@@ -163,6 +163,9 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
           ? 'PSC'
           : (PocketLearningTrackService.isArabic ? 'Arabic' : 'English'));
   bool get _isGermanTarget => _selectedTargetLanguage == 'German';
+  bool get _isPscTarget => _selectedTargetLanguage == 'PSC';
+  bool get _isArabicTarget => _selectedTargetLanguage == 'Arabic';
+  bool get _isEnglishTarget => _selectedTargetLanguage == 'English';
   String get _targetLabel => _selectedTargetLanguage == 'PSC'
       ? 'Kerala PSC'
       : _selectedTargetLanguage;
@@ -353,12 +356,20 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
     // Study slot (Alarm ALWAYS ON by default as requested!)
     final studyItem = OnboardingRoutineItem(
       id: 'onboarding_study_slot',
-      title: _isGermanTarget
-          ? 'German Speaking & Practice 🇩🇪'
-          : 'English Speaking & Practice 🗣️',
-      description: _isGermanTarget
-          ? 'Daily German alphabet, vocab & speaking practice (${_selectedDailyGoalMins}m)'
-          : 'Daily speaking sprint & voice coffee table with peers (${_selectedDailyGoalMins}m)',
+      title: _isPscTarget
+          ? 'Kerala PSC Study & Mock Practice 📚'
+          : (_isArabicTarget
+              ? 'Arabic Speaking & Practice 🇸🇦'
+              : (_isGermanTarget
+                  ? 'German Speaking & Practice 🇩🇪'
+                  : 'English Speaking & Practice 🗣️')),
+      description: _isPscTarget
+          ? 'Daily Kerala PSC GK, PYQs & timed quiz practice (${_selectedDailyGoalMins}m)'
+          : (_isArabicTarget
+              ? 'Daily Arabic reading, vocab & speaking practice (${_selectedDailyGoalMins}m)'
+              : (_isGermanTarget
+                  ? 'Daily German alphabet, vocab & speaking practice (${_selectedDailyGoalMins}m)'
+                  : 'Daily speaking sprint & voice coffee table with peers (${_selectedDailyGoalMins}m)')),
       startTime: studyStartDT,
       endTime: studyEndDT,
       color: const Color(0xFF10B981),
@@ -1002,7 +1013,11 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
   void _nextStep() {
     HapticFeedback.mediumImpact();
     if (_currentStep < _totalSteps - 1) {
-      final nextStep = _currentStep + 1;
+      int nextStep = _currentStep + 1;
+      // Skip "Who is learning English?" step for PSC, Arabic, and German
+      if (nextStep == 3 && !_isEnglishTarget) {
+        nextStep = 4;
+      }
       setState(() => _currentStep = nextStep);
       _pageController.animateToPage(
         nextStep,
@@ -1063,7 +1078,11 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
   void _prevStep() {
     HapticFeedback.lightImpact();
     if (_currentStep > 0) {
-      final prevStep = _currentStep - 1;
+      int prevStep = _currentStep - 1;
+      // Skip back over "Who is learning English?" step for PSC, Arabic, and German
+      if (prevStep == 3 && !_isEnglishTarget) {
+        prevStep = 2;
+      }
       setState(() => _currentStep = prevStep);
       _pageController.animateToPage(
         prevStep,
@@ -2549,6 +2568,7 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
           const SizedBox(height: 10),
           Expanded(
             child: ListView.separated(
+              padding: EdgeInsets.zero,
               physics: const BouncingScrollPhysics(),
               itemCount: filteredLangs.length,
               separatorBuilder: (_, __) => const SizedBox(height: 6),
@@ -4147,6 +4167,16 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
     final isTe = lang == 'telugu';
 
     if (id == 'onboarding_study_slot') {
+      if (_isPscTarget) {
+        if (isMl) {
+          return {
+            'title': 'കേരള പി.എസ്.സി പഠനവും മോക്ക് ടെസ്റ്റും 📚',
+            'desc': 'ദിവസേനയുള്ള ജി.കെ, മുൻവർഷ ചോദ്യങ്ങൾ & ക്വിസ് പരിശീലനം'
+          };
+        }
+        return null;
+      }
+      if (!_isEnglishTarget) return null;
       if (isMl)
         return {
           'title': 'ഇംഗ്ലീഷ് സംഭാഷണ പരിശീലനം 🗣️',
@@ -4889,8 +4919,9 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
   Widget _buildStep7StreakAndPromiseCombined() {
     return _buildStepContainer(
       title: 'Commit to your daily streak 🔥',
-      mascotHint:
-          'Consistency is the fastest route to spoken $_targetLabel fluency.',
+      mascotHint: _isPscTarget
+          ? 'Consistency is the fastest route to cracking Kerala PSC exams.'
+          : 'Consistency is the fastest route to spoken $_targetLabel fluency.',
       child: Column(
         children: [
           Container(
@@ -5016,19 +5047,25 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
           const SizedBox(height: 8),
           _buildPromiseCard(
             emoji: '☕',
-            title: 'Live Voice Lounges & Coffee Tables',
-            desc:
-                'Practice spoken $_targetLabel with peer learners in friendly audio rooms & guided sessions.',
+            title: _isPscTarget
+                ? 'Live PSC Quiz Rooms & Study Lounges'
+                : 'Live Voice Lounges & Coffee Tables',
+            desc: _isPscTarget
+                ? 'Practice $_targetLabel GK, current affairs & PYQs with fellow aspirants.'
+                : 'Practice spoken $_targetLabel with peer learners in friendly audio rooms & guided sessions.',
             badge: 'COMMUNITY',
             badgeColor: const Color(0xFF38BDF8),
           ),
           const SizedBox(height: 8),
           _buildPromiseCard(
-            emoji: '🗣️',
-            title: 'Confident Accent & Speaking Stamina',
-            desc:
-                'Conquer fear, master 1,500+ everyday expressions, and speak fluent $_targetLabel without hesitation.',
-            badge: 'FLUENCY',
+            emoji: _isPscTarget ? '🏆' : '🗣️',
+            title: _isPscTarget
+                ? 'Rank-Ready Speed & Accuracy'
+                : 'Confident Accent & Speaking Stamina',
+            desc: _isPscTarget
+                ? 'Master 90 days of structured $_targetLabel topics, mock tests & daily revision.'
+                : 'Conquer fear, master 1,500+ everyday expressions, and speak fluent $_targetLabel without hesitation.',
+            badge: _isPscTarget ? 'PSC MASTER' : 'FLUENCY',
             badgeColor: const Color(0xFF10B981),
           ),
         ],
@@ -5040,46 +5077,51 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
 
   // --- Step 8: How Would You Like to Begin & Save Journey ---
   Widget _buildStep10StartingPath() {
-    if (_selectedPath == 'placement_active') {
+    if (_isEnglishTarget && _selectedPath == 'placement_active') {
       return _buildPlacementQuizStep();
     }
 
     return _buildStepContainer(
-      title: 'How would you like to begin?',
-      mascotHint: 'Choose your starting point. All learners start at Day 1.',
+      title: _isEnglishTarget
+          ? 'How would you like to begin?'
+          : 'Create Your Account',
+      mascotHint: _isEnglishTarget
+          ? 'Choose your starting point. All learners start at Day 1.'
+          : 'Save your Day 1 $_targetLabel journey and start learning right away!',
       child: Column(
         children: [
-          // Start from Scratch
-          _buildOptionCard(
-            title: 'Start from scratch',
-            subtitle: _isGermanTarget
-                ? 'Begin with Day 1 basics: German greetings, A–Z & ÄÖÜß letters & essentials.'
-                : 'Begin with Day 1 basics: greetings, alphabet & essentials.',
-            leadingEmoji: '🟢',
-            isSelected: _selectedPath == 'scratch',
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _selectedPath = 'scratch');
-            },
-          ),
-          const SizedBox(height: 10),
-          // Find my level
-          _buildOptionCard(
-            title: 'Find my level',
-            subtitle:
-                'Take a quick check with 4-5 questions to personalize your vocabulary.',
-            leadingEmoji: '🔵',
-            badge: 'QUICK CHECK',
-            badgeColor: const Color(0xFF818CF8),
-            isSelected: _selectedPath == 'placement',
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _selectedPath = 'placement');
-            },
-          ),
-          const SizedBox(height: 20),
-          const Divider(color: Color(0xFF27272A)),
-          const SizedBox(height: 14),
+          if (_isEnglishTarget) ...[
+            // Start from Scratch
+            _buildOptionCard(
+              title: 'Start from scratch',
+              subtitle:
+                  'Begin with Day 1 basics: greetings, alphabet & essentials.',
+              leadingEmoji: '🟢',
+              isSelected: _selectedPath == 'scratch',
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _selectedPath = 'scratch');
+              },
+            ),
+            const SizedBox(height: 10),
+            // Find my level
+            _buildOptionCard(
+              title: 'Find my level',
+              subtitle:
+                  'Take a quick check with 4-5 questions to personalize your vocabulary.',
+              leadingEmoji: '🔵',
+              badge: 'QUICK CHECK',
+              badgeColor: const Color(0xFF818CF8),
+              isSelected: _selectedPath == 'placement',
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _selectedPath = 'placement');
+              },
+            ),
+            const SizedBox(height: 20),
+            const Divider(color: Color(0xFF27272A)),
+            const SizedBox(height: 14),
+          ],
 
           // Save Progress Section directly integrated
           _buildStarterAvatar(size: 52),
