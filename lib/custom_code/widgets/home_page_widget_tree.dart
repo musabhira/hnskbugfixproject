@@ -380,6 +380,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     final uid = _currentUserId ?? supabase.auth.currentUser?.id ?? '';
     if (uid.isNotEmpty) {
       VibesSeenService.init(uid);
+      PocketMateService.ensureAdminMateAndWelcome(uid);
     }
     VibesSeenService.seenEpochNotifier.addListener(_onVibesSeenSync);
     PocketActionChatService.attackSyncNotifier.addListener(_onAttackSync);
