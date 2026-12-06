@@ -2781,14 +2781,12 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         final prog = _ambientController.value;
         final isRedFlash = math.sin(prog * 10 * math.pi) > 0;
 
-        final bool isAdminOffice =
-            widget.neighbor.id == PocketMateService.masterAdminUserId;
-        final double layerWidth = isAdminOffice ? 640.0 : 480.0;
-        final double guardInset = isAdminOffice ? 10.0 : 36.0;
+        const double layerWidth = 960.0;
+        const double guardInset = 10.0;
 
         return Positioned(
-          left: 900.0 - (layerWidth / 2),
-          top: houseTop + houseH - 95.0,
+          left: (worldW / 2) - (layerWidth / 2),
+          top: houseTop + houseH - 102.0,
           width: layerWidth,
           height: 190.0,
           child: Stack(
@@ -2862,11 +2860,11 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                     isLeft: false, hasEscortBoard: _isDefenderVip),
               ),
 
-              // 3. Hazard Barricade & Police Protection Notice (Only during active post-attack Police Protection)
+              // 3. Hazard Barricade & Police Protection Notice (Centered under house)
               if (_isTargetProtected)
                 Positioned(
-                  left: 80,
-                  right: 80,
+                  left: 280,
+                  right: 280,
                   bottom: 6,
                   child: GestureDetector(
                     onTap: _showPresidentialProtectionInfoDialog,
@@ -3007,239 +3005,13 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
             color: const Color(0xFFFFD700),
           ),
         ],
-        // Peaked Police Cap with Visor Brim & Gold Crest
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 24,
-              height: 9,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
-                border: Border.all(color: const Color(0xFFFFD700), width: 0.9),
-              ),
-              child: Center(
-                child: Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFD700),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ),
-            Container(
-              width: 26,
-              height: 2.5,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
-        ),
-        // Head / Face with Tactical Aviator Sunglasses
-        Container(
-          width: 16,
-          height: 15,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF3C69F),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.black26, width: 0.5),
+        // Realistic Armed Tactical Police Officer (CustomPaint)
+        SizedBox(
+          width: 68,
+          height: 92,
+          child: CustomPaint(
+            painter: _RealisticPoliceOfficerPainter(isLeft: isLeft),
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                top: 4.5,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 5.5,
-                      height: 3.5,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A),
-                        borderRadius: BorderRadius.circular(1.5),
-                      ),
-                    ),
-                    Container(width: 2, height: 1, color: Colors.black87),
-                    Container(
-                      width: 5.5,
-                      height: 3.5,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A),
-                        borderRadius: BorderRadius.circular(1.5),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                bottom: 2.5,
-                child: Container(
-                  width: 5,
-                  height: 1.4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF7C2D12),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Torso with Gold Epaulets, High-Vis Tactical Vest, Badge & Utility Belt
-        Container(
-          width: 30,
-          height: 27,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1E3A8A), Color(0xFF172554)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: Colors.white24, width: 0.6),
-          ),
-          child: Stack(
-            children: [
-              // Left & Right Gold Shoulder Epaulets
-              Positioned(
-                left: 1,
-                top: 1,
-                child: Container(
-                  width: 6,
-                  height: 2.5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFD700),
-                    borderRadius: BorderRadius.circular(1),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 1,
-                top: 1,
-                child: Container(
-                  width: 6,
-                  height: 2.5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFD700),
-                    borderRadius: BorderRadius.circular(1),
-                  ),
-                ),
-              ),
-              // High-vis yellow tactical vest
-              Center(
-                child: Container(
-                  width: 17,
-                  height: 21,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFACC15),
-                    borderRadius: BorderRadius.circular(2.5),
-                    border: Border.all(color: Colors.black26, width: 0.5),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'POLICE',
-                      style: TextStyle(
-                        fontSize: 4.5,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.black,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              // Shoulder Radio + Antenna
-              Positioned(
-                right: isLeft ? 1.5 : null,
-                left: isLeft ? null : 1.5,
-                top: 4,
-                child: Container(
-                  width: 4,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: Colors.black87,
-                    borderRadius: BorderRadius.circular(1),
-                  ),
-                ),
-              ),
-              // Tactical Utility Belt with Gold Buckle
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  height: 4,
-                  decoration: const BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(4)),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 5,
-                      height: 3,
-                      color: const Color(0xFFFFD700),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Tactical Pants with Leg Holster Accent
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8.5,
-              height: 20,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 2),
-            Container(
-              width: 8.5,
-              height: 20,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
-        ),
-        // Polished Tactical Boots
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 9,
-              height: 6,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 2),
-            Container(
-              width: 9,
-              height: 6,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
         ),
       ],
     );
@@ -10594,3 +10366,296 @@ class _PresidentialDispatchDialogState
     );
   }
 }
+
+/// 👮‍♂️ Realistic Armed Tactical Police Officer Painter
+/// Used for ALL VIP Escort & 24h Protection perimeters.
+class _RealisticPoliceOfficerPainter extends CustomPainter {
+  final bool isLeft;
+
+  const _RealisticPoliceOfficerPainter({required this.isLeft});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    canvas.save();
+    // Mirror horizontally when on right so both guards face inward toward perimeter
+    if (!isLeft) {
+      canvas.translate(w, 0);
+      canvas.scale(-1.0, 1.0);
+    }
+
+    final cx = w * 0.45;
+    final navyDark = const Color(0xFF0F172A);
+    final navyUniform = const Color(0xFF1E3A8A);
+    final skin = const Color(0xFFF3C69F);
+    final gold = const Color(0xFFFFD700);
+    final gunMetal = const Color(0xFF1F2937);
+    final gunSteel = const Color(0xFF4B5563);
+
+    // Soft ground shadow
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, h * 0.95), width: w * 0.56, height: 6),
+      Paint()..color = Colors.black.withValues(alpha: 0.35),
+    );
+
+    // 1. Tactical Boots & Muscular Trouser Legs
+    final legPaint = Paint()..color = navyDark;
+    final bootPaint = Paint()..color = Colors.black;
+    // Left & Right Legs
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 10.5, h * 0.58, 8.5, h * 0.30),
+        const Radius.circular(3),
+      ),
+      legPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx + 2.0, h * 0.58, 8.5, h * 0.30),
+        const Radius.circular(3),
+      ),
+      legPaint,
+    );
+    // Knee pads
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 10.0, h * 0.69, 7.5, 5.5),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xFF334155),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx + 2.5, h * 0.69, 7.5, 5.5),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xFF334155),
+    );
+    // Polished tactical boots
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 11.5, h * 0.87, 10.5, 7.5),
+        const Radius.circular(3),
+      ),
+      bootPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx + 2.0, h * 0.87, 11.0, 7.5),
+        const Radius.circular(3),
+      ),
+      bootPaint,
+    );
+
+    // 2. Tactical Torso + High-Vis POLICE Vest + Gold Epaulets + Utility Belt
+    final torsoRect = Rect.fromLTWH(cx - 14, h * 0.27, 28, h * 0.33);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(torsoRect, const Radius.circular(6)),
+      Paint()..color = navyUniform,
+    );
+    // Gold shoulder epaulets
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 14, h * 0.275, 7, 3),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = gold,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx + 7, h * 0.275, 7, 3),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = gold,
+    );
+    // Tactical Vest Plate
+    final vestRect = Rect.fromLTWH(cx - 10, h * 0.30, 20, h * 0.24);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(vestRect, const Radius.circular(4)),
+      Paint()..color = const Color(0xFFFACC15),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(vestRect, const Radius.circular(4)),
+      Paint()
+        ..color = Colors.black38
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9,
+    );
+    final tp = TextPainter(
+      text: const TextSpan(
+        text: 'POLICE',
+        style: TextStyle(
+          color: Colors.black,
+          fontSize: 5.2,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.4,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(cx - tp.width / 2, h * 0.345));
+
+    // Shoulder Radio + Antenna
+    canvas.drawRect(
+      Rect.fromLTWH(cx - 13, h * 0.30, 3.5, 7),
+      Paint()..color = Colors.black87,
+    );
+    canvas.drawLine(
+      Offset(cx - 11.2, h * 0.30),
+      Offset(cx - 11.2, h * 0.23),
+      Paint()
+        ..color = Colors.black87
+        ..strokeWidth = 1.2,
+    );
+
+    // Utility Belt + Gold Buckle
+    canvas.drawRect(
+      Rect.fromLTWH(cx - 14, h * 0.545, 28, 5),
+      Paint()..color = Colors.black,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(cx - 3, h * 0.545, 6, 5),
+      Paint()..color = gold,
+    );
+
+    // 3. Head + Aviator Sunglasses + Peaked Police Cap
+    canvas.drawCircle(
+      Offset(cx, h * 0.175),
+      9.2,
+      Paint()..color = skin,
+    );
+    // Aviator sunglasses
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 6.5, h * 0.155, 5.5, 3.8),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = Colors.black,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx + 1.0, h * 0.155, 5.5, 3.8),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = Colors.black,
+    );
+    canvas.drawLine(
+      Offset(cx - 1.0, h * 0.168),
+      Offset(cx + 1.0, h * 0.168),
+      Paint()
+        ..color = Colors.black
+        ..strokeWidth = 1.2,
+    );
+    // Peaked Police Cap + Visor + Gold Crest
+    final capPath = Path()
+      ..moveTo(cx - 11, h * 0.125)
+      ..lineTo(cx - 9.5, h * 0.04)
+      ..lineTo(cx + 9.5, h * 0.04)
+      ..lineTo(cx + 11, h * 0.125)
+      ..close();
+    canvas.drawPath(capPath, Paint()..color = navyUniform);
+    canvas.drawRect(
+      Rect.fromLTWH(cx - 10, h * 0.115, 20, 2.5),
+      Paint()..color = gold,
+    );
+    // Glossy visor brim
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 10, h * 0.135, 23, 3.2),
+        const Radius.circular(2),
+      ),
+      Paint()..color = Colors.black,
+    );
+    // Cap gold badge
+    canvas.drawCircle(
+      Offset(cx + 1, h * 0.082),
+      2.6,
+      Paint()..color = gold,
+    );
+
+    // 4. Tactical Carbine Rifle Held Ready Across Chest
+    canvas.save();
+    canvas.translate(cx + 3, h * 0.425);
+    canvas.rotate(-0.22);
+
+    // Stock (left)
+    final stockPath = Path()
+      ..moveTo(-22, -2.5)
+      ..lineTo(-10, -2.5)
+      ..lineTo(-10, 3.5)
+      ..lineTo(-22, 6.0)
+      ..close();
+    canvas.drawPath(stockPath, Paint()..color = gunMetal);
+
+    // Receiver body
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-10, -3.5, 22, 6.5),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = gunMetal,
+    );
+
+    // Optic / Red-dot sight on top
+    canvas.drawRect(
+      const Rect.fromLTWH(-3, -6.5, 8, 3),
+      Paint()..color = Colors.black,
+    );
+    canvas.drawCircle(
+      const Offset(4, -5),
+      1.0,
+      Paint()..color = const Color(0xFFEF4444),
+    );
+
+    // Curved Magazine
+    final magPath = Path()
+      ..moveTo(1, 3)
+      ..lineTo(6, 3)
+      ..lineTo(8, 12.5)
+      ..lineTo(3, 12.5)
+      ..close();
+    canvas.drawPath(magPath, Paint()..color = const Color(0xFF111827));
+
+    // Pistol grip
+    final gripPath = Path()
+      ..moveTo(-7, 3)
+      ..lineTo(-3.5, 3)
+      ..lineTo(-5.5, 10)
+      ..lineTo(-9, 10)
+      ..close();
+    canvas.drawPath(gripPath, Paint()..color = Colors.black);
+
+    // Long barrel + flash suppressor
+    canvas.drawRect(
+      const Rect.fromLTWH(12, -2.0, 17, 2.8),
+      Paint()..color = gunSteel,
+    );
+    canvas.drawRect(
+      const Rect.fromLTWH(28, -2.5, 3.5, 3.8),
+      Paint()..color = Colors.black,
+    );
+
+    // Gloved hands gripping the rifle
+    canvas.drawCircle(const Offset(-5.5, 2.0), 3.4, Paint()..color = Colors.black);
+    canvas.drawCircle(const Offset(10.0, 1.5), 3.4, Paint()..color = Colors.black);
+
+    canvas.restore();
+
+    // Arms connecting shoulders to rifle grip
+    final armPaint = Paint()
+      ..color = navyUniform
+      ..strokeWidth = 5.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(cx - 12, h * 0.31), Offset(cx - 3, h * 0.44), armPaint);
+    canvas.drawLine(Offset(cx + 12, h * 0.31), Offset(cx + 12, h * 0.40), armPaint);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RealisticPoliceOfficerPainter oldDelegate) =>
+      oldDelegate.isLeft != isLeft;
+}
+
