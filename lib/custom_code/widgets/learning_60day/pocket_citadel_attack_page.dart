@@ -892,6 +892,13 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
       });
 
     _loadBattleState();
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (mounted) {
+        PocketAdMobService.instance.showAppOpenAd(
+          placement: PocketAdPlacement.appOpenSocial,
+        );
+      }
+    });
   }
 
   @override

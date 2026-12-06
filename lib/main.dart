@@ -119,6 +119,7 @@ void main() {
       try {
         // 6. Initialize Google Mobile Ads (AdMob 100% exclusive priority)
         await PocketAdMobService.instance.initialize();
+        PocketAdMobService.instance.preloadAppOpenAds();
       } catch (e) {
         debugPrint('Main: Ads service initialization error: $e');
       }
@@ -195,6 +196,7 @@ class MyAppScrollBehavior extends ScrollBehavior {
 class MyAppState extends State<MyApp> with WidgetsBindingObserver {
   ThemeMode _themeMode = ThemeMode.dark;
   Key _key = UniqueKey();
+  bool _hasTriggeredColdLaunchAppOpen = false;
 
   void restartApp() {
     safeSetState(() {
@@ -285,6 +287,20 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
                       (completedDay > 0 ? (completedDay + 1).clamp(1, 90) : 1);
                   await PushNotificationService.scheduleMultiSlotDailyReminders(
                       currentDay: currentDay);
+                  if (!_hasTriggeredColdLaunchAppOpen) {
+                    _hasTriggeredColdLaunchAppOpen = true;
+                    final eulaOk =
+                        prefs.getBool('eula_accepted_$uid') ?? false;
+                    if (eulaOk) {
+                      Future.delayed(const Duration(milliseconds: 1800), () {
+                        if (mounted && _appStateNotifier.loggedIn) {
+                          PocketAdMobService.instance.showAppOpenAd(
+                            placement: PocketAdPlacement.appOpenLaunch,
+                          );
+                        }
+                      });
+                    }
+                  }
                 } catch (_) {}
               }());
             }

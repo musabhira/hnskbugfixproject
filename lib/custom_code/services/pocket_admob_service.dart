@@ -1897,20 +1897,19 @@ class PocketAdMobService {
     }
 
     // Pick requested slot first, else fall back to any ready App Open slot
-    PocketAdPlacement? chosenSlot;
-    for (final candidate in [placement, ..._appOpenPlacements]) {
-      final ad = _appOpenAds[candidate];
-      final loadedAt = _appOpenLoadedAt[candidate];
-      if (ad != null &&
-          loadedAt != null &&
-          DateTime.now().difference(loadedAt) < _appOpenMaxCacheAge) {
-        chosenSlot = candidate;
-        break;
+    PocketAdPlacement? chosenSlot = _findReadyAppOpenSlot(placement);
+
+    // If not loaded yet (e.g. cold launch or just expired), trigger load & wait briefly (up to 3.5s)
+    if (chosenSlot == null) {
+      preloadAppOpenAds();
+      for (int i = 0; i < 14; i++) {
+        await Future.delayed(const Duration(milliseconds: 250));
+        chosenSlot = _findReadyAppOpenSlot(placement);
+        if (chosenSlot != null) break;
       }
     }
 
     if (chosenSlot == null) {
-      preloadAppOpenAds();
       onDismissed?.call();
       return;
     }
@@ -1924,6 +1923,7 @@ class PocketAdMobService {
       await FlutterTts().stop();
     } catch (_) {}
 
+    final selectedSlot = chosenSlot;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (_) {
         _lastAppOpenShownTime = DateTime.now();
@@ -1931,18 +1931,38 @@ class PocketAdMobService {
       onAdDismissedFullScreenContent: (ad) {
         _isShowingAppOpenAd = false;
         ad.dispose();
-        _loadAppOpenAdSlot(chosenSlot!);
+        _loadAppOpenAdSlot(selectedSlot);
         onDismissed?.call();
       },
       onAdFailedToShowFullScreenContent: (ad, err) {
         _isShowingAppOpenAd = false;
         ad.dispose();
-        _loadAppOpenAdSlot(chosenSlot!);
+        _loadAppOpenAdSlot(selectedSlot);
         onDismissed?.call();
       },
     );
 
-    await ad.show();
+    try {
+      await ad.show();
+    } catch (_) {
+      _isShowingAppOpenAd = false;
+      ad.dispose();
+      _loadAppOpenAdSlot(selectedSlot);
+      onDismissed?.call();
+    }
+  }
+
+  PocketAdPlacement? _findReadyAppOpenSlot(PocketAdPlacement preferred) {
+    for (final candidate in [preferred, ..._appOpenPlacements]) {
+      final ad = _appOpenAds[candidate];
+      final loadedAt = _appOpenLoadedAt[candidate];
+      if (ad != null &&
+          loadedAt != null &&
+          DateTime.now().difference(loadedAt) < _appOpenMaxCacheAge) {
+        return candidate;
+      }
+    }
+    return null;
   }
 
   /// 📺 Show Interstitial Ad (e.g. after completing major Day milestones or finishing an attack)

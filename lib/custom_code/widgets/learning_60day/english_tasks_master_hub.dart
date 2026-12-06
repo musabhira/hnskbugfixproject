@@ -443,6 +443,13 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     // ⚡ Preload Native Ad for roadmap gaps between Gate and next House
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.target);
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (mounted) {
+        PocketAdMobService.instance.showAppOpenAd(
+          placement: PocketAdPlacement.appOpenLearning,
+        );
+      }
+    });
     // 🎵 Play gentle ambient target roadmap loop music
     PocketGameAudioService.instance.playTargetTheme();
     PocketSyllabusRepository.getSavedLevel().then((lvl) {
