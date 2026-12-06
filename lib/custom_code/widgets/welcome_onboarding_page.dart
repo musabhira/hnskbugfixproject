@@ -39,6 +39,7 @@ import 'onboarding/why_no_c_widget.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_saved_account_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_goal_interest_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_app_update_service.dart';
 
 enum WelcomeMode {
   welcome,
@@ -317,6 +318,11 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
     _generateOnboardingRoutine();
     _emailFocusNode.addListener(_handleFieldFocus);
     _passwordFocusNode.addListener(_handleFieldFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        PocketAppUpdateService.checkForUpdate(context);
+      }
+    });
   }
 
   void _generateOnboardingRoutine() {
