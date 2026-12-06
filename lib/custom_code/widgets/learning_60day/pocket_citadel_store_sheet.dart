@@ -5,6 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_store_service.dart';
+import 'package:pocket_mates_app/custom_code/services/luxury_home_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/painters/luxury_home_painter.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/luxury_home_deed_sheet.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_distance_service.dart';
@@ -69,18 +72,25 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
   String? _currentPlanetCode;
   int _activeWaveCount = 4;
   late final PageController _planetPageController;
+  late final PageController _luxuryPageController;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   int _directorySubTab = 0; // 0 = Plots, 1 = Islands
   String _plotStatusFilter = 'available'; // 'available' (Free) FIRST!
   int _displayedPlotsLimit = 60;
   bool _isBuyingPlot = false;
+  List<LuxuryHomeModel> _luxuryHomes = [];
+  bool _isBuyingLuxury = false;
 
   @override
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategoryIndex.clamp(0, 1);
     _planetPageController = PageController(
+      initialPage: 0,
+      viewportFraction: 0.86,
+    );
+    _luxuryPageController = PageController(
       initialPage: 0,
       viewportFraction: 0.86,
     );
@@ -91,8 +101,25 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
   @override
   void dispose() {
     _planetPageController.dispose();
+    _luxuryPageController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  CelestialColonyInfo get _activeUserColony {
+    final code = _currentPlanetCode;
+    if (code != null && code.isNotEmpty) {
+      final match = PoketCosmosAllocationService.colonies
+          .where((c) => c.code == code)
+          .toList();
+      if (match.isNotEmpty) return match.first;
+    }
+    final ep = PoketCosmosAllocationService.colonies
+        .where((c) => c.code == 'EP')
+        .toList();
+    return ep.isNotEmpty
+        ? ep.first
+        : PoketCosmosAllocationService.colonies.first;
   }
 
   List<CelestialColonyInfo> get _otherColonies {
@@ -118,6 +145,8 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
     final eligibility =
         await PocketAdMobService.instance.checkRewardedAdEligibility();
     final remaining = eligibility['remaining'] as int? ?? 10;
+    final luxuryHomes = await LuxuryHomeService.instance
+        .fetchAllLuxuryHomes(forceRefresh: true);
 
     if (mounted) {
       setState(() {
@@ -126,6 +155,7 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
         _equippedDefenses = equipped;
         _totalGates = totalGates;
         _rewardedRemaining = remaining;
+        _luxuryHomes = luxuryHomes;
         _isLoading = false;
       });
     }
@@ -514,6 +544,11 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
                         ),
                       ),
 
+                      // 2B. Luxury Homes Horizontal Shelf (above Planets & Plots | Defenses tabs)
+                      SliverToBoxAdapter(
+                        child: _buildLuxuryHomesShelf(),
+                      ),
+
                       // 3. Tabs ABOVE Search Bar: `🪐 Planets` | `🛡️ Defenses`
                       SliverToBoxAdapter(
                         child: Padding(
@@ -685,10 +720,11 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
                                     onTap: () {
                                       HapticFeedback.lightImpact();
                                       if (isOccupied) {
-                                        final uid = plot['userId']?.toString() ??
-                                            'resident_$gNum';
-                                        final myId = Supabase
-                                            .instance.client.auth.currentUser?.id;
+                                        final uid =
+                                            plot['userId']?.toString() ??
+                                                'resident_$gNum';
+                                        final myId = Supabase.instance.client
+                                            .auth.currentUser?.id;
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
@@ -697,12 +733,13 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
                                               neighbor: PocketNeighbor(
                                                 id: uid,
                                                 name: ownerName,
-                                                day: (plot['day'] as int?) ?? 10,
+                                                day:
+                                                    (plot['day'] as int?) ?? 10,
                                                 streak: 3,
                                                 rank: 'Resident',
                                                 paletteId: 'gold',
-                                                isMe: myId != null &&
-                                                    uid == myId,
+                                                isMe:
+                                                    myId != null && uid == myId,
                                                 statusMessage:
                                                     '$planetName • Plot #$gNum',
                                                 planetCode: code,
@@ -1736,6 +1773,434 @@ class _PocketCitadelStoreSheetState extends State<PocketCitadelStoreSheet> {
       ),
     );
   }
+
+  Future<void> _handleBuyLuxuryHome(LuxuryHomeModel home) async {
+    if (_isBuyingLuxury) return;
+    setState(() => _isBuyingLuxury = true);
+
+    final res = await LuxuryHomeService.instance.buyLuxuryHome(home);
+    if (!mounted) return;
+
+    setState(() => _isBuyingLuxury = false);
+
+    if (res['success'] == true) {
+      HapticFeedback.heavyImpact();
+      await _loadStoreData();
+      widget.onPurchased?.call();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '🏛️ You now own ${home.name}! Next market price: ${res['next_price_ps']} PS',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+          ),
+          backgroundColor: const Color(0xFF10B981),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            (res['error'] ?? 'Could not purchase Luxury Home').toString(),
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+          ),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
+  Widget _buildLuxuryHomesShelf() {
+    final myUid = SupaFlow.client.auth.currentUser?.id ?? '';
+    final colony = _activeUserColony;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: Row(
+            children: [
+              const Text('🏛️', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 6),
+              Text(
+                'LUXURY HOMES',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Text(
+                  '${colony.planetName} • ${_luxuryHomes.length}',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFFFBBF24),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Tap to Preview',
+                style: GoogleFonts.inter(
+                  color: Colors.white54,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 380,
+          child: _luxuryHomes.isEmpty
+              ? Center(
+                  child: Text(
+                    'Loading Luxury Homes...',
+                    style: GoogleFonts.inter(
+                      color: Colors.white38,
+                      fontSize: 12,
+                    ),
+                  ),
+                )
+              : PageView.builder(
+                  controller: _luxuryPageController,
+                  itemCount: _luxuryHomes.length,
+                  itemBuilder: (context, index) {
+                    final home = _luxuryHomes[index];
+                    final isMine =
+                        myUid.isNotEmpty && home.currentOwnerId == myUid;
+                    return _buildStoryLuxuryHomeCard(home, colony, isMine);
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStoryLuxuryHomeCard(
+    LuxuryHomeModel home,
+    CelestialColonyInfo colony,
+    bool isMine,
+  ) {
+    const double worldW = 1800.0;
+    const double worldH = 1600.0;
+    const double groundY = 920.0;
+    final bool isSkyscraper = home.slug == 'furj_khalifa';
+    final bool isLargeLandmark =
+        home.slug == 'raj_mahal' || home.slug == 'marina_skycrest';
+    final double houseW =
+        isSkyscraper ? 500.0 : (isLargeLandmark ? 620.0 : 480.0);
+    final double houseH =
+        isSkyscraper ? 740.0 : (isLargeLandmark ? 560.0 : 460.0);
+
+    void openSample() {
+      HapticFeedback.mediumImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => _LuxuryHomeSamplePreviewPage(
+            home: home,
+            colony: colony,
+            userLevel: _userLevel,
+            isMine: isMine,
+            onBuyTap: _handleBuyLuxuryHome,
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
+      child: GestureDetector(
+        onTap: openSample,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: isMine
+                  ? const Color(0xFF10B981)
+                  : const Color(0xFFF59E0B).withValues(alpha: 0.72),
+              width: 1.6,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.45),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              // Scaled 1800x1600 Attacking-Profile World (User's Active Planet Atmosphere + Luxury Home)
+              Positioned.fill(
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  child: SizedBox(
+                    width: worldW,
+                    height: worldH,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: CitadelInfiniteOceanSkyBackdropPainter(
+                              isNight: false,
+                              ambientProg: 0.25,
+                              planetCode: colony.code,
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: CitadelScenicLandscapePainter(
+                              groundBaseY: groundY,
+                              isNight: false,
+                              isDay90: _userLevel >= 90,
+                              ambientProg: 0.25,
+                              planetCode: colony.code,
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: (worldW - houseW) / 2,
+                          top: groundY - 14.0 - houseH,
+                          width: houseW,
+                          height: houseH,
+                          child: IgnorePointer(
+                            child: LuxuryHomeArtworkWidget(slug: home.slug),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 150,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.90),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+              ),
+              // Top badges
+              Positioned(
+                top: 12,
+                left: 12,
+                right: 12,
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                        ),
+                      ),
+                      child: Text(
+                        '${colony.planetName} Sample',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFFEF4444).withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Text(
+                        '⚔️ +${home.extraQuestions} Qs',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFCA5A5),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Bottom title + owner + Buy / Deed / Test controls
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      home.name,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      '${home.subtitle} • Owner: ${home.isUnclaimed ? 'Unclaimed' : (isMine ? 'You 👑' : home.currentOwnerName)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color:
+                            isMine ? const Color(0xFF34D399) : Colors.white70,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: isMine || _isBuyingLuxury
+                                ? null
+                                : () => _handleBuyLuxuryHome(home),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 9),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: isMine
+                                      ? const [
+                                          Color(0xFF10B981),
+                                          Color(0xFF059669),
+                                        ]
+                                      : const [
+                                          Color(0xFFF59E0B),
+                                          Color(0xFFD97706),
+                                        ],
+                                ),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  isMine
+                                      ? 'OWNED'
+                                      : '🪙 ${home.currentPricePs} PS',
+                                  style: GoogleFonts.outfit(
+                                    color: isMine
+                                        ? Colors.white
+                                        : const Color(0xFF0F172A),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: openSample,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: const Color(0xFFC4B5FD),
+                              ),
+                            ),
+                            child: Text(
+                              'SAMPLE',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: () => LuxuryHomeDeedSheet.show(
+                            context,
+                            home: home,
+                            allowBuy: !isMine,
+                            allowAttack: !isMine && !home.isUnclaimed,
+                            onBuyTap: _handleBuyLuxuryHome,
+                            onAttackTap: () {
+                              if (home.currentOwnerId == null) return;
+                              PocketCitadelAttackPage.openForUser(
+                                context,
+                                userId: home.currentOwnerId!,
+                                targetName: home.currentOwnerName,
+                              );
+                            },
+                            onOpenUserProfile: (uid, name) {
+                              PocketCitadelAttackPage.openForUser(
+                                context,
+                                userId: uid,
+                                targetName: name,
+                              );
+                            },
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: Colors.white30),
+                            ),
+                            child: const Text(
+                              '📜',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// 🌌 Full-Screen Attacking-Profile Atmosphere Sample View (1800x1600 Interactive World)
@@ -2352,8 +2817,8 @@ class _PlanetFreePlotsPageState extends State<_PlanetFreePlotsPage> {
                           final wave = plot['wave'] as int? ?? 1;
                           final owner =
                               plot['ownerName']?.toString() ?? 'Citizen #$gNum';
-                          final uid = plot['userId']?.toString() ??
-                              'resident_$gNum';
+                          final uid =
+                              plot['userId']?.toString() ?? 'resident_$gNum';
                           final myId =
                               Supabase.instance.client.auth.currentUser?.id;
                           return GestureDetector(
@@ -2382,62 +2847,63 @@ class _PlanetFreePlotsPageState extends State<_PlanetFreePlotsPage> {
                               );
                             },
                             child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF131B2E),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.white12),
-                            ),
-                            child: Row(
-                              children: [
-                                const Text('🏠',
-                                    style: TextStyle(fontSize: 18)),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        owner,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.outfit(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF131B2E),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.white12),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Text('🏠',
+                                      style: TextStyle(fontSize: 18)),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          owner,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.outfit(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13,
+                                          ),
                                         ),
-                                      ),
-                                      Text(
-                                        'Plot #$gNum · Wave $wave (#$lNum)',
-                                        style: GoogleFonts.inter(
-                                          color: Colors.white54,
-                                          fontSize: 11,
+                                        Text(
+                                          'Plot #$gNum · Wave $wave (#$lNum)',
+                                          style: GoogleFonts.inter(
+                                            color: Colors.white54,
+                                            fontSize: 11,
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: Colors.amber.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    'Claimed',
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.amberAccent,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ],
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.amber.withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      'Claimed',
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.amberAccent,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
                           );
                         },
                       ),
@@ -2452,6 +2918,273 @@ class _PlanetFreePlotsPageState extends State<_PlanetFreePlotsPage> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 🏛️ Full-Screen Luxury Home Atmosphere Sample View (1800x1600 Interactive World)
+class _LuxuryHomeSamplePreviewPage extends StatefulWidget {
+  final LuxuryHomeModel home;
+  final CelestialColonyInfo colony;
+  final int userLevel;
+  final bool isMine;
+  final Future<void> Function(LuxuryHomeModel home) onBuyTap;
+
+  const _LuxuryHomeSamplePreviewPage({
+    required this.home,
+    required this.colony,
+    required this.userLevel,
+    required this.isMine,
+    required this.onBuyTap,
+  });
+
+  @override
+  State<_LuxuryHomeSamplePreviewPage> createState() =>
+      _LuxuryHomeSamplePreviewPageState();
+}
+
+class _LuxuryHomeSamplePreviewPageState
+    extends State<_LuxuryHomeSamplePreviewPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ambientController;
+  final TransformationController _transformationController =
+      TransformationController();
+  bool _hasInitializedTransform = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ambientController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 8),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ambientController.dispose();
+    _transformationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const double worldW = 1800.0;
+    const double worldH = 1600.0;
+    const double groundY = 920.0;
+    final bool isSkyscraper = widget.home.slug == 'furj_khalifa';
+    final bool isLargeLandmark = widget.home.slug == 'raj_mahal' ||
+        widget.home.slug == 'marina_skycrest';
+    final double houseW =
+        isSkyscraper ? 500.0 : (isLargeLandmark ? 620.0 : 480.0);
+    final double houseH =
+        isSkyscraper ? 760.0 : (isLargeLandmark ? 560.0 : 460.0);
+    final double houseLeft = (worldW - houseW) / 2;
+    final double houseTop = groundY - 14.0 - houseH;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0284C7),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          final double baseMinScale = math.max(w / worldW, h / worldH);
+          final double minScale = (w <= 0) ? 0.30 : baseMinScale;
+          const double maxScale = 3.5;
+          final double defaultScale = (w <= 0)
+              ? 1.0
+              : math.min(maxScale, math.max(minScale, w / (houseW * 1.15)));
+
+          if (!_hasInitializedTransform && w > 0 && h > 0) {
+            _hasInitializedTransform = true;
+            const double houseCenterX = worldW / 2;
+            double houseCenterY = houseTop + (houseH * 0.52);
+
+            const double maxTx = 0.0;
+            final double minTx = -((worldW * defaultScale) - w);
+            final double safeMinTx = minTx < maxTx ? minTx : maxTx;
+            final double tx = ((w / 2) - (houseCenterX * defaultScale))
+                .clamp(safeMinTx, maxTx);
+
+            const double maxTy = 0.0;
+            final double minTy = -((worldH * defaultScale) - h);
+            final double safeMinTy = minTy < maxTy ? minTy : maxTy;
+            final double targetTy =
+                ((h * 0.44) - (houseCenterY * defaultScale));
+            final double ty = targetTy.clamp(safeMinTy, maxTy);
+
+            final initialMatrix = Matrix4.identity();
+            initialMatrix.setEntry(0, 0, defaultScale);
+            initialMatrix.setEntry(1, 1, defaultScale);
+            initialMatrix.setEntry(0, 3, tx);
+            initialMatrix.setEntry(1, 3, ty);
+            _transformationController.value = initialMatrix;
+          }
+
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _ambientController,
+                  builder: (context, _) {
+                    return CustomPaint(
+                      painter: CitadelInfiniteOceanSkyBackdropPainter(
+                        isNight: false,
+                        ambientProg: _ambientController.value,
+                        planetCode: widget.colony.code,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              InteractiveViewer(
+                transformationController: _transformationController,
+                constrained: false,
+                boundaryMargin: EdgeInsets.zero,
+                minScale: minScale,
+                maxScale: maxScale,
+                child: SizedBox(
+                  width: worldW,
+                  height: worldH,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: AnimatedBuilder(
+                          animation: _ambientController,
+                          builder: (context, _) {
+                            return CustomPaint(
+                              painter: CitadelScenicLandscapePainter(
+                                groundBaseY: groundY,
+                                isNight: false,
+                                isDay90: widget.userLevel >= 90,
+                                ambientProg: _ambientController.value,
+                                planetCode: widget.colony.code,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      Positioned(
+                        left: houseLeft,
+                        top: houseTop,
+                        width: houseW,
+                        height: houseH,
+                        child: IgnorePointer(
+                          child: AnimatedBuilder(
+                            animation: _ambientController,
+                            builder: (context, _) {
+                              return LuxuryHomeArtworkWidget(
+                                slug: widget.home.slug,
+                                ambientProg: _ambientController.value,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 10,
+                left: 16,
+                right: 16,
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color:
+                                const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${widget.home.name} • ${widget.colony.planetName}',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              'Owner: ${widget.isMine ? 'You 👑' : widget.home.currentOwnerName} • 🪙 ${widget.home.currentPricePs} PS',
+                              style: GoogleFonts.inter(
+                                color: const Color(0xFFFDE68A),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: MediaQuery.of(context).padding.bottom + 18,
+                child: Row(
+                  children: [
+                    if (!widget.isMine)
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            Navigator.of(context).pop();
+                            await widget.onBuyTap(widget.home);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFF59E0B),
+                            foregroundColor: const Color(0xFF0F172A),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.shopping_bag_rounded),
+                          label: Text(
+                            '🪙 ${widget.home.currentPricePs} PS',
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

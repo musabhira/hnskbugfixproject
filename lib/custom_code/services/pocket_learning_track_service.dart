@@ -55,6 +55,8 @@ class PocketLearningTrackService {
     BuildContext context, {
     String title = 'CHOOSE ATTACK MODE',
     String subtitle = '',
+    String? luxuryBuyLabel,
+    int? luxuryBuyPricePs,
   }) {
     Widget buildBattleOption({
       required BuildContext dialogCtx,
@@ -169,6 +171,16 @@ class PocketLearningTrackService {
                 label: 'Arabic Attack',
                 accent: const Color(0xFFFF80AB),
               ),
+              if (luxuryBuyLabel != null && luxuryBuyPricePs != null) ...[
+                const SizedBox(height: 11),
+                buildBattleOption(
+                  dialogCtx: ctx,
+                  modeKey: 'buy_luxury',
+                  emoji: '🪙',
+                  label: 'BUY ($luxuryBuyPricePs PS)',
+                  accent: const Color(0xFFF59E0B),
+                ),
+              ],
             ],
           ),
         ),

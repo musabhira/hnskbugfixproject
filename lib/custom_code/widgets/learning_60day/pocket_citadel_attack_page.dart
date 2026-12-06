@@ -22,6 +22,9 @@ import 'games/pocket_citadel_runner_attack_page.dart';
 import '../report_dailoge.dart';
 import 'pocket_citadel_store_sheet.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_store_service.dart';
+import 'package:pocket_mates_app/custom_code/services/luxury_home_service.dart';
+import 'painters/luxury_home_painter.dart';
+import 'luxury_home_deed_sheet.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_top_rank_theme.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_action_chat_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
@@ -622,6 +625,58 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
 
   int _lastPreparedQIdx = -1;
   final FlutterTts _combatTts = FlutterTts();
+  LuxuryHomeModel? _defenderLuxuryHome;
+  bool _isBuyingLuxuryHome = false;
+
+  Future<void> _loadDefenderLuxuryHome() async {
+    if (PocketMateService.isMasterAdmin(widget.neighbor.id) ||
+        widget.neighbor.isPresident) {
+      if (mounted && _defenderLuxuryHome != null) {
+        setState(() => _defenderLuxuryHome = null);
+      }
+      return;
+    }
+    final home = await LuxuryHomeService.instance.fetchOwnedHomeForUser(
+      widget.neighbor.id,
+      forceRefresh: true,
+    );
+    if (!mounted) return;
+    setState(() {
+      _defenderLuxuryHome = home;
+    });
+  }
+
+  Future<void> _handleBuyDefenderLuxuryHome(LuxuryHomeModel home) async {
+    if (_isBuyingLuxuryHome) return;
+    setState(() => _isBuyingLuxuryHome = true);
+    final res = await LuxuryHomeService.instance.buyLuxuryHome(home);
+    if (!mounted) return;
+    setState(() => _isBuyingLuxuryHome = false);
+    if (res['success'] == true) {
+      HapticFeedback.heavyImpact();
+      await _loadDefenderLuxuryHome();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '🏛️ You bought ${home.name}! ${widget.neighbor.name} reverted to their level house.',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+          ),
+          backgroundColor: const Color(0xFF10B981),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            (res['error'] ?? 'Could not purchase Luxury Home').toString(),
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+          ),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
 
   Future<void> _speakIndianEnglish(String text) async {
     try {
@@ -844,6 +899,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
             widget.neighbor.day);
     _checkPocketTalkCap();
     _loadDefenderGlobalRank();
+    _loadDefenderLuxuryHome();
 
     // ⚔️ Start energetic battle / raid music based on robot archetype & level!
     PocketGameAudioService.instance.playAttackTheme(
@@ -1544,6 +1600,15 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
     }
 
     // Phase 4: Fountain of looted coins exploding from citadel into player's grasp
+    if (!widget.neighbor.isMe &&
+        !widget.isDefenseMode &&
+        _defenderLuxuryHome != null) {
+      final capRes = await LuxuryHomeService.instance
+          .captureLuxuryHome(_defenderLuxuryHome!);
+      if (capRes['success'] == true) {
+        await _loadDefenderLuxuryHome();
+      }
+    }
     _coinController.forward(from: 0.0);
     setState(() {
       _defenderScore = math.max(0, _defenderScore - (looted > 0 ? looted : 15));
@@ -2170,6 +2235,60 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                                     paletteId: widget.neighbor.paletteId,
                                     isPresident: true,
                                     showTestingControls: false,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (_defenderLuxuryHome != null)
+                            Positioned(
+                              left: houseLeft -
+                                  (_defenderLuxuryHome!.slug == 'furj_khalifa'
+                                      ? 45
+                                      : ((_defenderLuxuryHome!.slug ==
+                                                  'raj_mahal' ||
+                                              _defenderLuxuryHome!.slug ==
+                                                  'marina_skycrest')
+                                          ? 95
+                                          : 30)),
+                              top: houseTop -
+                                  (_defenderLuxuryHome!.slug == 'furj_khalifa'
+                                      ? 360
+                                      : ((_defenderLuxuryHome!.slug ==
+                                                  'raj_mahal' ||
+                                              _defenderLuxuryHome!.slug ==
+                                                  'marina_skycrest')
+                                          ? 175
+                                          : 50)),
+                              width: houseW +
+                                  (_defenderLuxuryHome!.slug == 'furj_khalifa'
+                                      ? 90
+                                      : ((_defenderLuxuryHome!.slug ==
+                                                  'raj_mahal' ||
+                                              _defenderLuxuryHome!.slug ==
+                                                  'marina_skycrest')
+                                          ? 190
+                                          : 60)),
+                              height: houseH +
+                                  (_defenderLuxuryHome!.slug == 'furj_khalifa'
+                                      ? 360
+                                      : ((_defenderLuxuryHome!.slug ==
+                                                  'raj_mahal' ||
+                                              _defenderLuxuryHome!.slug ==
+                                                  'marina_skycrest')
+                                          ? 175
+                                          : 50)),
+                              child: IgnorePointer(
+                                child: RepaintBoundary(
+                                  child: AnimatedBuilder(
+                                    animation: _ambientController,
+                                    builder: (context, _) {
+                                      return LuxuryHomeArtworkWidget(
+                                        slug: _defenderLuxuryHome!.slug,
+                                        ambientProg: _ambientController.value,
+                                        isDamaged: _isDefenderDamaged,
+                                        isNight: isNight,
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
@@ -6491,7 +6610,10 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                         HapticFeedback.heavyImpact();
                         PocketCitadelStoreSheet.show(
                           context,
-                          onPurchased: _loadBattleState,
+                          onPurchased: () {
+                            _loadBattleState();
+                            _loadDefenderLuxuryHome();
+                          },
                         );
                       },
                       child: Container(
@@ -7169,6 +7291,52 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           ),
                         ),
                       ),
+                      if (_defenderLuxuryHome != null &&
+                          !PocketMateService.isMasterAdmin(
+                              widget.neighbor.id) &&
+                          !widget.neighbor.isPresident) ...[
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () => LuxuryHomeDeedSheet.show(
+                            context,
+                            home: _defenderLuxuryHome!,
+                            allowBuy: !(widget.neighbor.isMe ||
+                                widget.isDefenseMode),
+                            allowAttack: !(widget.neighbor.isMe ||
+                                widget.isDefenseMode),
+                            onBuyTap: _handleBuyDefenderLuxuryHome,
+                            onAttackTap: _onTapBottomAttack,
+                            onOpenUserProfile: (uid, name) {
+                              PocketCitadelAttackPage.openForUser(
+                                context,
+                                userId: uid,
+                                targetName: name,
+                              );
+                            },
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 7.5),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFF59E0B), Color(0xFFB45309)],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: const Color(0xFFFDE047),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.receipt_long_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   );
                 },
@@ -8057,17 +8225,33 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
     }
 
     final bool isEscort = _isEscortMode && !_isEscortDefeated;
-    final count = (isEscort && _escortQuestions.isNotEmpty)
+    final int highestDefenderLvl =
+        math.max(_effectiveDefenderLevel, widget.neighbor.day);
+    final baseCount = (isEscort && _escortQuestions.isNotEmpty)
         ? _escortQuestions.length
-        : (isEscort ? 10 : widget.neighbor.day);
+        : (isEscort ? 10 : highestDefenderLvl);
+    final luxuryBonusQs =
+        (!isMock && _defenderLuxuryHome != null)
+            ? _defenderLuxuryHome!.extraQuestions
+            : 0;
+    final count = baseCount + luxuryBonusQs;
 
     final selectedAttackMode =
         await PocketLearningTrackService.showAttackModeDialog(
       context,
       title: 'CHOOSE ATTACK MODE',
-      subtitle: 'Raid ${widget.neighbor.name} · Level ${widget.neighbor.day}',
+      subtitle: 'Raid ${widget.neighbor.name} · Level $highestDefenderLvl',
+      luxuryBuyLabel:
+          (!isMock && _defenderLuxuryHome != null) ? _defenderLuxuryHome!.name : null,
+      luxuryBuyPricePs: (!isMock && _defenderLuxuryHome != null)
+          ? _defenderLuxuryHome!.currentPricePs
+          : null,
     );
     if (selectedAttackMode == null || !mounted) return;
+    if (selectedAttackMode == 'buy_luxury' && _defenderLuxuryHome != null) {
+      await _handleBuyDefenderLuxuryHome(_defenderLuxuryHome!);
+      return;
+    }
     if (selectedAttackMode == 'arabic') {
       await Arabic90DayCurriculumData.ensureLoaded();
       if (!mounted) return;
