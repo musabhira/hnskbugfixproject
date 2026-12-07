@@ -9,6 +9,8 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_home_navigation_controller.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
 
 /// 🎓 Official Tutorial Knowledge Seal Avatar (matches PresidentAvatarWidget's Gold & Navy design,
 /// replacing the Crown with a Golden Knowledge / Graduation Emblem).
@@ -152,6 +154,7 @@ class _TutorialChatPageState extends State<TutorialChatPage>
   bool _loading = true;
   List<TutorialVideoItem> _items = const [];
   List<TutorialVideoItem> _allItems = const [];
+  String _selectedDocTrack = PocketLearningTrackService.currentTrack;
   String? _playingItemId;
   YoutubePlayerController? _inlineYtController;
   late final TabController _tabCtrl;
@@ -210,14 +213,32 @@ class _TutorialChatPageState extends State<TutorialChatPage>
   }
 
   Future<void> _load() async {
-    final results = await Future.wait([
-      PocketTutorialService.fetchTutorials(adminAll: false),
-      PocketTutorialService.fetchTutorials(adminAll: true),
-    ]);
+    final all = await PocketTutorialService.fetchTutorials(adminAll: true);
     if (!mounted) return;
+
+    final builtInDocs =
+        PocketTutorialService.getBuiltInDocsForTrack(_selectedDocTrack);
+    final trackMatched = all
+        .where((t) => t.category == 'all' || t.category == _selectedDocTrack)
+        .toList();
+    // Combine uploaded Tutorials/Guides (oldest top -> newest bottom) with built-in track Step-by-Step Docs
+    final combined = [...builtInDocs, ...trackMatched.reversed];
+
+    final allDocsAndMedia = [
+      ...all,
+      ...PocketTutorialService.getBuiltInDocsForTrack(
+          PocketLearningTrackService.trackEnglish),
+      ...PocketTutorialService.getBuiltInDocsForTrack(
+          PocketLearningTrackService.trackArabic),
+      ...PocketTutorialService.getBuiltInDocsForTrack(
+          PocketLearningTrackService.trackGerman),
+      ...PocketTutorialService.getBuiltInDocsForTrack(
+          PocketLearningTrackService.trackPsc),
+    ];
+
     setState(() {
-      _items = results[0].reversed.toList(); // Oldest top -> newest bottom
-      _allItems = results[1]; // Latest first for Search grid
+      _items = combined;
+      _allItems = allDocsAndMedia;
       _loading = false;
     });
   }
@@ -302,33 +323,42 @@ class _TutorialChatPageState extends State<TutorialChatPage>
           : TabBarView(
               controller: _tabCtrl,
               children: [
-                _items.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(28),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text('🎬', style: TextStyle(fontSize: 48)),
-                              const SizedBox(height: 12),
-                              Text(
-                                'No tutorial videos yet',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.outfit(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
+                Column(
+                  children: [
+                    _buildTrackLanguageSwitcher(),
+                    Expanded(
+                      child: _items.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(28),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('📘',
+                                        style: TextStyle(fontSize: 48)),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'No tutorials yet',
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
-                        itemCount: _items.length,
-                        itemBuilder: (context, i) => _buildBubble(_items[i]),
-                      ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                              itemCount: _items.length,
+                              itemBuilder: (context, i) =>
+                                  _buildBubble(_items[i]),
+                            ),
+                    ),
+                  ],
+                ),
                 _buildSearchGridTab(),
               ],
             ),
@@ -505,22 +535,155 @@ class _TutorialChatPageState extends State<TutorialChatPage>
     );
   }
 
-  void _handleTutorialAction(String route) {
+  Widget _buildTrackLanguageSwitcher() {
+    const tracks = [
+      (key: PocketLearningTrackService.trackEnglish, label: '🇬🇧 English'),
+      (key: PocketLearningTrackService.trackArabic, label: '🇸🇦 Arabic'),
+      (key: PocketLearningTrackService.trackGerman, label: '🇩🇪 German'),
+      (key: PocketLearningTrackService.trackPsc, label: '🏛️ PSC'),
+    ];
+    final currentAppTrack = PocketLearningTrackService.currentTrack;
+    final showSwitchAppBanner = _selectedDocTrack != currentAppTrack;
+
+    return Container(
+      color: const Color(0xFF0E1621),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: tracks.map((t) {
+                final isSel = _selectedDocTrack == t.key;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _selectedDocTrack = t.key;
+                        _loading = true;
+                      });
+                      _load();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: isSel
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF1F2C34),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isSel
+                              ? const Color(0xFF34D399)
+                              : Colors.white12,
+                        ),
+                      ),
+                      child: Text(
+                        t.label,
+                        style: GoogleFonts.outfit(
+                          color: isSel ? Colors.black : Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          if (showSwitchAppBanner) ...[
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () async {
+                HapticFeedback.mediumImpact();
+                await PocketLearningTrackService.setTrack(_selectedDocTrack);
+                if (mounted) setState(() {});
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: const Color(0xFF10B981),
+                    content: Text(
+                      'Syllabus switched to ${_selectedDocTrack.toUpperCase()} ✅',
+                      style: GoogleFonts.outfit(
+                          color: Colors.black, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                );
+              },
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFC00).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: const Color(0xFFFFFC00).withValues(alpha: 0.5)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.swap_horiz_rounded,
+                        color: Color(0xFFFFFC00), size: 17),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Tap to switch your active app syllabus to ${_selectedDocTrack.toUpperCase()}',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFFFFFC00),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleTutorialAction(String route) async {
     HapticFeedback.mediumImpact();
+    if (route == 'random_call') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const NativeWebRTCCallScreen(mode: 'Voice'),
+        ),
+      );
+      return;
+    }
+
+    if (route.endsWith('_arabic')) {
+      await PocketLearningTrackService.setTrack(
+          PocketLearningTrackService.trackArabic);
+    } else if (route.endsWith('_german')) {
+      await PocketLearningTrackService.setTrack(
+          PocketLearningTrackService.trackGerman);
+    } else if (route.endsWith('_psc')) {
+      await PocketLearningTrackService.setTrack(
+          PocketLearningTrackService.trackPsc);
+    } else if (route.endsWith('_english')) {
+      await PocketLearningTrackService.setTrack(
+          PocketLearningTrackService.trackEnglish);
+    }
+
+    if (!mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
-    switch (route) {
-      case 'target':
-        PocketHomeNavigationController.scrollToTarget();
-        break;
-      case 'hub':
-        PocketHomeNavigationController.scrollToHub();
-        break;
-      case 'chat':
-        PocketHomeNavigationController.scrollToChat();
-        break;
-      case 'homes':
-        PocketHomeNavigationController.scrollToHomes();
-        break;
+    if (route.startsWith('target')) {
+      PocketHomeNavigationController.scrollToTarget();
+    } else if (route.startsWith('hub')) {
+      PocketHomeNavigationController.scrollToHub();
+    } else if (route == 'chat') {
+      PocketHomeNavigationController.scrollToChat();
+    } else if (route == 'homes') {
+      PocketHomeNavigationController.scrollToHomes();
     }
   }
 

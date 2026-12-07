@@ -141,6 +141,133 @@ class PocketTutorialService {
     return '';
   }
 
+  /// 📚 Built-in minimal Step-by-Step Docs per learning track (no video recording needed)
+  static List<TutorialVideoItem> getBuiltInDocsForTrack(String track) {
+    final now = DateTime.now();
+    switch (track.toLowerCase()) {
+      case PocketLearningTrackService.trackArabic:
+        return [
+          TutorialVideoItem(
+            id: 'doc_arabic_1',
+            title: '🇸🇦 Step 1: Start Arabic 90-Day Target',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Tap the Target tab (center icon at the bottom)\n2️⃣ Tap Day 1 to learn Arabic words & phrases\n3️⃣ Tap "Play the Game" to complete your daily mission!',
+            actionLabel: '🎯 Open Arabic Target (Day 1)',
+            actionRoute: 'target_arabic',
+            category: PocketLearningTrackService.trackArabic,
+            createdAt: now,
+          ),
+          TutorialVideoItem(
+            id: 'doc_arabic_2',
+            title: '👥 Step 2: Arabic Hub & Live Audio Call',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Open Community Hub (👥 tab) to chat in Arabic Hub\n2️⃣ Tap 🎲 Random → 🎙️ Random Audio Call for free live speaking practice',
+            actionLabel: '👥 Open Arabic Hub',
+            actionRoute: 'hub_arabic',
+            category: PocketLearningTrackService.trackArabic,
+            createdAt: now.subtract(const Duration(seconds: 1)),
+          ),
+        ];
+      case PocketLearningTrackService.trackGerman:
+        return [
+          TutorialVideoItem(
+            id: 'doc_german_1',
+            title: '🇩🇪 Step 1: Start German A1–C1 Target',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Tap the Target tab (center icon at the bottom)\n2️⃣ Tap Day 1 to study German lessons\n3️⃣ Tap "Play the Game" to earn XP & level up!',
+            actionLabel: '🎯 Open German Target (Day 1)',
+            actionRoute: 'target_german',
+            category: PocketLearningTrackService.trackGerman,
+            createdAt: now,
+          ),
+          TutorialVideoItem(
+            id: 'doc_german_2',
+            title: '👥 Step 2: German Hub & Speaking Practice',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Open Community Hub (👥 tab) to join German Hub\n2️⃣ Tap 🎲 Random → 🎙️ Random Audio Call to practice speaking live!',
+            actionLabel: '👥 Open German Hub',
+            actionRoute: 'hub_german',
+            category: PocketLearningTrackService.trackGerman,
+            createdAt: now.subtract(const Duration(seconds: 1)),
+          ),
+        ];
+      case PocketLearningTrackService.trackPsc:
+        return [
+          TutorialVideoItem(
+            id: 'doc_psc_1',
+            title: '🏛️ Step 1: Start Kerala PSC 90-Day Prep',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Tap the Target tab (center icon at the bottom)\n2️⃣ Tap Day 1 for daily PSC topics & mock games\n3️⃣ Complete daily challenges to climb the Global Rank!',
+            actionLabel: '🎯 Open PSC Target (Day 1)',
+            actionRoute: 'target_psc',
+            category: PocketLearningTrackService.trackPsc,
+            createdAt: now,
+          ),
+          TutorialVideoItem(
+            id: 'doc_psc_2',
+            title: '👥 Step 2: PSC Aspirants Hub',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Open Community Hub (👥 tab) to join PSC Hub\n2️⃣ Discuss PYQs & daily study notes with fellow aspirants',
+            actionLabel: '👥 Open PSC Hub',
+            actionRoute: 'hub_psc',
+            category: PocketLearningTrackService.trackPsc,
+            createdAt: now.subtract(const Duration(seconds: 1)),
+          ),
+        ];
+      default:
+        return [
+          TutorialVideoItem(
+            id: 'doc_english_1',
+            title: '🇬🇧 Step 1: Start English Target & Play Day 1',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Tap the Target tab (center icon at the bottom)\n2️⃣ Tap Day 1 to learn daily English phrases\n3️⃣ Tap "Play the Game" to earn XP & keep your streak!',
+            actionLabel: '🎯 Open English Target (Day 1)',
+            actionRoute: 'target_english',
+            category: PocketLearningTrackService.trackEnglish,
+            createdAt: now,
+          ),
+          TutorialVideoItem(
+            id: 'doc_english_2',
+            title: '🎙️ Step 2: Free Random Audio Call (Speak Live)',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Open Community Hub (👥 tab) → tap 🎲 Random\n2️⃣ Pick "🎙️ Random Audio Call (Free)" to speak live with another English learner!\n3️⃣ Or open any Mate chat and tap 📞 at the top',
+            actionLabel: '🎙️ Try Free Random Audio Call',
+            actionRoute: 'random_call',
+            category: PocketLearningTrackService.trackEnglish,
+            createdAt: now.subtract(const Duration(seconds: 1)),
+          ),
+          TutorialVideoItem(
+            id: 'doc_english_3',
+            title: '👥 Step 3: English Hub & Language Switch',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Chat & clear doubts in English Hub (400 learners per room)\n2️⃣ Switch between English, Arabic, German & PSC anytime using the language pills above!',
+            actionLabel: '👥 Open English Hub',
+            actionRoute: 'hub_english',
+            category: PocketLearningTrackService.trackEnglish,
+            createdAt: now.subtract(const Duration(seconds: 2)),
+          ),
+        ];
+    }
+  }
+
   static Future<List<TutorialVideoItem>> fetchTutorials({
     bool adminAll = false,
   }) async {
