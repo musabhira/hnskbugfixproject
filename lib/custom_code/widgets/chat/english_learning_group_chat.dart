@@ -262,12 +262,24 @@ class _EnglishLearningGroupChatWidgetState
                     ),
                   ),
 
-                  // Tab 1 (Right): 🎲 Random (Voice Call or Text Match)
+                  // Tab 1 (Right): 🎲 Random (Voice Call if enabled by Admin, otherwise Text Match)
                   Expanded(
                     child: GestureDetector(
-                      onTap: () {
+                      onTap: () async {
                         HapticFeedback.selectionClick();
-                        _showRandomPracticeOptions();
+                        await PocketAudioCallFeatureService.refresh();
+                        if (!mounted) return;
+                        if (PocketAudioCallFeatureService.canShowAudioCall()) {
+                          _showRandomPracticeOptions();
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const AnonymousEnglishChatPage(),
+                            ),
+                          );
+                        }
                       },
                       child: Container(
                         decoration: BoxDecoration(

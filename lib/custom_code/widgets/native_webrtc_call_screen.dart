@@ -15,14 +15,98 @@ import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_ad_service.dart'
 
 /// 🎙️ Pure Audio WebRTC Calling Screen for Spoken English Fluency Practice.
 /// Optimized for ultra-low latency, zero video crashes, and rock-solid cross-platform audio.
+import 'package:pocket_mates_app/custom_code/widgets/admin_auth_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 🎛️ Global Remote Feature Flag for Free WebRTC Audio Calls
+/// Default = false (Hidden in production until Admin enables it in Admin Panel)
+class PocketAudioCallFeatureService {
+  PocketAudioCallFeatureService._();
+
+  static const String _flagContentId = 'feature_flag_audio_call';
+  static const String _prefKey = 'pm_audio_call_public_enabled';
+  static const String _adminTestPrefKey = 'pm_audio_call_admin_test_only';
+
+  static final ValueNotifier<bool> enabledNotifier = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> adminTestOnlyNotifier =
+      ValueNotifier<bool>(false);
+  static bool _loaded = false;
+
+  static bool canShowAudioCall() {
+    if (enabledNotifier.value) return true;
+    if (adminTestOnlyNotifier.value && AdminAuthService.isCurrentMasterAdmin()) {
+      return true;
+    }
+    return false;
+  }
+
+  static Future<void> refresh({bool force = false}) async {
+    if (_loaded && !force) return;
+    _loaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      enabledNotifier.value = prefs.getBool(_prefKey) ?? false;
+      adminTestOnlyNotifier.value = prefs.getBool(_adminTestPrefKey) ?? false;
+    } catch (_) {}
+    try {
+      final res = await Supabase.instance.client
+          .from('reports')
+          .select('description')
+          .eq('content_type', 'other')
+          .eq('content_id', _flagContentId)
+          .order('created_at', ascending: false)
+          .limit(1);
+      if (res.isNotEmpty) {
+        final raw = (res.first['description'] ?? '').toString().toLowerCase();
+        final isOn = raw == 'true';
+        enabledNotifier.value = isOn;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_prefKey, isOn);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> setEnabled(bool enabled) async {
+    enabledNotifier.value = enabled;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefKey, enabled);
+    } catch (_) {}
+    try {
+      final client = Supabase.instance.client;
+      final uid = client.auth.currentUser?.id;
+      await client.from('reports').insert({
+        if (uid != null && uid.isNotEmpty) 'reporter_id': uid,
+        'content_type': 'other',
+        'content_id': _flagContentId,
+        'report_type': 'other',
+        'description': enabled ? 'true' : 'false',
+        'status': 'resolved',
+      });
+    } catch (e) {
+      debugPrint('PocketAudioCallFeatureService setEnabled error: $e');
+    }
+  }
+
+  static Future<void> setAdminTestOnly(bool val) async {
+    adminTestOnlyNotifier.value = val;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_adminTestPrefKey, val);
+    } catch (_) {}
+  }
+}
+
 class NativeWebRTCCallScreen extends StatefulWidget {
   final String mode; // 'Voice' or 'Text'
   final String? targetUserId;
+  final String? targetUserName;
 
   const NativeWebRTCCallScreen({
     super.key,
     required this.mode,
     this.targetUserId,
+    this.targetUserName,
   });
 
   @override
@@ -234,8 +318,8 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
       _callSeconds = 0;
       _chatMessages.clear();
       _statusText = specificRoomId != null
-          ? 'Joining room: $specificRoomId...'
-          : 'Connecting to English speaker...';
+          ? 'Calling${widget.targetUserName != null && widget.targetUserName!.trim().isNotEmpty ? ' ${widget.targetUserName!.trim()}' : ''}...'
+          : 'Finding an online speaking partner...';
     });
 
     try {
@@ -1116,7 +1200,9 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
               ).animate().fadeIn(duration: 400.ms),
               const SizedBox(height: 8),
               Text(
-                'Searching global community for live practice partners...',
+                widget.targetUserId != null
+                    ? 'Connecting your private audio call...'
+                    : 'Finding an online speaking partner...',
                 style: GoogleFonts.inter(
                   color: Colors.white54,
                   fontSize: 12,

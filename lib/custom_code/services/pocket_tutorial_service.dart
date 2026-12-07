@@ -241,20 +241,8 @@ class PocketTutorialService {
             createdAt: now,
           ),
           TutorialVideoItem(
-            id: 'doc_english_2',
-            title: '🎙️ Step 2: Free Random Audio Call (Speak Live)',
-            youtubeUrl: '',
-            videoId: '',
-            guideText:
-                '1️⃣ Open Community Hub (👥 tab) → tap 🎲 Random\n2️⃣ Pick "🎙️ Random Audio Call (Free)" to speak live with another English learner!\n3️⃣ Or open any Mate chat and tap 📞 at the top',
-            actionLabel: '🎙️ Try Free Random Audio Call',
-            actionRoute: 'random_call',
-            category: PocketLearningTrackService.trackEnglish,
-            createdAt: now.subtract(const Duration(seconds: 1)),
-          ),
-          TutorialVideoItem(
             id: 'doc_english_3',
-            title: '👥 Step 3: English Hub & Language Switch',
+            title: '👥 Step 2: English Hub & Language Switch',
             youtubeUrl: '',
             videoId: '',
             guideText:
@@ -488,7 +476,10 @@ class PocketTutorialService {
     final list = await fetchTutorials(adminAll: false);
     final now = DateTime.now();
     final active20h = list
-        .where((t) => now.difference(t.createdAt).inHours < 20)
+        .where((t) =>
+            t.videoId.isNotEmpty &&
+            !t.isScreenshotTutorial &&
+            now.difference(t.createdAt).inHours < 20)
         .take(1)
         .toList();
 

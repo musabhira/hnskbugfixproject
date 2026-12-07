@@ -782,6 +782,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     InAppNotificationService.currentActiveChatId = _currentGroupId;
     // Audio Directive: Chat conversations should be silent (no game BGM)
     PocketGameAudioService.instance.stop();
+    PocketAudioCallFeatureService.refresh();
     _currentUserId = _supabase.auth.currentUser?.id ?? ''; // Original line
     // Seed avatar cache from widget argument if provided
     if (widget.avatarConfig != null && _currentGroupId.startsWith('p:')) {
@@ -6162,20 +6163,30 @@ Draft: "$draft"''';
                 if (_isPersonalChat &&
                     !PocketRobotService.isRobotId(_personalPeerId) &&
                     !PocketPresidentService.isPresidentId(_personalPeerId))
-                  IconButton(
-                    icon: const Icon(Icons.call_rounded,
-                        color: Color(0xFF10B981), size: 22),
-                    tooltip: 'Free Audio Call',
-                    onPressed: () {
-                      HapticFeedback.mediumImpact();
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => NativeWebRTCCallScreen(
-                            mode: 'Voice',
-                            targetUserId: _personalPeerId,
-                          ),
-                        ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable:
+                        PocketAudioCallFeatureService.enabledNotifier,
+                    builder: (context, _, __) {
+                      if (!PocketAudioCallFeatureService.canShowAudioCall()) {
+                        return const SizedBox.shrink();
+                      }
+                      return IconButton(
+                        icon: const Icon(Icons.call_rounded,
+                            color: Color(0xFF10B981), size: 22),
+                        tooltip: 'Free Audio Call',
+                        onPressed: () {
+                          HapticFeedback.mediumImpact();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => NativeWebRTCCallScreen(
+                                mode: 'Voice',
+                                targetUserId: _personalPeerId,
+                                targetUserName: _currentGroupName,
+                              ),
+                            ),
+                          );
+                        },
                       );
                     },
                   ),

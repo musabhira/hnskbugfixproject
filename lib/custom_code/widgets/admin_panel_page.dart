@@ -8,6 +8,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
+import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/voice_player.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_day_curriculum_service.dart';
@@ -297,7 +298,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 30, vsync: this);
+    _tabController = TabController(length: 31, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1376,6 +1377,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.groups_rounded, size: 16),
                         text: 'Hubs & Voices 🎙️'),
+                    Tab(
+                        icon: Icon(Icons.call_rounded, size: 16),
+                        text: 'Audio Call 📞'),
                   ],
                 ),
               ),
@@ -1416,6 +1420,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const _AdminWeeklyPscTab(),
           const _AdminTutorialManagerTab(),
           const _AdminHubsAndVoicesTab(),
+          const _AdminAudioCallControlTab(),
         ],
       ),
     ),
@@ -22668,6 +22673,153 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
                 )),
         ],
       ),
+    );
+  }
+}
+
+class _AdminAudioCallControlTab extends StatefulWidget {
+  const _AdminAudioCallControlTab();
+
+  @override
+  State<_AdminAudioCallControlTab> createState() =>
+      _AdminAudioCallControlTabState();
+}
+
+class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
+  bool _loading = true;
+  bool _publicEnabled = false;
+  bool _adminTestOnly = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    await PocketAudioCallFeatureService.refresh(force: true);
+    if (!mounted) return;
+    setState(() {
+      _publicEnabled = PocketAudioCallFeatureService.enabledNotifier.value;
+      _adminTestOnly =
+          PocketAudioCallFeatureService.adminTestOnlyNotifier.value;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xFF0A0F14),
+      padding: const EdgeInsets.all(16),
+      child: _loading
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFF10B981)))
+          : ListView(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF151E2E),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _publicEnabled
+                          ? const Color(0xFF10B981)
+                          : Colors.white24,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '📞 Audio Call Global Control',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'By default, Audio Call buttons in Random, Attacking Profile, and Chat are HIDDEN from public users so you can safely test first.',
+                        style: GoogleFonts.inter(
+                            color: Colors.white60, fontSize: 12.5, height: 1.4),
+                      ),
+                      const SizedBox(height: 16),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        activeThumbColor: const Color(0xFF10B981),
+                        title: Text(
+                          'Enable Audio Call for All Users',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        subtitle: Text(
+                          _publicEnabled
+                              ? 'LIVE: All users can see & use Audio Call'
+                              : 'HIDDEN (Default): Audio Call is hidden from public users',
+                          style: GoogleFonts.inter(
+                            color: _publicEnabled
+                                ? const Color(0xFF34D399)
+                                : const Color(0xFFFCA5A5),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        value: _publicEnabled,
+                        onChanged: (val) async {
+                          setState(() => _publicEnabled = val);
+                          await PocketAudioCallFeatureService.setEnabled(val);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: val
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF1E293B),
+                              content: Text(
+                                val
+                                    ? '📞 Audio Call ENABLED for all users!'
+                                    : '🔒 Audio Call HIDDEN from public users',
+                                style: GoogleFonts.outfit(
+                                    color: val ? Colors.black : Colors.white,
+                                    fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(color: Colors.white12),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        activeThumbColor: const Color(0xFFFFFC00),
+                        title: Text(
+                          'Admin Test Mode (This Device Only)',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Show Audio Call buttons to Master Admin while still hidden from public users.',
+                          style: GoogleFonts.inter(
+                              color: Colors.white54, fontSize: 11.5),
+                        ),
+                        value: _adminTestOnly,
+                        onChanged: (val) async {
+                          setState(() => _adminTestOnly = val);
+                          await PocketAudioCallFeatureService.setAdminTestOnly(
+                              val);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

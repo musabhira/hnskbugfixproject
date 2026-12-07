@@ -1070,6 +1070,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
           builder: (_) => NativeWebRTCCallScreen(
             mode: 'Voice',
             targetUserId: targetUid,
+            targetUserName: widget.neighbor.name,
           ),
         ),
       );
@@ -5973,39 +5974,52 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                 ),
                 const SizedBox(width: 5),
 
-                if (!widget.neighbor.isMe && !widget.isDefenseMode) ...[
-                  Tooltip(
-                    message: 'Audio Call 📞',
-                    child: InkWell(
-                      onTap: _startCitadelAudioCall,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.70),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFF10B981),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF10B981)
-                                  .withValues(alpha: 0.25),
-                              blurRadius: 8,
+                if (!widget.neighbor.isMe && !widget.isDefenseMode)
+                  ValueListenableBuilder<bool>(
+                    valueListenable:
+                        PocketAudioCallFeatureService.enabledNotifier,
+                    builder: (context, _, __) {
+                      if (!PocketAudioCallFeatureService.canShowAudioCall()) {
+                        return const SizedBox.shrink();
+                      }
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Tooltip(
+                            message: 'Audio Call 📞',
+                            child: InkWell(
+                              onTap: _startCitadelAudioCall,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.70),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFF10B981),
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF10B981)
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
+                                ),
+                                child: const Center(
+                                  child: Icon(Icons.call_rounded,
+                                      color: Color(0xFF34D399), size: 16),
+                                ),
+                              ),
                             ),
-                          ],
-                        ),
-                        child: const Center(
-                          child: Icon(Icons.call_rounded,
-                              color: Color(0xFF34D399), size: 16),
-                        ),
-                      ),
-                    ),
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                      );
+                    },
                   ),
-                  const SizedBox(width: 5),
-                ],
 
                 // 🛡️ Settings Button for own profile, OR Safety & Options Menu Button for other defenders
                 if (widget.neighbor.isMe || widget.isDefenseMode)
