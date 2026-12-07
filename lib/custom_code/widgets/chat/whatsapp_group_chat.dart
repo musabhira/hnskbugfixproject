@@ -32,6 +32,9 @@ import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart'
 import 'package:pocket_mates_app/custom_code/services/pocket_citadel_fight_service.dart';
 import 'package:pocket_mates_app/services/push_notification_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_fight_dialog.dart';
 
 // Begin custom widget code
@@ -235,6 +238,11 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       _currentGroupId.startsWith('p:kid_') ||
       (_isPersonalChat &&
           PocketKidsService.isAllowedKidMateId(_personalPeerId));
+
+  bool get _isCurrentUserAdmin =>
+      widget.isAdminView ||
+      (_userRole?.toLowerCase() ?? '') == 'admin' ||
+      AdminAuthService.isCurrentMasterAdmin();
 
   bool get _isEnglishHubGroup {
     if (_isKidMode)
@@ -8590,6 +8598,10 @@ Draft: "$draft"''';
                                   _buildStatusMentionMessage(message, isMe),
                                 if (message.messageType == 'video')
                                   _buildVideoMessage(message),
+                                if (message.messageType == 'tutorial' &&
+                                    message.metadata?['tutorial_item'] != null)
+                                  _buildTutorialMessage(
+                                      message.metadata!, isMe),
                                 if (message.messageType == 'tool' &&
                                     message.metadata != null)
                                   _buildToolMessage(message.metadata!, isMe),
@@ -8610,6 +8622,7 @@ Draft: "$draft"''';
                                     message.messageType != 'mate_request' &&
                                     message.messageType != 'citadel_fight' &&
                                     message.messageType != 'citadel_attack' &&
+                                    message.messageType != 'tutorial' &&
                                     message.messageType !=
                                         'pocket_talk_request' &&
                                     message.metadata?['is_pocket_talk'] !=
@@ -10622,6 +10635,142 @@ Draft: "$draft"''';
     );
   }
 
+  Widget _buildTutorialMessage(Map<String, dynamic> metadata, bool isMe) {
+    final rawItem = metadata['tutorial_item'];
+    if (rawItem is! Map) return const SizedBox.shrink();
+    final item =
+        TutorialVideoItem.fromJson(Map<String, dynamic>.from(rawItem));
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        TutorialYoutubePlayerPage.open(context, item: item);
+      },
+      child: Container(
+        width: 250,
+        margin: const EdgeInsets.only(bottom: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0E1621),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: const Color(0xFF10B981).withValues(alpha: 0.5),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(11)),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: item.thumbnailUrl.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: item.thumbnailUrl,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, __, ___) => Container(
+                              color: const Color(0xFF141C2B),
+                              child: const Icon(Icons.ondemand_video_rounded,
+                                  color: Colors.white38, size: 36),
+                            ),
+                          )
+                        : Container(
+                            color: const Color(0xFF141C2B),
+                            child: const Icon(Icons.ondemand_video_rounded,
+                                color: Colors.white38, size: 36),
+                          ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: const Color(0xFF10B981), width: 1.5),
+                    ),
+                    child: const Icon(Icons.play_arrow_rounded,
+                        color: Colors.white, size: 26),
+                  ),
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.school_rounded,
+                              color: Colors.white, size: 11),
+                          const SizedBox(width: 4),
+                          Text(
+                            'TUTORIAL',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(
+                        item.categoryLabel,
+                        style: GoogleFonts.inter(
+                          color: const Color(0xFF34D399),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'Tap to watch ▶',
+                        style: GoogleFonts.inter(
+                          color: const Color(0xFFFFFC00),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildVideoMessage(ChatMessage message) {
     final url = message.fileUrl;
     final localPath = message.metadata?['local_path'];
@@ -11221,6 +11370,24 @@ Draft: "$draft"''';
               _triggerReplyToMessage(message);
             },
           ),
+          if ((_isCurrentUserAdmin || !_isEnglishHubGroup) &&
+              message.messageType != 'snap' &&
+              message.messageType != 'system')
+            ListTile(
+              leading:
+                  const Icon(Icons.forward_rounded, color: Color(0xFFFFFC00)),
+              title: const Text('Forward to Hub / Group',
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w600)),
+              subtitle: const Text(
+                'Share this message, video or tutorial with another Hub',
+                style: TextStyle(color: Colors.white38, fontSize: 11),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _showForwardTargetSheet(message);
+              },
+            ),
           if (message.messageText != null)
             ListTile(
               leading: const Icon(Icons.copy, color: Colors.green),
@@ -11531,7 +11698,7 @@ Draft: "$draft"''';
                           return Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (!_isEnglishHubGroup)
+                              if (!_isEnglishHubGroup || _isCurrentUserAdmin)
                                 IconButton(
                                   iconSize: 20,
                                   constraints: const BoxConstraints(
@@ -11585,7 +11752,7 @@ Draft: "$draft"''';
                                     ? null
                                     : _polishEnglishDraft,
                               ),
-                              if (!_isEnglishHubGroup)
+                              if (!_isEnglishHubGroup || _isCurrentUserAdmin)
                                 IconButton(
                                   iconSize: 20,
                                   constraints: const BoxConstraints(
@@ -11765,27 +11932,44 @@ Draft: "$draft"''';
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildAttachOption(Icons.local_fire_department_rounded,
-                      const Color(0xFFFF8A00), 'Snap 🔥', () {
-                    Navigator.pop(ctx);
-                    _pickAndSendSnap();
-                  }),
-                  _buildAttachOption(Icons.camera_alt_rounded,
-                      const Color(0xFFE1306C), 'Camera', () {
-                    Navigator.pop(ctx);
-                    _pickAndUploadImage(ImageSource.camera);
-                  }),
-                  _buildAttachOption(Icons.photo_library_rounded,
-                      Colors.purpleAccent, 'Gallery', () {
-                    Navigator.pop(ctx);
-                    _pickAndUploadImage(ImageSource.gallery);
-                  }),
-                  _buildAttachOption(Icons.construction_rounded,
-                      Colors.deepOrangeAccent, 'Tool', () {
-                    Navigator.pop(ctx);
-                    _showToolPicker();
-                  }),
-                  if (widget.groupId.startsWith('p:') &&
+                  if (!_isEnglishHubGroup)
+                    _buildAttachOption(Icons.local_fire_department_rounded,
+                        const Color(0xFFFF8A00), 'Snap 🔥', () {
+                      Navigator.pop(ctx);
+                      _pickAndSendSnap();
+                    }),
+                  if (!_isEnglishHubGroup || _isCurrentUserAdmin)
+                    _buildAttachOption(Icons.camera_alt_rounded,
+                        const Color(0xFFE1306C), 'Camera', () {
+                      Navigator.pop(ctx);
+                      _pickAndUploadImage(ImageSource.camera);
+                    }),
+                  if (!_isEnglishHubGroup || _isCurrentUserAdmin)
+                    _buildAttachOption(Icons.photo_library_rounded,
+                        Colors.purpleAccent, 'Gallery', () {
+                      Navigator.pop(ctx);
+                      _pickAndUploadImage(ImageSource.gallery);
+                    }),
+                  if (!_isEnglishHubGroup || _isCurrentUserAdmin)
+                    _buildAttachOption(Icons.videocam_rounded,
+                        const Color(0xFF10B981), 'Video', () {
+                      Navigator.pop(ctx);
+                      _pickAndUploadVideo();
+                    }),
+                  if (_isCurrentUserAdmin)
+                    _buildAttachOption(Icons.ondemand_video_rounded,
+                        const Color(0xFFFFFC00), 'Tutorial', () {
+                      Navigator.pop(ctx);
+                      _showTutorialForwardPicker();
+                    }),
+                  if (!_isEnglishHubGroup)
+                    _buildAttachOption(Icons.construction_rounded,
+                        Colors.deepOrangeAccent, 'Tool', () {
+                      Navigator.pop(ctx);
+                      _showToolPicker();
+                    }),
+                  if (!_isEnglishHubGroup &&
+                      widget.groupId.startsWith('p:') &&
                       !PocketRobotService.isRobotId(
                           widget.groupId.substring(2)) &&
                       !PocketPresidentService.isPresidentId(
@@ -12047,6 +12231,269 @@ Draft: "$draft"''';
       debugPrint('Background upload error: $e');
       _showErrorSnackBar('Failed to deliver $type: $e');
     }
+  }
+
+  Future<void> _pickAndUploadVideo() async {
+    try {
+      final XFile? video = await _imagePicker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 5),
+      );
+      if (video == null) return;
+      safeSetState(() {
+        _stagedVideoPath = video.path;
+      });
+      _showSnackBar('Video ready! Add a note or tap Send 📹');
+    } catch (e) {
+      debugPrint('Error picking video: $e');
+      _showErrorSnackBar('Failed to pick video: $e');
+    }
+  }
+
+  Future<void> _showTutorialForwardPicker() async {
+    final tutorials =
+        await PocketTutorialService.fetchTutorials(adminAll: true);
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF0B1120),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Row(
+              children: [
+                const Icon(Icons.ondemand_video_rounded,
+                    color: Color(0xFFFFFC00), size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Forward Tutorial to Hub',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(color: Colors.white12, height: 1),
+          Flexible(
+            child: tutorials.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'No tutorials available yet.',
+                      style: GoogleFonts.inter(color: Colors.white54),
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(14),
+                    itemCount: tutorials.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, idx) {
+                      final item = tutorials[idx];
+                      return ListTile(
+                        tileColor: const Color(0xFF141C2B),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: const BorderSide(color: Colors.white12),
+                        ),
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: item.thumbnailUrl.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: item.thumbnailUrl,
+                                  width: 64,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                )
+                              : const SizedBox(
+                                  width: 64,
+                                  height: 44,
+                                  child: Icon(Icons.play_circle_fill,
+                                      color: Color(0xFF10B981)),
+                                ),
+                        ),
+                        title: Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          item.categoryLabel,
+                          style: GoogleFonts.inter(
+                            color: const Color(0xFF34D399),
+                            fontSize: 11,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.send_rounded,
+                            color: Color(0xFFFFFC00), size: 19),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          await _sendMessage(
+                            text: '🎓 Tutorial: ${item.title}',
+                            messageType: 'tutorial',
+                            metadata: {
+                              'tutorial_item': item.toJson(),
+                              'forwarded': true,
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showForwardTargetSheet(ChatMessage message) async {
+    final hubs = await EnglishHubLevelGroupService.getAllTrackHubsDirectory(
+      currentUserId: _currentUserId,
+    );
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF0B1120),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: Row(
+              children: [
+                const Icon(Icons.forward_rounded,
+                    color: Color(0xFFFFFC00), size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Forward to Community Hub',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(color: Colors.white12, height: 1),
+          Flexible(
+            child: hubs.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'No target Hubs found.',
+                      style: GoogleFonts.inter(color: Colors.white54),
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(14),
+                    itemCount: hubs.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, idx) {
+                      final h = hubs[idx];
+                      final targetId = h['groupId']?.toString() ?? '';
+                      final targetName = h['groupName']?.toString() ?? '';
+                      final emoji = h['emoji']?.toString() ?? '🌐';
+                      final count = (h['memberCount'] as int?) ?? 0;
+                      return ListTile(
+                        tileColor: const Color(0xFF141C2B),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: const BorderSide(color: Colors.white12),
+                        ),
+                        leading:
+                            Text(emoji, style: const TextStyle(fontSize: 22)),
+                        title: Text(
+                          targetName,
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '👥 $count members',
+                          style: GoogleFonts.inter(
+                              color: Colors.white54, fontSize: 11),
+                        ),
+                        trailing: const Icon(Icons.send_rounded,
+                            color: Color(0xFFFFFC00), size: 19),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          if (targetId.isEmpty) return;
+                          final fwdMeta = Map<String, dynamic>.from(
+                              message.metadata ?? {});
+                          fwdMeta['forwarded'] = true;
+                          fwdMeta['forwarded_from'] = _currentGroupName;
+                          fwdMeta['hub_channel'] = 'human';
+                          String? fwdGalleryId;
+                          if (message.messageType == 'gallery') {
+                            final meta = message.metadata;
+                            fwdGalleryId =
+                                (meta?['gallery_id'] ?? meta?['id'])?.toString();
+                          }
+                          String? fwdThoughtId;
+                          if (message.messageType == 'thought') {
+                            fwdThoughtId =
+                                message.metadata?['thought_id']?.toString();
+                          }
+                          await ref
+                              .read(chatMessagesProvider(targetId).notifier)
+                              .sendMessage(
+                                text: message.messageText ?? '',
+                                messageType: message.messageType,
+                                fileUrl: message.fileUrl,
+                                voiceDuration: message.voiceDuration,
+                                galleryId: fwdGalleryId,
+                                thoughtId: fwdThoughtId,
+                                metadata: fwdMeta,
+                              );
+                          if (mounted) {
+                            _showSnackBar('Forwarded to $targetName ✅');
+                          }
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _uploadStagedVideo(String? caption) async {
