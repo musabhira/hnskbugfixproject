@@ -806,19 +806,34 @@ class EnglishHubLevelGroupService {
     } catch (_) {}
   }
 
-  static Future<void> _leaveAllOtherHubGroups(
-      String userId, String keepGroupId) async {
+  static String _hubPrefixForName(String groupName) {
+    if (groupName.startsWith('Arabic Hub')) return 'Arabic Hub%';
+    if (groupName.startsWith('German Hub')) return 'German Hub%';
+    if (groupName.startsWith('PSC Hub')) return 'PSC Hub%';
+    return 'English Hub%';
+  }
+
+  /// Leave other rooms ONLY within the same track category (e.g. English Hub 1 -> English Hub 2),
+  /// allowing users to stay joined across English, Arabic, German, and PSC simultaneously.
+  static Future<void> _leaveSameCategoryOtherHubGroups(
+      String userId, String keepGroupId, String keepGroupName) async {
     try {
-      final allEnglishGroups = await getLevelGroups(activeOnly: false);
-      final Set<String> hubIds = allEnglishGroups
-          .map((g) => g.groupId)
-          .where((id) => id.isNotEmpty && id != keepGroupId)
-          .toSet();
+      final prefix = _hubPrefixForName(keepGroupName);
+      final Set<String> hubIds = {};
+
+      if (prefix == 'English Hub%') {
+        final allEnglishGroups = await getLevelGroups(activeOnly: false);
+        for (final g in allEnglishGroups) {
+          if (g.groupId.isNotEmpty && g.groupId != keepGroupId) {
+            hubIds.add(g.groupId);
+          }
+        }
+      }
 
       final shardedRes = await _supabase
           .from('groups')
           .select('id')
-          .or('name.ilike.Arabic Hub%,name.ilike.German Hub%,name.ilike.PSC Hub%,name.ilike.English Hub%');
+          .ilike('name', prefix);
       for (final row in (shardedRes as List)) {
         final gid = row['id']?.toString() ?? '';
         if (gid.isNotEmpty && gid != keepGroupId) hubIds.add(gid);
@@ -833,7 +848,7 @@ class EnglishHubLevelGroupService {
             .filter('group_id', 'in', '(${hubIds.join(',')})');
       }
     } catch (e) {
-      debugPrint('Error in _leaveAllOtherHubGroups: $e');
+      debugPrint('Error in _leaveSameCategoryOtherHubGroups: $e');
     }
   }
 
@@ -850,7 +865,7 @@ class EnglishHubLevelGroupService {
     if (manual != null) {
       final mId = manual['groupId']!;
       final mName = manual['groupName']!;
-      await _leaveAllOtherHubGroups(userId, mId);
+      await _leaveSameCategoryOtherHubGroups(userId, mId, mName);
       await _ensureActiveMemberRow(
           userId: userId, profileId: profileId, groupId: mId);
       registerHubGroupId(mId);
@@ -954,7 +969,8 @@ class EnglishHubLevelGroupService {
       }
 
       registerHubGroupId(targetGroupId);
-      await _leaveAllOtherHubGroups(userId, targetGroupId);
+      await _leaveSameCategoryOtherHubGroups(
+          userId, targetGroupId, targetGroupName);
       await _ensureActiveMemberRow(
           userId: userId, profileId: profileId, groupId: targetGroupId);
     } catch (e) {
@@ -1121,7 +1137,7 @@ class EnglishHubLevelGroupService {
         });
       }
 
-      // Sync active_member_count for English bracket items in one fast query
+      // Sync active_member_count & user's active memberships in fast queries
       if (seenGroupIds.isNotEmpty) {
         final grpCounts = await _supabase
             .from('groups')
@@ -1132,12 +1148,28 @@ class EnglishHubLevelGroupService {
           countMap[r['id'].toString()] =
               (r['active_member_count'] as num?)?.toInt() ?? 0;
         }
+
+        final Set<String> joinedGroupIds = {};
+        if (currentUserId != null && currentUserId.isNotEmpty) {
+          final myMemberships = await _supabase
+              .from('group_members')
+              .select('group_id')
+              .eq('user_id', currentUserId)
+              .eq('is_active', true)
+              .filter('group_id', 'in', '(${seenGroupIds.join(',')})');
+          for (final m in (myMemberships as List)) {
+            joinedGroupIds.add(m['group_id'].toString());
+          }
+        }
+
         for (final item in items) {
-          final cnt = countMap[item['groupId']] ?? 0;
+          final gid = item['groupId']?.toString() ?? '';
+          final cnt = countMap[gid] ?? 0;
           item['memberCount'] = cnt;
           item['softCap'] = autoAssignSoftCap;
           item['hardCap'] = manualSwitchHardCap;
           item['isHouseFull'] = cnt >= manualSwitchHardCap;
+          item['isJoined'] = joinedGroupIds.contains(gid);
         }
       }
     } catch (e) {
@@ -1158,6 +1190,14 @@ class EnglishHubLevelGroupService {
       return {'success': false, 'error': 'Invalid user or group'};
     }
     try {
+      final existingSelf = await _supabase
+          .from('group_members')
+          .select('id')
+          .eq('group_id', groupId)
+          .eq('user_id', userId)
+          .eq('is_active', true)
+          .maybeSingle();
+
       final grpRow = await _supabase
           .from('groups')
           .select('active_member_count')
@@ -1165,7 +1205,7 @@ class EnglishHubLevelGroupService {
           .maybeSingle();
       final currentCount =
           (grpRow?['active_member_count'] as num?)?.toInt() ?? 0;
-      if (currentCount >= manualSwitchHardCap) {
+      if (existingSelf == null && currentCount >= manualSwitchHardCap) {
         return {
           'success': false,
           'houseFull': true,
@@ -1174,7 +1214,7 @@ class EnglishHubLevelGroupService {
         };
       }
 
-      await _leaveAllOtherHubGroups(userId, groupId);
+      await _leaveSameCategoryOtherHubGroups(userId, groupId, groupName);
       await _ensureActiveMemberRow(
           userId: userId, profileId: profileId, groupId: groupId);
       await saveManualHubSelection(

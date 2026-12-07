@@ -786,6 +786,7 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                             final sub = h['subtitle']?.toString() ?? '';
                             final count = (h['memberCount'] as int?) ?? 0;
                             final isHouseFull = h['isHouseFull'] == true;
+                            final isJoined = h['isJoined'] == true;
                             final isActive = gid == widget.currentGroupId;
                             final isSwitching = _switchingGroupId == gid;
 
@@ -797,12 +798,18 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                                   color: isActive
                                       ? const Color(0xFFFFFC00)
                                           .withValues(alpha: 0.12)
-                                      : const Color(0xFF141C2B),
+                                      : (isJoined
+                                          ? const Color(0xFF0EA5E9)
+                                              .withValues(alpha: 0.08)
+                                          : const Color(0xFF141C2B)),
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
                                     color: isActive
                                         ? const Color(0xFFFFFC00)
-                                        : Colors.white12,
+                                        : (isJoined
+                                            ? const Color(0xFF38BDF8)
+                                                .withValues(alpha: 0.55)
+                                            : Colors.white12),
                                   ),
                                 ),
                                 child: Row(
@@ -906,15 +913,20 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                                             decoration: BoxDecoration(
                                               color: isActive
                                                   ? const Color(0xFF10B981)
-                                                  : (isHouseFull
-                                                      ? const Color(0xFFEF4444)
-                                                          .withValues(
-                                                              alpha: 0.2)
-                                                      : const Color(
-                                                          0xFFFFFC00)),
+                                                  : (isJoined
+                                                      ? const Color(0xFF0EA5E9)
+                                                      : (isHouseFull
+                                                          ? const Color(
+                                                                  0xFFEF4444)
+                                                              .withValues(
+                                                                  alpha: 0.2)
+                                                          : const Color(
+                                                              0xFFFFFC00))),
                                               borderRadius:
                                                   BorderRadius.circular(10),
-                                              border: isHouseFull && !isActive
+                                              border: isHouseFull &&
+                                                      !isActive &&
+                                                      !isJoined
                                                   ? Border.all(
                                                       color: const Color(
                                                           0xFFEF4444))
@@ -923,11 +935,13 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                                             child: Text(
                                               isActive
                                                   ? 'ACTIVE'
-                                                  : (isHouseFull
-                                                      ? 'FULL'
-                                                      : 'OPEN'),
+                                                  : (isJoined
+                                                      ? 'JOINED'
+                                                      : (isHouseFull
+                                                          ? 'FULL'
+                                                          : 'OPEN')),
                                               style: GoogleFonts.outfit(
-                                                color: isActive
+                                                color: (isActive || isJoined)
                                                     ? Colors.white
                                                     : (isHouseFull
                                                         ? const Color(
