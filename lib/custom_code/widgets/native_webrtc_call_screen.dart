@@ -131,7 +131,13 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
   void initState() {
     super.initState();
     _initUser();
-    findRoom();
+    String? directRoomId;
+    final target = widget.targetUserId?.trim() ?? '';
+    if (target.isNotEmpty && myUserId != null && myUserId!.isNotEmpty) {
+      final pair = [myUserId!, target]..sort();
+      directRoomId = 'dm_${pair[0]}_${pair[1]}';
+    }
+    findRoom(specificRoomId: directRoomId);
   }
 
   void _initUser() {
