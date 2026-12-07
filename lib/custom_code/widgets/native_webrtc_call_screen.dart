@@ -162,15 +162,22 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
   Future<void> _openAudioMedia() async {
     if (isTextMode) return;
 
-    final Map<String, dynamic> mediaConstraints = {
-      'audio': {
-        'echoCancellation': true,
-        'noiseSuppression': true,
-        'autoGainControl': true,
-        'highpassFilter': true,
-      },
-      'video': false,
-    };
+    final bool isDesktop = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS);
+
+    final Map<String, dynamic> mediaConstraints = isDesktop
+        ? {'audio': true, 'video': false}
+        : {
+            'audio': {
+              'echoCancellation': true,
+              'noiseSuppression': true,
+              'autoGainControl': true,
+              'highpassFilter': true,
+            },
+            'video': false,
+          };
 
     try {
       _localStream =
@@ -178,6 +185,11 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
       _applySpeakerphone();
     } catch (e) {
       debugPrint("Error opening audio media: $e");
+      if (mounted) {
+        setState(() {
+          _statusText = 'Mic unavailable ($e)';
+        });
+      }
     }
   }
 
@@ -370,7 +382,18 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
   Future<void> _setupWebRTCConnection() async {
     if (_peerConnection != null) return;
 
-    _peerConnection = await createPeerConnection(_configuration);
+    try {
+      _peerConnection = await createPeerConnection(_configuration);
+    } catch (e) {
+      debugPrint('WebRTC createPeerConnection error: $e');
+      if (mounted) {
+        setState(() {
+          _statusText = 'Call engine unavailable on this device.';
+          isSearching = false;
+        });
+      }
+      return;
+    }
 
     _peerConnection!.onIceCandidate = (RTCIceCandidate candidate) {
       _roomSubscription?.sendBroadcastMessage(
