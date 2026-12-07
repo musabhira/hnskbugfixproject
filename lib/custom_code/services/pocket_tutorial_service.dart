@@ -12,6 +12,8 @@ class TutorialVideoItem {
   final String videoId;
   final List<String> imageUrls;
   final String guideText;
+  final String actionLabel;
+  final String actionRoute;
   final String category; // 'all' | 'english' | 'psc' | 'german' | 'arabic'
   final String version; // e.g. '1.0.378' or 'v1.0'
   final DateTime createdAt;
@@ -23,6 +25,8 @@ class TutorialVideoItem {
     required this.videoId,
     this.imageUrls = const [],
     this.guideText = '',
+    this.actionLabel = '',
+    this.actionRoute = '',
     required this.category,
     this.version = '',
     required this.createdAt,
@@ -63,6 +67,8 @@ class TutorialVideoItem {
         'video_id': videoId,
         if (imageUrls.isNotEmpty) 'image_urls': imageUrls,
         if (guideText.isNotEmpty) 'guide_text': guideText,
+        if (actionLabel.isNotEmpty) 'action_label': actionLabel,
+        if (actionRoute.isNotEmpty) 'action_route': actionRoute,
         'category': category,
         'version': version,
         'created_at': createdAt.toIso8601String(),
@@ -87,6 +93,8 @@ class TutorialVideoItem {
       videoId: vid,
       imageUrls: imgs,
       guideText: (m['guide_text'] ?? '').toString(),
+      actionLabel: (m['action_label'] ?? '').toString(),
+      actionRoute: (m['action_route'] ?? '').toString(),
       category: (m['category'] ?? 'all').toString().toLowerCase(),
       version: (m['version'] ?? '').toString(),
       createdAt: DateTime.tryParse((m['created_at'] ?? '').toString()) ??
@@ -199,6 +207,8 @@ class PocketTutorialService {
     required String title,
     required List<String> imageUrls,
     String guideText = '',
+    String actionLabel = '',
+    String actionRoute = '',
     required String category,
     String version = '',
   }) async {
@@ -212,6 +222,8 @@ class PocketTutorialService {
       videoId: '',
       imageUrls: imageUrls,
       guideText: guideText.trim(),
+      actionLabel: actionLabel.trim(),
+      actionRoute: actionRoute.trim(),
       category: category.toLowerCase().trim(),
       version: version.trim(),
       createdAt: now,

@@ -8,6 +8,7 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_home_navigation_controller.dart';
 
 /// 🎓 Official Tutorial Knowledge Seal Avatar (matches PresidentAvatarWidget's Gold & Navy design,
 /// replacing the Crown with a Golden Knowledge / Graduation Emblem).
@@ -258,7 +259,7 @@ class _TutorialChatPageState extends State<TutorialChatPage>
                     ],
                   ),
                   Text(
-                    'Official Video Guides',
+                    'Official Tutorials & Guides',
                     style: GoogleFonts.inter(
                       color: Colors.white60,
                       fontSize: 11.5,
@@ -341,6 +342,7 @@ class _TutorialChatPageState extends State<TutorialChatPage>
         : _allItems
             .where((t) =>
                 t.title.toLowerCase().contains(q) ||
+                t.guideText.toLowerCase().contains(q) ||
                 t.category.toLowerCase().contains(q) ||
                 t.version.toLowerCase().contains(q))
             .toList();
@@ -401,7 +403,11 @@ class _TutorialChatPageState extends State<TutorialChatPage>
                     return GestureDetector(
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        TutorialYoutubePlayerPage.open(context, item: item);
+                        if (item.isScreenshotTutorial) {
+                          _openScreenshotViewer(item);
+                        } else {
+                          TutorialYoutubePlayerPage.open(context, item: item);
+                        }
                       },
                       child: Container(
                         decoration: BoxDecoration(
@@ -430,21 +436,44 @@ class _TutorialChatPageState extends State<TutorialChatPage>
                                       )
                                     else
                                       Container(color: Colors.black54),
-                                    Center(
-                                      child: Container(
-                                        width: 38,
-                                        height: 26,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFF0000),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                    if (item.isScreenshotTutorial)
+                                      Positioned(
+                                        top: 6,
+                                        left: 6,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFFC00),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            '📸 GUIDE',
+                                            style: GoogleFonts.outfit(
+                                              color: Colors.black,
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
                                         ),
-                                        child: const Icon(
-                                            Icons.play_arrow_rounded,
-                                            color: Colors.white,
-                                            size: 20),
+                                      )
+                                    else
+                                      Center(
+                                        child: Container(
+                                          width: 38,
+                                          height: 26,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFF0000),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: const Icon(
+                                              Icons.play_arrow_rounded,
+                                              color: Colors.white,
+                                              size: 20),
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
                               ),
@@ -474,6 +503,25 @@ class _TutorialChatPageState extends State<TutorialChatPage>
         ),
       ],
     );
+  }
+
+  void _handleTutorialAction(String route) {
+    HapticFeedback.mediumImpact();
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    switch (route) {
+      case 'target':
+        PocketHomeNavigationController.scrollToTarget();
+        break;
+      case 'hub':
+        PocketHomeNavigationController.scrollToHub();
+        break;
+      case 'chat':
+        PocketHomeNavigationController.scrollToChat();
+        break;
+      case 'homes':
+        PocketHomeNavigationController.scrollToHomes();
+        break;
+    }
   }
 
   void _openScreenshotViewer(TutorialVideoItem item, {int initialIndex = 0}) {
@@ -532,48 +580,69 @@ class _TutorialChatPageState extends State<TutorialChatPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Embedded YouTube Video Frame OR Screenshot Guide Images
+            // Embedded YouTube Video Frame OR Compact Screenshot Guide Thumbnails
             if (item.isScreenshotTutorial) ...[
               if (item.imageUrls.isNotEmpty)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Column(
-                    children: [
-                      for (int i = 0; i < item.imageUrls.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 6),
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            _openScreenshotViewer(item, initialIndex: i);
-                          },
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 280),
-                            child: CachedNetworkImage(
-                              imageUrl: item.imageUrls[i],
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              placeholder: (_, __) => Container(
-                                height: 180,
-                                color: Colors.black45,
-                                child: const Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Color(0xFF10B981),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (int i = 0; i < item.imageUrls.length; i++)
+                      GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          _openScreenshotViewer(item, initialIndex: i);
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Stack(
+                            children: [
+                              CachedNetworkImage(
+                                imageUrl: item.imageUrls[i],
+                                width: 108,
+                                height: 82,
+                                fit: BoxFit.cover,
+                                placeholder: (_, __) => Container(
+                                  width: 108,
+                                  height: 82,
+                                  color: Colors.black45,
+                                  child: const Center(
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Color(0xFF10B981),
+                                    ),
+                                  ),
+                                ),
+                                errorWidget: (_, __, ___) => Container(
+                                  width: 108,
+                                  height: 82,
+                                  color: Colors.black54,
+                                  child: const Icon(Icons.broken_image_rounded,
+                                      color: Colors.white38, size: 24),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 4,
+                                right: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 5, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.7),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Icon(
+                                    Icons.zoom_out_map_rounded,
+                                    color: Colors.white,
+                                    size: 12,
                                   ),
                                 ),
                               ),
-                              errorWidget: (_, __, ___) => Container(
-                                height: 140,
-                                color: Colors.black54,
-                                child: const Icon(Icons.broken_image_rounded,
-                                    color: Colors.white38, size: 36),
-                              ),
-                            ),
+                            ],
                           ),
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
             ] else if (_playingItemId == item.id && _inlineYtController != null)
               ClipRRect(
@@ -719,6 +788,31 @@ class _TutorialChatPageState extends State<TutorialChatPage>
                   color: Colors.white70,
                   fontSize: 12.5,
                   height: 1.4,
+                ),
+              ),
+            ],
+            if (item.actionLabel.isNotEmpty && item.actionRoute.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => _handleTutorialAction(item.actionRoute),
+                  icon: const Icon(Icons.play_circle_filled_rounded, size: 18),
+                  label: Text(
+                    item.actionLabel,
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                 ),
               ),
             ],

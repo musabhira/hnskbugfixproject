@@ -5,6 +5,16 @@ class PocketHomeNavigationController {
   static PageController? horizontalPageController;
   static void Function()? switchToHomes;
   static void Function()? switchToChat;
+  static void Function()? switchToTarget;
+  static void Function()? switchToHub;
+
+  static void scrollToTarget() {
+    switchToTarget?.call();
+  }
+
+  static void scrollToHub() {
+    switchToHub?.call();
+  }
 
   /// Smoothly switches or animates to PoketHomesReelsFeedWidget (Homes)
   static void scrollToHomes() {

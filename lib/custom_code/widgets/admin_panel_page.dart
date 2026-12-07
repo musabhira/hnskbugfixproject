@@ -22103,6 +22103,7 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
   final TextEditingController _guideCtrl = TextEditingController();
   final TextEditingController _versionCtrl = TextEditingController();
   String _selectedCategory = 'all';
+  String _selectedActionRoute = 'target';
   bool _isScreenshotMode = false;
   final List<XFile> _pickedScreenshots = [];
   bool _isPublishing = false;
@@ -22188,10 +22189,17 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
         return;
       }
 
+      final actionLabel = _selectedActionRoute == 'target'
+          ? '🎯 Open Target Page & Play Day 1'
+          : (_selectedActionRoute == 'hub'
+              ? '👥 Open Community Hub'
+              : (_selectedActionRoute == 'chat' ? '💬 Open Chat' : ''));
       final ok = await PocketTutorialService.publishScreenshotTutorial(
         title: title,
         imageUrls: uploadedUrls,
         guideText: _guideCtrl.text.trim(),
+        actionLabel: actionLabel,
+        actionRoute: _selectedActionRoute,
         category: _selectedCategory,
         version: _versionCtrl.text.trim(),
       );
@@ -22387,6 +22395,32 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
                         borderSide: BorderSide.none,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: const [
+                      (key: 'target', label: '🎯 Go to Target (Day 1)'),
+                      (key: 'hub', label: '👥 Go to Community Hub'),
+                      (key: 'chat', label: '💬 Go to Chat'),
+                      (key: '', label: 'None'),
+                    ].map((opt) {
+                      final sel = _selectedActionRoute == opt.key;
+                      return ChoiceChip(
+                        label: Text(opt.label),
+                        selected: sel,
+                        selectedColor: const Color(0xFF10B981),
+                        backgroundColor: const Color(0xFF0B1120),
+                        labelStyle: GoogleFonts.outfit(
+                          color: sel ? Colors.black : Colors.white70,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                        ),
+                        onSelected: (_) =>
+                            setState(() => _selectedActionRoute = opt.key),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
