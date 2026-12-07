@@ -220,9 +220,36 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
             .where((m) => m.isNotEmpty)
             .toList();
         final localMates = prefs.getStringList('pocket_mates_$uid') ?? [];
+        final Set<String> mergedMates = localMates.toSet();
+        try {
+          final myFollows = await supabase
+              .from('follows')
+              .select('followed_id')
+              .eq('follower_id', uid);
+          for (final row in (myFollows as List)) {
+            final fid = row['followed_id']?.toString() ?? '';
+            if (fid.isNotEmpty) mergedMates.add(fid);
+          }
+          final acceptedNotifs = await supabase
+              .from('notifications')
+              .select('user_id, sender_id')
+              .eq('type', 'mate_request')
+              .eq('status', 'accepted')
+              .or('user_id.eq.$uid,sender_id.eq.$uid');
+          for (final row in (acceptedNotifs as List)) {
+            final u1 = row['user_id']?.toString() ?? '';
+            final u2 = row['sender_id']?.toString() ?? '';
+            if (u1 == uid && u2.isNotEmpty) mergedMates.add(u2);
+            if (u2 == uid && u1.isNotEmpty) mergedMates.add(u1);
+          }
+          if (mergedMates.length > localMates.length) {
+            await prefs.setStringList(
+                'pocket_mates_$uid', mergedMates.toList());
+          }
+        } catch (_) {}
         if (mounted) {
           safeSetState(() {
-            _localMateIds = localMates.toSet();
+            _localMateIds = mergedMates;
           });
         }
       } catch (_) {}
@@ -2029,7 +2056,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     if (success) {
       setState(() {
         _pendingRequests.removeWhere((r) => r['id'] == notifId);
+        if (senderId.isNotEmpty) {
+          _localMateIds = {..._localMateIds, senderId};
+        }
       });
+      _refreshPocketTalkPeers();
       _handleRefresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -5825,27 +5856,31 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                           return true;
                         }
 
-                        // Exclude any pending sent requests
-                        if (sentPendingIds.contains(c.id) ||
-                            _pocketTalkPendingSentPeerIds.contains(c.id) ||
-                            _poketTalkLocalSent.any((r) =>
-                                (r['user_id'] == c.id ||
-                                    r['receiver_id'] == c.id))) {
-                          return false;
-                        }
-
-                        // Exclude any pending incoming requests
-                        if (pendingSenderIds.contains(c.id) ||
-                            _pocketTalkPendingPeerIds.contains(c.id)) {
-                          return false;
-                        }
-
-                        // Must be either verified Mates, an active accepted PoketTalk pact, or a recent Citadel Attack
-                        final isMate = _localMateIds.contains(c.id);
+                        final isMate = _localMateIds.contains(c.id) ||
+                            (c.lastMessage?.contains('You are now Mates') ??
+                                false);
                         final isActivePact =
                             _pocketTalkActivePeerIds.contains(c.id);
                         final isAttackChat =
                             (c.lastMessage?.contains('⚔️') ?? false);
+
+                        // Exclude any pending sent requests (unless already Mates)
+                        if (!isMate &&
+                            (sentPendingIds.contains(c.id) ||
+                                _pocketTalkPendingSentPeerIds.contains(c.id) ||
+                                _poketTalkLocalSent.any((r) =>
+                                    (r['user_id'] == c.id ||
+                                        r['receiver_id'] == c.id)))) {
+                          return false;
+                        }
+
+                        // Exclude any pending incoming requests (unless already Mates)
+                        if (!isMate &&
+                            (pendingSenderIds.contains(c.id) ||
+                                _pocketTalkPendingPeerIds.contains(c.id))) {
+                          return false;
+                        }
+
                         return isMate || isActivePact || isAttackChat;
                       }).toList();
                     } else if (_chatCategoryFilterIndex == 1) {

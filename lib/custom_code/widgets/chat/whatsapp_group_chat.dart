@@ -8374,6 +8374,14 @@ Draft: "$draft"''';
                     isPrivate: _userIsPrivateCache[message.senderId] ?? false,
                     isMate: true,
                     enableTapPeekFlip: !isRobot,
+                    startWithPhoto: (_userPhotoUrlCache[message.senderId]
+                                ?.trim()
+                                .isNotEmpty ==
+                            true) &&
+                        (!(_userIsPrivateCache[message.senderId] ?? false) ||
+                            _isAdmin(message.senderId) ||
+                            message.senderId ==
+                                PocketMateService.masterAdminUserId),
                   ),
                 );
               }(),
@@ -11218,7 +11226,7 @@ Draft: "$draft"''';
   void _showMessageContextMenu(ChatMessage message, bool isMe) {
     if (message.isOptimistic || message.isPending) return;
 
-    final canDelete = isMe || _userRole == 'admin';
+    final canDelete = isMe || _isCurrentUserAdmin;
     final canEdit = isMe && message.messageType == 'text';
 
     showModalBottomSheet(

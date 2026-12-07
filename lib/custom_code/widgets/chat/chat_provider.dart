@@ -628,10 +628,10 @@ class ChatMessages extends _$ChatMessages {
     final uid = ref.read(currentUserIdProvider);
 
     try {
-      // 🧹 For English Hub: delete messages older than 15 minutes from Supabase
+      // 🧹 For Hub groups: delete messages older than 24 hours from Supabase
       // For other chats: delete messages older than 12 hours
       final cutoffDuration = _isEnglishHubGroup
-          ? const Duration(minutes: 15)
+          ? const Duration(hours: 24)
           : const Duration(hours: 12);
       final cutoffTime = DateTime.now().subtract(cutoffDuration).toUtc();
 
@@ -1479,7 +1479,7 @@ class ChatMessages extends _$ChatMessages {
         .toList();
 
     if (_isEnglishHubGroup) {
-      final localCutoff = DateTime.now().subtract(const Duration(minutes: 35));
+      final localCutoff = DateTime.now().subtract(const Duration(hours: 24));
       final validMessages = allMessages.where((m) => m.createdAt.isAfter(localCutoff)).toList();
       if (validMessages.length < allMessages.length) {
         unawaited(LocalSyncServer().saveMessages(uid, groupId, validMessages, prefix: prefix));
@@ -1515,7 +1515,7 @@ class ChatMessages extends _$ChatMessages {
     final prefix = _isKid ? 'kids_' : 'adult_';
     List<ChatMessage> toSave = messages;
     if (_isEnglishHubGroup) {
-      final localCutoff = DateTime.now().subtract(const Duration(minutes: 35));
+      final localCutoff = DateTime.now().subtract(const Duration(hours: 24));
       toSave = messages.where((m) => m.createdAt.isAfter(localCutoff)).toList();
     }
     final isPersonal = groupId.startsWith('p:') || groupId.startsWith('m:');

@@ -58,7 +58,7 @@ class ConversationTile extends StatefulWidget {
 
 class _ConversationTileState extends State<ConversationTile> {
   late VectorAvatarConfig _cachedAvatarConfig;
-  bool _showRealPhoto = false;
+  bool _showRealPhoto = true;
   bool _isPendingSent = false;
   PocketTalkPact? _cachedPact;
   bool _isSendingPocketTalk = false;
