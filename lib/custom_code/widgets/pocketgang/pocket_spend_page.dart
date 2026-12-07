@@ -420,6 +420,9 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
     if (mounted && vip != _isVip) {
       setState(() => _isVip = vip);
     }
+    PocketAdMobService.instance.showAppOpenAd(
+      placement: PocketAdPlacement.appOpenLaunch,
+    );
 
     await _loadMyProfileAndCoupleState();
     await _loadScopedData();
@@ -951,7 +954,7 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
   Future<void> _handleQuickSmartAdd() async {
     final raw = _quickAddCtrl.text.trim();
     if (raw.isEmpty) return;
-    if (!_isVip && _entries.length >= kFreeEntryLimit) {
+    if (_isCoupleMode && !_isVip && _entries.length >= kFreeEntryLimit) {
       _showVipUpgradeDialog();
       return;
     }
@@ -1319,7 +1322,7 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
   }
 
   void _openAddEntrySheet({bool isIncome = false}) {
-    if (!_isVip && _entries.length >= kFreeEntryLimit) {
+    if (_isCoupleMode && !_isVip && _entries.length >= kFreeEntryLimit) {
       _showVipUpgradeDialog();
       return;
     }
@@ -2508,7 +2511,7 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
             ),
             TextButton.icon(
               onPressed: () {
-                if (!_isVip && _goals.isNotEmpty) {
+                if (_isCoupleMode && !_isVip && _goals.isNotEmpty) {
                   _showVipUpgradeDialog();
                   return;
                 }
@@ -3240,7 +3243,9 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
                     final billAmt =
                         (item['amount'] as num?)?.toDouble() ?? 0.0;
                     if (checked && billAmt > 0) {
-                      if (!_isVip && _entries.length >= kFreeEntryLimit) {
+                      if (_isCoupleMode &&
+                          !_isVip &&
+                          _entries.length >= kFreeEntryLimit) {
                         _showVipUpgradeDialog();
                         return;
                       }
@@ -3489,7 +3494,7 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
                   ),
                   TextButton.icon(
                     onPressed: () async {
-                      if (!_isVip && _milestones.length >= 2) {
+                      if (_isCoupleMode && !_isVip && _milestones.length >= 2) {
                         _showVipUpgradeDialog();
                         return;
                       }
@@ -3583,7 +3588,7 @@ class _PocketSpendPageState extends State<PocketSpendPage> {
                   ),
                   TextButton.icon(
                     onPressed: () async {
-                      if (!_isVip && _bucketList.length >= 2) {
+                      if (_isCoupleMode && !_isVip && _bucketList.length >= 2) {
                         _showVipUpgradeDialog();
                         return;
                       }

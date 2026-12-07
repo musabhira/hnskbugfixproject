@@ -277,6 +277,9 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
         _isVip = vip;
       });
     }
+    PocketAdMobService.instance.showAppOpenAd(
+      placement: PocketAdPlacement.appOpenLaunch,
+    );
     await _loadScopedData();
   }
 
@@ -1678,10 +1681,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
   }
 
   Future<void> _openAddExamDialog() async {
-    if (!_isVip && _exams.length >= _freeItemLimit) {
-      _showPremiumLimitDialog('Tasks');
-      return;
-    }
+    // Poket Focus is 100% free (no task limit)
     final t = _theme;
     final titleCtrl = TextEditingController();
     String subject = _subjects.first;
@@ -1788,10 +1788,7 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
   }
 
   Future<void> _openAddTimetableDialog() async {
-    if (!_isVip && _timetable.length >= _freeItemLimit) {
-      _showPremiumLimitDialog('Schedule Slots');
-      return;
-    }
+    // Poket Focus is 100% free (no schedule limit)
     final t = _theme;
     final topicCtrl = TextEditingController();
     final timeCtrl = TextEditingController(text: '09:00 AM');
