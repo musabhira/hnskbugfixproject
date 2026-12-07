@@ -1112,6 +1112,7 @@ class EnglishHubLevelGroupService {
         final gid = row['id']?.toString() ?? '';
         final name = row['name']?.toString() ?? '';
         if (gid.isEmpty || seenGroupIds.contains(gid)) continue;
+        if (name.contains('(Lvl')) continue;
         seenGroupIds.add(gid);
         final cat = name.startsWith('Arabic')
             ? 'Arabic'
