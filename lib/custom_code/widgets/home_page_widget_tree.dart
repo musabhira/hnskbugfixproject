@@ -111,7 +111,7 @@ class HomePageWidgetTree extends ConsumerStatefulWidget {
 class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
   final supabase = SupaFlow.client;
   // final scaffoldKey = GlobalKey<ScaffoldState>(); // Removed ScaffoldKey
-  // 5-Item Navigation: 0 = Homes, 1 = Chat, 2 = Target (Center Default), 3 = Community Hub, 4 = Profile
+  // 5-Item Navigation: 0 = Homes, 1 = Community Hub, 2 = Target (Center Default), 3 = Chat, 4 = Profile
   int _currentIndex = 2;
   String? profileId;
   bool _isVerified = false;
@@ -154,8 +154,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
   Timer? _navScrollIdleTimer;
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    // Only auto-hide on Chat (_currentIndex == 1) and Target (_currentIndex == 2)
-    if (_currentIndex != 1 && _currentIndex != 2) {
+    // Only auto-hide on Target (_currentIndex == 2) and Chat (_currentIndex == 3)
+    if (_currentIndex != 2 && _currentIndex != 3) {
       if (!_isBottomNavVisibleNotifier.value) {
         _isBottomNavVisibleNotifier.value = true;
       }
@@ -394,7 +394,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     };
     PocketHomeNavigationController.switchToChat = () {
       PocketGameAudioService.instance.stop();
-      if (mounted) setState(() => _currentIndex = 1);
+      if (mounted) setState(() => _currentIndex = 3);
     };
     ContactsNameService().initialize();
     PocketKidsService.isKidAccountNotifier
@@ -913,13 +913,13 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
       if (initialTab != null) {
         safeSetState(() {
           // Map tab indices to 5-item bottom navigation:
-          // 0=Homes, 1=Chat, 2=Target (Default Center), 3=Community Hub, 4=Profile
+          // 0=Homes, 1=Community Hub, 2=Target (Default Center), 3=Chat, 4=Profile
           if (initialTab == 0) {
             _currentIndex = 0; // Homes
           } else if (initialTab == 1) {
-            _currentIndex = 1; // Chat
+            _currentIndex = 1; // Community Hub
           } else if (initialTab == 3) {
-            _currentIndex = 3; // Community Hub
+            _currentIndex = 3; // Chat
           } else if (initialTab >= 4) {
             _currentIndex = 4; // Profile
           } else {
@@ -1562,7 +1562,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                 valueListenable: _isBottomNavVisibleNotifier,
                 builder: (context, isVisible, child) {
                   final show =
-                      (_currentIndex != 1 && _currentIndex != 2) || isVisible;
+                      (_currentIndex != 2 && _currentIndex != 3) || isVisible;
                   return ClipRect(
                     child: AnimatedAlign(
                       alignment: Alignment.topCenter,
@@ -1575,7 +1575,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                 },
                 child: _buildBottomNavigationBar(context),
               ),
-              floatingActionButton: _currentIndex == 1
+              floatingActionButton: _currentIndex == 3
                   ? material.Material(
                       color: const Color(0xFFFFFC00),
                       elevation: 6,
@@ -1658,9 +1658,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                             key:
                                 const ValueKey('adult_active_homes_reels_root'),
                             onBackToChat: () =>
-                                setState(() => _currentIndex = 1),
+                                setState(() => _currentIndex = 3),
                           )
-                        : _currentIndex == 3
+                        : _currentIndex == 1
                             ? ValueListenableBuilder<String>(
                                 valueListenable: PocketLearningTrackService
                                     .activeTrackNotifier,
@@ -6469,13 +6469,24 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   },
                 ),
 
-                // 2. Chat (Mates & Conversations Home)
+                // 2. Community Hub (English / Arabic / German / PSC Hub)
                 _buildNavItem(
-                  icon: material.Icons.chat_bubble_rounded,
+                  icon: material.Icons.group_rounded,
                   isSelected: _currentIndex == 1,
-                  onTap: () {
+                  onTap: () async {
                     PocketGameAudioService.instance.stop();
-                    setState(() => _currentIndex = 1);
+                    if (_currentUserId == null || _currentUserId!.isEmpty) {
+                      final isAuth = await AuthAlertBox.checkAuthAndShowAlert(
+                        context: context,
+                        customMessage:
+                            "Please login to join Group Chats and English Hub",
+                      );
+                      if (isAuth && mounted) {
+                        setState(() => _currentIndex = 1);
+                      }
+                    } else {
+                      setState(() => _currentIndex = 1);
+                    }
                   },
                 ),
 
@@ -6502,24 +6513,13 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   },
                 ),
 
-                // 4. Community Hub (English / Arabic / German / PSC Hub)
+                // 4. Chat (Mates & Conversations Home)
                 _buildNavItem(
-                  icon: material.Icons.group_rounded,
+                  icon: material.Icons.chat_bubble_rounded,
                   isSelected: _currentIndex == 3,
-                  onTap: () async {
+                  onTap: () {
                     PocketGameAudioService.instance.stop();
-                    if (_currentUserId == null || _currentUserId!.isEmpty) {
-                      final isAuth = await AuthAlertBox.checkAuthAndShowAlert(
-                        context: context,
-                        customMessage:
-                            "Please login to join Group Chats and English Hub",
-                      );
-                      if (isAuth && mounted) {
-                        setState(() => _currentIndex = 3);
-                      }
-                    } else {
-                      setState(() => _currentIndex = 3);
-                    }
+                    setState(() => _currentIndex = 3);
                   },
                 ),
 
