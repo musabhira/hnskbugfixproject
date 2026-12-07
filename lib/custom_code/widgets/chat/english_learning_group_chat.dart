@@ -51,7 +51,12 @@ class _EnglishLearningGroupChatWidgetState
     _initGroupAndMembership();
   }
 
-  void _onTrackChanged() {
+  void _onTrackChanged() async {
+    if (!mounted) return;
+    final uid = _currentUserId;
+    if (uid != null && uid.isNotEmpty) {
+      await EnglishHubLevelGroupService.clearManualHubSelection(uid);
+    }
     if (!mounted) return;
     setState(() => _isLoading = true);
     _initGroupAndMembership();
@@ -345,14 +350,28 @@ class _EnglishLearningGroupChatWidgetState
         currentUserId: uid,
         currentGroupId: _groupId,
         onSelectHub: (groupId, groupName) async {
-          Navigator.of(ctx).pop();
           if (uid.isNotEmpty) {
-            await EnglishHubLevelGroupService.joinSpecificHubGroup(
+            final res = await EnglishHubLevelGroupService.joinSpecificHubGroup(
               userId: uid,
               profileId: _currentUserProfileId,
               groupId: groupId,
+              groupName: groupName,
             );
+            if (res['success'] != true) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    (res['error'] ?? 'Unable to switch group').toString(),
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+                  ),
+                  backgroundColor: const Color(0xFFEF4444),
+                ),
+              );
+              return;
+            }
           }
+          if (ctx.mounted) Navigator.of(ctx).pop();
           if (!mounted) return;
           setState(() {
             _groupId = groupId;
@@ -750,10 +769,13 @@ class _HubsDirectorySheetState extends State<_HubsDirectorySheet> {
                               final emoji = h['emoji']?.toString() ?? '💬';
                               final sub = h['subtitle']?.toString() ?? '';
                               final count = (h['memberCount'] as int?) ?? 0;
+                              final isHouseFull = h['isHouseFull'] == true;
                               final isActive = gid == widget.currentGroupId;
 
                               return GestureDetector(
-                                onTap: () => widget.onSelectHub(gid, gName),
+                                onTap: isHouseFull && !isActive
+                                    ? () => widget.onSelectHub(gid, gName)
+                                    : () => widget.onSelectHub(gid, gName),
                                 child: Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
@@ -843,9 +865,13 @@ class _HubsDirectorySheetState extends State<_HubsDirectorySheet> {
                                             ),
                                             const SizedBox(height: 4),
                                             Text(
-                                              '👥 $count members',
+                                              isHouseFull
+                                                  ? '👥 $count / 600 • HOUSE FULL'
+                                                  : '👥 $count / 400 members',
                                               style: GoogleFonts.outfit(
-                                                color: const Color(0xFF34D399),
+                                                color: isHouseFull
+                                                    ? const Color(0xFFEF4444)
+                                                    : const Color(0xFF34D399),
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w800,
                                               ),
@@ -860,16 +886,30 @@ class _HubsDirectorySheetState extends State<_HubsDirectorySheet> {
                                         decoration: BoxDecoration(
                                           color: isActive
                                               ? const Color(0xFF10B981)
-                                              : const Color(0xFFFFFC00),
+                                              : (isHouseFull
+                                                  ? const Color(0xFFEF4444)
+                                                      .withValues(alpha: 0.2)
+                                                  : const Color(0xFFFFFC00)),
                                           borderRadius:
                                               BorderRadius.circular(10),
+                                          border: isHouseFull && !isActive
+                                              ? Border.all(
+                                                  color:
+                                                      const Color(0xFFEF4444))
+                                              : null,
                                         ),
                                         child: Text(
-                                          isActive ? 'ACTIVE' : 'OPEN',
+                                          isActive
+                                              ? 'ACTIVE'
+                                              : (isHouseFull
+                                                  ? 'FULL'
+                                                  : 'OPEN'),
                                           style: GoogleFonts.outfit(
                                             color: isActive
                                                 ? Colors.white
-                                                : Colors.black,
+                                                : (isHouseFull
+                                                    ? const Color(0xFFFCA5A5)
+                                                    : Colors.black),
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w900,
                                           ),

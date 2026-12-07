@@ -770,52 +770,134 @@ class EnglishHubLevelGroupService {
     return targetGroup;
   }
 
+  static const int autoAssignSoftCap = 400;
+  static const int manualSwitchHardCap = 600;
+
+  static Future<void> saveManualHubSelection({
+    required String userId,
+    required String groupId,
+    required String groupName,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('pm_manual_hub_group_id_$userId', groupId);
+      await prefs.setString('pm_manual_hub_group_name_$userId', groupName);
+    } catch (_) {}
+  }
+
+  static Future<Map<String, String>?> getManualHubSelection(
+      String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final gid = prefs.getString('pm_manual_hub_group_id_$userId');
+      final gName = prefs.getString('pm_manual_hub_group_name_$userId');
+      if (gid != null && gid.isNotEmpty) {
+        return {'groupId': gid, 'groupName': gName ?? 'Community Hub'};
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> clearManualHubSelection(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('pm_manual_hub_group_id_$userId');
+      await prefs.remove('pm_manual_hub_group_name_$userId');
+    } catch (_) {}
+  }
+
+  static Future<void> _leaveAllOtherHubGroups(
+      String userId, String keepGroupId) async {
+    try {
+      final allEnglishGroups = await getLevelGroups(activeOnly: false);
+      final Set<String> hubIds = allEnglishGroups
+          .map((g) => g.groupId)
+          .where((id) => id.isNotEmpty && id != keepGroupId)
+          .toSet();
+
+      final shardedRes = await _supabase
+          .from('groups')
+          .select('id')
+          .or('name.ilike.Arabic Hub%,name.ilike.German Hub%,name.ilike.PSC Hub%,name.ilike.English Hub%');
+      for (final row in (shardedRes as List)) {
+        final gid = row['id']?.toString() ?? '';
+        if (gid.isNotEmpty && gid != keepGroupId) hubIds.add(gid);
+      }
+
+      if (hubIds.isNotEmpty) {
+        await _supabase
+            .from('group_members')
+            .update({'is_active': false})
+            .eq('user_id', userId)
+            .eq('is_active', true)
+            .filter('group_id', 'in', '(${hubIds.join(',')})');
+      }
+    } catch (e) {
+      debugPrint('Error in _leaveAllOtherHubGroups: $e');
+    }
+  }
+
   /// 🌐 Track-Aware Hub Group Routing (English Hub ↔ PSC Hub ↔ German Hub ↔ Arabic Hub):
-  /// Auto-leaves old track's hub groups and joins the active track's Hub group.
+  /// Auto-shards rooms at 400 active members, respects sticky manual hub selection,
+  /// and guarantees 1 active Hub group per user.
   static Future<EnglishHubLevelGroup> ensureUserInTrackHubGroup({
     required String userId,
     String? profileId,
     int? userLevel,
   }) async {
+    // 1. Respect sticky manual hub selection if user picked a specific Hub room from Directory
+    final manual = await getManualHubSelection(userId);
+    if (manual != null) {
+      final mId = manual['groupId']!;
+      final mName = manual['groupName']!;
+      await _leaveAllOtherHubGroups(userId, mId);
+      await _ensureActiveMemberRow(
+          userId: userId, profileId: profileId, groupId: mId);
+      registerHubGroupId(mId);
+      return EnglishHubLevelGroup(
+        id: 'manual_$mId',
+        groupId: mId,
+        groupName: mName,
+        minLevel: 1,
+        maxLevel: 90,
+        stageTitle: mName,
+        tagBadge: 'Selected Hub',
+        iconEmoji: mName.contains('Arabic')
+            ? '🇸🇦'
+            : (mName.contains('German')
+                ? '🇩🇪'
+                : (mName.contains('PSC') ? '📚' : '🌐')),
+      );
+    }
+
     final track = PocketLearningTrackService.currentTrack;
     final bool isPsc = track == PocketLearningTrackService.trackPsc;
     final bool isGerman = track == PocketLearningTrackService.trackGerman;
     final bool isArabic = track == PocketLearningTrackService.trackArabic;
 
     if (!isPsc && !isGerman && !isArabic) {
-      // English track: leave PSC Hub / German Hub / Arabic Hub if joined, then join matching English Hub
-      try {
-        final otherTrackGroups = await _supabase
-            .from('groups')
-            .select('id')
-            .inFilter('name', ['PSC Hub', 'German Hub', 'Arabic Hub']);
-        final otherIds = (otherTrackGroups as List)
-            .map((g) => g['id']?.toString() ?? '')
-            .where((id) => id.isNotEmpty)
-            .toList();
-        if (otherIds.isNotEmpty) {
-          await _supabase
-              .from('group_members')
-              .update({'is_active': false})
-              .eq('user_id', userId)
-              .filter('group_id', 'in', '(${otherIds.join(',')})');
-        }
-      } catch (_) {}
-
+      // English track: leave PSC/German/Arabic hubs, then join matching English Hub (with 400 soft-cap sharding)
       final lvl = userLevel ?? await resolveCurrentUserLevel();
-      return ensureUserInLevelGroup(
+      final baseGroup = await ensureUserInLevelGroup(
         userLevel: lvl,
         userId: userId,
         profileId: profileId,
         forceLevelMatch: true,
       );
+      if (baseGroup.groupId.isNotEmpty) {
+        final roomGroup = await _resolveShardedEnglishRoomIfFull(
+          baseGroup: baseGroup,
+          userId: userId,
+          profileId: profileId,
+        );
+        await _leaveAllOtherHubGroups(userId, roomGroup.groupId);
+        return roomGroup;
+      }
+      return baseGroup;
     }
 
-    final targetName =
+    final targetBaseName =
         isPsc ? 'PSC Hub' : (isGerman ? 'German Hub' : 'Arabic Hub');
-    final otherTrackNames = ['PSC Hub', 'German Hub', 'Arabic Hub']
-        .where((n) => n != targetName)
-        .toList();
     final targetDesc = isPsc
         ? 'Kerala PSC Aspirants Community Hub'
         : (isGerman
@@ -823,20 +905,60 @@ class EnglishHubLevelGroupService {
             : 'Arabic Learners Community Hub');
 
     String targetGroupId = '';
+    String targetGroupName = targetBaseName;
     try {
-      // 1. Resolve or create target track Hub group in `groups`
-      final existing = await _supabase
+      // Check all existing sharded rooms for this track (e.g. 'Arabic Hub', 'Arabic Hub 2', ...)
+      final existingRooms = await _supabase
           .from('groups')
-          .select('id')
-          .eq('name', targetName)
-          .limit(1);
-      if ((existing as List).isNotEmpty) {
-        targetGroupId = existing.first['id'].toString();
-      } else {
+          .select('id, name, active_member_count')
+          .ilike('name', '$targetBaseName%')
+          .order('created_at', ascending: true);
+      final rooms = List<Map<String, dynamic>>.from(existingRooms as List);
+
+      // Check if user is already an active member of one of these rooms (below hard cap)
+      if (rooms.isNotEmpty) {
+        final roomIds = rooms.map((r) => r['id'].toString()).toList();
+        final activeMembership = await _supabase
+            .from('group_members')
+            .select('group_id')
+            .eq('user_id', userId)
+            .eq('is_active', true)
+            .filter('group_id', 'in', '(${roomIds.join(',')})')
+            .limit(1);
+        if ((activeMembership as List).isNotEmpty) {
+          final currentGid = activeMembership.first['group_id'].toString();
+          final matchedRoom = rooms.firstWhere(
+            (r) => r['id'].toString() == currentGid,
+            orElse: () => rooms.first,
+          );
+          final cnt = (matchedRoom['active_member_count'] as num?)?.toInt() ?? 0;
+          if (cnt < manualSwitchHardCap) {
+            targetGroupId = currentGid;
+            targetGroupName = matchedRoom['name'].toString();
+          }
+        }
+      }
+
+      // Otherwise find first room with < 400 active members, or auto-create Room N+1
+      if (targetGroupId.isEmpty) {
+        for (final r in rooms) {
+          final cnt = (r['active_member_count'] as num?)?.toInt() ?? 0;
+          if (cnt < autoAssignSoftCap) {
+            targetGroupId = r['id'].toString();
+            targetGroupName = r['name'].toString();
+            break;
+          }
+        }
+      }
+
+      if (targetGroupId.isEmpty) {
+        final nextIndex = rooms.length + 1;
+        targetGroupName =
+            rooms.isEmpty ? targetBaseName : '$targetBaseName $nextIndex';
         final inserted = await _supabase
             .from('groups')
             .insert({
-              'name': targetName,
+              'name': targetGroupName,
               'description': targetDesc,
               'created_by': userId,
               'is_public': true,
@@ -846,74 +968,19 @@ class EnglishHubLevelGroupService {
             .single();
         targetGroupId = inserted['id'].toString();
       }
+
       registerHubGroupId(targetGroupId);
-
-      // 2. Leave ALL English Hub groups + the other track Hub groups
-      final allEnglishGroups = await getLevelGroups(activeOnly: false);
-      final leaveIds = allEnglishGroups
-          .map((g) => g.groupId)
-          .where((id) => id.isNotEmpty && id != targetGroupId)
-          .toList();
-
-      final otherTrackRes = await _supabase
-          .from('groups')
-          .select('id')
-          .inFilter('name', otherTrackNames);
-      for (final row in (otherTrackRes as List)) {
-        final oid = row['id']?.toString() ?? '';
-        if (oid.isNotEmpty && oid != targetGroupId) leaveIds.add(oid);
-      }
-
-      if (leaveIds.isNotEmpty) {
-        await _supabase
-            .from('group_members')
-            .update({'is_active': false})
-            .eq('user_id', userId)
-            .filter('group_id', 'in', '(${leaveIds.join(',')})');
-      }
-
-      // 3. Resolve profileId & ensure active membership in target Hub group
-      String effectiveProfileId = profileId ?? '';
-      if (effectiveProfileId.isEmpty) {
-        final profRes = await _supabase
-            .from('profile')
-            .select('id')
-            .eq('user_id', userId)
-            .maybeSingle();
-        effectiveProfileId = profRes?['id']?.toString() ?? userId;
-      }
-
-      if (targetGroupId.isNotEmpty) {
-        final existingMember = await _supabase
-            .from('group_members')
-            .select('id, is_active')
-            .eq('group_id', targetGroupId)
-            .eq('user_id', userId)
-            .maybeSingle();
-        if (existingMember != null) {
-          if (existingMember['is_active'] != true) {
-            await _supabase
-                .from('group_members')
-                .update({'is_active': true}).eq('id', existingMember['id']);
-          }
-        } else {
-          await _supabase.from('group_members').insert({
-            'group_id': targetGroupId,
-            'user_id': userId,
-            'profile_id': effectiveProfileId,
-            'role': 'member',
-            'is_active': true,
-          });
-        }
-      }
+      await _leaveAllOtherHubGroups(userId, targetGroupId);
+      await _ensureActiveMemberRow(
+          userId: userId, profileId: profileId, groupId: targetGroupId);
     } catch (e) {
-      debugPrint('Error in ensureUserInTrackHubGroup ($targetName): $e');
+      debugPrint('Error in ensureUserInTrackHubGroup ($targetBaseName): $e');
     }
 
     return EnglishHubLevelGroup(
       id: isPsc ? 'psc_hub' : (isGerman ? 'german_hub' : 'arabic_hub'),
       groupId: targetGroupId,
-      groupName: targetName,
+      groupName: targetGroupName,
       minLevel: 1,
       maxLevel: 90,
       stageTitle: isPsc
@@ -924,6 +991,117 @@ class EnglishHubLevelGroupService {
           : (isGerman ? 'A1–C1 Learners' : 'Arabic Learners'),
       iconEmoji: isPsc ? '📚' : (isGerman ? '🇩🇪' : '🇸🇦'),
     );
+  }
+
+  static Future<EnglishHubLevelGroup> _resolveShardedEnglishRoomIfFull({
+    required EnglishHubLevelGroup baseGroup,
+    required String userId,
+    String? profileId,
+  }) async {
+    try {
+      final baseRow = await _supabase
+          .from('groups')
+          .select('id, name, active_member_count')
+          .eq('id', baseGroup.groupId)
+          .maybeSingle();
+      final baseCount = (baseRow?['active_member_count'] as num?)?.toInt() ?? 0;
+      if (baseCount < autoAssignSoftCap) return baseGroup;
+
+      // Check existing overflow rooms: "English Hub 2", "English Hub 3", ...
+      final overflowRooms = await _supabase
+          .from('groups')
+          .select('id, name, active_member_count')
+          .ilike('name', 'English Hub %')
+          .order('created_at', ascending: true);
+      final rooms = List<Map<String, dynamic>>.from(overflowRooms as List);
+      for (final r in rooms) {
+        final cnt = (r['active_member_count'] as num?)?.toInt() ?? 0;
+        if (cnt < autoAssignSoftCap) {
+          final gid = r['id'].toString();
+          await _ensureActiveMemberRow(
+              userId: userId, profileId: profileId, groupId: gid);
+          return EnglishHubLevelGroup(
+            id: baseGroup.id,
+            groupId: gid,
+            groupName: r['name'].toString(),
+            minLevel: baseGroup.minLevel,
+            maxLevel: baseGroup.maxLevel,
+            stageTitle: baseGroup.stageTitle,
+            tagBadge: baseGroup.tagBadge,
+            iconEmoji: baseGroup.iconEmoji,
+          );
+        }
+      }
+
+      // Create next English Hub overflow room
+      final nextIdx = rooms.length + 2;
+      final newName = 'English Hub $nextIdx';
+      final inserted = await _supabase
+          .from('groups')
+          .insert({
+            'name': newName,
+            'description': 'English Learners Community Hub (Batch $nextIdx)',
+            'created_by': userId,
+            'is_public': true,
+            'is_active': true,
+          })
+          .select('id')
+          .single();
+      final gid = inserted['id'].toString();
+      registerHubGroupId(gid);
+      await _ensureActiveMemberRow(
+          userId: userId, profileId: profileId, groupId: gid);
+      return EnglishHubLevelGroup(
+        id: baseGroup.id,
+        groupId: gid,
+        groupName: newName,
+        minLevel: baseGroup.minLevel,
+        maxLevel: baseGroup.maxLevel,
+        stageTitle: baseGroup.stageTitle,
+        tagBadge: baseGroup.tagBadge,
+        iconEmoji: baseGroup.iconEmoji,
+      );
+    } catch (_) {
+      return baseGroup;
+    }
+  }
+
+  static Future<void> _ensureActiveMemberRow({
+    required String userId,
+    String? profileId,
+    required String groupId,
+  }) async {
+    if (userId.isEmpty || groupId.isEmpty) return;
+    String effectiveProfileId = profileId ?? '';
+    if (effectiveProfileId.isEmpty) {
+      final profRes = await _supabase
+          .from('profile')
+          .select('id')
+          .eq('user_id', userId)
+          .maybeSingle();
+      effectiveProfileId = profRes?['id']?.toString() ?? userId;
+    }
+    final existingMember = await _supabase
+        .from('group_members')
+        .select('id, is_active')
+        .eq('group_id', groupId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (existingMember != null) {
+      if (existingMember['is_active'] != true) {
+        await _supabase
+            .from('group_members')
+            .update({'is_active': true}).eq('id', existingMember['id']);
+      }
+    } else {
+      await _supabase.from('group_members').insert({
+        'group_id': groupId,
+        'user_id': userId,
+        'profile_id': effectiveProfileId,
+        'role': 'member',
+        'is_active': true,
+      });
+    }
   }
 
   /// 📋 Fetch all Community Hub groups across English, Arabic, German, and PSC with active member counts
@@ -948,8 +1126,18 @@ class EnglishHubLevelGroupService {
         });
       }
 
-      // Ensure PSC Hub, German Hub, Arabic Hub rows exist/fetch from `groups`
-      const trackDefs = [
+      // Fetch all sharded Hub groups across Arabic, German, PSC, and English overflow rooms
+      final trackRes = await _supabase
+          .from('groups')
+          .select('id, name, description, active_member_count')
+          .or('name.ilike.Arabic Hub%,name.ilike.German Hub%,name.ilike.PSC Hub%,name.ilike.English Hub%')
+          .order('created_at', ascending: true);
+
+      final List<Map<String, dynamic>> shardedRows =
+          List<Map<String, dynamic>>.from(trackRes as List);
+
+      // Ensure at least 1 base room exists for Arabic, German, PSC
+      const baseDefs = [
         {
           'name': 'Arabic Hub',
           'category': 'Arabic',
@@ -970,62 +1158,74 @@ class EnglishHubLevelGroupService {
         },
       ];
 
-      final trackRes = await _supabase
-          .from('groups')
-          .select('id, name, description')
-          .inFilter('name', ['Arabic Hub', 'German Hub', 'PSC Hub']);
-      final Map<String, Map<String, dynamic>> foundByName = {};
-      for (final row in (trackRes as List)) {
-        foundByName[row['name']?.toString() ?? ''] =
-            Map<String, dynamic>.from(row);
-      }
-
-      for (final def in trackDefs) {
-        final name = def['name']!;
-        String gid = foundByName[name]?['id']?.toString() ?? '';
-        if (gid.isEmpty && currentUserId != null && currentUserId.isNotEmpty) {
+      for (final def in baseDefs) {
+        final prefix = def['name']!;
+        final hasAny = shardedRows
+            .any((r) => (r['name']?.toString() ?? '').startsWith(prefix));
+        if (!hasAny && currentUserId != null && currentUserId.isNotEmpty) {
           try {
             final inserted = await _supabase
                 .from('groups')
                 .insert({
-                  'name': name,
+                  'name': prefix,
                   'description': def['desc'],
                   'created_by': currentUserId,
                   'is_public': true,
                   'is_active': true,
                 })
-                .select('id')
+                .select('id, name, description, active_member_count')
                 .single();
-            gid = inserted['id'].toString();
+            shardedRows.add(Map<String, dynamic>.from(inserted));
           } catch (_) {}
-        }
-        if (gid.isNotEmpty && !seenGroupIds.contains(gid)) {
-          seenGroupIds.add(gid);
-          items.add({
-            'groupId': gid,
-            'groupName': name,
-            'category': def['category'],
-            'emoji': def['emoji'],
-            'subtitle': def['desc'],
-            'memberCount': 0,
-          });
         }
       }
 
-      // Count active members per group_id
+      for (final row in shardedRows) {
+        final gid = row['id']?.toString() ?? '';
+        final name = row['name']?.toString() ?? '';
+        if (gid.isEmpty || seenGroupIds.contains(gid)) continue;
+        seenGroupIds.add(gid);
+        final cat = name.startsWith('Arabic')
+            ? 'Arabic'
+            : (name.startsWith('German')
+                ? 'German'
+                : (name.startsWith('PSC') ? 'PSC' : 'English'));
+        final emoji = cat == 'Arabic'
+            ? '🇸🇦'
+            : (cat == 'German'
+                ? '🇩🇪'
+                : (cat == 'PSC' ? '📚' : '🌐'));
+        final cnt = (row['active_member_count'] as num?)?.toInt() ?? 0;
+        items.add({
+          'groupId': gid,
+          'groupName': name,
+          'category': cat,
+          'emoji': emoji,
+          'subtitle': row['description']?.toString() ?? '$cat Community Hub',
+          'memberCount': cnt,
+          'softCap': autoAssignSoftCap,
+          'hardCap': manualSwitchHardCap,
+          'isHouseFull': cnt >= manualSwitchHardCap,
+        });
+      }
+
+      // Sync active_member_count for English bracket items in one fast query
       if (seenGroupIds.isNotEmpty) {
-        final memRows = await _supabase
-            .from('group_members')
-            .select('group_id')
-            .eq('is_active', true)
-            .filter('group_id', 'in', '(${seenGroupIds.join(',')})');
-        final Map<String, int> counts = {};
-        for (final r in (memRows as List)) {
-          final gid = r['group_id']?.toString() ?? '';
-          if (gid.isNotEmpty) counts[gid] = (counts[gid] ?? 0) + 1;
+        final grpCounts = await _supabase
+            .from('groups')
+            .select('id, active_member_count')
+            .filter('id', 'in', '(${seenGroupIds.join(',')})');
+        final Map<String, int> countMap = {};
+        for (final r in (grpCounts as List)) {
+          countMap[r['id'].toString()] =
+              (r['active_member_count'] as num?)?.toInt() ?? 0;
         }
         for (final item in items) {
-          item['memberCount'] = counts[item['groupId']] ?? 0;
+          final cnt = countMap[item['groupId']] ?? 0;
+          item['memberCount'] = cnt;
+          item['softCap'] = autoAssignSoftCap;
+          item['hardCap'] = manualSwitchHardCap;
+          item['isHouseFull'] = cnt >= manualSwitchHardCap;
         }
       }
     } catch (e) {
@@ -1035,48 +1235,46 @@ class EnglishHubLevelGroupService {
     return items;
   }
 
-  /// 🔀 Join & switch directly into any selected Hub group from the directory
-  static Future<void> joinSpecificHubGroup({
+  /// 🔀 Leave old Hub groups and switch into any selected Hub group (600 hard cap)
+  static Future<Map<String, dynamic>> joinSpecificHubGroup({
     required String userId,
     String? profileId,
     required String groupId,
+    required String groupName,
   }) async {
-    if (userId.isEmpty || groupId.isEmpty) return;
+    if (userId.isEmpty || groupId.isEmpty) {
+      return {'success': false, 'error': 'Invalid user or group'};
+    }
     try {
-      String effectiveProfileId = profileId ?? '';
-      if (effectiveProfileId.isEmpty) {
-        final profRes = await _supabase
-            .from('profile')
-            .select('id')
-            .eq('user_id', userId)
-            .maybeSingle();
-        effectiveProfileId = profRes?['id']?.toString() ?? userId;
+      final grpRow = await _supabase
+          .from('groups')
+          .select('active_member_count')
+          .eq('id', groupId)
+          .maybeSingle();
+      final currentCount =
+          (grpRow?['active_member_count'] as num?)?.toInt() ?? 0;
+      if (currentCount >= manualSwitchHardCap) {
+        return {
+          'success': false,
+          'houseFull': true,
+          'error':
+              'House Full ($currentCount/$manualSwitchHardCap)! Please pick another room.',
+        };
       }
 
-      final existingMember = await _supabase
-          .from('group_members')
-          .select('id, is_active')
-          .eq('group_id', groupId)
-          .eq('user_id', userId)
-          .maybeSingle();
-      if (existingMember != null) {
-        if (existingMember['is_active'] != true) {
-          await _supabase
-              .from('group_members')
-              .update({'is_active': true}).eq('id', existingMember['id']);
-        }
-      } else {
-        await _supabase.from('group_members').insert({
-          'group_id': groupId,
-          'user_id': userId,
-          'profile_id': effectiveProfileId,
-          'role': 'member',
-          'is_active': true,
-        });
-      }
+      await _leaveAllOtherHubGroups(userId, groupId);
+      await _ensureActiveMemberRow(
+          userId: userId, profileId: profileId, groupId: groupId);
+      await saveManualHubSelection(
+        userId: userId,
+        groupId: groupId,
+        groupName: groupName,
+      );
       registerHubGroupId(groupId);
+      return {'success': true};
     } catch (e) {
       debugPrint('Error in joinSpecificHubGroup: $e');
+      return {'success': false, 'error': e.toString()};
     }
   }
 
