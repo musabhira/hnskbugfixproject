@@ -47,11 +47,20 @@ class _EnglishLearningGroupChatWidgetState
     _currentUserId = _supabase.auth.currentUser?.id;
     // Ensure BGM is quiet during chat
     PocketGameAudioService.instance.pause();
+    PocketLearningTrackService.activeTrackNotifier.addListener(_onTrackChanged);
+    _initGroupAndMembership();
+  }
+
+  void _onTrackChanged() {
+    if (!mounted) return;
+    setState(() => _isLoading = true);
     _initGroupAndMembership();
   }
 
   @override
   void dispose() {
+    PocketLearningTrackService.activeTrackNotifier
+        .removeListener(_onTrackChanged);
     PocketGameAudioService.instance.stop();
     _hubPageController.dispose();
     super.dispose();
@@ -298,7 +307,60 @@ class _EnglishLearningGroupChatWidgetState
               ),
             ),
           ),
+          const SizedBox(width: 8),
+          // 📋 All Hub Groups Directory & Switcher Icon
+          GestureDetector(
+            onTap: _openHubsDirectorySheet,
+            child: Container(
+              height: 38,
+              width: 38,
+              decoration: BoxDecoration(
+                color: const Color(0xFF141C2B),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF26334D),
+                  width: 0.9,
+                ),
+              ),
+              child: const Icon(
+                Icons.format_list_bulleted_rounded,
+                color: Color(0xFFFFFC00),
+                size: 19,
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openHubsDirectorySheet() async {
+    HapticFeedback.mediumImpact();
+    final uid = _currentUserId ?? '';
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _HubsDirectorySheet(
+        currentUserId: uid,
+        currentGroupId: _groupId,
+        onSelectHub: (groupId, groupName) async {
+          Navigator.of(ctx).pop();
+          if (uid.isNotEmpty) {
+            await EnglishHubLevelGroupService.joinSpecificHubGroup(
+              userId: uid,
+              profileId: _currentUserProfileId,
+              groupId: groupId,
+            );
+          }
+          if (!mounted) return;
+          setState(() {
+            _groupId = groupId;
+            _groupName = groupName;
+            _isMember = true;
+            _isLoading = false;
+          });
+        },
       ),
     );
   }
@@ -342,6 +404,7 @@ class _EnglishLearningGroupChatWidgetState
                               context: context,
                               removeTop: true,
                               child: WhatsAppGroupChat(
+                                key: ValueKey('hub_chat_$_groupId'),
                                 groupId: _groupId!,
                                 groupName: _groupName ??
                                     _levelGroup?.groupName ??
@@ -407,7 +470,9 @@ class _EnglishLearningGroupChatWidgetState
               ? 'PSC Hub'
               : (PocketLearningTrackService.isGerman
                   ? 'German Hub'
-                  : 'English Learning Hub'),
+                  : (PocketLearningTrackService.isArabic
+                      ? 'Arabic Hub'
+                      : 'English Learning Hub')),
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -502,6 +567,325 @@ class _EnglishLearningGroupChatWidgetState
           ),
         ),
       ),
+    );
+  }
+}
+
+class _HubsDirectorySheet extends StatefulWidget {
+  final String currentUserId;
+  final String? currentGroupId;
+  final Future<void> Function(String groupId, String groupName) onSelectHub;
+
+  const _HubsDirectorySheet({
+    required this.currentUserId,
+    required this.currentGroupId,
+    required this.onSelectHub,
+  });
+
+  @override
+  State<_HubsDirectorySheet> createState() => _HubsDirectorySheetState();
+}
+
+class _HubsDirectorySheetState extends State<_HubsDirectorySheet> {
+  String _selectedCategory = 'All';
+  bool _loading = true;
+  List<Map<String, dynamic>> _hubs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final list = await EnglishHubLevelGroupService.getAllTrackHubsDirectory(
+      currentUserId: widget.currentUserId,
+    );
+    if (!mounted) return;
+    setState(() {
+      _hubs = list;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const categories = ['All', 'English', 'Arabic', 'German', 'PSC'];
+    final filtered = _selectedCategory == 'All'
+        ? _hubs
+        : _hubs.where((h) => h['category'] == _selectedCategory).toList();
+    final totalUsers = _hubs.fold<int>(
+        0, (sum, h) => sum + ((h['memberCount'] as int?) ?? 0));
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.72,
+      minChildSize: 0.45,
+      maxChildSize: 0.92,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFF0B1120),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            border: Border(
+              top: BorderSide(color: Color(0xFFFFFC00), width: 1.2),
+            ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                child: Row(
+                  children: [
+                    const Text('🌐', style: TextStyle(fontSize: 18)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Community Hubs Directory',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            '${_hubs.length} Groups • 👥 $totalUsers Total Members',
+                            style: GoogleFonts.inter(
+                              color: const Color(0xFFFFFC00),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded,
+                          color: Colors.white54, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 36,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, idx) {
+                    final cat = categories[idx];
+                    final isSel = _selectedCategory == cat;
+                    return GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _selectedCategory = cat);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: isSel
+                              ? const Color(0xFFFFFC00)
+                              : const Color(0xFF141C2B),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: isSel
+                                ? const Color(0xFFFFFC00)
+                                : Colors.white24,
+                          ),
+                        ),
+                        child: Text(
+                          cat,
+                          style: GoogleFonts.outfit(
+                            color: isSel ? Colors.black : Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Divider(color: Colors.white12, height: 1),
+              Expanded(
+                child: _loading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFFFFFC00),
+                        ),
+                      )
+                    : filtered.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No hub groups found in $_selectedCategory.',
+                              style: GoogleFonts.inter(color: Colors.white54),
+                            ),
+                          )
+                        : ListView.separated(
+                            controller: scrollController,
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final h = filtered[index];
+                              final gid = h['groupId']?.toString() ?? '';
+                              final gName = h['groupName']?.toString() ?? '';
+                              final cat = h['category']?.toString() ?? '';
+                              final emoji = h['emoji']?.toString() ?? '💬';
+                              final sub = h['subtitle']?.toString() ?? '';
+                              final count = (h['memberCount'] as int?) ?? 0;
+                              final isActive = gid == widget.currentGroupId;
+
+                              return GestureDetector(
+                                onTap: () => widget.onSelectHub(gid, gName),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: isActive
+                                        ? const Color(0xFFFFFC00)
+                                            .withValues(alpha: 0.12)
+                                        : const Color(0xFF141C2B),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isActive
+                                          ? const Color(0xFFFFFC00)
+                                          : Colors.white12,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 42,
+                                        height: 42,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.06),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Text(emoji,
+                                            style:
+                                                const TextStyle(fontSize: 20)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    gName,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: GoogleFonts.outfit(
+                                                      color: Colors.white,
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white
+                                                        .withValues(alpha: 0.1),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            6),
+                                                  ),
+                                                  child: Text(
+                                                    cat,
+                                                    style: GoogleFonts.inter(
+                                                      color: Colors.white70,
+                                                      fontSize: 9.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              sub,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.inter(
+                                                color: Colors.white54,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '👥 $count members',
+                                              style: GoogleFonts.outfit(
+                                                color: const Color(0xFF34D399),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: isActive
+                                              ? const Color(0xFF10B981)
+                                              : const Color(0xFFFFFC00),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          isActive ? 'ACTIVE' : 'OPEN',
+                                          style: GoogleFonts.outfit(
+                                            color: isActive
+                                                ? Colors.white
+                                                : Colors.black,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

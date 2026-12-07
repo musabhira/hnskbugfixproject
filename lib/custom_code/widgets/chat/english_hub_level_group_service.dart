@@ -770,7 +770,7 @@ class EnglishHubLevelGroupService {
     return targetGroup;
   }
 
-  /// 🌐 Track-Aware Hub Group Routing (English Hub ↔ PSC Hub ↔ German Hub):
+  /// 🌐 Track-Aware Hub Group Routing (English Hub ↔ PSC Hub ↔ German Hub ↔ Arabic Hub):
   /// Auto-leaves old track's hub groups and joins the active track's Hub group.
   static Future<EnglishHubLevelGroup> ensureUserInTrackHubGroup({
     required String userId,
@@ -780,14 +780,15 @@ class EnglishHubLevelGroupService {
     final track = PocketLearningTrackService.currentTrack;
     final bool isPsc = track == PocketLearningTrackService.trackPsc;
     final bool isGerman = track == PocketLearningTrackService.trackGerman;
+    final bool isArabic = track == PocketLearningTrackService.trackArabic;
 
-    if (!isPsc && !isGerman) {
-      // English track: leave PSC Hub / German Hub if joined, then join matching English Hub
+    if (!isPsc && !isGerman && !isArabic) {
+      // English track: leave PSC Hub / German Hub / Arabic Hub if joined, then join matching English Hub
       try {
         final otherTrackGroups = await _supabase
             .from('groups')
             .select('id')
-            .inFilter('name', ['PSC Hub', 'German Hub']);
+            .inFilter('name', ['PSC Hub', 'German Hub', 'Arabic Hub']);
         final otherIds = (otherTrackGroups as List)
             .map((g) => g['id']?.toString() ?? '')
             .where((id) => id.isNotEmpty)
@@ -810,11 +811,16 @@ class EnglishHubLevelGroupService {
       );
     }
 
-    final targetName = isPsc ? 'PSC Hub' : 'German Hub';
-    final otherTrackName = isPsc ? 'German Hub' : 'PSC Hub';
+    final targetName =
+        isPsc ? 'PSC Hub' : (isGerman ? 'German Hub' : 'Arabic Hub');
+    final otherTrackNames = ['PSC Hub', 'German Hub', 'Arabic Hub']
+        .where((n) => n != targetName)
+        .toList();
     final targetDesc = isPsc
         ? 'Kerala PSC Aspirants Community Hub'
-        : 'German Learners Community Hub';
+        : (isGerman
+            ? 'German Learners Community Hub'
+            : 'Arabic Learners Community Hub');
 
     String targetGroupId = '';
     try {
@@ -842,7 +848,7 @@ class EnglishHubLevelGroupService {
       }
       registerHubGroupId(targetGroupId);
 
-      // 2. Leave ALL English Hub groups + the other track's Hub group
+      // 2. Leave ALL English Hub groups + the other track Hub groups
       final allEnglishGroups = await getLevelGroups(activeOnly: false);
       final leaveIds = allEnglishGroups
           .map((g) => g.groupId)
@@ -852,10 +858,9 @@ class EnglishHubLevelGroupService {
       final otherTrackRes = await _supabase
           .from('groups')
           .select('id')
-          .eq('name', otherTrackName)
-          .limit(1);
-      if ((otherTrackRes as List).isNotEmpty) {
-        final oid = otherTrackRes.first['id'].toString();
+          .inFilter('name', otherTrackNames);
+      for (final row in (otherTrackRes as List)) {
+        final oid = row['id']?.toString() ?? '';
         if (oid.isNotEmpty && oid != targetGroupId) leaveIds.add(oid);
       }
 
@@ -906,15 +911,173 @@ class EnglishHubLevelGroupService {
     }
 
     return EnglishHubLevelGroup(
-      id: isPsc ? 'psc_hub' : 'german_hub',
+      id: isPsc ? 'psc_hub' : (isGerman ? 'german_hub' : 'arabic_hub'),
       groupId: targetGroupId,
       groupName: targetName,
       minLevel: 1,
       maxLevel: 90,
-      stageTitle: isPsc ? 'Kerala PSC Hub' : 'Deutsch Hub',
-      tagBadge: isPsc ? 'PSC Aspirants' : 'A1–C1 Learners',
-      iconEmoji: isPsc ? '🏛️' : '🇩🇪',
+      stageTitle: isPsc
+          ? 'Kerala PSC Hub'
+          : (isGerman ? 'Deutsch Hub' : 'Arabic Hub'),
+      tagBadge: isPsc
+          ? 'PSC Aspirants'
+          : (isGerman ? 'A1–C1 Learners' : 'Arabic Learners'),
+      iconEmoji: isPsc ? '📚' : (isGerman ? '🇩🇪' : '🇸🇦'),
     );
+  }
+
+  /// 📋 Fetch all Community Hub groups across English, Arabic, German, and PSC with active member counts
+  static Future<List<Map<String, dynamic>>> getAllTrackHubsDirectory({
+    String? currentUserId,
+  }) async {
+    final List<Map<String, dynamic>> items = [];
+    final Set<String> seenGroupIds = {};
+
+    try {
+      final englishGroups = await getLevelGroups(activeOnly: true);
+      for (final g in englishGroups) {
+        if (g.groupId.isEmpty || seenGroupIds.contains(g.groupId)) continue;
+        seenGroupIds.add(g.groupId);
+        items.add({
+          'groupId': g.groupId,
+          'groupName': g.groupName,
+          'category': 'English',
+          'emoji': g.iconEmoji,
+          'subtitle': '${g.stageTitle} • Lvl ${g.minLevel}–${g.maxLevel}',
+          'memberCount': 0,
+        });
+      }
+
+      // Ensure PSC Hub, German Hub, Arabic Hub rows exist/fetch from `groups`
+      const trackDefs = [
+        {
+          'name': 'Arabic Hub',
+          'category': 'Arabic',
+          'emoji': '🇸🇦',
+          'desc': 'Arabic Learners Community Hub',
+        },
+        {
+          'name': 'German Hub',
+          'category': 'German',
+          'emoji': '🇩🇪',
+          'desc': 'German Learners Community Hub',
+        },
+        {
+          'name': 'PSC Hub',
+          'category': 'PSC',
+          'emoji': '📚',
+          'desc': 'Kerala PSC Aspirants Community Hub',
+        },
+      ];
+
+      final trackRes = await _supabase
+          .from('groups')
+          .select('id, name, description')
+          .inFilter('name', ['Arabic Hub', 'German Hub', 'PSC Hub']);
+      final Map<String, Map<String, dynamic>> foundByName = {};
+      for (final row in (trackRes as List)) {
+        foundByName[row['name']?.toString() ?? ''] =
+            Map<String, dynamic>.from(row);
+      }
+
+      for (final def in trackDefs) {
+        final name = def['name']!;
+        String gid = foundByName[name]?['id']?.toString() ?? '';
+        if (gid.isEmpty && currentUserId != null && currentUserId.isNotEmpty) {
+          try {
+            final inserted = await _supabase
+                .from('groups')
+                .insert({
+                  'name': name,
+                  'description': def['desc'],
+                  'created_by': currentUserId,
+                  'is_public': true,
+                  'is_active': true,
+                })
+                .select('id')
+                .single();
+            gid = inserted['id'].toString();
+          } catch (_) {}
+        }
+        if (gid.isNotEmpty && !seenGroupIds.contains(gid)) {
+          seenGroupIds.add(gid);
+          items.add({
+            'groupId': gid,
+            'groupName': name,
+            'category': def['category'],
+            'emoji': def['emoji'],
+            'subtitle': def['desc'],
+            'memberCount': 0,
+          });
+        }
+      }
+
+      // Count active members per group_id
+      if (seenGroupIds.isNotEmpty) {
+        final memRows = await _supabase
+            .from('group_members')
+            .select('group_id')
+            .eq('is_active', true)
+            .filter('group_id', 'in', '(${seenGroupIds.join(',')})');
+        final Map<String, int> counts = {};
+        for (final r in (memRows as List)) {
+          final gid = r['group_id']?.toString() ?? '';
+          if (gid.isNotEmpty) counts[gid] = (counts[gid] ?? 0) + 1;
+        }
+        for (final item in items) {
+          item['memberCount'] = counts[item['groupId']] ?? 0;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading getAllTrackHubsDirectory: $e');
+    }
+
+    return items;
+  }
+
+  /// 🔀 Join & switch directly into any selected Hub group from the directory
+  static Future<void> joinSpecificHubGroup({
+    required String userId,
+    String? profileId,
+    required String groupId,
+  }) async {
+    if (userId.isEmpty || groupId.isEmpty) return;
+    try {
+      String effectiveProfileId = profileId ?? '';
+      if (effectiveProfileId.isEmpty) {
+        final profRes = await _supabase
+            .from('profile')
+            .select('id')
+            .eq('user_id', userId)
+            .maybeSingle();
+        effectiveProfileId = profRes?['id']?.toString() ?? userId;
+      }
+
+      final existingMember = await _supabase
+          .from('group_members')
+          .select('id, is_active')
+          .eq('group_id', groupId)
+          .eq('user_id', userId)
+          .maybeSingle();
+      if (existingMember != null) {
+        if (existingMember['is_active'] != true) {
+          await _supabase
+              .from('group_members')
+              .update({'is_active': true}).eq('id', existingMember['id']);
+        }
+      } else {
+        await _supabase.from('group_members').insert({
+          'group_id': groupId,
+          'user_id': userId,
+          'profile_id': effectiveProfileId,
+          'role': 'member',
+          'is_active': true,
+        });
+      }
+      registerHubGroupId(groupId);
+    } catch (e) {
+      debugPrint('Error in joinSpecificHubGroup: $e');
+    }
   }
 
   /// ⚙️ Admin: Create Custom Level Bracket Group
