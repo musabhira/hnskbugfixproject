@@ -11,6 +11,7 @@ import 'package:shimmer/shimmer.dart';
 import 'english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/english_match/anonymous_english_chat_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:flutter/services.dart';
 
@@ -261,18 +262,12 @@ class _EnglishLearningGroupChatWidgetState
                     ),
                   ),
 
-                  // Tab 1 (Right): 🎲 Random
+                  // Tab 1 (Right): 🎲 Random (Voice Call or Text Match)
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const AnonymousEnglishChatPage(),
-                          ),
-                        );
+                        _showRandomPracticeOptions();
                       },
                       child: Container(
                         decoration: BoxDecoration(
@@ -335,6 +330,121 @@ class _EnglishLearningGroupChatWidgetState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showRandomPracticeOptions() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF0B1120),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              '🎲 Random Speaking Practice',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Connect live with another learner for free!',
+              style: GoogleFonts.inter(color: Colors.white60, fontSize: 12),
+            ),
+            const SizedBox(height: 14),
+            ListTile(
+              tileColor: const Color(0xFF141C2B),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.6),
+                ),
+              ),
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFF10B981),
+                child: Icon(Icons.call_rounded, color: Colors.black),
+              ),
+              title: Text(
+                '🎙️ Random Audio Call (Free)',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                'Live P2P voice call to practice speaking',
+                style: GoogleFonts.inter(color: Colors.white60, fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded,
+                  color: Color(0xFF34D399), size: 16),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NativeWebRTCCallScreen(mode: 'Voice'),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            ListTile(
+              tileColor: const Color(0xFF141C2B),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: Colors.white12),
+              ),
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFFFFC00),
+                child: Icon(Icons.chat_bubble_rounded, color: Colors.black),
+              ),
+              title: Text(
+                '💬 Random Text Chat',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                'Instant anonymous 1-on-1 text match',
+                style: GoogleFonts.inter(color: Colors.white60, fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded,
+                  color: Colors.white54, size: 16),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AnonymousEnglishChatPage(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

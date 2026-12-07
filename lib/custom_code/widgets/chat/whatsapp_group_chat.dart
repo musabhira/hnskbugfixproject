@@ -35,6 +35,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_serv
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_fight_dialog.dart';
 
 // Begin custom widget code
@@ -6158,6 +6159,26 @@ Draft: "$draft"''';
                 ],
               ),
               actions: [
+                if (_isPersonalChat &&
+                    !PocketRobotService.isRobotId(_personalPeerId) &&
+                    !PocketPresidentService.isPresidentId(_personalPeerId))
+                  IconButton(
+                    icon: const Icon(Icons.call_rounded,
+                        color: Color(0xFF10B981), size: 22),
+                    tooltip: 'Free Audio Call',
+                    onPressed: () {
+                      HapticFeedback.mediumImpact();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NativeWebRTCCallScreen(
+                            mode: 'Voice',
+                            targetUserId: _personalPeerId,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 if (_isPocketCoupleGroup) ...[
                   if (_groupMembers.length < 2)
                     IconButton(

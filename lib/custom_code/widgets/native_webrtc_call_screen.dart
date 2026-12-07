@@ -139,16 +139,18 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
     myUserId = user?.id ?? 'user_${Random().nextInt(999999)}';
   }
 
-  Future<void> _requestAudioPermission() async {
-    if (kIsWeb) return;
+  Future<bool> _requestAudioPermission() async {
+    if (kIsWeb) return true;
     try {
       if (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS) {
-        await Permission.microphone.request();
+        final status = await Permission.microphone.request();
+        return status.isGranted;
       }
     } catch (e) {
       debugPrint('Permission request error: $e');
     }
+    return true;
   }
 
   Future<void> _openAudioMedia() async {
@@ -193,8 +195,17 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
     _roomSubscription?.unsubscribe();
 
     if (!isTextMode && _localStream == null) {
-      await _requestAudioPermission();
+      final granted = await _requestAudioPermission();
+      if (!mounted) return;
+      if (!granted) {
+        setState(() {
+          isSearching = false;
+          _statusText = 'Microphone permission is required for Audio Call.';
+        });
+        return;
+      }
       await _openAudioMedia();
+      if (!mounted) return;
     }
 
     setState(() {
@@ -752,6 +763,17 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
   @override
   void dispose() {
     _cleanupRoom();
+    try {
+      _localStream?.getTracks().forEach((t) => t.stop());
+      _remoteStream?.getTracks().forEach((t) => t.stop());
+    } catch (_) {}
+    try {
+      if (!kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS)) {
+        Helper.setSpeakerphoneOn(false);
+      }
+    } catch (_) {}
     _localStream?.dispose();
     _remoteStream?.dispose();
     _chatController.dispose();
