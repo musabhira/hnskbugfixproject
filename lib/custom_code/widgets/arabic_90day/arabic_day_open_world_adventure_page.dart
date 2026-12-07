@@ -90,6 +90,18 @@ import 'curriculum_data/arabic_days15_to_18_english_ui_data.dart';
 import 'curriculum_data/arabic_days19_to_22_english_ui_data.dart';
 import 'curriculum_data/arabic_days23_to_26_english_ui_data.dart';
 import 'curriculum_data/arabic_days27_to_30_english_ui_data.dart';
+import 'curriculum_data/arabic_days31_to_35_english_ui_data.dart';
+import 'curriculum_data/arabic_days36_to_40_english_ui_data.dart';
+import 'curriculum_data/arabic_days41_to_45_english_ui_data.dart';
+import 'curriculum_data/arabic_days46_to_50_english_ui_data.dart';
+import 'curriculum_data/arabic_days51_to_55_english_ui_data.dart';
+import 'curriculum_data/arabic_days56_to_60_english_ui_data.dart';
+import 'curriculum_data/arabic_days61_to_65_english_ui_data.dart';
+import 'curriculum_data/arabic_days66_to_70_english_ui_data.dart';
+import 'curriculum_data/arabic_days71_to_75_english_ui_data.dart';
+import 'curriculum_data/arabic_days76_to_80_english_ui_data.dart';
+import 'curriculum_data/arabic_days81_to_85_english_ui_data.dart';
+import 'curriculum_data/arabic_days86_to_90_english_ui_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
 
@@ -300,8 +312,7 @@ class _ArabicDayOpenWorldAdventurePageState
   bool _isGateExamPassed = false;
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
-  int get _totalSteps =>
-      widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 30) ? 14 : 20);
+  int get _totalSteps => widget.day == 1 ? 16 : 14;
 
   ArabicDayUiBundle? _getBundleForDay(int day) =>
       ArabicDays3To6EnglishUiData.forDay(day) ??
@@ -310,7 +321,19 @@ class _ArabicDayOpenWorldAdventurePageState
       ArabicDays15To18EnglishUiData.forDay(day) ??
       ArabicDays19To22EnglishUiData.forDay(day) ??
       ArabicDays23To26EnglishUiData.forDay(day) ??
-      ArabicDays27To30EnglishUiData.forDay(day);
+      ArabicDays27To30EnglishUiData.forDay(day) ??
+      ArabicDays31To35EnglishUiData.forDay(day) ??
+      ArabicDays36To40EnglishUiData.forDay(day) ??
+      ArabicDays41To45EnglishUiData.forDay(day) ??
+      ArabicDays46To50EnglishUiData.forDay(day) ??
+      ArabicDays51To55EnglishUiData.forDay(day) ??
+      ArabicDays56To60EnglishUiData.forDay(day) ??
+      ArabicDays61To65EnglishUiData.forDay(day) ??
+      ArabicDays66To70EnglishUiData.forDay(day) ??
+      ArabicDays71To75EnglishUiData.forDay(day) ??
+      ArabicDays76To80EnglishUiData.forDay(day) ??
+      ArabicDays81To85EnglishUiData.forDay(day) ??
+      ArabicDays86To90EnglishUiData.forDay(day);
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
