@@ -875,34 +875,18 @@ class EnglishHubLevelGroupService {
     final bool isGerman = track == PocketLearningTrackService.trackGerman;
     final bool isArabic = track == PocketLearningTrackService.trackArabic;
 
-    if (!isPsc && !isGerman && !isArabic) {
-      // English track: leave PSC/German/Arabic hubs, then join matching English Hub (with 400 soft-cap sharding)
-      final lvl = userLevel ?? await resolveCurrentUserLevel();
-      final baseGroup = await ensureUserInLevelGroup(
-        userLevel: lvl,
-        userId: userId,
-        profileId: profileId,
-        forceLevelMatch: true,
-      );
-      if (baseGroup.groupId.isNotEmpty) {
-        final roomGroup = await _resolveShardedEnglishRoomIfFull(
-          baseGroup: baseGroup,
-          userId: userId,
-          profileId: profileId,
-        );
-        await _leaveAllOtherHubGroups(userId, roomGroup.groupId);
-        return roomGroup;
-      }
-      return baseGroup;
-    }
-
-    final targetBaseName =
-        isPsc ? 'PSC Hub' : (isGerman ? 'German Hub' : 'Arabic Hub');
+    final targetBaseName = isPsc
+        ? 'PSC Hub'
+        : (isGerman
+            ? 'German Hub'
+            : (isArabic ? 'Arabic Hub' : 'English Hub'));
     final targetDesc = isPsc
         ? 'Kerala PSC Aspirants Community Hub'
         : (isGerman
             ? 'German Learners Community Hub'
-            : 'Arabic Learners Community Hub');
+            : (isArabic
+                ? 'Arabic Learners Community Hub'
+                : 'English Learners Community Hub'));
 
     String targetGroupId = '';
     String targetGroupName = targetBaseName;
@@ -978,92 +962,27 @@ class EnglishHubLevelGroupService {
     }
 
     return EnglishHubLevelGroup(
-      id: isPsc ? 'psc_hub' : (isGerman ? 'german_hub' : 'arabic_hub'),
+      id: isPsc
+          ? 'psc_hub'
+          : (isGerman
+              ? 'german_hub'
+              : (isArabic ? 'arabic_hub' : 'english_hub')),
       groupId: targetGroupId,
       groupName: targetGroupName,
       minLevel: 1,
       maxLevel: 90,
       stageTitle: isPsc
           ? 'Kerala PSC Hub'
-          : (isGerman ? 'Deutsch Hub' : 'Arabic Hub'),
+          : (isGerman
+              ? 'Deutsch Hub'
+              : (isArabic ? 'Arabic Hub' : 'English Hub')),
       tagBadge: isPsc
           ? 'PSC Aspirants'
-          : (isGerman ? 'A1–C1 Learners' : 'Arabic Learners'),
-      iconEmoji: isPsc ? '📚' : (isGerman ? '🇩🇪' : '🇸🇦'),
+          : (isGerman
+              ? 'A1–C1 Learners'
+              : (isArabic ? 'Arabic Learners' : 'English Learners')),
+      iconEmoji: isPsc ? '📚' : (isGerman ? '🇩🇪' : (isArabic ? '🇸🇦' : '🌐')),
     );
-  }
-
-  static Future<EnglishHubLevelGroup> _resolveShardedEnglishRoomIfFull({
-    required EnglishHubLevelGroup baseGroup,
-    required String userId,
-    String? profileId,
-  }) async {
-    try {
-      final baseRow = await _supabase
-          .from('groups')
-          .select('id, name, active_member_count')
-          .eq('id', baseGroup.groupId)
-          .maybeSingle();
-      final baseCount = (baseRow?['active_member_count'] as num?)?.toInt() ?? 0;
-      if (baseCount < autoAssignSoftCap) return baseGroup;
-
-      // Check existing overflow rooms: "English Hub 2", "English Hub 3", ...
-      final overflowRooms = await _supabase
-          .from('groups')
-          .select('id, name, active_member_count')
-          .ilike('name', 'English Hub %')
-          .order('created_at', ascending: true);
-      final rooms = List<Map<String, dynamic>>.from(overflowRooms as List);
-      for (final r in rooms) {
-        final cnt = (r['active_member_count'] as num?)?.toInt() ?? 0;
-        if (cnt < autoAssignSoftCap) {
-          final gid = r['id'].toString();
-          await _ensureActiveMemberRow(
-              userId: userId, profileId: profileId, groupId: gid);
-          return EnglishHubLevelGroup(
-            id: baseGroup.id,
-            groupId: gid,
-            groupName: r['name'].toString(),
-            minLevel: baseGroup.minLevel,
-            maxLevel: baseGroup.maxLevel,
-            stageTitle: baseGroup.stageTitle,
-            tagBadge: baseGroup.tagBadge,
-            iconEmoji: baseGroup.iconEmoji,
-          );
-        }
-      }
-
-      // Create next English Hub overflow room
-      final nextIdx = rooms.length + 2;
-      final newName = 'English Hub $nextIdx';
-      final inserted = await _supabase
-          .from('groups')
-          .insert({
-            'name': newName,
-            'description': 'English Learners Community Hub (Batch $nextIdx)',
-            'created_by': userId,
-            'is_public': true,
-            'is_active': true,
-          })
-          .select('id')
-          .single();
-      final gid = inserted['id'].toString();
-      registerHubGroupId(gid);
-      await _ensureActiveMemberRow(
-          userId: userId, profileId: profileId, groupId: gid);
-      return EnglishHubLevelGroup(
-        id: baseGroup.id,
-        groupId: gid,
-        groupName: newName,
-        minLevel: baseGroup.minLevel,
-        maxLevel: baseGroup.maxLevel,
-        stageTitle: baseGroup.stageTitle,
-        tagBadge: baseGroup.tagBadge,
-        iconEmoji: baseGroup.iconEmoji,
-      );
-    } catch (_) {
-      return baseGroup;
-    }
   }
 
   static Future<void> _ensureActiveMemberRow({
@@ -1112,32 +1031,25 @@ class EnglishHubLevelGroupService {
     final Set<String> seenGroupIds = {};
 
     try {
-      final englishGroups = await getLevelGroups(activeOnly: true);
-      for (final g in englishGroups) {
-        if (g.groupId.isEmpty || seenGroupIds.contains(g.groupId)) continue;
-        seenGroupIds.add(g.groupId);
-        items.add({
-          'groupId': g.groupId,
-          'groupName': g.groupName,
-          'category': 'English',
-          'emoji': g.iconEmoji,
-          'subtitle': '${g.stageTitle} • Lvl ${g.minLevel}–${g.maxLevel}',
-          'memberCount': 0,
-        });
-      }
-
-      // Fetch all sharded Hub groups across Arabic, German, PSC, and English overflow rooms
+      // Fetch all sharded Hub groups across English, Arabic, German, and PSC
+      // (Room 2, 3... only appear after a room reaches 400 active members)
       final trackRes = await _supabase
           .from('groups')
           .select('id, name, description, active_member_count')
-          .or('name.ilike.Arabic Hub%,name.ilike.German Hub%,name.ilike.PSC Hub%,name.ilike.English Hub%')
+          .or('name.ilike.English Hub%,name.ilike.Arabic Hub%,name.ilike.German Hub%,name.ilike.PSC Hub%')
           .order('created_at', ascending: true);
 
       final List<Map<String, dynamic>> shardedRows =
           List<Map<String, dynamic>>.from(trackRes as List);
 
-      // Ensure at least 1 base room exists for Arabic, German, PSC
+      // Ensure at least 1 base room exists for English, Arabic, German, and PSC
       const baseDefs = [
+        {
+          'name': 'English Hub',
+          'category': 'English',
+          'emoji': '🌐',
+          'desc': 'English Learners Community Hub',
+        },
         {
           'name': 'Arabic Hub',
           'category': 'Arabic',
