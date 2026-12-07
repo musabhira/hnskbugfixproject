@@ -22100,8 +22100,11 @@ class _AdminTutorialManagerTab extends StatefulWidget {
 class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
   final TextEditingController _titleCtrl = TextEditingController();
   final TextEditingController _urlCtrl = TextEditingController();
+  final TextEditingController _guideCtrl = TextEditingController();
   final TextEditingController _versionCtrl = TextEditingController();
   String _selectedCategory = 'all';
+  bool _isScreenshotMode = false;
+  final List<XFile> _pickedScreenshots = [];
   bool _isPublishing = false;
   bool _isLoading = true;
   List<TutorialVideoItem> _tutorials = const [];
@@ -22129,8 +22132,88 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
     });
   }
 
+  Future<void> _pickScreenshots() async {
+    try {
+      final picker = ImagePicker();
+      final files = await picker.pickMultiImage(
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
+      );
+      if (files.isEmpty || !mounted) return;
+      setState(() {
+        _pickedScreenshots.addAll(files);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to pick screenshots: $e')),
+      );
+    }
+  }
+
   Future<void> _publish() async {
     final title = _titleCtrl.text.trim();
+    if (_isScreenshotMode) {
+      if (title.isEmpty || _pickedScreenshots.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Please enter a Title and pick at least 1 screenshot')),
+        );
+        return;
+      }
+      setState(() => _isPublishing = true);
+      final List<String> uploadedUrls = [];
+      try {
+        final supabase = SupaFlow.client;
+        for (int i = 0; i < _pickedScreenshots.length; i++) {
+          final file = _pickedScreenshots[i];
+          final bytes = await file.readAsBytes();
+          final path =
+              'tutorials/tut_${DateTime.now().millisecondsSinceEpoch}_$i.png';
+          await supabase.storage
+              .from('ephemeral_media')
+              .uploadBinary(path, bytes);
+          final pubUrl =
+              supabase.storage.from('ephemeral_media').getPublicUrl(path);
+          uploadedUrls.add(pubUrl);
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isPublishing = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Screenshot upload failed: $e')),
+          );
+        }
+        return;
+      }
+
+      final ok = await PocketTutorialService.publishScreenshotTutorial(
+        title: title,
+        imageUrls: uploadedUrls,
+        guideText: _guideCtrl.text.trim(),
+        category: _selectedCategory,
+        version: _versionCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _isPublishing = false);
+      if (ok) {
+        _titleCtrl.clear();
+        _guideCtrl.clear();
+        _versionCtrl.clear();
+        _pickedScreenshots.clear();
+        await _load();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Color(0xFF059669),
+            content: Text('📸 Screenshot Tutorial published!'),
+          ),
+        );
+      }
+      return;
+    }
+
     final url = _urlCtrl.text.trim();
     if (title.isEmpty || url.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -22173,6 +22256,7 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
   void dispose() {
     _titleCtrl.dispose();
     _urlCtrl.dispose();
+    _guideCtrl.dispose();
     _versionCtrl.dispose();
     super.dispose();
   }
@@ -22198,7 +22282,7 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🎓 Publish Official YouTube Tutorial',
+                  '🎓 Publish Official Tutorial',
                   style: GoogleFonts.outfit(
                     color: const Color(0xFF34D399),
                     fontSize: 16,
@@ -22207,8 +22291,48 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Sent to the verified Tutorial Chat Tile & auto-posted as a 24-hour Tutorial Vibe.',
+                  'Publish either a YouTube Video or Screenshot Guide to the Official Tutorial Channel.',
                   style: GoogleFonts.inter(color: Colors.white60, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('🎬 YouTube Video')),
+                        selected: !_isScreenshotMode,
+                        selectedColor: const Color(0xFF10B981),
+                        backgroundColor: const Color(0xFF0B1120),
+                        labelStyle: GoogleFonts.outfit(
+                          color: !_isScreenshotMode
+                              ? Colors.black
+                              : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                        onSelected: (_) =>
+                            setState(() => _isScreenshotMode = false),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('📸 Screenshot Guide')),
+                        selected: _isScreenshotMode,
+                        selectedColor: const Color(0xFFFFFC00),
+                        backgroundColor: const Color(0xFF0B1120),
+                        labelStyle: GoogleFonts.outfit(
+                          color: _isScreenshotMode
+                              ? Colors.black
+                              : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                        onSelected: (_) =>
+                            setState(() => _isScreenshotMode = true),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -22247,21 +22371,101 @@ class _AdminTutorialManagerTabState extends State<_AdminTutorialManagerTab> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: _urlCtrl,
-                  onChanged: (_) => setState(() {}),
-                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
-                  decoration: InputDecoration(
-                    labelText: 'YouTube Video URL (watch / youtu.be / shorts)',
-                    labelStyle: const TextStyle(color: Colors.white60),
-                    filled: true,
-                    fillColor: const Color(0xFF0B1120),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                if (_isScreenshotMode) ...[
+                  TextField(
+                    controller: _guideCtrl,
+                    maxLines: 3,
+                    style:
+                        GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      labelText: 'Step-by-Step Guide (Optional)',
+                      labelStyle: const TextStyle(color: Colors.white60),
+                      filled: true,
+                      fillColor: const Color(0xFF0B1120),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _isPublishing ? null : _pickScreenshots,
+                    icon: const Icon(Icons.add_photo_alternate_rounded,
+                        color: Color(0xFFFFFC00)),
+                    label: Text(
+                      _pickedScreenshots.isEmpty
+                          ? 'Pick Screenshots from Gallery'
+                          : 'Add More Screenshots (${_pickedScreenshots.length} selected)',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFFC00),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFFFFC00)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  if (_pickedScreenshots.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 86,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _pickedScreenshots.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (_, idx) => Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.file(
+                                File(_pickedScreenshots[idx].path),
+                                width: 86,
+                                height: 86,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: GestureDetector(
+                                onTap: () => setState(
+                                    () => _pickedScreenshots.removeAt(idx)),
+                                child: const CircleAvatar(
+                                  radius: 10,
+                                  backgroundColor: Colors.black87,
+                                  child: Icon(Icons.close,
+                                      size: 13, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ] else ...[
+                  TextField(
+                    controller: _urlCtrl,
+                    onChanged: (_) => setState(() {}),
+                    style:
+                        GoogleFonts.outfit(color: Colors.white, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      labelText:
+                          'YouTube Video URL (watch / youtu.be / shorts)',
+                      labelStyle: const TextStyle(color: Colors.white60),
+                      filled: true,
+                      fillColor: const Color(0xFF0B1120),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 TextField(
                   controller: _versionCtrl,

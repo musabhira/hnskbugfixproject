@@ -10,6 +10,8 @@ class TutorialVideoItem {
   final String title;
   final String youtubeUrl;
   final String videoId;
+  final List<String> imageUrls;
+  final String guideText;
   final String category; // 'all' | 'english' | 'psc' | 'german' | 'arabic'
   final String version; // e.g. '1.0.378' or 'v1.0'
   final DateTime createdAt;
@@ -19,13 +21,25 @@ class TutorialVideoItem {
     required this.title,
     required this.youtubeUrl,
     required this.videoId,
+    this.imageUrls = const [],
+    this.guideText = '',
     required this.category,
     this.version = '',
     required this.createdAt,
   });
 
-  String get thumbnailUrl =>
-      videoId.isNotEmpty ? 'https://img.youtube.com/vi/$videoId/hqdefault.jpg' : '';
+  bool get isScreenshotTutorial =>
+      imageUrls.isNotEmpty || (videoId.isEmpty && guideText.isNotEmpty);
+
+  String get thumbnailUrl {
+    if (videoId.isNotEmpty) {
+      return 'https://img.youtube.com/vi/$videoId/hqdefault.jpg';
+    }
+    if (imageUrls.isNotEmpty) {
+      return imageUrls.first;
+    }
+    return '';
+  }
 
   String get categoryLabel {
     switch (category) {
@@ -47,6 +61,8 @@ class TutorialVideoItem {
         'title': title,
         'youtube_url': youtubeUrl,
         'video_id': videoId,
+        if (imageUrls.isNotEmpty) 'image_urls': imageUrls,
+        if (guideText.isNotEmpty) 'guide_text': guideText,
         'category': category,
         'version': version,
         'created_at': createdAt.toIso8601String(),
@@ -57,11 +73,20 @@ class TutorialVideoItem {
     final vid = (m['video_id'] ?? '').toString().isNotEmpty
         ? (m['video_id'] ?? '').toString()
         : PocketTutorialService.extractYoutubeVideoId(url);
+    final rawImages = m['image_urls'];
+    final imgs = rawImages is List
+        ? rawImages
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList()
+        : <String>[];
     return TutorialVideoItem(
       id: (m['id'] ?? '').toString(),
       title: (m['title'] ?? 'Tutorial Video').toString(),
       youtubeUrl: url,
       videoId: vid,
+      imageUrls: imgs,
+      guideText: (m['guide_text'] ?? '').toString(),
       category: (m['category'] ?? 'all').toString().toLowerCase(),
       version: (m['version'] ?? '').toString(),
       createdAt: DateTime.tryParse((m['created_at'] ?? '').toString()) ??
@@ -168,6 +193,60 @@ class PocketTutorialService {
     return items
         .where((t) => t.category == 'all' || t.category == activeTrack)
         .toList();
+  }
+
+  static Future<bool> publishScreenshotTutorial({
+    required String title,
+    required List<String> imageUrls,
+    String guideText = '',
+    required String category,
+    String version = '',
+  }) async {
+    if (title.trim().isEmpty || imageUrls.isEmpty) return false;
+
+    final now = DateTime.now();
+    final item = TutorialVideoItem(
+      id: 'tut_${now.millisecondsSinceEpoch}',
+      title: title.trim(),
+      youtubeUrl: '',
+      videoId: '',
+      imageUrls: imageUrls,
+      guideText: guideText.trim(),
+      category: category.toLowerCase().trim(),
+      version: version.trim(),
+      createdAt: now,
+    );
+
+    try {
+      final uid = SupaFlow.client.auth.currentUser?.id;
+      await SupaFlow.client.from('reports').insert({
+        if (uid != null && uid.isNotEmpty) 'reporter_id': uid,
+        'content_type': _contentType,
+        'content_id': item.id,
+        'report_type': 'other',
+        'description': item.title,
+        'additional_info': jsonEncode(item.toJson()),
+        'status': 'resolved',
+        'created_at': now.toIso8601String(),
+      });
+    } catch (e) {
+      debugPrint('PocketTutorialService screenshot publish error: $e');
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = await fetchTutorials(adminAll: true);
+      final merged = [
+        item,
+        ...existing.where((e) => e.id != item.id),
+      ];
+      await prefs.setString(
+        _cacheKey,
+        jsonEncode(merged.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {}
+
+    return true;
   }
 
   static Future<bool> publishTutorial({

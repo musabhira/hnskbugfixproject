@@ -476,6 +476,38 @@ class _TutorialChatPageState extends State<TutorialChatPage>
     );
   }
 
+  void _openScreenshotViewer(TutorialVideoItem item, {int initialIndex = 0}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: Text(
+              item.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ),
+          body: PageView.builder(
+            controller: PageController(initialPage: initialIndex),
+            itemCount: item.imageUrls.length,
+            itemBuilder: (_, idx) => InteractiveViewer(
+              child: Center(
+                child: CachedNetworkImage(
+                  imageUrl: item.imageUrls[idx],
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBubble(TutorialVideoItem item) {
     final timeStr =
         '${item.createdAt.hour.toString().padLeft(2, '0')}:${item.createdAt.minute.toString().padLeft(2, '0')}';
@@ -500,8 +532,50 @@ class _TutorialChatPageState extends State<TutorialChatPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Embedded YouTube Video Frame (plays inline right inside the chat bubble on tap!)
-            if (_playingItemId == item.id && _inlineYtController != null)
+            // Embedded YouTube Video Frame OR Screenshot Guide Images
+            if (item.isScreenshotTutorial) ...[
+              if (item.imageUrls.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Column(
+                    children: [
+                      for (int i = 0; i < item.imageUrls.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 6),
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            _openScreenshotViewer(item, initialIndex: i);
+                          },
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 280),
+                            child: CachedNetworkImage(
+                              imageUrl: item.imageUrls[i],
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              placeholder: (_, __) => Container(
+                                height: 180,
+                                color: Colors.black45,
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFF10B981),
+                                  ),
+                                ),
+                              ),
+                              errorWidget: (_, __, ___) => Container(
+                                height: 140,
+                                color: Colors.black54,
+                                child: const Icon(Icons.broken_image_rounded,
+                                    color: Colors.white38, size: 36),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ] else if (_playingItemId == item.id && _inlineYtController != null)
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Column(
@@ -637,6 +711,17 @@ class _TutorialChatPageState extends State<TutorialChatPage>
                 ),
               ],
             ),
+            if (item.guideText.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                item.guideText,
+                style: GoogleFonts.inter(
+                  color: Colors.white70,
+                  fontSize: 12.5,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ],
         ),
       ),

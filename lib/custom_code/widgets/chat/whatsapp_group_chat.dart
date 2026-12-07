@@ -10652,7 +10652,59 @@ Draft: "$draft"''';
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
-        TutorialYoutubePlayerPage.open(context, item: item);
+        if (item.isScreenshotTutorial) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                backgroundColor: Colors.black,
+                appBar: AppBar(
+                  backgroundColor: Colors.black,
+                  foregroundColor: Colors.white,
+                  title: Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                        fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                body: Column(
+                  children: [
+                    Expanded(
+                      child: PageView.builder(
+                        itemCount: item.imageUrls.length,
+                        itemBuilder: (_, idx) => InteractiveViewer(
+                          child: Center(
+                            child: CachedNetworkImage(
+                              imageUrl: item.imageUrls[idx],
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (item.guideText.isNotEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        color: const Color(0xFF0B1120),
+                        child: Text(
+                          item.guideText,
+                          style: GoogleFonts.inter(
+                            color: Colors.white,
+                            fontSize: 13,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        } else {
+          TutorialYoutubePlayerPage.open(context, item: item);
+        }
       },
       child: Container(
         width: 250,
