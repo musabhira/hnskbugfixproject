@@ -33,6 +33,7 @@ import 'painters/citadel_scenic_landscape_painter.dart';
 export 'painters/citadel_scenic_landscape_painter.dart';
 import 'painters/poket_mates_office_painter.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_resident_island_view.dart';
 import 'package:pocket_mates_app/custom_code/widgets/poket_cosmos/poket_cosmos_navigator_page.dart';
@@ -1032,6 +1033,55 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         _transformationController.value = _cameraAnimation!.value;
       });
     _cameraAnimationController.forward(from: 0.0);
+  }
+
+  Future<void> _startCitadelAudioCall() async {
+    HapticFeedback.mediumImpact();
+    final targetUid = widget.neighbor.id.trim();
+    if (targetUid.isEmpty) return;
+    try {
+      final threeMinsAgo =
+          DateTime.now().subtract(const Duration(minutes: 3));
+      final activeRes = await SupaFlow.client
+          .from('friendlist')
+          .select('user_id')
+          .eq('user_id', targetUid)
+          .gte('joined_at', threeMinsAgo.toIso8601String())
+          .limit(1);
+      final isTargetActive = (activeRes as List).isNotEmpty;
+      if (!mounted) return;
+      if (!isTargetActive) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF1E293B),
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              '${widget.neighbor.name} is currently not active. Both users must be online to call.',
+              style: GoogleFonts.outfit(
+                  color: Colors.white, fontWeight: FontWeight.w700),
+            ),
+          ),
+        );
+        return;
+      }
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => NativeWebRTCCallScreen(
+            mode: 'Voice',
+            targetUserId: targetUid,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFFEF4444),
+          content: Text('Unable to check user status: $e'),
+        ),
+      );
+    }
   }
 
   void _openDefenderProfile() {
@@ -5922,6 +5972,40 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                   ),
                 ),
                 const SizedBox(width: 5),
+
+                if (!widget.neighbor.isMe && !widget.isDefenseMode) ...[
+                  Tooltip(
+                    message: 'Audio Call 📞',
+                    child: InkWell(
+                      onTap: _startCitadelAudioCall,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.70),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFF10B981),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF10B981)
+                                  .withValues(alpha: 0.25),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Icon(Icons.call_rounded,
+                              color: Color(0xFF34D399), size: 16),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ],
 
                 // 🛡️ Settings Button for own profile, OR Safety & Options Menu Button for other defenders
                 if (widget.neighbor.isMe || widget.isDefenseMode)
