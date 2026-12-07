@@ -1005,13 +1005,9 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                                           ),
                                           const SizedBox(height: 5),
                                           Text(
-                                            isHouseFull
-                                                ? '👥 $count / 600 • HOUSE FULL'
-                                                : '👥 $count / 400 members',
+                                            '👥 $count members',
                                             style: GoogleFonts.outfit(
-                                              color: isHouseFull
-                                                  ? const Color(0xFFEF4444)
-                                                  : const Color(0xFF34D399),
+                                              color: const Color(0xFF34D399),
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w800,
                                             ),

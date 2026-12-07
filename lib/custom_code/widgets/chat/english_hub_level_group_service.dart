@@ -770,8 +770,8 @@ class EnglishHubLevelGroupService {
     return targetGroup;
   }
 
-  static const int autoAssignSoftCap = 400;
-  static const int manualSwitchHardCap = 600;
+  static const int autoAssignSoftCap = 999999;
+  static const int manualSwitchHardCap = 999999;
 
   static Future<void> saveManualHubSelection({
     required String userId,
@@ -906,54 +906,20 @@ class EnglishHubLevelGroupService {
     String targetGroupId = '';
     String targetGroupName = targetBaseName;
     try {
-      // Check all existing sharded rooms for this track (e.g. 'Arabic Hub', 'Arabic Hub 2', ...)
-      final existingRooms = await _supabase
+      // Find base room for this track (e.g. 'English Hub', 'Arabic Hub', 'German Hub', 'PSC Hub')
+      final exactRoom = await _supabase
           .from('groups')
           .select('id, name, active_member_count')
-          .ilike('name', '$targetBaseName%')
-          .order('created_at', ascending: true);
-      final rooms = List<Map<String, dynamic>>.from(existingRooms as List);
+          .eq('name', targetBaseName)
+          .order('created_at', ascending: true)
+          .limit(1);
+      final rooms = List<Map<String, dynamic>>.from(exactRoom as List);
 
-      // Check if user is already an active member of one of these rooms (below hard cap)
       if (rooms.isNotEmpty) {
-        final roomIds = rooms.map((r) => r['id'].toString()).toList();
-        final activeMembership = await _supabase
-            .from('group_members')
-            .select('group_id')
-            .eq('user_id', userId)
-            .eq('is_active', true)
-            .filter('group_id', 'in', '(${roomIds.join(',')})')
-            .limit(1);
-        if ((activeMembership as List).isNotEmpty) {
-          final currentGid = activeMembership.first['group_id'].toString();
-          final matchedRoom = rooms.firstWhere(
-            (r) => r['id'].toString() == currentGid,
-            orElse: () => rooms.first,
-          );
-          final cnt = (matchedRoom['active_member_count'] as num?)?.toInt() ?? 0;
-          if (cnt < manualSwitchHardCap) {
-            targetGroupId = currentGid;
-            targetGroupName = matchedRoom['name'].toString();
-          }
-        }
-      }
-
-      // Otherwise find first room with < 400 active members, or auto-create Room N+1
-      if (targetGroupId.isEmpty) {
-        for (final r in rooms) {
-          final cnt = (r['active_member_count'] as num?)?.toInt() ?? 0;
-          if (cnt < autoAssignSoftCap) {
-            targetGroupId = r['id'].toString();
-            targetGroupName = r['name'].toString();
-            break;
-          }
-        }
-      }
-
-      if (targetGroupId.isEmpty) {
-        final nextIndex = rooms.length + 1;
-        targetGroupName =
-            rooms.isEmpty ? targetBaseName : '$targetBaseName $nextIndex';
+        targetGroupId = rooms.first['id'].toString();
+        targetGroupName = rooms.first['name'].toString();
+      } else {
+        targetGroupName = targetBaseName;
         final inserted = await _supabase
             .from('groups')
             .insert({
@@ -1047,12 +1013,11 @@ class EnglishHubLevelGroupService {
     final Set<String> seenGroupIds = {};
 
     try {
-      // Fetch all sharded Hub groups across English, Arabic, German, and PSC
-      // (Room 2, 3... only appear after a room reaches 400 active members)
+      // Fetch only the 4 main Hub groups: English Hub, Arabic Hub, German Hub, PSC Hub
       final trackRes = await _supabase
           .from('groups')
           .select('id, name, description, active_member_count')
-          .or('name.ilike.English Hub%,name.ilike.Arabic Hub%,name.ilike.German Hub%,name.ilike.PSC Hub%')
+          .inFilter('name', ['English Hub', 'Arabic Hub', 'German Hub', 'PSC Hub'])
           .order('created_at', ascending: true);
 
       final List<Map<String, dynamic>> shardedRows =
@@ -1169,7 +1134,7 @@ class EnglishHubLevelGroupService {
           item['memberCount'] = cnt;
           item['softCap'] = autoAssignSoftCap;
           item['hardCap'] = manualSwitchHardCap;
-          item['isHouseFull'] = cnt >= manualSwitchHardCap;
+          item['isHouseFull'] = false;
           item['isJoined'] = joinedGroupIds.contains(gid);
         }
       }
@@ -1191,30 +1156,6 @@ class EnglishHubLevelGroupService {
       return {'success': false, 'error': 'Invalid user or group'};
     }
     try {
-      final existingSelf = await _supabase
-          .from('group_members')
-          .select('id')
-          .eq('group_id', groupId)
-          .eq('user_id', userId)
-          .eq('is_active', true)
-          .maybeSingle();
-
-      final grpRow = await _supabase
-          .from('groups')
-          .select('active_member_count')
-          .eq('id', groupId)
-          .maybeSingle();
-      final currentCount =
-          (grpRow?['active_member_count'] as num?)?.toInt() ?? 0;
-      if (existingSelf == null && currentCount >= manualSwitchHardCap) {
-        return {
-          'success': false,
-          'houseFull': true,
-          'error':
-              'House Full ($currentCount/$manualSwitchHardCap)! Please pick another room.',
-        };
-      }
-
       await _leaveSameCategoryOtherHubGroups(userId, groupId, groupName);
       await _ensureActiveMemberRow(
           userId: userId, profileId: profileId, groupId: groupId);

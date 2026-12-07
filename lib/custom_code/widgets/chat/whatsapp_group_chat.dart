@@ -219,6 +219,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   bool _isShuffling = false;
 
   bool _isAdminBlockedFromHub = false;
+  bool _isAdminOnlyChat = false;
 
   bool get _isPersonalChat =>
       _currentGroupId.startsWith('p:') ||
@@ -1675,6 +1676,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         _groupMembers = members;
         _userRole = myMember['role'] ?? 'member';
       });
+      await _fetchGroupAdminZoneLock();
     } catch (e) {
       debugPrint('Error fetching members: $e');
     }
@@ -6265,61 +6267,22 @@ Draft: "$draft"''';
                     ),
                   ],
                 ],
-                if (_isEnglishHubGroup) ...[
-                  // 🎲 MINIMAL IN-PLACE SHUFFLE BUTTON (User Audio Directive: No page route change, in-place reload with smooth feedback)
+                if (_isCurrentUserAdmin && !widget.groupId.startsWith('p:'))
                   IconButton(
-                    icon: const Icon(Icons.casino_rounded,
-                        color: Color(0xFFFFD600), size: 22),
-                    tooltip: 'Shuffle English Hub Room 🎲',
-                    onPressed: _isShuffling
-                        ? null
-                        : () async {
-                            HapticFeedback.mediumImpact();
-                            final isStudent = PocketKidsService.isStudentWorld;
-                            safeSetState(() {
-                              _isShuffling = true;
-                            });
-
-                            try {
-                              final newGroup = await EnglishHubLevelGroupService
-                                  .shuffleAndAssignEnglishHubGroup(
-                                userId: _currentUserId,
-                                isStudentMode: isStudent,
-                                isPscMode: PocketLearningTrackService.isPsc,
-                                isGermanMode: PocketLearningTrackService.isGerman,
-                                forceNewRoom: true,
-                                currentGroupId: _currentGroupId,
-                              );
-
-                              // In-place identity switch without route replacement!
-                              safeSetState(() {
-                                _currentGroupId = newGroup.groupId;
-                                _currentGroupName = newGroup.groupName;
-                              });
-
-                              InAppNotificationService.currentActiveChatId =
-                                  _currentGroupId;
-                              // Invalidate & refresh chat messages provider for this group
-                              ref.invalidate(
-                                  chatMessagesProvider(_currentGroupId));
-                              _fetchMembers();
-
-                              // Smooth visual transition delay
-                              await Future.delayed(
-                                  const Duration(milliseconds: 300));
-                            } catch (e) {
-                              debugPrint(
-                                  'Error shuffling English Hub in-place: $e');
-                            } finally {
-                              if (mounted) {
-                                safeSetState(() {
-                                  _isShuffling = false;
-                                });
-                              }
-                            }
-                          },
+                    icon: Icon(
+                      _isAdminOnlyChat
+                          ? Icons.lock_rounded
+                          : Icons.lock_open_rounded,
+                      color: _isAdminOnlyChat
+                          ? const Color(0xFFFFFC00)
+                          : Colors.white70,
+                      size: 20,
+                    ),
+                    tooltip: _isAdminOnlyChat
+                        ? 'Unlock Chat (Admin Zone ON)'
+                        : 'Lock Chat (Admin Zone)',
+                    onPressed: _toggleAdminZoneLock,
                   ),
-                ],
                 if (_isIslandNeighborsGroup)
                   IconButton(
                     icon: const Icon(Icons.public_rounded,
@@ -11696,6 +11659,36 @@ Draft: "$draft"''';
       );
     }
 
+    if (!widget.groupId.startsWith('p:') &&
+        _isAdminOnlyChat &&
+        !_isCurrentUserAdmin) {
+      return SafeArea(
+        top: false,
+        bottom: true,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          color: const Color(0xFF0E1621),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.lock_rounded,
+                  color: Color(0xFFFFFC00), size: 17),
+              const SizedBox(width: 8),
+              Text(
+                'Admin Zone — Only Admins can send messages',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFFFFFC00),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     // Instagram-style messaging: Users can send messages freely even if Mates Request is pending
 
     final inputOuterBg =
@@ -13215,6 +13208,41 @@ Draft: "$draft"''';
   }
 
   // ... (Keep existing helper methods like _showGroupInfo, _pickAndSendImage)
+  Future<void> _fetchGroupAdminZoneLock() async {
+    if (widget.groupId.startsWith('p:')) return;
+    try {
+      final row = await _supabase
+          .from('groups')
+          .select('is_admin_only_chat')
+          .eq('id', _currentGroupId)
+          .maybeSingle();
+      if (row != null && mounted) {
+        safeSetState(() {
+          _isAdminOnlyChat = row['is_admin_only_chat'] == true;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleAdminZoneLock() async {
+    if (!_isCurrentUserAdmin || widget.groupId.startsWith('p:')) return;
+    HapticFeedback.mediumImpact();
+    final nextVal = !_isAdminOnlyChat;
+    safeSetState(() => _isAdminOnlyChat = nextVal);
+    try {
+      await _supabase
+          .from('groups')
+          .update({'is_admin_only_chat': nextVal})
+          .eq('id', _currentGroupId);
+      _showSnackBar(nextVal
+          ? '🔒 Admin Zone ON — Only Admins can send messages'
+          : '🔓 Chat Unlocked — Members can send messages');
+    } catch (e) {
+      safeSetState(() => _isAdminOnlyChat = !nextVal);
+      _showErrorSnackBar('Failed to update Admin Zone: $e');
+    }
+  }
+
   void _showGroupInfo() {
     if (widget.groupId.startsWith('p:') && !_isPocketCoupleGroup) {
       final rawTarget = widget.groupId.substring(2);
@@ -13287,6 +13315,7 @@ Draft: "$draft"''';
       }
       return;
     }
+    bool showAllMembers = false;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -13517,15 +13546,58 @@ Draft: "$draft"''';
                       ),
                     ],
 
-                    // Participants Section
-                    Builder(builder: (context) {
+                    // Participants Section (Shortened with More button)
+                    StatefulBuilder(builder: (context, setExpandState) {
                       final hubRobots = _isEnglishHubGroup
                           ? PocketRobotService.getRobotsForLevelBracket(
                               _hubMinLevel, _hubMaxLevel)
                           : <PocketRobot>[];
+                      final visibleMembers = showAllMembers
+                          ? _groupMembers
+                          : _groupMembers.take(8).toList();
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (_isCurrentUserAdmin &&
+                              !widget.groupId.startsWith('p:')) ...[
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              decoration: BoxDecoration(
+                                color: infoTheme.cardColor,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: _isAdminOnlyChat
+                                      ? const Color(0xFFFFFC00)
+                                      : Colors.white12,
+                                ),
+                              ),
+                              child: SwitchListTile(
+                                activeThumbColor: const Color(0xFFFFFC00),
+                                title: Text(
+                                  '🔒 Admin Zone (Lock Chat)',
+                                  style: GoogleFonts.outfit(
+                                    color: infoTheme.textColor,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  _isAdminOnlyChat
+                                      ? 'Locked: Text, mic & tools hidden for members'
+                                      : 'Unlocked: All members can send messages',
+                                  style: GoogleFonts.inter(
+                                    color: infoTheme.subTextColor,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                                value: _isAdminOnlyChat,
+                                onChanged: (_) async {
+                                  await _toggleAdminZoneLock();
+                                  setExpandState(() {});
+                                },
+                              ),
+                            ),
+                          ],
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -13539,7 +13611,7 @@ Draft: "$draft"''';
                                     color: infoTheme.subTextColor,
                                     fontWeight: FontWeight.bold),
                               ),
-                              if (_userRole == 'admin')
+                              if (_isCurrentUserAdmin)
                                 IconButton(
                                   icon: Icon(Icons.search,
                                       color: infoTheme.subTextColor),
@@ -13565,7 +13637,7 @@ Draft: "$draft"''';
                                 _showAddMemberDialog();
                               },
                             ),
-                          ..._groupMembers.map((member) {
+                          ...visibleMembers.map((member) {
                             final profile = member['profile'];
                             final isMemberAdmin = member['role'] == 'admin';
                             final isMe = member['user_id'] == _currentUserId;
@@ -13694,6 +13766,36 @@ Draft: "$draft"''';
                               },
                             );
                           }),
+                          if (!showAllMembers && _groupMembers.length > 8)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    HapticFeedback.selectionClick();
+                                    setExpandState(() => showAllMembers = true);
+                                  },
+                                  icon: const Icon(Icons.expand_more_rounded,
+                                      size: 18),
+                                  label: Text(
+                                    'More (${_groupMembers.length - 8} more members)',
+                                    style: GoogleFonts.outfit(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: infoTheme.accent,
+                                    side: BorderSide(
+                                        color: infoTheme.accent
+                                            .withValues(alpha: 0.45)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
 
                           // 🤖 AI Mates Section for English Hub
                           if (hubRobots.isNotEmpty) ...[
