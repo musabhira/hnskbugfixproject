@@ -109,8 +109,7 @@ class PocketTutorialService {
   static const String _cacheKey = 'pm_official_tutorials_cache_v1';
   static const String _contentType = 'course';
 
-  static bool isTutorialId(String? id) =>
-      id != null && id.trim() == tutorialId;
+  static bool isTutorialId(String? id) => id != null && id.trim() == tutorialId;
 
   static String extractYoutubeVideoId(String url) {
     final trimmed = url.trim();
@@ -145,7 +144,7 @@ class PocketTutorialService {
           .from('reports')
           .select('id, content_id, description, additional_info, created_at')
           .eq('content_type', _contentType)
-          .like('content_id', 'tut_%')
+          .or('content_id.like.tut_%,content_id.like.guide_%')
           .neq('status', 'dismissed')
           .order('created_at', ascending: false)
           .limit(100);
@@ -156,7 +155,8 @@ class PocketTutorialService {
         if (rawInfo.isNotEmpty) {
           try {
             final map = Map<String, dynamic>.from(jsonDecode(rawInfo) as Map);
-            map['id'] ??= row['content_id']?.toString() ?? row['id']?.toString();
+            map['id'] ??=
+                row['content_id']?.toString() ?? row['id']?.toString();
             map['created_at'] ??= row['created_at']?.toString();
             items.add(TutorialVideoItem.fromJson(map));
           } catch (_) {}
@@ -206,7 +206,7 @@ class PocketTutorialService {
 
     final now = DateTime.now();
     final item = TutorialVideoItem(
-      id: 'tut_${now.millisecondsSinceEpoch}',
+      id: 'guide_${now.millisecondsSinceEpoch}',
       title: title.trim(),
       youtubeUrl: '',
       videoId: '',
@@ -260,7 +260,7 @@ class PocketTutorialService {
 
     final now = DateTime.now();
     final item = TutorialVideoItem(
-      id: 'tut_${now.millisecondsSinceEpoch}',
+      id: 'guide_${now.millisecondsSinceEpoch}',
       title: title.trim(),
       youtubeUrl: youtubeUrl.trim(),
       videoId: videoId,
