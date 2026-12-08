@@ -2909,6 +2909,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
       );
     }
 
+    final groupsCount = conversations.where((c) => c.isGroup).length;
+    final unreadCount = conversations.where((c) => c.unreadCount > 0).length;
+
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -2932,6 +2935,22 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
               ),
               const SizedBox(width: 6),
               buildMinimalPill(label: 'Tools', index: 9),
+              const SizedBox(width: 6),
+              buildMinimalPill(
+                label: 'Groups',
+                index: 5,
+                badgeCount: groupsCount,
+              ),
+              const SizedBox(width: 6),
+              buildMinimalPill(
+                label: 'Unread',
+                index: 4,
+                badgeCount: unreadCount,
+              ),
+              const SizedBox(width: 6),
+              buildMinimalPill(label: 'Invite', index: 7),
+              const SizedBox(width: 6),
+              buildMinimalPill(label: 'Mates Rank', index: 8),
               const SizedBox(width: 6),
               buildMinimalPill(label: 'All', index: 10),
             ],
