@@ -567,9 +567,21 @@ class PocketLearningTrackService {
           .from('profile')
           .update({
             'avatar_config': cfg,
-            if (highest.level > prevDay) 'learning_day': highest.level,
+            if (highest.level > prevDay) ...{
+              'learning_day': highest.level,
+              'level': highest.level,
+            },
           })
           .or('user_id.eq.$uid,id.eq.$uid');
+      if (highest.level > prevDay) {
+        await SupaFlow.client
+            .from('pocket_homes')
+            .update({
+              'day': highest.level,
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('user_id', uid);
+      }
     } catch (_) {}
   }
 }

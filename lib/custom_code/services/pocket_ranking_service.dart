@@ -279,38 +279,30 @@ class PocketRankingService {
     return null;
   }
 
-  /// 🔒 Resolves a user's verified course day/level so inflated learning_day
-  /// values without corresponding level or track_levels progress cannot show fake high levels.
+  /// Resolves a user's highest verified course day/level across learning_day,
+  /// profile.level, and all 5 track_levels so Global Ranking & Attacking Profile match.
   static int _resolveVerifiedCourseDay(Map<String, dynamic> row) {
     final learningDay = (row['learning_day'] as num?)?.toInt() ??
         (row['learning_stage'] as num?)?.toInt() ??
         1;
     final profileLevel = (row['level'] as num?)?.toInt() ?? 1;
 
-    int? maxTrackLevel;
+    int maxTrackLevel = 1;
     final avatarConfig = row['avatar_config'];
     if (avatarConfig is Map) {
       final trackLevels = avatarConfig['track_levels'];
       if (trackLevels is Map && trackLevels.isNotEmpty) {
-        int best = 1;
         for (final val in trackLevels.values) {
-          final parsed = (val is num) ? val.toInt() : int.tryParse(val.toString());
-          if (parsed != null && parsed > best) {
-            best = parsed;
+          final parsed =
+              (val is num) ? val.toInt() : int.tryParse(val.toString());
+          if (parsed != null && parsed > maxTrackLevel) {
+            maxTrackLevel = parsed;
           }
         }
-        maxTrackLevel = best;
       }
     }
 
-    if (maxTrackLevel != null) {
-      final verifiedMax = math.max(maxTrackLevel, profileLevel);
-      return learningDay.clamp(1, verifiedMax);
-    }
-    if (profileLevel <= 1) {
-      return 1;
-    }
-    return math.min(learningDay, profileLevel).clamp(1, 91);
+    return math.max(learningDay, math.max(profileLevel, maxTrackLevel)).clamp(1, 91);
   }
 
   /// 👤 Fetch Pure Humans Leaderboard (ALL Users in Supabase profile table, #1 to #N)
