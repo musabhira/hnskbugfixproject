@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
@@ -106,6 +107,13 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
             : (isHi
                 ? 'HINDI 21-DAY TRACK'
                 : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK')));
+    final dailyUpdateLabel = isPsc
+        ? 'Daily Update • PSC Master'
+        : (isAr
+            ? 'Daily Update • Arabic'
+            : (isHi
+                ? 'Daily Update • Hindi'
+                : (isDe ? 'Daily Update • German Master' : 'Daily Update • English')));
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),
@@ -114,6 +122,87 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFF064E3B).withValues(alpha: 0.92),
+                  const Color(0xFF065F46).withValues(alpha: 0.85),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: const Color(0xFF10B981).withValues(alpha: 0.65),
+                width: 1.2,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dailyUpdateLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF6EE7B7),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: InkWell(
+                    onTap: () async {
+                      HapticFeedback.lightImpact();
+                      final uri = Uri.parse(
+                        'https://wa.me/919746358192?text=${Uri.encodeComponent('Hi Admin, I need support regarding $dailyUpdateLabel on PoketMates.')}',
+                      );
+                      await launchUrl(uri,
+                          mode: LaunchMode.externalApplication);
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF25D366).withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color:
+                              const Color(0xFF25D366).withValues(alpha: 0.65),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.chat_rounded,
+                              color: Color(0xFF4ADE80), size: 14),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Admin Connect Support (WhatsApp)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           GestureDetector(
             onTap: () {
               HapticFeedback.selectionClick();

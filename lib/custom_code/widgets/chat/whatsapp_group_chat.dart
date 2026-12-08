@@ -250,8 +250,8 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     if (_isKidMode)
       return false; // Strict separation: Kids mode has NO English Hub!
     final name = _currentGroupName.toLowerCase().trim();
-    if (name == 'public group') {
-      return false; // Public Group is Admin-only broadcast — NEVER trigger robots!
+    if (name == 'public group' || name == 'announcement group') {
+      return false; // Announcement Group is Admin-only broadcast — NEVER trigger robots!
     }
     final id = _currentGroupId.toLowerCase();
     return name.contains('english hub') ||
@@ -5810,9 +5810,23 @@ Draft: "$draft"''';
                                             ),
                                           ),
                                         )
-                                      : (widget.groupImage != null &&
-                                              widget.groupImage!
-                                                  .startsWith('http')
+                                      : (_currentGroupName.trim().toLowerCase() ==
+                                                  'announcement group' ||
+                                              _currentGroupName
+                                                      .trim()
+                                                      .toLowerCase() ==
+                                                  'public group')
+                                          ? ClipOval(
+                                              child: Image.asset(
+                                                'assets/images/pocket_mates_logo.png',
+                                                width: 34,
+                                                height: 34,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            )
+                                          : (widget.groupImage != null &&
+                                                  widget.groupImage!
+                                                      .startsWith('http')
                                           ? CircleAvatar(
                                               radius: 17,
                                               backgroundColor: Colors.grey[800],
@@ -11692,10 +11706,12 @@ Draft: "$draft"''';
       );
     }
 
-    // 📢 Public Group: Only Master Admin (musabthonippadam@gmail.com) can type/send messages.
+    // 📢 Announcement Group: Only Master Admin (musabthonippadam@gmail.com) can type/send messages, images & tools.
     // All other users see a clean read-only announcement footer instead of a text field.
+    final String lowerGroupName = widget.groupName.trim().toLowerCase();
     final bool isPublicBroadcastGroup =
-        widget.groupName.trim().toLowerCase() == 'public group';
+        lowerGroupName == 'announcement group' ||
+            lowerGroupName == 'public group';
     if (isPublicBroadcastGroup && !AdminAuthService.isCurrentMasterAdmin()) {
       return SafeArea(
         top: false,
@@ -11714,7 +11730,7 @@ Draft: "$draft"''';
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Public Announcements • Only Admin can send messages',
+                  'Announcement Group • Only Admin can send messages',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.outfit(
                     color: Colors.white70,
@@ -12054,9 +12070,12 @@ Draft: "$draft"''';
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                   if (!_isEnglishHubGroup)
                     _buildAttachOption(Icons.local_fire_department_rounded,
                         const Color(0xFFFF8A00), 'Snap 🔥', () {
@@ -12105,6 +12124,7 @@ Draft: "$draft"''';
                       _sendPocketTalkInvite();
                     }),
                 ],
+              ),
               ),
             ],
           ),

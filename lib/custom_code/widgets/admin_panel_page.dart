@@ -22836,7 +22836,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '📢 Public Group Mode (Community Default)',
+                        '📢 Announcement Group Mode (Community Default)',
                         style: GoogleFonts.outfit(
                           color: Colors.white,
                           fontSize: 17,
@@ -22845,7 +22845,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'When ON, tapping the Community Hub tab opens Public Group by default (Read-only for users; only Master Admin can send messages). Users can still switch via top-right 3-dots, and returning to Community tab resets to Public Group.',
+                        'When ON, tapping the Community Hub tab opens Announcement Group by default (Read-only for users; only Master Admin can send messages). Users can still switch via top-right 3-dots, and returning to Community tab resets to Announcement Group.',
                         style: GoogleFonts.inter(
                             color: Colors.white60, fontSize: 12.5, height: 1.4),
                       ),
@@ -22854,7 +22854,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                         contentPadding: EdgeInsets.zero,
                         activeThumbColor: const Color(0xFFFFB300),
                         title: Text(
-                          'Enable Public Group Default',
+                          'Enable Announcement Group Default',
                           style: GoogleFonts.outfit(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
@@ -22863,7 +22863,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                         ),
                         subtitle: Text(
                           _publicGroupMode
-                              ? 'LIVE: Community tab defaults to Public Group 📢'
+                              ? 'LIVE: Community tab defaults to Announcement Group 📢'
                               : 'OFF (Default): Community tab opens normal Track Hub',
                           style: GoogleFonts.inter(
                             color: _publicGroupMode
@@ -22885,8 +22885,8 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                                   : const Color(0xFF1E293B),
                               content: Text(
                                 val
-                                    ? '📢 Public Group Mode ON — Community tab defaults to Public Group!'
-                                    : '🌐 Public Group Mode OFF — Normal Track Hubs restored',
+                                    ? '📢 Announcement Group Mode ON — Community tab defaults to Announcement Group!'
+                                    : '🌐 Announcement Group Mode OFF — Normal Track Hubs restored',
                                 style: GoogleFonts.outfit(
                                   color: val ? Colors.black : Colors.white,
                                   fontWeight: FontWeight.w800,

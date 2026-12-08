@@ -11,7 +11,8 @@ import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config
 class PocketPublicGroupControlService {
   PocketPublicGroupControlService._();
 
-  static const String publicGroupName = 'Public Group';
+  static const String publicGroupName = 'Announcement Group';
+  static const String legacyPublicGroupName = 'Public Group';
   static const String _flagContentId = 'feature_flag_public_group_mode';
   static const String _prefKey = 'pm_public_group_mode_enabled';
 
@@ -870,8 +871,9 @@ class EnglishHubLevelGroupService {
   }
 
   static String _hubPrefixForName(String groupName) {
-    if (groupName == PocketPublicGroupControlService.publicGroupName) {
-      return 'Public Group';
+    if (groupName == PocketPublicGroupControlService.publicGroupName ||
+        groupName == PocketPublicGroupControlService.legacyPublicGroupName) {
+      return 'Announcement Group';
     }
     if (groupName.startsWith('Arabic Hub')) return 'Arabic Hub%';
     if (groupName.startsWith('German Hub')) return 'German Hub%';
@@ -944,7 +946,8 @@ class EnglishHubLevelGroupService {
         maxLevel: 90,
         stageTitle: mName,
         tagBadge: 'Selected Hub',
-        iconEmoji: mName == PocketPublicGroupControlService.publicGroupName
+        iconEmoji: (mName == PocketPublicGroupControlService.publicGroupName ||
+                mName == PocketPublicGroupControlService.legacyPublicGroupName)
             ? '📢'
             : (mName.contains('Arabic')
                 ? '🇸🇦'
@@ -956,26 +959,40 @@ class EnglishHubLevelGroupService {
       );
     }
 
-    // 📢 Public Group Mode override: when Admin enables Public Mode and no temporary
-    // manual hub is chosen for this visit, route straight into 'Public Group'.
+    // 📢 Announcement Group Mode override: when Admin enables Public Mode and no temporary
+    // manual hub is chosen for this visit, route straight into 'Announcement Group'.
     if (PocketPublicGroupControlService.publicModeEnabledNotifier.value) {
       String pubGroupId = '';
       try {
         final pubRows = await _supabase
             .from('groups')
             .select('id, name')
-            .eq('name', PocketPublicGroupControlService.publicGroupName)
+            .inFilter('name', [
+              PocketPublicGroupControlService.publicGroupName,
+              PocketPublicGroupControlService.legacyPublicGroupName,
+            ])
             .order('created_at', ascending: true)
             .limit(1);
         final list = List<Map<String, dynamic>>.from(pubRows as List);
         if (list.isNotEmpty) {
           pubGroupId = list.first['id'].toString();
+          if (list.first['name']?.toString() !=
+              PocketPublicGroupControlService.publicGroupName) {
+            try {
+              await _supabase.from('groups').update({
+                'name': PocketPublicGroupControlService.publicGroupName,
+                'description':
+                    'Official Announcements (Master Admin Broadcast)',
+              }).eq('id', pubGroupId);
+            } catch (_) {}
+          }
         } else {
           final inserted = await _supabase
               .from('groups')
               .insert({
                 'name': PocketPublicGroupControlService.publicGroupName,
-                'description': 'Official Public Announcements (Admin Broadcast)',
+                'description':
+                    'Official Announcements (Master Admin Broadcast)',
                 'created_by': userId,
                 'is_public': true,
                 'is_active': true,
@@ -984,11 +1001,11 @@ class EnglishHubLevelGroupService {
               .single();
           pubGroupId = inserted['id'].toString();
         }
-        // Do NOT register Public Group in _knownHubGroupIds so robots never auto-reply there!
+        // Do NOT register Announcement Group in _knownHubGroupIds so robots never auto-reply there!
         await _ensureActiveMemberRow(
             userId: userId, profileId: profileId, groupId: pubGroupId);
       } catch (e) {
-        debugPrint('Error joining Public Group: $e');
+        debugPrint('Error joining Announcement Group: $e');
       }
       if (pubGroupId.isNotEmpty) {
         return EnglishHubLevelGroup(
@@ -997,7 +1014,7 @@ class EnglishHubLevelGroupService {
           groupName: PocketPublicGroupControlService.publicGroupName,
           minLevel: 1,
           maxLevel: 90,
-          stageTitle: 'Public Group',
+          stageTitle: 'Announcement Group',
           tagBadge: 'Official Broadcast',
           iconEmoji: '📢',
         );
@@ -1156,12 +1173,13 @@ class EnglishHubLevelGroupService {
     final Set<String> seenGroupIds = {};
 
     try {
-      // Fetch the 5 main Hub groups + Public Group
+      // Fetch the 5 main Hub groups + Announcement Group
       final trackRes = await _supabase
           .from('groups')
           .select('id, name, description, active_member_count')
           .inFilter('name', [
             PocketPublicGroupControlService.publicGroupName,
+            PocketPublicGroupControlService.legacyPublicGroupName,
             'English Hub (All Learners • Lvl 1 - 90)',
             'English Hub',
             'Arabic Hub',
@@ -1183,13 +1201,13 @@ class EnglishHubLevelGroupService {
             (r) => (r['name']?.toString() ?? '') == 'English Hub');
       }
 
-      // Ensure at least 1 base room exists for Public Group, English, Arabic, German, PSC, and Hindi
+      // Ensure at least 1 base room exists for Announcement Group, English, Arabic, German, PSC, and Hindi
       const baseDefs = [
         {
-          'name': 'Public Group',
-          'category': 'Public',
+          'name': 'Announcement Group',
+          'category': 'Announcement',
           'emoji': '📢',
-          'desc': 'Official Public Announcements (Admin Broadcast)',
+          'desc': 'Official Announcements (Master Admin Broadcast)',
         },
         {
           'name': 'English Hub (All Learners • Lvl 1 - 90)',
@@ -1252,8 +1270,9 @@ class EnglishHubLevelGroupService {
         if (gid.isEmpty || seenGroupIds.contains(gid)) continue;
         if (name.contains('(Lvl') &&
             name != 'English Hub (All Learners • Lvl 1 - 90)') continue;
-        final cat = name == PocketPublicGroupControlService.publicGroupName
-            ? 'Public'
+        final cat = (name == PocketPublicGroupControlService.publicGroupName ||
+                name == PocketPublicGroupControlService.legacyPublicGroupName)
+            ? 'Announcement'
             : (name.startsWith('Arabic')
                 ? 'Arabic'
                 : (name.startsWith('German')
@@ -1265,7 +1284,7 @@ class EnglishHubLevelGroupService {
         if (seenCategories.contains(cat)) continue;
         seenCategories.add(cat);
         seenGroupIds.add(gid);
-        final emoji = cat == 'Public'
+        final emoji = cat == 'Announcement'
             ? '📢'
             : (cat == 'Arabic'
                 ? '🇸🇦'
@@ -1277,7 +1296,9 @@ class EnglishHubLevelGroupService {
         final cnt = (row['active_member_count'] as num?)?.toInt() ?? 0;
         items.add({
           'groupId': gid,
-          'groupName': name,
+          'groupName': cat == 'Announcement'
+              ? PocketPublicGroupControlService.publicGroupName
+              : name,
           'category': cat,
           'emoji': emoji,
           'subtitle': row['description']?.toString() ?? '$cat Community Hub',

@@ -784,7 +784,7 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
   Widget build(BuildContext context) {
     const categories = [
       'All',
-      'Public',
+      'Announcement',
       'English',
       'Arabic',
       'German',
@@ -962,7 +962,19 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                                         borderRadius:
                                             BorderRadius.circular(12),
                                       ),
-                                      child: Text(emoji,
+                                      child: (gName == 'Announcement Group' ||
+                                              gName == 'Public Group')
+                                          ? ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              child: Image.asset(
+                                                'assets/images/pocket_mates_logo.png',
+                                                width: 34,
+                                                height: 34,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            )
+                                          : Text(emoji,
                                           style: const TextStyle(fontSize: 21)),
                                     ),
                                     const SizedBox(width: 12),
