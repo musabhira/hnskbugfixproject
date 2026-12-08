@@ -2824,80 +2824,86 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
         .where((c) => PocketRobotService.isRobotId(c.id) && c.unreadCount > 0)
         .fold<int>(0, (sum, c) => sum + c.unreadCount);
 
+    final validPendingRequests = _pendingRequests.where((r) {
+      final sId =
+          r['sender_id']?.toString() ?? r['source_id']?.toString() ?? '';
+      return sId.isNotEmpty && !_localMateIds.contains(sId);
+    }).length;
+    final totalIncomingRequests = validPendingRequests +
+        _pendingIncomingPacts.length +
+        _pendingFightChallenges.length +
+        _pendingAttacks.length;
+
     Widget buildMinimalPill({
       required String label,
       required int index,
       int badgeCount = 0,
     }) {
       final isSelected = _chatCategoryFilterIndex == index;
-      return Expanded(
-        child: GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() {
-              _chatCategoryFilterIndex = index;
-            });
-            ref.read(conversationsProvider.notifier).refreshNow();
-            _loadPendingRequests();
-            _refreshPocketTalkPeers();
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
-            decoration: BoxDecoration(
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _chatCategoryFilterIndex = index;
+          });
+          ref.read(conversationsProvider.notifier).refreshNow();
+          _loadPendingRequests();
+          _refreshPocketTalkPeers();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 6.5, horizontal: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFFFFFC00)
+                : (isDark
+                    ? const Color(0xFF1A1D24)
+                    : const Color(0xFFF3F4F6)),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
               color: isSelected
                   ? const Color(0xFFFFFC00)
-                  : (isDark
-                      ? const Color(0xFF1A1D24)
-                      : const Color(0xFFF3F4F6)),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: isSelected
-                    ? const Color(0xFFFFFC00)
-                    : (isDark ? Colors.white10 : Colors.black12),
-                width: 0.9,
-              ),
+                  : (isDark ? Colors.white10 : Colors.black12),
+              width: 0.9,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                style: GoogleFonts.outfit(
+                  color: isSelected
+                      ? Colors.black
+                      : (isDark ? Colors.white70 : Colors.black87),
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: isSelected ? Colors.black : const Color(0xFFEF4444),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    '$badgeCount',
                     style: GoogleFonts.outfit(
                       color: isSelected
-                          ? Colors.black
-                          : (isDark ? Colors.white70 : Colors.black87),
-                      fontSize: 11.5,
-                      fontWeight:
-                          isSelected ? FontWeight.w800 : FontWeight.w600,
+                          ? const Color(0xFFFFFC00)
+                          : Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                if (badgeCount > 0) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '$badgeCount',
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
         ),
       );
@@ -2906,20 +2912,30 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-        child: Row(
-          children: [
-            buildMinimalPill(label: 'Humans', index: 0),
-            const SizedBox(width: 6),
-            buildMinimalPill(
-              label: 'Robots',
-              index: 1,
-              badgeCount: robotsUnreadCount,
-            ),
-            const SizedBox(width: 6),
-            buildMinimalPill(label: 'Tools', index: 9),
-            const SizedBox(width: 6),
-            buildMinimalPill(label: 'All', index: 10),
-          ],
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              buildMinimalPill(label: 'Humans', index: 0),
+              const SizedBox(width: 6),
+              buildMinimalPill(
+                label: 'Requests',
+                index: 3,
+                badgeCount: totalIncomingRequests,
+              ),
+              const SizedBox(width: 6),
+              buildMinimalPill(
+                label: 'Robots',
+                index: 1,
+                badgeCount: robotsUnreadCount,
+              ),
+              const SizedBox(width: 6),
+              buildMinimalPill(label: 'Tools', index: 9),
+              const SizedBox(width: 6),
+              buildMinimalPill(label: 'All', index: 10),
+            ],
+          ),
         ),
       ),
     );
@@ -5936,10 +5952,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
               ],
             ] else ...[
               // Standard View (No Search Query)
-              // Category Filter Chips (All, Unread, Requests, Mates)
-              SliverToBoxAdapter(
-                child: _buildChatCategoryFilterChips(combined),
-              ),
+              _buildAllTabChatActionButtons(isDark),
+              _buildMinimalHomeCategoryBar(isDark, combined),
 
               if (_chatCategoryFilterIndex == 3) ...[
                 // Requests View (Strangers, Marketplace inquiries, Anonymous chat requests)
@@ -5965,8 +5979,6 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                     _chatCategoryFilterIndex == 1 ||
                     _chatCategoryFilterIndex == 9 ||
                     _chatCategoryFilterIndex == 10) ...[
-                  _buildAllTabChatActionButtons(isDark),
-                  _buildMinimalHomeCategoryBar(isDark, filteredConversations),
                   _buildVibeUploadStatusTile(isDark),
                   _buildAppUpdateChatTile(isDark),
                 ],
