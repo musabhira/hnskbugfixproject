@@ -932,7 +932,12 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
           await _supabase.from('profile').update({
             'learning_day': highestDay,
             'learning_stage': stage.stageNumber,
+            'level': highestDay,
             'last_learning_date': now.toIso8601String(),
+          }).eq('user_id', uid);
+          await _supabase.from('pocket_homes').update({
+            'day': highestDay,
+            'updated_at': now.toIso8601String(),
           }).eq('user_id', uid);
         } catch (_) {}
       }

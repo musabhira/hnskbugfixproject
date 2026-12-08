@@ -279,6 +279,40 @@ class PocketRankingService {
     return null;
   }
 
+  /// 🔒 Resolves a user's verified course day/level so inflated learning_day
+  /// values without corresponding level or track_levels progress cannot show fake high levels.
+  static int _resolveVerifiedCourseDay(Map<String, dynamic> row) {
+    final learningDay = (row['learning_day'] as num?)?.toInt() ??
+        (row['learning_stage'] as num?)?.toInt() ??
+        1;
+    final profileLevel = (row['level'] as num?)?.toInt() ?? 1;
+
+    int? maxTrackLevel;
+    final avatarConfig = row['avatar_config'];
+    if (avatarConfig is Map) {
+      final trackLevels = avatarConfig['track_levels'];
+      if (trackLevels is Map && trackLevels.isNotEmpty) {
+        int best = 1;
+        for (final val in trackLevels.values) {
+          final parsed = (val is num) ? val.toInt() : int.tryParse(val.toString());
+          if (parsed != null && parsed > best) {
+            best = parsed;
+          }
+        }
+        maxTrackLevel = best;
+      }
+    }
+
+    if (maxTrackLevel != null) {
+      final verifiedMax = math.max(maxTrackLevel, profileLevel);
+      return learningDay.clamp(1, verifiedMax);
+    }
+    if (profileLevel <= 1) {
+      return 1;
+    }
+    return math.min(learningDay, profileLevel).clamp(1, 91);
+  }
+
   /// 👤 Fetch Pure Humans Leaderboard (ALL Users in Supabase profile table, #1 to #N)
   /// User Audio Directive: "എല്ലാ ഹ്യൂമൻസും വേണം... നിലവിലുള്ള യൂസർ ടേബിളിലുള്ള എല്ലാവരും Supabase സഹിതം കാണണം"
   static Future<List<PocketRankedUser>> fetchHumansOnlyLeaderboard({
@@ -506,10 +540,7 @@ class PocketRankingService {
 
         // 🪙 Accurate Pocket Score (User Audio Directive: strictly reflect actual pocket_score, no fake 0-rank 1 bugs)
         final rawScore = (row['pocket_score'] as num?)?.toInt() ?? 0;
-        final rawDay = (row['learning_day'] as num?)?.toInt() ??
-            (row['learning_stage'] as num?)?.toInt() ??
-            (row['level'] as num?)?.toInt() ??
-            1;
+        final rawDay = _resolveVerifiedCourseDay(row);
 
         final isMe = uid == currentUserId;
         final effectiveScore = isMe ? math.max(myScore, rawScore) : rawScore;
@@ -866,7 +897,7 @@ class PocketRankingService {
           final chunk = queryIds.sublist(i, math.min(i + 30, queryIds.length));
           final res = await _supabase
               .from('profile')
-              .select('id, user_id, name, display_name, profile_image_url, pocket_score, day, learning_day, learning_stage, level, account_type, verified, is_premium')
+              .select('id, user_id, name, display_name, profile_image_url, pocket_score, day, learning_day, learning_stage, level, avatar_config, account_type, verified, is_premium')
               .or('user_id.in.(${chunk.join(",")}),id.in.(${chunk.join(",")})');
           allProfiles.addAll(List<Map<String, dynamic>>.from(res));
         }
@@ -888,10 +919,7 @@ class PocketRankingService {
           final effectiveScore = isMe ? math.max(myScore, rawScore) : rawScore;
           // 📚 Level is derived from course progress (day ceiling) with minimum pass mark (score floor)
           // ⚠️ Do NOT use row['day'] because 'day' in Supabase profile is user's Date of Birth day!
-          final rawDay = (row['learning_day'] as num?)?.toInt() ??
-              (row['learning_stage'] as num?)?.toInt() ??
-              (row['level'] as num?)?.toInt() ??
-              1;
+          final rawDay = _resolveVerifiedCourseDay(row);
           final baseDay = isMe ? myCourseDay : rawDay;
           final effectiveLevel = PocketScoreLevelEngine.calculateEffectiveLevel(
             day: baseDay,
