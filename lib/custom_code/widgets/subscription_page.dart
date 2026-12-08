@@ -1764,6 +1764,44 @@ class _SubscriptionPageState extends State<SubscriptionPage>
               );
             }).toList(),
           ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                HapticFeedback.lightImpact();
+                final uri = Uri.parse(
+                  'https://wa.me/919746358192?text=${Uri.encodeComponent('Hi, I have a question about PoketMates VIP!')}',
+                );
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              },
+              icon: const Icon(
+                Icons.chat_rounded,
+                color: Color(0xFF25D366),
+                size: 16,
+              ),
+              label: Text(
+                'Optional: Connect to WhatsApp',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFF25D366),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                backgroundColor:
+                    const Color(0xFF25D366).withValues(alpha: 0.10),
+                side: BorderSide(
+                  color: const Color(0xFF25D366).withValues(alpha: 0.45),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              ),
+            ),
+          ),
           if (_sentVipDoubtText != null) ...[
             const SizedBox(height: 9),
             GestureDetector(
