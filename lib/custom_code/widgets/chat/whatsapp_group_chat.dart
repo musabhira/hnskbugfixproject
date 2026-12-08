@@ -11689,6 +11689,43 @@ Draft: "$draft"''';
       );
     }
 
+    // 📢 Public Group: Only Master Admin (musabthonippadam@gmail.com) can type/send messages.
+    // All other users see a clean read-only announcement footer instead of a text field.
+    final bool isPublicBroadcastGroup =
+        widget.groupName.trim().toLowerCase() == 'public group';
+    if (isPublicBroadcastGroup && !AdminAuthService.isCurrentMasterAdmin()) {
+      return SafeArea(
+        top: false,
+        bottom: true,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: const BoxDecoration(
+            color: Color(0xFF0A0F14),
+            border: Border(top: BorderSide(color: Colors.white12)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('📢', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Public Announcements • Only Admin can send messages',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    color: Colors.white70,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     // Instagram-style messaging: Users can send messages freely even if Mates Request is pending
 
     final inputOuterBg =

@@ -4,6 +4,69 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
 
+/// 📢 Global Remote Feature Flag for "Public Group Mode"
+/// When ON, opening or returning to the Community Hub tab defaults to 'Public Group'
+/// (read-only for normal users; only Master Admin can post announcements).
+/// Default = false.
+class PocketPublicGroupControlService {
+  PocketPublicGroupControlService._();
+
+  static const String publicGroupName = 'Public Group';
+  static const String _flagContentId = 'feature_flag_public_group_mode';
+  static const String _prefKey = 'pm_public_group_mode_enabled';
+
+  static final ValueNotifier<bool> publicModeEnabledNotifier =
+      ValueNotifier<bool>(false);
+  static bool _loaded = false;
+
+  static Future<void> refresh({bool force = false}) async {
+    if (_loaded && !force) return;
+    _loaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      publicModeEnabledNotifier.value = prefs.getBool(_prefKey) ?? false;
+    } catch (_) {}
+    try {
+      final res = await Supabase.instance.client
+          .from('reports')
+          .select('description')
+          .eq('content_type', 'other')
+          .eq('content_id', _flagContentId)
+          .order('created_at', ascending: false)
+          .limit(1);
+      if (res.isNotEmpty) {
+        final raw = (res.first['description'] ?? '').toString().toLowerCase();
+        final isOn = raw == 'true';
+        publicModeEnabledNotifier.value = isOn;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_prefKey, isOn);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> setEnabled(bool enabled) async {
+    publicModeEnabledNotifier.value = enabled;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefKey, enabled);
+    } catch (_) {}
+    try {
+      final client = Supabase.instance.client;
+      final uid = client.auth.currentUser?.id;
+      await client.from('reports').insert({
+        if (uid != null && uid.isNotEmpty) 'reporter_id': uid,
+        'content_type': 'other',
+        'content_id': _flagContentId,
+        'report_type': 'other',
+        'description': enabled ? 'true' : 'false',
+        'status': 'resolved',
+      });
+    } catch (e) {
+      debugPrint('PocketPublicGroupControlService setEnabled error: $e');
+    }
+  }
+}
+
 /// 🌐 Model representing a configured English Hub level bracket group
 class EnglishHubLevelGroup {
   final String id;
@@ -807,6 +870,9 @@ class EnglishHubLevelGroupService {
   }
 
   static String _hubPrefixForName(String groupName) {
+    if (groupName == PocketPublicGroupControlService.publicGroupName) {
+      return 'Public Group';
+    }
     if (groupName.startsWith('Arabic Hub')) return 'Arabic Hub%';
     if (groupName.startsWith('German Hub')) return 'German Hub%';
     if (groupName.startsWith('PSC Hub')) return 'PSC Hub%';
@@ -878,14 +944,64 @@ class EnglishHubLevelGroupService {
         maxLevel: 90,
         stageTitle: mName,
         tagBadge: 'Selected Hub',
-        iconEmoji: mName.contains('Arabic')
-            ? '🇸🇦'
-            : (mName.contains('German')
-                ? '🇩🇪'
-                : (mName.contains('PSC')
-                    ? '📚'
-                    : (mName.contains('Hindi') ? '🇮🇳' : '🌐'))),
+        iconEmoji: mName == PocketPublicGroupControlService.publicGroupName
+            ? '📢'
+            : (mName.contains('Arabic')
+                ? '🇸🇦'
+                : (mName.contains('German')
+                    ? '🇩🇪'
+                    : (mName.contains('PSC')
+                        ? '📚'
+                        : (mName.contains('Hindi') ? '🇮🇳' : '🌐')))),
       );
+    }
+
+    // 📢 Public Group Mode override: when Admin enables Public Mode and no temporary
+    // manual hub is chosen for this visit, route straight into 'Public Group'.
+    if (PocketPublicGroupControlService.publicModeEnabledNotifier.value) {
+      String pubGroupId = '';
+      try {
+        final pubRows = await _supabase
+            .from('groups')
+            .select('id, name')
+            .eq('name', PocketPublicGroupControlService.publicGroupName)
+            .order('created_at', ascending: true)
+            .limit(1);
+        final list = List<Map<String, dynamic>>.from(pubRows as List);
+        if (list.isNotEmpty) {
+          pubGroupId = list.first['id'].toString();
+        } else {
+          final inserted = await _supabase
+              .from('groups')
+              .insert({
+                'name': PocketPublicGroupControlService.publicGroupName,
+                'description': 'Official Public Announcements (Admin Broadcast)',
+                'created_by': userId,
+                'is_public': true,
+                'is_active': true,
+              })
+              .select('id')
+              .single();
+          pubGroupId = inserted['id'].toString();
+        }
+        registerHubGroupId(pubGroupId);
+        await _ensureActiveMemberRow(
+            userId: userId, profileId: profileId, groupId: pubGroupId);
+      } catch (e) {
+        debugPrint('Error joining Public Group: $e');
+      }
+      if (pubGroupId.isNotEmpty) {
+        return EnglishHubLevelGroup(
+          id: 'public_group',
+          groupId: pubGroupId,
+          groupName: PocketPublicGroupControlService.publicGroupName,
+          minLevel: 1,
+          maxLevel: 90,
+          stageTitle: 'Public Group',
+          tagBadge: 'Official Broadcast',
+          iconEmoji: '📢',
+        );
+      }
     }
 
     final track = PocketLearningTrackService.currentTrack;
@@ -898,7 +1014,11 @@ class EnglishHubLevelGroupService {
         ? 'PSC Hub'
         : (isGerman
             ? 'German Hub'
-            : (isArabic ? 'Arabic Hub' : (isHindi ? 'Hindi Hub' : 'English Hub')));
+            : (isArabic
+                ? 'Arabic Hub'
+                : (isHindi
+                    ? 'Hindi Hub'
+                    : 'English Hub (All Learners • Lvl 1 - 90)')));
     final targetDesc = isPsc
         ? 'Kerala PSC Aspirants Community Hub'
         : (isGerman
@@ -907,19 +1027,28 @@ class EnglishHubLevelGroupService {
                 ? 'Arabic Learners Community Hub'
                 : (isHindi
                     ? 'Hindi 21-Day Learners Community Hub'
-                    : 'English Learners Community Hub')));
+                    : 'All Learners (Level 1 - 90) Community Hub')));
 
     String targetGroupId = '';
     String targetGroupName = targetBaseName;
     try {
-      // Find base room for this track (e.g. 'English Hub', 'Arabic Hub', 'German Hub', 'PSC Hub')
-      final exactRoom = await _supabase
+      // Find base room for this track (e.g. 'English Hub (All Learners • Lvl 1 - 90)', 'Arabic Hub', 'German Hub', 'PSC Hub', 'Hindi Hub')
+      var exactRoom = await _supabase
           .from('groups')
           .select('id, name, active_member_count')
           .eq('name', targetBaseName)
           .order('created_at', ascending: true)
           .limit(1);
-      final rooms = List<Map<String, dynamic>>.from(exactRoom as List);
+      var rooms = List<Map<String, dynamic>>.from(exactRoom as List);
+      if (rooms.isEmpty && targetBaseName.startsWith('English Hub')) {
+        final fallbackRoom = await _supabase
+            .from('groups')
+            .select('id, name, active_member_count')
+            .ilike('name', 'English Hub%All Learners%')
+            .order('created_at', ascending: true)
+            .limit(1);
+        rooms = List<Map<String, dynamic>>.from(fallbackRoom as List);
+      }
 
       if (rooms.isNotEmpty) {
         targetGroupId = rooms.first['id'].toString();
@@ -1027,11 +1156,13 @@ class EnglishHubLevelGroupService {
     final Set<String> seenGroupIds = {};
 
     try {
-      // Fetch the 5 main Hub groups: English Hub, Arabic Hub, German Hub, PSC Hub, Hindi Hub
+      // Fetch the 5 main Hub groups + Public Group
       final trackRes = await _supabase
           .from('groups')
           .select('id, name, description, active_member_count')
           .inFilter('name', [
+            PocketPublicGroupControlService.publicGroupName,
+            'English Hub (All Learners • Lvl 1 - 90)',
             'English Hub',
             'Arabic Hub',
             'German Hub',
@@ -1043,13 +1174,28 @@ class EnglishHubLevelGroupService {
       final List<Map<String, dynamic>> shardedRows =
           List<Map<String, dynamic>>.from(trackRes as List);
 
-      // Ensure at least 1 base room exists for English, Arabic, German, PSC, and Hindi
+      // Prefer the live App Store English Hub ('English Hub (All Learners • Lvl 1 - 90)') as the sole English Hub
+      final hasLiveEnglish = shardedRows.any((r) =>
+          (r['name']?.toString() ?? '') ==
+          'English Hub (All Learners • Lvl 1 - 90)');
+      if (hasLiveEnglish) {
+        shardedRows.removeWhere(
+            (r) => (r['name']?.toString() ?? '') == 'English Hub');
+      }
+
+      // Ensure at least 1 base room exists for Public Group, English, Arabic, German, PSC, and Hindi
       const baseDefs = [
         {
-          'name': 'English Hub',
+          'name': 'Public Group',
+          'category': 'Public',
+          'emoji': '📢',
+          'desc': 'Official Public Announcements (Admin Broadcast)',
+        },
+        {
+          'name': 'English Hub (All Learners • Lvl 1 - 90)',
           'category': 'English',
           'emoji': '🌐',
-          'desc': 'English Learners Community Hub',
+          'desc': 'All Learners (Level 1 - 90) Community Hub',
         },
         {
           'name': 'Arabic Hub',
@@ -1103,20 +1249,27 @@ class EnglishHubLevelGroupService {
         final gid = row['id']?.toString() ?? '';
         final name = row['name']?.toString() ?? '';
         if (gid.isEmpty || seenGroupIds.contains(gid)) continue;
-        if (name.contains('(Lvl')) continue;
+        if (name.contains('(Lvl') &&
+            name != 'English Hub (All Learners • Lvl 1 - 90)') continue;
         seenGroupIds.add(gid);
-        final cat = name.startsWith('Arabic')
-            ? 'Arabic'
-            : (name.startsWith('German')
-                ? 'German'
-                : (name.startsWith('PSC')
-                    ? 'PSC'
-                    : (name.startsWith('Hindi') ? 'Hindi' : 'English')));
-        final emoji = cat == 'Arabic'
-            ? '🇸🇦'
-            : (cat == 'German'
-                ? '🇩🇪'
-                : (cat == 'PSC' ? '📚' : (cat == 'Hindi' ? '🇮🇳' : '🌐')));
+        final cat = name == PocketPublicGroupControlService.publicGroupName
+            ? 'Public'
+            : (name.startsWith('Arabic')
+                ? 'Arabic'
+                : (name.startsWith('German')
+                    ? 'German'
+                    : (name.startsWith('PSC')
+                        ? 'PSC'
+                        : (name.startsWith('Hindi') ? 'Hindi' : 'English'))));
+        final emoji = cat == 'Public'
+            ? '📢'
+            : (cat == 'Arabic'
+                ? '🇸🇦'
+                : (cat == 'German'
+                    ? '🇩🇪'
+                    : (cat == 'PSC'
+                        ? '📚'
+                        : (cat == 'Hindi' ? '🇮🇳' : '🌐'))));
         final cnt = (row['active_member_count'] as num?)?.toInt() ?? 0;
         items.add({
           'groupId': gid,

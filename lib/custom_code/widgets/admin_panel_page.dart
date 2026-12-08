@@ -22689,6 +22689,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
   bool _loading = true;
   bool _publicEnabled = false;
   bool _adminTestOnly = false;
+  bool _publicGroupMode = false;
 
   @override
   void initState() {
@@ -22698,6 +22699,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
 
   Future<void> _load() async {
     await PocketAudioCallFeatureService.refresh(force: true);
+    await PocketPublicGroupControlService.refresh(force: true);
     if (!mounted) return;
     setState(() {
       _publicEnabled = PocketAudioCallFeatureService.enabledNotifier.value;
@@ -22813,6 +22815,85 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                           setState(() => _adminTestOnly = val);
                           await PocketAudioCallFeatureService.setAdminTestOnly(
                               val);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF151E2E),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _publicGroupMode
+                          ? const Color(0xFFFFB300)
+                          : Colors.white24,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '📢 Public Group Mode (Community Default)',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'When ON, tapping the Community Hub tab opens Public Group by default (Read-only for users; only Master Admin can send messages). Users can still switch via top-right 3-dots, and returning to Community tab resets to Public Group.',
+                        style: GoogleFonts.inter(
+                            color: Colors.white60, fontSize: 12.5, height: 1.4),
+                      ),
+                      const SizedBox(height: 14),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        activeThumbColor: const Color(0xFFFFB300),
+                        title: Text(
+                          'Enable Public Group Default',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        subtitle: Text(
+                          _publicGroupMode
+                              ? 'LIVE: Community tab defaults to Public Group 📢'
+                              : 'OFF (Default): Community tab opens normal Track Hub',
+                          style: GoogleFonts.inter(
+                            color: _publicGroupMode
+                                ? const Color(0xFFFFD54F)
+                                : Colors.white54,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        value: _publicGroupMode,
+                        onChanged: (val) async {
+                          setState(() => _publicGroupMode = val);
+                          await PocketPublicGroupControlService.setEnabled(val);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: val
+                                  ? const Color(0xFFFFB300)
+                                  : const Color(0xFF1E293B),
+                              content: Text(
+                                val
+                                    ? '📢 Public Group Mode ON — Community tab defaults to Public Group!'
+                                    : '🌐 Public Group Mode OFF — Normal Track Hubs restored',
+                                style: GoogleFonts.outfit(
+                                  color: val ? Colors.black : Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          );
                         },
                       ),
                     ],

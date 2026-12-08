@@ -81,6 +81,14 @@ class _EnglishLearningGroupChatWidgetState
     }
 
     try {
+      // 0. Refresh Public Group Mode flag; when ON, entering Community Hub tab
+      //    always defaults back to 'Public Group' (clearing any temporary switch).
+      await PocketPublicGroupControlService.refresh(force: true);
+      if (PocketPublicGroupControlService.publicModeEnabledNotifier.value) {
+        await EnglishHubLevelGroupService.clearManualHubSelection(
+            _currentUserId!);
+      }
+
       // 1. Get user profile
       final profileResponse = await _supabase
           .from('profile')
@@ -774,7 +782,15 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    const categories = ['All', 'English', 'Arabic', 'German', 'PSC'];
+    const categories = [
+      'All',
+      'Public',
+      'English',
+      'Arabic',
+      'German',
+      'PSC',
+      'Hindi'
+    ];
     final filtered = _selectedCategory == 'All'
         ? _hubs
         : _hubs.where((h) => h['category'] == _selectedCategory).toList();
