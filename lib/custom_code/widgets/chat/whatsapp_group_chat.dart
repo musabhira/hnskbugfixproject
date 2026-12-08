@@ -249,7 +249,10 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   bool get _isEnglishHubGroup {
     if (_isKidMode)
       return false; // Strict separation: Kids mode has NO English Hub!
-    final name = _currentGroupName.toLowerCase();
+    final name = _currentGroupName.toLowerCase().trim();
+    if (name == 'public group') {
+      return false; // Public Group is Admin-only broadcast — NEVER trigger robots!
+    }
     final id = _currentGroupId.toLowerCase();
     return name.contains('english hub') ||
         name.contains('english learning') ||

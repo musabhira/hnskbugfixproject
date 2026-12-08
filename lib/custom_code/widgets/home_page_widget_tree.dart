@@ -4745,7 +4745,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
           final lowerName = c.name.toLowerCase();
           if (lowerName.contains('english hub') ||
               lowerName.contains('english learning') ||
-              lowerName.contains('english practice')) {
+              lowerName.contains('english practice') ||
+              lowerName.contains('arabic hub') ||
+              lowerName.contains('german hub') ||
+              lowerName.contains('psc hub') ||
+              lowerName.contains('hindi hub')) {
             continue;
           }
           if (lowerName.contains('island neighbors') ||
@@ -4771,7 +4775,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
           final lowerName = conversation.name.toLowerCase();
           if (lowerName.contains('english hub') ||
               lowerName.contains('english learning') ||
-              lowerName.contains('english practice')) {
+              lowerName.contains('english practice') ||
+              lowerName.contains('arabic hub') ||
+              lowerName.contains('german hub') ||
+              lowerName.contains('psc hub') ||
+              lowerName.contains('hindi hub')) {
             return false;
           }
           if (_searchQuery.isNotEmpty &&
@@ -5931,7 +5939,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                         final lowerName = c.name.toLowerCase();
                         return !lowerName.contains('english hub') &&
                             !lowerName.contains('english learning') &&
-                            !lowerName.contains('english practice');
+                            !lowerName.contains('english practice') &&
+                            !lowerName.contains('arabic hub') &&
+                            !lowerName.contains('german hub') &&
+                            !lowerName.contains('psc hub') &&
+                            !lowerName.contains('hindi hub');
                       }).toList();
                     } else if (_chatCategoryFilterIndex == 6) {
                       // 🌟 User Audio Directive: Pocket Talk sub-tabs (Received first/main, Sent, Active 4-Day Pacts)

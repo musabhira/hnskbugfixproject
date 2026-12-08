@@ -984,7 +984,7 @@ class EnglishHubLevelGroupService {
               .single();
           pubGroupId = inserted['id'].toString();
         }
-        registerHubGroupId(pubGroupId);
+        // Do NOT register Public Group in _knownHubGroupIds so robots never auto-reply there!
         await _ensureActiveMemberRow(
             userId: userId, profileId: profileId, groupId: pubGroupId);
       } catch (e) {
@@ -1245,13 +1245,13 @@ class EnglishHubLevelGroupService {
         }
       }
 
+      final Set<String> seenCategories = {};
       for (final row in shardedRows) {
         final gid = row['id']?.toString() ?? '';
         final name = row['name']?.toString() ?? '';
         if (gid.isEmpty || seenGroupIds.contains(gid)) continue;
         if (name.contains('(Lvl') &&
             name != 'English Hub (All Learners • Lvl 1 - 90)') continue;
-        seenGroupIds.add(gid);
         final cat = name == PocketPublicGroupControlService.publicGroupName
             ? 'Public'
             : (name.startsWith('Arabic')
@@ -1261,6 +1261,10 @@ class EnglishHubLevelGroupService {
                     : (name.startsWith('PSC')
                         ? 'PSC'
                         : (name.startsWith('Hindi') ? 'Hindi' : 'English'))));
+        // Guarantee strictly 1 group per category (so English never shows 2 groups!)
+        if (seenCategories.contains(cat)) continue;
+        seenCategories.add(cat);
+        seenGroupIds.add(gid);
         final emoji = cat == 'Public'
             ? '📢'
             : (cat == 'Arabic'

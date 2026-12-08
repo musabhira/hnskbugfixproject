@@ -1366,12 +1366,15 @@ class Conversations extends _$Conversations {
           await Future.wait(conversationFutures);
       return conversations.whereType<ChatConversation>().where((c) {
         final n = c.name.toLowerCase();
-        // Completely hide ALL Hub groups (English / PSC / German) from regular Chat tiles
+        // Completely hide ALL Track Hub groups (English / Arabic / German / PSC / Hindi) from regular Chat tiles
+        // (Public Group is allowed in Chat tiles when Admin posts announcements)
         if (n.contains('english hub') ||
             n.contains('english learning') ||
             n.contains('english practice') ||
+            n.contains('arabic hub') ||
+            n.contains('german hub') ||
             n.contains('psc hub') ||
-            n.contains('german hub')) {
+            n.contains('hindi hub')) {
           return false;
         }
         return true;
