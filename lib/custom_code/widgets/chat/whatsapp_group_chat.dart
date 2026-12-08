@@ -250,7 +250,9 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     if (_isKidMode)
       return false; // Strict separation: Kids mode has NO English Hub!
     final name = _currentGroupName.toLowerCase().trim();
-    if (name == 'public group' || name == 'announcement group') {
+    if (name == 'public group' ||
+        name == 'announcement group' ||
+        name == 'announcement') {
       return false; // Announcement Group is Admin-only broadcast — NEVER trigger robots!
     }
     final id = _currentGroupId.toLowerCase();
@@ -325,7 +327,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   Timer? _hubRobotIdleConversationTimer;
   Timer? _hubRobotReplyCooldownTimer;
   Timer? _hubCloudCleanupTimer;
-  bool _isEnglishHubRobotsEnabled = true;
+  bool _isEnglishHubRobotsEnabled = false;
   bool _isRobotReplyingToHuman = false;
   int _hubMinLevel = 1;
   int _hubMaxLevel = 90;
@@ -935,7 +937,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       if (mounted) {
         safeSetState(() {
           _isEnglishHubRobotsEnabled =
-              prefs.getBool('pocket_english_hub_robots_enabled') ?? true;
+              prefs.getBool('pocket_english_hub_robots_enabled') ?? false;
         });
       }
     } catch (_) {}
@@ -6284,7 +6286,12 @@ Draft: "$draft"''';
                     ),
                   ],
                 ],
-                if (_isCurrentUserAdmin && !widget.groupId.startsWith('p:'))
+                if (_isCurrentUserAdmin &&
+                    !widget.groupId.startsWith('p:') &&
+                    widget.groupName.trim().toLowerCase() != 'public group' &&
+                    widget.groupName.trim().toLowerCase() !=
+                        'announcement group' &&
+                    widget.groupName.trim().toLowerCase() != 'announcement')
                   IconButton(
                     icon: Icon(
                       _isAdminOnlyChat
@@ -11676,6 +11683,46 @@ Draft: "$draft"''';
       );
     }
 
+    // 📢 Announcement Group: Only Master Admin (musabthonippadam@gmail.com) can type/send messages, images & tools.
+    // All other users see a clean read-only announcement footer (NO lock icon).
+    final String lowerGroupName = widget.groupName.trim().toLowerCase();
+    final bool isPublicBroadcastGroup =
+        lowerGroupName == 'announcement group' ||
+            lowerGroupName == 'public group' ||
+            lowerGroupName == 'announcement';
+    if (isPublicBroadcastGroup && !AdminAuthService.isCurrentMasterAdmin()) {
+      return SafeArea(
+        top: false,
+        bottom: true,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: const BoxDecoration(
+            color: Color(0xFF0A0F14),
+            border: Border(top: BorderSide(color: Colors.white12)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('📢', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Announcement • Only Admin can send messages',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    color: Colors.white70,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (!widget.groupId.startsWith('p:') &&
         _isAdminOnlyChat &&
         !_isCurrentUserAdmin) {
@@ -11698,45 +11745,6 @@ Draft: "$draft"''';
                   color: const Color(0xFFFFFC00),
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // 📢 Announcement Group: Only Master Admin (musabthonippadam@gmail.com) can type/send messages, images & tools.
-    // All other users see a clean read-only announcement footer instead of a text field.
-    final String lowerGroupName = widget.groupName.trim().toLowerCase();
-    final bool isPublicBroadcastGroup =
-        lowerGroupName == 'announcement group' ||
-            lowerGroupName == 'public group';
-    if (isPublicBroadcastGroup && !AdminAuthService.isCurrentMasterAdmin()) {
-      return SafeArea(
-        top: false,
-        bottom: true,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: const BoxDecoration(
-            color: Color(0xFF0A0F14),
-            border: Border(top: BorderSide(color: Colors.white12)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('📢', style: TextStyle(fontSize: 16)),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  'Announcement Group • Only Admin can send messages',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    color: Colors.white70,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
                 ),
               ),
             ],

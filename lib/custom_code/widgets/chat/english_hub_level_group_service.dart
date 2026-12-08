@@ -11,7 +11,7 @@ import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config
 class PocketPublicGroupControlService {
   PocketPublicGroupControlService._();
 
-  static const String publicGroupName = 'Announcement Group';
+  static const String publicGroupName = 'Announcement';
   static const String legacyPublicGroupName = 'Public Group';
   static const String _flagContentId = 'feature_flag_public_group_mode';
   static const String _prefKey = 'pm_public_group_mode_enabled';

@@ -796,19 +796,43 @@ class _ConversationTileState extends State<ConversationTile> {
       );
     }
 
-    // 5. Group Chats with Group Blue/Cyan Aura Spread (Special Icons for Poket Couple ❤️ & Island Neighbors 🏝️)
+    // 5. Group Chats with Group Blue/Cyan Aura Spread (Distinct logos for Announcement, Track Hubs, Poket Couple ❤️ & Island Neighbors 🏝️)
     if (widget.conversation.isGroup) {
-      final lowerName = widget.conversation.name.toLowerCase();
+      final lowerName = widget.conversation.name.toLowerCase().trim();
+      final isAnnouncement = lowerName == 'public group' ||
+          lowerName == 'announcement group' ||
+          lowerName == 'announcement';
+      final isArabicHub = lowerName.contains('arabic hub');
+      final isGermanHub = lowerName.contains('german hub');
+      final isPscHub = lowerName.contains('psc hub');
+      final isHindiHub = lowerName.contains('hindi hub');
       final isPocketCouple = lowerName == 'poket couple' ||
           lowerName == 'pocket couple' ||
           widget.conversation.id == 'pocket_couple_default';
       final isIslandNeighbors = lowerName.contains('island neighbors');
+      final hasCustomGroupBadge = isAnnouncement ||
+          isArabicHub ||
+          isGermanHub ||
+          isPscHub ||
+          isHindiHub ||
+          isPocketCouple ||
+          isIslandNeighbors;
 
-      final groupColor = isPocketCouple
-          ? const Color(0xFFEF4444)
-          : (isIslandNeighbors
+      final groupColor = isAnnouncement
+          ? const Color(0xFFF59E0B)
+          : (isArabicHub
               ? const Color(0xFF10B981)
-              : const Color(0xFF38BDF8));
+              : (isGermanHub
+                  ? const Color(0xFFEF4444)
+                  : (isPscHub
+                      ? const Color(0xFF6366F1)
+                      : (isHindiHub
+                          ? const Color(0xFFF97316)
+                          : (isPocketCouple
+                              ? const Color(0xFFEF4444)
+                              : (isIslandNeighbors
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF38BDF8)))))));
 
       return LivingSpreadingAura(
         color: groupColor,
@@ -818,20 +842,28 @@ class _ConversationTileState extends State<ConversationTile> {
           height: 48,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isPocketCouple
-                ? const Color(0xFF3B0A18)
-                : (isIslandNeighbors
+            color: isAnnouncement
+                ? const Color(0xFF2D1F05)
+                : (isArabicHub
                     ? const Color(0xFF064E3B)
-                    : (isDark
-                        ? const Color(0xFF1E293B)
-                        : const Color(0xFFE2E8F0))),
+                    : (isGermanHub
+                        ? const Color(0xFF3B0A0A)
+                        : (isPscHub
+                            ? const Color(0xFF1E1B4B)
+                            : (isHindiHub
+                                ? const Color(0xFF431407)
+                                : (isPocketCouple
+                                    ? const Color(0xFF3B0A18)
+                                    : (isIslandNeighbors
+                                        ? const Color(0xFF064E3B)
+                                        : (isDark
+                                            ? const Color(0xFF1E293B)
+                                            : const Color(0xFFE2E8F0)))))))),
             border: Border.all(
               color: groupColor.withValues(alpha: 0.7),
               width: 1.5,
             ),
-            image: (!isPocketCouple &&
-                    !isIslandNeighbors &&
-                    widget.conversation.imageUrl != null)
+            image: (!hasCustomGroupBadge && widget.conversation.imageUrl != null)
                 ? DecorationImage(
                     image: CachedNetworkImageProvider(
                       widget.conversation.imageUrl!,
@@ -842,23 +874,36 @@ class _ConversationTileState extends State<ConversationTile> {
                   )
                 : null,
           ),
-          child: (isPocketCouple ||
-                  isIslandNeighbors ||
-                  widget.conversation.imageUrl == null)
+          child: (hasCustomGroupBadge || widget.conversation.imageUrl == null)
               ? Center(
-                  child: isPocketCouple
+                  child: isAnnouncement
                       ? const Icon(
-                          material.Icons.favorite_rounded,
-                          color: Color(0xFFEF4444),
-                          size: 24,
+                          material.Icons.campaign_rounded,
+                          color: Color(0xFFFFD700),
+                          size: 25,
                         )
-                      : (isIslandNeighbors
-                          ? const Text('🏝️', style: TextStyle(fontSize: 22))
-                          : Icon(
-                              material.Icons.group_rounded,
-                              color: groupColor,
-                              size: 24,
-                            )),
+                      : (isArabicHub
+                          ? const Text('🇸🇦', style: TextStyle(fontSize: 22))
+                          : (isGermanHub
+                              ? const Text('🇩🇪', style: TextStyle(fontSize: 22))
+                              : (isPscHub
+                                  ? const Text('🏛️', style: TextStyle(fontSize: 22))
+                                  : (isHindiHub
+                                      ? const Text('🇮🇳', style: TextStyle(fontSize: 22))
+                                      : (isPocketCouple
+                                          ? const Icon(
+                                              material.Icons.favorite_rounded,
+                                              color: Color(0xFFEF4444),
+                                              size: 24,
+                                            )
+                                          : (isIslandNeighbors
+                                              ? const Text('🏝️',
+                                                  style: TextStyle(fontSize: 22))
+                                              : Icon(
+                                                  material.Icons.group_rounded,
+                                                  color: groupColor,
+                                                  size: 24,
+                                                ))))))),
                 )
               : null,
         ),
@@ -1123,10 +1168,22 @@ class _ConversationTileState extends State<ConversationTile> {
                                 ] else ...[
                                   Flexible(
                                     child: Text(
-                                      ContactsNameService().getDisplayName(
-                                        userId: widget.conversation.id,
-                                        fallbackName: widget.conversation.name,
-                                      ),
+                                      (widget.conversation.isGroup &&
+                                              (widget.conversation.name
+                                                          .trim()
+                                                          .toLowerCase() ==
+                                                      'public group' ||
+                                                  widget.conversation.name
+                                                          .trim()
+                                                          .toLowerCase() ==
+                                                      'announcement group'))
+                                          ? 'Announcement'
+                                          : ContactsNameService()
+                                              .getDisplayName(
+                                              userId: widget.conversation.id,
+                                              fallbackName:
+                                                  widget.conversation.name,
+                                            ),
                                       style: GoogleFonts.outfit(
                                         color: primaryTextColor,
                                         fontSize: 15.5,
