@@ -11,6 +11,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart'
 import 'package:pocket_mates_app/custom_code/widgets/german_90day/master_track_selector_pill.dart';
 import 'hindi_21day_curriculum_data.dart';
 import 'hindi_day1_varnamala_page.dart';
+import 'hindi_day_open_world_adventure_page.dart';
 
 /// 🇮🇳 Hindi 21-Day Mastery Hub
 /// 21 Days • 21 Secret Codes • Day 1 Varnamala (अ–ज्ञ) + Core Survival Hindi
@@ -162,6 +163,20 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage> {
         );
       }
     } catch (_) {}
+  }
+
+  Future<void> _openDayAdventure(int day) async {
+    HapticFeedback.mediumImpact();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => HindiDayOpenWorldAdventurePage(
+          day: day,
+          userId: _uid == 'guest' ? null : _uid,
+          onCompleted: () => _loadProgress(),
+        ),
+      ),
+    );
+    await _loadProgress();
   }
 
   Future<void> _openDay1Step1Varnamala() async {
@@ -716,6 +731,19 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage> {
                         ),
                         const SizedBox(height: 12),
                         _buildDay1StepTile(
+                          emoji: '🚗',
+                          title: isMl
+                              ? 'Day 1 Open-World Adventure (16 Steps)'
+                              : 'Day 1 Open-World Adventure (16 Steps)',
+                          subtitle: isMl
+                              ? 'അറബിക് Day 1 പോലെ കാർ ഡ്രൈവ് + 16 ഗെയിമുകൾ!'
+                              : 'Car drive hill-climb + all 16 Day 1 Hindi quests',
+                          done: _completedDays.contains(1),
+                          accent: const Color(0xFF10B981),
+                          onTap: () => _openDayAdventure(1),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildDay1StepTile(
                           emoji: '🎈',
                           title: isMl
                               ? 'Step 1: ഹിന്ദി അക്ഷരമാല (अ – ज्ञ)'
@@ -791,7 +819,9 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage> {
                     final isToday = code.day == _currentDay;
 
                     return InkWell(
-                      onTap: () => _openSecretCodeDetail(code),
+                      onTap: () => code.day <= 2
+                          ? _openDayAdventure(code.day)
+                          : _openSecretCodeDetail(code),
                       borderRadius: BorderRadius.circular(18),
                       child: Container(
                         padding: const EdgeInsets.all(14),
