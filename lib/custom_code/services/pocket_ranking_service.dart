@@ -308,7 +308,7 @@ class PocketRankingService {
   /// 👤 Fetch Pure Humans Leaderboard (ALL Users in Supabase profile table, #1 to #N)
   /// User Audio Directive: "എല്ലാ ഹ്യൂമൻസും വേണം... നിലവിലുള്ള യൂസർ ടേബിളിലുള്ള എല്ലാവരും Supabase സഹിതം കാണണം"
   static Future<List<PocketRankedUser>> fetchHumansOnlyLeaderboard({
-    int limit = 500,
+    int limit = 10000,
     bool forceRefresh = false,
     bool isUnder17 = false,
   }) async {
@@ -498,22 +498,43 @@ class PocketRankingService {
       // 1. Fetch real human users from Supabase profile table
       // Query ONLY columns guaranteed to exist in the database!
       // NEVER query non-existent columns (like account_type, kid_name, kid_avatar) which cause PostgREST 400!
-      List<dynamic> data = [];
-      try {
-        final response = await _supabase
-            .from('profile')
-            .select('user_id, name, display_name, profile_image_url, pocket_score, day, learning_day, daily_streak, xp, verified, is_premium, level, avatar_config')
-            .order('pocket_score', ascending: false, nullsFirst: false)
-            .limit(limit);
-        data = response as List<dynamic>;
-      } catch (err1) {
-        if (kDebugMode) print('Primary profile query note: $err1, falling back to basic columns');
-        final response2 = await _supabase
-            .from('profile')
-            .select('user_id, name, display_name, profile_image_url, day, learning_day, daily_streak, xp, pocket_score')
-            .order('pocket_score', ascending: false, nullsFirst: false)
-            .limit(limit);
-        data = response2 as List<dynamic>;
+      final List<dynamic> data = [];
+      const int pageSize = 1000;
+      int offset = 0;
+      bool useBasicColumns = false;
+      while (data.length < limit) {
+        final int remaining = limit - data.length;
+        final int fetchCount = math.min(pageSize, remaining);
+        List<dynamic> chunk;
+        if (!useBasicColumns) {
+          try {
+            final response = await _supabase
+                .from('profile')
+                .select('user_id, name, display_name, profile_image_url, pocket_score, day, learning_day, daily_streak, xp, verified, is_premium, level, avatar_config')
+                .order('pocket_score', ascending: false, nullsFirst: false)
+                .range(offset, offset + fetchCount - 1);
+            chunk = response as List<dynamic>;
+          } catch (err1) {
+            if (kDebugMode) print('Primary profile query note: $err1, falling back to basic columns');
+            useBasicColumns = true;
+            final response2 = await _supabase
+                .from('profile')
+                .select('user_id, name, display_name, profile_image_url, day, learning_day, daily_streak, xp, pocket_score')
+                .order('pocket_score', ascending: false, nullsFirst: false)
+                .range(offset, offset + fetchCount - 1);
+            chunk = response2 as List<dynamic>;
+          }
+        } else {
+          final response2 = await _supabase
+              .from('profile')
+              .select('user_id, name, display_name, profile_image_url, day, learning_day, daily_streak, xp, pocket_score')
+              .order('pocket_score', ascending: false, nullsFirst: false)
+              .range(offset, offset + fetchCount - 1);
+          chunk = response2 as List<dynamic>;
+        }
+        data.addAll(chunk);
+        if (chunk.length < fetchCount) break;
+        offset += chunk.length;
       }
 
       for (int i = 0; i < data.length; i++) {

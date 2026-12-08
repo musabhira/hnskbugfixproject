@@ -147,7 +147,7 @@ class _PocketGlobalRankListViewState extends State<PocketGlobalRankListView>
       // Parallel fetch of Humans, Robots, Animals & Hidden IDs for 3x faster load!
       final results = await Future.wait([
         PocketRankingService.fetchHumansOnlyLeaderboard(
-          limit: 500,
+          limit: 10000,
           forceRefresh: forceRefresh,
           isUnder17: isKid,
         ),
