@@ -292,15 +292,21 @@ class PocketTutorialService {
     try {
       final res = await SupaFlow.client
           .from('reports')
-          .select('id, content_id, description, additional_info, created_at')
+          .select('id, content_id, description, additional_info, created_at, status')
           .eq('content_type', _contentType)
-          .or('content_id.like.tut_%,content_id.like.guide_%')
-          .neq('status', 'dismissed')
+          .or('status.is.null,status.neq.dismissed')
           .order('created_at', ascending: false)
           .limit(100);
 
       fetchedFromServer = true;
       for (final row in res) {
+        final cid = (row['content_id'] ?? '').toString();
+        if (cid.isNotEmpty &&
+            !cid.startsWith('tut_') &&
+            !cid.startsWith('guide_') &&
+            !cid.startsWith('video_')) {
+          continue;
+        }
         final rawInfo = row['additional_info']?.toString() ?? '';
         if (rawInfo.isNotEmpty) {
           try {
@@ -423,6 +429,7 @@ class PocketTutorialService {
       createdAt: now,
     );
 
+    bool savedToServer = false;
     try {
       final uid = SupaFlow.client.auth.currentUser?.id;
       await SupaFlow.client.from('reports').insert({
@@ -435,6 +442,7 @@ class PocketTutorialService {
         'status': 'resolved',
         'created_at': now.toIso8601String(),
       });
+      savedToServer = true;
     } catch (e) {
       debugPrint('PocketTutorialService publish Supabase error: $e');
     }
@@ -452,7 +460,7 @@ class PocketTutorialService {
       );
     } catch (_) {}
 
-    return true;
+    return savedToServer;
   }
 
   static Future<void> deleteTutorial(String id) async {

@@ -219,7 +219,10 @@ class _TutorialChatPageState extends State<TutorialChatPage>
     final builtInDocs =
         PocketTutorialService.getBuiltInDocsForTrack(_selectedDocTrack);
     final trackMatched = all
-        .where((t) => t.category == 'all' || t.category == _selectedDocTrack)
+        .where((t) =>
+            t.category == 'all' ||
+            t.category == _selectedDocTrack ||
+            t.videoId.isNotEmpty)
         .toList();
     // Combine uploaded Tutorials/Guides (oldest top -> newest bottom) with built-in track Step-by-Step Docs
     final combined = [...builtInDocs, ...trackMatched.reversed];
