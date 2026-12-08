@@ -775,18 +775,24 @@ class _PocketSentenceBuilderGamePageState
             ),
           ),
 
-          // Hint Bulb button 💡
-          IconButton(
-            onPressed: _giveHint,
-            icon: Container(
-              padding: const EdgeInsets.all(7),
+          // Skip Round button ⏭️
+          GestureDetector(
+            onTap: _proceedNextRound,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(18),
+                color: Colors.white.withValues(alpha: 0.14),
                 border: Border.all(color: Colors.white30),
               ),
-              child: const Icon(Icons.lightbulb_outline_rounded,
-                  color: Colors.white, size: 22),
+              child: Text(
+                'Skip',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ),
         ],
