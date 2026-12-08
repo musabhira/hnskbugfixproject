@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_vip_promo_interstitial_dialog.dart';
+import 'admin_design_posters_malayalam_data.dart';
 
 enum DesignPosterFormat { story9x16, portrait4x5, square1x1 }
 
@@ -58,6 +59,10 @@ class _AdminDesignPostersTabState extends State<AdminDesignPostersTab> {
 
   static const List<String> _categories = [
     'All',
+    'English-ML',
+    'Arabic-ML',
+    'German-ML',
+    'PSC Quiz',
     'Update',
     'Phrases',
     'Quiz',
@@ -66,6 +71,8 @@ class _AdminDesignPostersTabState extends State<AdminDesignPostersTab> {
   ];
 
   static final List<MarketingPosterTemplate> _posters = [
+    // ================= 0. MALAYALAM-FOCUSED FRONT CARDS (80) =================
+    ...kMalayalamFocusedDesignPosters,
     // ================= 1. UPDATE POSTERS (6) =================
     const MarketingPosterTemplate(
       id: 'upd_1',
