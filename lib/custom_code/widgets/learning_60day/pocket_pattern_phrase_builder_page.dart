@@ -64,6 +64,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
   final void Function(int finishedStep)? onStepFinished;
   final bool isArabicMode;
   final bool isGermanMode;
+  final bool isHindiMode;
 
   const PocketPatternPhraseBuilderPage({
     super.key,
@@ -72,6 +73,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
     this.onStepFinished,
     this.isArabicMode = false,
     this.isGermanMode = false,
+    this.isHindiMode = false,
   });
 
   static Future<bool?> show(
@@ -81,6 +83,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
     void Function(int finishedStep)? onStepFinished,
     bool isArabicMode = false,
     bool isGermanMode = false,
+    bool isHindiMode = false,
   }) {
     return Navigator.push<bool>(
       context,
@@ -91,6 +94,7 @@ class PocketPatternPhraseBuilderPage extends StatefulWidget {
           onStepFinished: onStepFinished,
           isArabicMode: isArabicMode,
           isGermanMode: isGermanMode,
+          isHindiMode: isHindiMode,
         ),
       ),
     );
@@ -326,16 +330,171 @@ class _PocketPatternPhraseBuilderPageState
     ],
   );
 
+  static const _PatternFamily _hindiDay1PatternFamily = _PatternFamily(
+    rootWord: 'कौन (Kaun)',
+    title: 'Hindi "कौन" (Who) Pattern',
+    items: [
+      _PatternPhraseItem(
+        en: 'यह कौन है?  (Yeh kaun hai?)',
+        ml: 'ഇത് ആരാണ്? (Who is this?)',
+        ta: 'இது யார்?',
+        hi: 'यह कौन है?',
+        kn: 'ಇದು ಯಾರು?',
+        te: 'ఇది ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'आप कौन हैं?  (Aap kaun hain?)',
+        ml: 'നിങ്ങൾ ആരാണ്? (Who are you?)',
+        ta: 'நீங்கள் யார்?',
+        hi: 'आप कौन हैं?',
+        kn: 'ನೀವು ಯಾರು?',
+        te: 'మీరు ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'दरवाज़े पर कौन है?  (Darwaaze par kaun hai?)',
+        ml: 'വാതിൽക്കൽ ആരാണ്? (Who is at the door?)',
+        ta: 'கதவருகே யார்?',
+        hi: 'दरवाज़े पर कौन है?',
+        kn: 'ಬಾಗಿಲ ಬಳಿ ಯಾರು ಇದ್ದಾರೆ?',
+        te: 'తలుపు దగ్గర ఎవరు ఉన్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'आपका दोस्त कौन है?  (Aapka dost kaun hai?)',
+        ml: 'നിങ്ങളുടെ സുഹൃത്ത് ആരാണ്? (Who is your friend?)',
+        ta: 'உங்கள் நண்பர் யார்?',
+        hi: 'आपका दोस्त कौन है?',
+        kn: 'ನಿಮ್ಮ ಸ್ನೇಹಿತ ಯಾರು?',
+        te: 'మీ స్నేహితుడు ఎవరు?',
+      ),
+      _PatternPhraseItem(
+        en: 'यहाँ कौन बोल रहा है?  (Yahaan kaun bol raha hai?)',
+        ml: 'ഇവിടെ ആരാണ് സംസാരിക്കുന്നത്? (Who is speaking here?)',
+        ta: 'இங்கே யார் பேசுகிறார்கள்?',
+        hi: 'यहाँ कौन बोल रहा है?',
+        kn: 'ಇಲ್ಲಿ ಯಾರು ಮಾತನಾಡುತ್ತಿದ್ದಾರೆ?',
+        te: 'ఇక్కడ ఎవరు మాట్లాడుతున్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'घर में कौन है?  (Ghar mein kaun hai?)',
+        ml: 'വീട്ടിൽ ആരാണുള്ളത്? (Who is at home?)',
+        ta: 'வீட்டில் யார் இருக்கிறார்?',
+        hi: 'घर में कौन है?',
+        kn: 'ಮನೆಯಲ್ಲಿ ಯಾರು ಇದ್ದಾರೆ?',
+        te: 'ఇంట్లో ఎవరు ఉన్నారు?',
+      ),
+    ],
+  );
+
+  static const _PatternFamily _hindiDay2PatternFamily = _PatternFamily(
+    rootWord: 'क्या (Kya)',
+    title: 'Hindi "क्या" (What) Pattern',
+    items: [
+      _PatternPhraseItem(
+        en: 'आप क्या कर रहे हैं?  (Aap kya kar rahe hain?)',
+        ml: 'നിങ്ങൾ എന്താണ് ചെയ്യുന്നത്? (What are you doing?)',
+        ta: 'நீங்கள் என்ன செய்கிறீர்கள்?',
+        hi: 'आप क्या कर रहे हैं?',
+        kn: 'ನೀವು ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ?',
+        te: 'మీరు ఏం చేస్తున్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'आपको क्या चाहिए?  (Aapko kya chahiye?)',
+        ml: 'നിങ്ങൾക്ക് എന്താണ് വേണ്ടത്? (What do you want?)',
+        ta: 'உங்களுக்கு என்ன வேண்டும்?',
+        hi: 'आपको क्या चाहिए?',
+        kn: 'ನಿಮಗೆ ಏನು ಬೇಕು?',
+        te: 'మీకు ఏం కావాలి?',
+      ),
+      _PatternPhraseItem(
+        en: 'आपके पास क्या है?  (Aapke paas kya hai?)',
+        ml: 'നിങ്ങളുടെ കയ്യിൽ എന്താണ് ഉള്ളത്? (What do you have?)',
+        ta: 'உங்களிடம் என்ன உள்ளது?',
+        hi: 'आपके पास क्या है?',
+        kn: 'ನಿಮ್ಮ ಬಳಿ ಏನಿದೆ?',
+        te: 'మీ దగ్గర ఏముంది?',
+      ),
+      _PatternPhraseItem(
+        en: 'यह क्या है?  (Yeh kya hai?)',
+        ml: 'ഇത് എന്താണ്? (What is this?)',
+        ta: 'இது என்ன?',
+        hi: 'यह क्या है?',
+        kn: 'ಇದು ಏನು?',
+        te: 'ఇది ఏమిటి?',
+      ),
+      _PatternPhraseItem(
+        en: 'आप क्या खा रहे हैं?  (Aap kya kha rahe hain?)',
+        ml: 'നിങ്ങൾ എന്താണ് കഴിക്കുന്നത്? (What are you eating?)',
+        ta: 'நீங்கள் என்ன சாப்பிடுகிறீர்கள்?',
+        hi: 'आप क्या खा रहे हैं?',
+        kn: 'ನೀವು ಏನು ತಿನ್ನುತ್ತಿದ್ದೀರಿ?',
+        te: 'మీరు ఏం తింటున్నారు?',
+      ),
+    ],
+  );
+
+  static const _PatternFamily _hindiDay3PatternFamily = _PatternFamily(
+    rootWord: 'कहाँ (Kahaan)',
+    title: 'Hindi "कहाँ" (Where) Pattern',
+    items: [
+      _PatternPhraseItem(
+        en: 'आप कहाँ से हैं?  (Aap kahaan se hain?)',
+        ml: 'നിങ്ങൾ എവിടെ നിന്നാണ്? (Where are you from?)',
+        ta: 'நீங்கள் எங்கிருந்து வருகிறீர்கள்?',
+        hi: 'आप कहाँ से हैं?',
+        kn: 'ನೀವು ಎಲ್ಲಿಂದ ಬಂದಿದ್ದೀರಿ?',
+        te: 'మీరు ఎక్కడ నుండి వచ్చారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'रेलवे स्टेशन कहाँ है?  (Railway station kahaan hai?)',
+        ml: 'റെയിൽവേ സ്റ്റേഷൻ എവിടെയാണ്? (Where is the railway station?)',
+        ta: 'ரயில் நிலையம் எங்கே உள்ளது?',
+        hi: 'रेलवे स्टेशन कहाँ है?',
+        kn: 'ರೈಲ್ವೆ ನಿಲ್ದಾಣ ಎಲ್ಲಿದೆ?',
+        te: 'రైల్వే స్టేషన్ ఎక్కడ ఉంది?',
+      ),
+      _PatternPhraseItem(
+        en: 'मेरा फोन कहाँ है?  (Mera phone kahaan hai?)',
+        ml: 'എന്റെ ഫോൺ എവിടെയാണ്? (Where is my phone?)',
+        ta: 'என் போன் எங்கே?',
+        hi: 'मेरा फोन कहाँ है?',
+        kn: 'ನನ್ನ ಫೋನ್ ಎಲ್ಲಿದೆ?',
+        te: 'నా ఫోన్ ఎక్కడ ఉంది?',
+      ),
+      _PatternPhraseItem(
+        en: 'आप कहाँ जा रहे हैं?  (Aap kahaan ja rahe hain?)',
+        ml: 'നിങ്ങൾ എവിടെയാണ് പോകുന്നത്? (Where are you going?)',
+        ta: 'நீங்கள் எங்கே போகிறீர்கள்?',
+        hi: 'आप कहाँ जा रहे हैं?',
+        kn: 'ನೀವು ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತಿದ್ದೀರಿ?',
+        te: 'మీరు ఎక్కడికి వెళ్తున్నారు?',
+      ),
+      _PatternPhraseItem(
+        en: 'दफ़्तर कहाँ है?  (Daftar kahaan hai?)',
+        ml: 'ഓഫീസ് എവിടെയാണ്? (Where is the office?)',
+        ta: 'அலுவலகம் எங்கே உள்ளது?',
+        hi: 'दफ़्तर कहाँ है?',
+        kn: 'ಕಚೇರಿ ಎಲ್ಲಿದೆ?',
+        te: 'ఆఫీసు ఎక్కడ ఉంది?',
+      ),
+    ],
+  );
+
   @override
   void initState() {
     super.initState();
     _family = widget.isGermanMode
         ? _germanDay1PatternFamily
-        : widget.isArabicMode
+        : widget.isHindiMode
             ? (widget.day == 2
-                ? _arabicDay2PatternFamily
-                : _arabicDay1PatternFamily)
-            : _getFamilyForDay(widget.day);
+                ? _hindiDay2PatternFamily
+                : (widget.day == 3
+                    ? _hindiDay3PatternFamily
+                    : _hindiDay1PatternFamily))
+            : widget.isArabicMode
+                ? (widget.day == 2
+                    ? _arabicDay2PatternFamily
+                    : _arabicDay1PatternFamily)
+                : _getFamilyForDay(widget.day);
     _examQueue = List<_PatternPhraseItem>.from(_family.items)..shuffle();
     _prepareOptions();
     _initTts();
@@ -343,15 +502,23 @@ class _PocketPatternPhraseBuilderPageState
 
   Future<void> _initTts() async {
     try {
-      await _tts.setLanguage(widget.isGermanMode ? 'de-DE' : 'en-US');
+      await _tts.setLanguage(
+          widget.isGermanMode ? 'de-DE' : (widget.isHindiMode ? 'en-IN' : 'en-US'));
       await _tts.setSpeechRate(0.48);
     } catch (_) {}
   }
 
   Future<void> _speak(String text) async {
     try {
+      String spoken = text;
+      if (widget.isHindiMode && RegExp(r'[\u0900-\u097F]').hasMatch(text)) {
+        final parenMatch = RegExp(r'\(([^)]*[A-Za-z][^)]*)\)').firstMatch(text);
+        if (parenMatch != null) {
+          spoken = parenMatch.group(1)!.trim();
+        }
+      }
       await _tts.stop();
-      await _tts.speak(text);
+      await _tts.speak(spoken);
     } catch (_) {}
   }
 

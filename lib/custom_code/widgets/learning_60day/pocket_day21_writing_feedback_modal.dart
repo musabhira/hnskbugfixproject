@@ -41,6 +41,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
   final bool speakOnly;
   final bool isArabicMode;
   final bool isGermanMode;
+  final bool isHindiMode;
 
   const PocketDay21WritingFeedbackModal({
     super.key,
@@ -49,6 +50,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     this.speakOnly = false,
     this.isArabicMode = false,
     this.isGermanMode = false,
+    this.isHindiMode = false,
   });
 
   static Future<void> showEndOfDayBriefPreview(
@@ -56,12 +58,14 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     int day = 1,
     bool isArabicMode = false,
     bool isGermanMode = false,
+    bool isHindiMode = false,
   }) {
     return _showEndOfDayBriefDialogImpl(
       context,
       day: day,
       isArabicMode: isArabicMode,
       isGermanMode: isGermanMode,
+      isHindiMode: isHindiMode,
       forceShowVipCard: true,
     );
   }
@@ -70,7 +74,17 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     int nextDay, {
     required bool isArabicMode,
     required bool isGermanMode,
+    bool isHindiMode = false,
   }) {
+    if (isHindiMode) {
+      if (nextDay == 2) {
+        return 'Hindi Numbers (1–10), Family & Possession (मेरे पास)';
+      }
+      if (nextDay == 3) {
+        return 'Hindi Questions (क्या / कहाँ / कौन) & Polite Directions';
+      }
+      return 'Hindi Day $nextDay Fluency & Speaking Track';
+    }
     if (isArabicMode) {
       if (nextDay == 2) {
         return 'Arabic Numbers (1–10), Family & Everyday Objects';
@@ -152,6 +166,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     required int day,
     required bool isArabicMode,
     required bool isGermanMode,
+    bool isHindiMode = false,
     bool forceShowVipCard = false,
   }) async {
     if (!context.mounted) return;
@@ -163,6 +178,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
       nextDay,
       isArabicMode: isArabicMode,
       isGermanMode: isGermanMode,
+      isHindiMode: isHindiMode,
     );
     final offer = _localizedChaiOffer();
 
@@ -452,6 +468,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
     bool speakOnly = false,
     bool isArabicMode = false,
     bool isGermanMode = false,
+    bool isHindiMode = false,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -461,6 +478,7 @@ class PocketDay21WritingFeedbackModal extends StatefulWidget {
           speakOnly: speakOnly,
           isArabicMode: isArabicMode,
           isGermanMode: isGermanMode,
+          isHindiMode: isHindiMode,
         ),
       ),
     );
@@ -646,6 +664,12 @@ class _PocketDay21WritingFeedbackModalState
 
   /// Non-repeating daily speaking prompts (Malayalam + English) for Days 1–90.
   ({String ml, String en}) get _speakPrompt {
+    if (widget.isHindiMode) {
+      return (
+        ml: 'നിങ്ങൾ ഒരാളെ പുതുതായി പരിചയപ്പെടുകയാണ് — നിങ്ങളുടെ പേര് (Mera naam ... hai), സ്ഥലം (Main ... se hoon), വിശേഷങ്ങൾ (Main theek hoon) എന്നൊക്കെ പറഞ്ഞ് നിങ്ങൾക്ക് അറിയാവുന്ന രീതിയിൽ ഒരു ചെറിയ Self-Introduction ഹിന്ദിയിൽ പറയൂ! മിസ്റ്റേക്ക് വന്നാൽ ഒരു കുഴപ്പവുമില്ല.',
+        en: 'Imagine you are meeting someone new. Introduce yourself in Hindi — say your name (Namaste, mera naam ... hai), where you are from (Main ... se hoon), and how you are (Main theek hoon)!'
+      );
+    }
     if (widget.isGermanMode) {
       return (
         ml: 'നിങ്ങൾ ഒരാളെ പുതുതായി പരിചയപ്പെടുകയാണ് — നിങ്ങളുടെ പേര് (Ich heiße...), സ്ഥലം (Ich komme aus...), വിശേഷങ്ങൾ (Mir geht es gut) എന്നൊക്കെ പറഞ്ഞ് നിങ്ങൾക്ക് അറിയാവുന്ന രീതിയിൽ ഒരു ചെറിയ Self-Introduction ജർമ്മനിൽ പറയൂ! മിസ്റ്റേക്ക് വന്നാൽ ഒരു കുഴപ്പവുമില്ല.',
@@ -846,6 +870,24 @@ class _PocketDay21WritingFeedbackModalState
             'ഈ ജർമ്മൻ പാറ്റേണിൽ ______ എന്ന ഭാഗത്ത് നിങ്ങളുടെ വിവരങ്ങൾ ചേർത്ത് താഴെയുള്ള മൈക്കിൽ ഒന്നുകൂടി ജർമ്മനിൽ പറഞ്ഞു നോക്കൂ — അല്ലെങ്കിൽ Skip ചെയ്യാം!',
       );
     }
+    if (widget.isHindiMode) {
+      const hindiPatterns = [
+        'नमस्ते, मेरा नाम ______ है। मैं ______ से हूँ।\nमैं हिंदी सीख रहा/रही हूँ। आपसे मिलकर खुशी हुई! धन्यवाद!',
+        'नमस्ते! आप कैसे हैं? मैं ठीक हूँ। मेरे पास ______ है।',
+        'कृपया मुझे ______ और एक गिलास पानी दीजिए। धन्यवाद!',
+        'मेरा नाम ______ है। कृपया मुझे रास्ता बताइए।',
+      ];
+      final idx = (widget.day - 1).clamp(0, hindiPatterns.length - 1);
+      final chosenHindi = widget.day == 1
+          ? 'नमस्ते, मेरा नाम $_userName है। मैं ______ से हूँ।\n(Namaste, mera naam $_userName hai. Main ______ se hoon. Main theek hoon, dhanyavaad!)'
+          : hindiPatterns[idx];
+      return (
+        title: '✨ Hindi Speaking Practice Pattern (Day ${widget.day})',
+        pattern: chosenHindi,
+        hintMl:
+            'ഈ ഹിന്ദി പാറ്റേണിൽ ______ എന്ന ഭാഗത്ത് നിങ്ങളുടെ വിവരങ്ങൾ ചേർത്ത് താഴെയുള്ള മൈക്കിൽ ഹിന്ദിയിൽ പറഞ്ഞു നോക്കൂ — അല്ലെങ്കിൽ Skip ചെയ്യാം!',
+      );
+    }
     if (widget.isArabicMode) {
       const arabicPatterns = [
         'مَرْحَبًا، أَنَا ______. أَنَا مِنْ ______.\nأَتَعَلَّمُ اللُّغَةَ العَرَبِيَّةَ وَأَسْكُنُ فِي ______.\nتَشَرَّفْتُ بِمَعْرِفَتِكَ! شُكْرًا!',
@@ -946,6 +988,7 @@ class _PocketDay21WritingFeedbackModalState
             day: widget.day,
             isArabicMode: widget.isArabicMode,
             isGermanMode: widget.isGermanMode,
+            isHindiMode: widget.isHindiMode,
           );
         }
         if (mounted) Navigator.of(context).pop();
@@ -1171,6 +1214,7 @@ class _PocketDay21WritingFeedbackModalState
         day: widget.day,
         isArabicMode: widget.isArabicMode,
         isGermanMode: widget.isGermanMode,
+        isHindiMode: widget.isHindiMode,
       );
     }
     if (mounted) Navigator.of(context).pop();

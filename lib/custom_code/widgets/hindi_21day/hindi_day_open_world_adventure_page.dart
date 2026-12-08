@@ -4273,13 +4273,13 @@ class _HindiDayOpenWorldAdventurePageState
         );
         return;
       case 11:
-        await PocketVerbTimelineGamePage.show(
+        await PocketSecretCodeFullScreenPage.open(
           context,
           day: day,
-          userId: uid,
-          customItems: HindiDay2UiData.day2GrammarTimelines,
-          onStepFinished: (_) => _onStepCompleted(11),
+          customKey: HindiDay2UiData.day2SecretKey,
+          customDrills: HindiDay2UiData.day2SecretDrills,
         );
+        await _onStepCompleted(11);
         return;
       case 12:
         await PocketHouseAttackPage.show(
@@ -4298,6 +4298,7 @@ class _HindiDayOpenWorldAdventurePageState
           day: day,
           stepIndex: 13,
           isArabicMode: false,
+          isHindiMode: true,
           onStepFinished: (_) => _onStepCompleted(13),
         );
         return;
@@ -4308,6 +4309,7 @@ class _HindiDayOpenWorldAdventurePageState
           day: day,
           speakOnly: true,
           isArabicMode: false,
+          isHindiMode: true,
           onStepCompleted: () => _onStepCompleted(14),
         );
         return;
@@ -4409,13 +4411,13 @@ class _HindiDayOpenWorldAdventurePageState
         );
         return;
       case 11:
-        await PocketVerbTimelineGamePage.show(
+        await PocketSecretCodeFullScreenPage.open(
           context,
           day: day,
-          userId: uid,
-          customItems: HindiDay3UiData.day3GrammarTimelines,
-          onStepFinished: (_) => _onStepCompleted(11),
+          customKey: HindiDay3UiData.day3SecretKey,
+          customDrills: HindiDay3UiData.day3SecretDrills,
         );
+        await _onStepCompleted(11);
         return;
       case 12:
         await PocketHouseAttackPage.show(
@@ -4434,6 +4436,7 @@ class _HindiDayOpenWorldAdventurePageState
           day: day,
           stepIndex: 13,
           isArabicMode: false,
+          isHindiMode: true,
           onStepFinished: (_) => _onStepCompleted(13),
         );
         return;
@@ -4444,6 +4447,7 @@ class _HindiDayOpenWorldAdventurePageState
           day: day,
           speakOnly: true,
           isArabicMode: false,
+          isHindiMode: true,
           onStepCompleted: () => _onStepCompleted(14),
         );
         return;
@@ -4805,13 +4809,13 @@ class _HindiDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 13) {
-      await PocketVerbTimelineGamePage.show(
+      await PocketSecretCodeFullScreenPage.open(
         context,
         day: day,
-        userId: uid,
-        customItems: HindiDay1UiData.day1GrammarTimelines,
-        onStepFinished: (_) => _onStepCompleted(13),
+        customKey: HindiDay1UiData.day1SecretKey,
+        customDrills: HindiDay1UiData.day1SecretDrills,
       );
+      await _onStepCompleted(13);
       await _syncStepCompletionIfDone(13);
       await _loadState(preserveCarPosition: true);
       return;
@@ -4836,6 +4840,7 @@ class _HindiDayOpenWorldAdventurePageState
         day: day,
         stepIndex: 15,
         isArabicMode: false,
+        isHindiMode: true,
         onStepFinished: (_) => _onStepCompleted(15),
       );
       await _syncStepCompletionIfDone(15);
@@ -4848,6 +4853,7 @@ class _HindiDayOpenWorldAdventurePageState
         day: day,
         speakOnly: true,
         isArabicMode: false,
+        isHindiMode: true,
         onStepCompleted: () => _onStepCompleted(16),
       );
       await _syncStepCompletionIfDone(16);
