@@ -2498,6 +2498,15 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final robotsCount =
         conversations.where((c) => PocketRobotService.isRobotId(c.id)).length;
+    final robotsUnreadCount = conversations
+        .where((c) => PocketRobotService.isRobotId(c.id) && c.unreadCount > 0)
+        .fold<int>(0, (sum, c) => sum + c.unreadCount);
+    final toolsCount = conversations
+        .where((c) =>
+            c.isTool ||
+            c.isActiveTimer ||
+            PocketTutorialService.isTutorialId(c.id))
+        .length;
     final humansCount = conversations.where((c) {
       if (PocketRobotService.isRobotId(c.id) ||
           c.isGroup ||
@@ -2533,9 +2542,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
         child: Row(
           children: [
             _buildCategoryChipItem(
-              title: 'All',
+              title: 'Humans',
               index: 0,
-              icon: Icons.all_inbox_rounded,
+              count: humansCount > 0 ? humansCount : null,
+              icon: Icons.person_rounded,
               isDark: isDark,
             ),
             const SizedBox(width: 6),
@@ -2549,18 +2559,19 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
             ),
             const SizedBox(width: 6),
             _buildCategoryChipItem(
-              title: 'Humans',
-              index: 2,
-              count: humansCount,
-              icon: Icons.person_rounded,
+              title: 'Robots',
+              index: 1,
+              count: robotsUnreadCount > 0 ? robotsUnreadCount : robotsCount,
+              icon: Icons.smart_toy_rounded,
+              highlightBadge: robotsUnreadCount > 0,
               isDark: isDark,
             ),
             const SizedBox(width: 6),
             _buildCategoryChipItem(
-              title: 'Robots',
-              index: 1,
-              count: robotsCount,
-              icon: Icons.smart_toy_rounded,
+              title: 'Tools',
+              index: 9,
+              count: toolsCount > 0 ? toolsCount : null,
+              icon: Icons.build_rounded,
               isDark: isDark,
             ),
             const SizedBox(width: 6),
@@ -2591,6 +2602,13 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
               title: 'Mates Rank',
               index: 8,
               icon: Icons.emoji_events_rounded,
+              isDark: isDark,
+            ),
+            const SizedBox(width: 6),
+            _buildCategoryChipItem(
+              title: 'All',
+              index: 10,
+              icon: Icons.all_inbox_rounded,
               isDark: isDark,
             ),
           ],
@@ -2790,6 +2808,113 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMinimalHomeCategoryBar(
+      bool isDark, List<ChatConversation> conversations) {
+    final robotsUnreadCount = conversations
+        .where((c) => PocketRobotService.isRobotId(c.id) && c.unreadCount > 0)
+        .fold<int>(0, (sum, c) => sum + c.unreadCount);
+
+    Widget buildMinimalPill({
+      required String label,
+      required int index,
+      int badgeCount = 0,
+    }) {
+      final isSelected = _chatCategoryFilterIndex == index;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() {
+              _chatCategoryFilterIndex = index;
+            });
+            ref.read(conversationsProvider.notifier).refreshNow();
+            _loadPendingRequests();
+            _refreshPocketTalkPeers();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? const Color(0xFFFFFC00)
+                  : (isDark
+                      ? const Color(0xFF1A1D24)
+                      : const Color(0xFFF3F4F6)),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: isSelected
+                    ? const Color(0xFFFFFC00)
+                    : (isDark ? Colors.white10 : Colors.black12),
+                width: 0.9,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: isSelected
+                          ? Colors.black
+                          : (isDark ? Colors.white70 : Colors.black87),
+                      fontSize: 11.5,
+                      fontWeight:
+                          isSelected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (badgeCount > 0) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '$badgeCount',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+        child: Row(
+          children: [
+            buildMinimalPill(label: 'Humans', index: 0),
+            const SizedBox(width: 6),
+            buildMinimalPill(
+              label: 'Robots',
+              index: 1,
+              badgeCount: robotsUnreadCount,
+            ),
+            const SizedBox(width: 6),
+            buildMinimalPill(label: 'Tools', index: 9),
+            const SizedBox(width: 6),
+            buildMinimalPill(label: 'All', index: 10),
           ],
         ),
       ),
@@ -5832,13 +5957,18 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   ),
                 ),
               ] else ...[
-                if (_chatCategoryFilterIndex == 0) ...[
+                if (_chatCategoryFilterIndex == 0 ||
+                    _chatCategoryFilterIndex == 1 ||
+                    _chatCategoryFilterIndex == 9 ||
+                    _chatCategoryFilterIndex == 10) ...[
                   _buildAllTabChatActionButtons(isDark),
+                  _buildMinimalHomeCategoryBar(isDark, filteredConversations),
                   _buildVibeUploadStatusTile(isDark),
                   _buildAppUpdateChatTile(isDark),
                 ],
                 if (_pendingRequests.isNotEmpty &&
-                    _chatCategoryFilterIndex == 0)
+                    (_chatCategoryFilterIndex == 0 ||
+                        _chatCategoryFilterIndex == 10))
                   _buildPendingRequestsBanner(isDark),
                 if (_chatCategoryFilterIndex == 6)
                   _buildPocketTalkHubHeader(isDark),
@@ -5856,12 +5986,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                         : filteredConversations
                             .where((c) => !pendingSenderIds.contains(c.id))
                             .toList();
-                    if (_chatCategoryFilterIndex == 0) {
-                      // 🌟 User Audio Directive: Under 'All' (Category 0), ONLY show:
-                      // 1. Groups, President, Tools, Active Timers, Notifications
-                      // 2. Verified Mates (_localMateIds.contains(c.id))
-                      // 3. Active accepted PoketTalk pacts (_pocketTalkActivePeerIds.contains(c.id))
-                      // 4. For Master Admin: ALL 1-on-1 user chats with messages (so VIP support & user inquiries always show under All!)
+                    if (_chatCategoryFilterIndex == 0 ||
+                        _chatCategoryFilterIndex == 10) {
+                      final bool includeRobots =
+                          _chatCategoryFilterIndex == 10;
                       final sentPendingIds = _sentRequests
                           .map((r) =>
                               r['user_id']?.toString() ??
@@ -5870,6 +5998,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                           .toSet();
 
                       activeFiltered = activeFiltered.where((c) {
+                        if (!includeRobots &&
+                            PocketRobotService.isRobotId(c.id)) {
+                          return false;
+                        }
                         if (PocketPresidentService.isPresidentId(c.id) ||
                             PocketTutorialService.isTutorialId(c.id) ||
                             c.isGroup ||
@@ -5912,6 +6044,13 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
 
                         return isMate || isActivePact || isAttackChat;
                       }).toList();
+                    } else if (_chatCategoryFilterIndex == 9) {
+                      activeFiltered = activeFiltered
+                          .where((c) =>
+                              c.isTool ||
+                              c.isActiveTimer ||
+                              PocketTutorialService.isTutorialId(c.id))
+                          .toList();
                     } else if (_chatCategoryFilterIndex == 1) {
                       activeFiltered = activeFiltered
                           .where((c) => PocketRobotService.isRobotId(c.id))
@@ -6331,9 +6470,12 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                             Text(
                               _chatCategoryFilterIndex == 1
                                   ? 'No Pocket Robots yet'
-                                  : (_chatCategoryFilterIndex == 2
-                                      ? 'No human mates yet. Connect from Anonymous Chat!'
-                                      : (_chatCategoryFilterIndex == 4
+                                  : (_chatCategoryFilterIndex == 9
+                                      ? 'No tools or pinned items yet'
+                                      : (_chatCategoryFilterIndex == 2 ||
+                                              _chatCategoryFilterIndex == 0
+                                          ? 'No human mates yet. Connect from Anonymous Chat or Requests!'
+                                          : (_chatCategoryFilterIndex == 4
                                           ? 'No unread messages'
                                           : (_chatCategoryFilterIndex == 5
                                               ? 'No groups joined yet'
@@ -6344,7 +6486,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                                                               1
                                                           ? 'No pending requests sent. Tap Pocket Talk on cards above! 📤'
                                                           : 'No active 4-day agreements yet 🤝'))
-                                                  : 'No conversations yet')))),
+                                                  : 'No conversations yet'))))),
                               style: GoogleFonts.outfit(
                                 fontSize: 16,
                                 color: material.Colors.white
