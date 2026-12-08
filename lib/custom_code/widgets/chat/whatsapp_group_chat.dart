@@ -329,6 +329,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   Timer? _hubCloudCleanupTimer;
   Timer? _hubAdminIdleEngagementTimer;
   bool _isEnglishHubRobotsEnabled = false;
+  bool _isHubAdminAutomationEnabled = true;
   bool _isRobotReplyingToHuman = false;
   int _hubMinLevel = 1;
   int _hubMaxLevel = 90;
@@ -932,15 +933,23 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     }
   }
 
-  void _initHubAdminEngagementAutomation() {
+  Future<void> _initHubAdminEngagementAutomation() async {
     final gName = _currentGroupName.toLowerCase().trim();
     if (gName == 'public group' ||
         gName == 'announcement group' ||
         gName == 'announcement') {
       return; // Never automate inside Public / Announcement group
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _isHubAdminAutomationEnabled =
+          prefs.getBool('hub_admin_automation_enabled_${widget.groupId}') ??
+              true;
+    } catch (_) {}
+    if (!_isHubAdminAutomationEnabled) return;
+
     Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
+      if (mounted && _isHubAdminAutomationEnabled) {
         _sendHubAdminSelfIntroIfNeeded();
       }
     });
@@ -1029,6 +1038,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
 
       final msgState = ref.read(chatMessagesProvider(widget.groupId));
       final msgs = msgState.asData?.value ?? [];
+      if (!_isHubAdminAutomationEnabled) return;
       if (msgs.isNotEmpty) {
         final latest = msgs.first.createdAt;
         if (DateTime.now().difference(latest).inMinutes < 15) {
@@ -1050,12 +1060,73 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       await prefs.setInt(lastIdxKey, idx + 1);
 
       final track = _resolveHubTrackLabel();
-      final lessons = _getHubAdminIdleLessons(track);
-      final lesson = lessons[idx % lessons.length];
+      final dayOf30 =
+          ((DateTime.now().difference(DateTime(2026, 1, 1)).inDays + idx) %
+                  30) +
+              1;
+      final lesson = _getHubAdmin30DayLesson(track, dayOf30);
 
       await _postAdminHubAutomationMessage(
         content: lesson,
-        type: 'idle_grammar_phrase',
+        type: 'idle_grammar_phrase_day_$dayOf30',
+      );
+    } catch (_) {}
+  }
+
+  String _getHubAdmin30DayLesson(String track, int daySlot) {
+    final lessons = _getHubAdminIdleLessons(track);
+    final base = lessons[(daySlot - 1) % lessons.length];
+    return '📅 Day $daySlot/30 Practice:\n$base';
+  }
+
+  Future<void> _maybeSendAdminMentionWelcome(String uid) async {
+    try {
+      if (!_isHubAdminAutomationEnabled) return;
+      if (uid.isEmpty || uid == PocketMateService.masterAdminUserId) return;
+      final gName = _currentGroupName.toLowerCase().trim();
+      if (gName == 'public group' ||
+          gName == 'announcement group' ||
+          gName == 'announcement') {
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      final mentionKey = 'hub_admin_mention_prompted_${widget.groupId}_$uid';
+      if (prefs.getBool(mentionKey) == true) return;
+      await prefs.setBool(mentionKey, true);
+
+      String userName = 'Friend';
+      try {
+        final prof = await SupaFlow.client
+            .from('profile')
+            .select('name')
+            .eq('id', uid)
+            .maybeSingle();
+        final n = prof?['name']?.toString().trim() ?? '';
+        if (n.isNotEmpty) userName = n;
+      } catch (_) {}
+
+      final track = _resolveHubTrackLabel();
+      final String msg;
+      if (track == 'Arabic') {
+        msg =
+            '@$userName مَرْحَبًا بِكَ! أَهْلًا وَسَهْلًا فِيكَ!\n(Meaning: Welcome! Please share a short Arabic greeting or introduce yourself!)';
+      } else if (track == 'German') {
+        msg =
+            '@$userName Hallo! Schön, dass du da bist! 👋\n(Meaning: Nice that you are here! Try saying "Ich heiße $userName"!)';
+      } else if (track == 'Hindi') {
+        msg =
+            '@$userName नमस्ते! बहुत बढ़िया! 🙏\n(Meaning: Hello, great! Try replying with 1 Hindi sentence!)';
+      } else if (track == 'Kerala PSC') {
+        msg =
+            '@$userName Welcome to Kerala PSC Hub! 🏛️\nKeep sharing daily GK questions & answers with everyone!';
+      } else {
+        msg =
+            '@$userName Great to see you here! 👋\nPlease share a short English self-intro or reply to today\'s topic so everyone can practice together!';
+      }
+
+      await _postAdminHubAutomationMessage(
+        content: msg,
+        type: 'admin_mention_welcome',
       );
     } catch (_) {}
   }
@@ -1183,6 +1254,109 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     });
   }
 
+  List<EnglishHubDialogueTurn> _generateTrackHubRobotDialogueCombo(
+      String track) {
+    if (track == 'English') {
+      return PocketRobotService.generateEnglishHubDialogueCombo(
+        minLevel: _hubMinLevel,
+        maxLevel: _hubMaxLevel,
+      );
+    }
+    final robots = PocketRobotService.getRobotsForLevelBracket(
+      _hubMinLevel,
+      _hubMaxLevel,
+    );
+    if (robots.length < 2) {
+      return PocketRobotService.generateEnglishHubDialogueCombo(
+        minLevel: _hubMinLevel,
+        maxLevel: _hubMaxLevel,
+      );
+    }
+    final rng = math.Random();
+    final r1 = robots[rng.nextInt(robots.length)];
+    var r2 = robots[rng.nextInt(robots.length)];
+    if (r2.id == r1.id && robots.length > 1) {
+      r2 = robots[(robots.indexOf(r1) + 1) % robots.length];
+    }
+
+    final List<List<String>> pairs;
+    if (track == 'Arabic') {
+      pairs = const [
+        [
+          'مَرْحَبًا! كَيْفَ حَالُكَ اليَوْمَ؟\n(Hello! How are you today?)',
+          'أَنَا بِخَيْرٍ، شُكْرًا! وَأَنْتَ؟\n(I am fine, thank you! And you?)',
+        ],
+        [
+          'صَبَاحُ الخَيْرِ! مَا اسْمُكَ؟\n(Good morning! What is your name?)',
+          'صَبَاحُ النُّورِ! اِسْمِي سَامِي.\n(Good morning! My name is Sami.)',
+        ],
+        [
+          'هَلْ تَتَعَلَّمُ العَرَبِيَّةَ كُلَّ يَوْمٍ؟\n(Do you learn Arabic every day?)',
+          'نَعَمْ، أَتَعَلَّمُهَا مَعَ أَصْدِقَائِي!\n(Yes, I learn it with my friends!)',
+        ],
+      ];
+    } else if (track == 'German') {
+      pairs = const [
+        [
+          'Hallo! Guten Morgen! Wie geht es dir?\n(Hello! Good morning! How are you?)',
+          'Mir geht es gut, danke! Und dir?\n(I am doing well, thanks! And you?)',
+        ],
+        [
+          'Hallo! Wie heißt du?\n(Hello! What is your name?)',
+          'Ich heiße Lukas. Freut mich!\n(My name is Lukas. Nice to meet you!)',
+        ],
+        [
+          'Lernst du heute Deutsch?\n(Are you learning German today?)',
+          'Ja, Deutsch macht Spaß!\n(Yes, German is fun!)',
+        ],
+      ];
+    } else if (track == 'Hindi') {
+      pairs = const [
+        [
+          'नमस्ते! आप कैसे हैं?\n(Namaste! Aap kaise hain? — Hello, how are you?)',
+          'मैं ठीक हूँ, धन्यवाद! आपका दिन कैसा है?\n(Main theek hoon, dhanyavaad! — I am fine, thanks!)',
+        ],
+        [
+          'सुप्रभात! आप कहाँ से हैं?\n(Suprabhat! Aap kahaan se hain? — Good morning, where are you from?)',
+          'मैं केरल से हूँ, और हिंदी सीख रहा हूँ!\n(Main Kerala se hoon — I am from Kerala!)',
+        ],
+        [
+          'क्या आपको चाय पसंद है?\n(Kya aapko chai pasand hai? — Do you like tea?)',
+          'हाँ, मुझे गरम चाय बहुत पसंद है!\n(Haan, mujhe garam chai bahut pasand hai! — Yes, I love hot tea!)',
+        ],
+      ];
+    } else {
+      pairs = const [
+        [
+          'Quick PSC GK: Which is the longest river in Kerala?\n(Periyar — 244 km)',
+          'Correct! Periyar is known as the Lifeline of Kerala. 🏛️',
+        ],
+        [
+          'PSC English: "Neither Ram nor his friends ___ coming."\n(Answer: are — agrees with nearest plural subject!)',
+          'Great grammar tip! Keep practicing daily! ✅',
+        ],
+      ];
+    }
+
+    final chosen = pairs[rng.nextInt(pairs.length)];
+    return [
+      EnglishHubDialogueTurn(
+        robot: r1,
+        text: chosen[0],
+        typingDurationMs: 1100,
+        pauseBeforeNextTurnMs: 2200,
+      ),
+      EnglishHubDialogueTurn(
+        robot: r2,
+        text: chosen[1],
+        typingDurationMs: 1400,
+        pauseBeforeNextTurnMs: 2600,
+        replyToRobotName: r1.name,
+        replyToText: chosen[0],
+      ),
+    ];
+  }
+
   /// 🤖 Posts a natural gentle robot conversation (single topic turn) with real typing indicators
   Future<void> _postAutonomousRobotComboDialogueIfIdle() async {
     try {
@@ -1191,10 +1365,8 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       // Yield floor only if currently actively generating a direct tutor reply to human
       if (_isRobotReplyingToHuman) return;
 
-      final turns = PocketRobotService.generateEnglishHubDialogueCombo(
-        minLevel: _hubMinLevel,
-        maxLevel: _hubMaxLevel,
-      );
+      final track = _resolveHubTrackLabel();
+      final turns = _generateTrackHubRobotDialogueCombo(track);
       if (turns.isEmpty) return;
 
       // Deliver each turn sequentially with a visible typing indicator
@@ -4170,6 +4342,7 @@ Draft: "$draft"''';
       }
 
       if (_isEnglishHubGroup && message != null) {
+        _maybeSendAdminMentionWelcome(_currentUserId);
         final prefs = await SharedPreferences.getInstance();
         int currentPoints = prefs.getInt('english_hub_points') ?? 0;
         int pointsToAdd = messageType == 'voice' ? 5 : 1;
@@ -6531,6 +6704,43 @@ Draft: "$draft"''';
                         },
                       );
                     }
+                    if (value == 'toggle_admin_automation') {
+                      final newState = !_isHubAdminAutomationEnabled;
+                      safeSetState(() {
+                        _isHubAdminAutomationEnabled = newState;
+                      });
+                      try {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setBool(
+                            'hub_admin_automation_enabled_${widget.groupId}',
+                            newState);
+                      } catch (_) {}
+                      if (!newState) {
+                        _hubAdminIdleEngagementTimer?.cancel();
+                      } else {
+                        _initHubAdminEngagementAutomation();
+                      }
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              newState
+                                  ? '⚡ Admin Automation: ON'
+                                  : '⏸️ Admin Automation: OFF',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            backgroundColor: newState
+                                ? const Color(0xFF059669)
+                                : const Color(0xFF475569),
+                            duration: const Duration(seconds: 2),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
+                    }
                     if (value == 'toggle_robots') {
                       final newState = !_isEnglishHubRobotsEnabled;
                       safeSetState(() {
@@ -6653,6 +6863,30 @@ Draft: "$draft"''';
                             ],
                           ),
                         ),
+                        if (_isCurrentUserAdmin)
+                          PopupMenuItem(
+                            value: 'toggle_admin_automation',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _isHubAdminAutomationEnabled
+                                      ? Icons.auto_awesome_rounded
+                                      : Icons.auto_awesome_outlined,
+                                  color: _isHubAdminAutomationEnabled
+                                      ? const Color(0xFFFFD700)
+                                      : Colors.white60,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  _isHubAdminAutomationEnabled
+                                      ? 'Admin Automation: ON'
+                                      : 'Admin Automation: OFF',
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              ],
+                            ),
+                          ),
                         PopupMenuItem(
                           value: 'toggle_robots',
                           child: Row(
