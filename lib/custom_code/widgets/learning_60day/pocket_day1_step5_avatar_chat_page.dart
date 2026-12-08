@@ -542,19 +542,37 @@ class _PocketDay1Step5AvatarChatPageState
   // 📖 READING CONVERSATION FLOW (No shortcut buttons during reading!)
   // =========================================================================
 
+  bool get _isHindiPassages =>
+      !widget.isGermanMode &&
+      widget.customPassages != null &&
+      widget.customPassages!.any((p) => RegExp(r'[\u0900-\u097F]')
+          .hasMatch('${p['title'] ?? ''} ${p['paragraphEn'] ?? ''}'));
+
+  bool get _isArabicPassages =>
+      !widget.isGermanMode &&
+      !_isHindiPassages &&
+      widget.customPassages != null &&
+      widget.customPassages!.any((p) => RegExp(r'[\u0600-\u06FF]')
+          .hasMatch('${p['title'] ?? ''} ${p['paragraphEn'] ?? ''}'));
+
   void _startReadingIntroFlow() {
     final isGerman = widget.isGermanMode;
-    final isArabic = !isGerman && widget.customPassages != null;
+    final isHindi = _isHindiPassages;
+    final isArabic = _isArabicPassages;
     final introEn = isGerman
         ? 'Hallo $_userName! Lass uns eine schöne deutsche Geschichte lesen! 📖'
-        : isArabic
-            ? 'مَرْحَبًا $_userName! هَيَّا نَقْرَأُ قِصَّةً عَرَبِيَّةً جَمِيلَةً! 📖'
-            : 'Hi $_userName! Today we have a story reading session. Please read this.';
+        : isHindi
+            ? 'नमस्ते $_userName! आइए आज एक सुंदर हिंदी कहानी पढ़ें! 📖'
+            : isArabic
+                ? 'مَرْحَبًا $_userName! هَيَّا نَقْرَأُ قِصَّةً عَرَبِيَّةً جَمِيلَةً! 📖'
+                : 'Hi $_userName! Today we have a story reading session. Please read this.';
     final introMl = isGerman
         ? 'ഹായ് $_userName! നമുക്ക് ഒരു ജർമ്മൻ കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
-        : isArabic
-            ? 'ഹായ് $_userName! നമുക്ക് ഒരു അറബി കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
-            : 'ഹായ് $_userName! ഇന്ന് നമുക്ക് ഒരു സ്റ്റോറി റീഡിങ് സെഷൻ ഉണ്ട്. ദയവായി ഇത് വായിക്കൂ.';
+        : isHindi
+            ? 'ഹായ് $_userName! നമുക്ക് ഒരു ഹിന്ദി കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
+            : isArabic
+                ? 'ഹായ് $_userName! നമുക്ക് ഒരു അറബി കഥ വായിക്കാം. ദയവായി വായിക്കൂ.'
+                : 'ഹായ് $_userName! ഇന്ന് നമുക്ക് ഒരു സ്റ്റോറി റീഡിങ് സെഷൻ ഉണ്ട്. ദയവായി ഇത് വായിക്കൂ.';
 
     _currentExpectedVoicePhrase = 'Let\'s Read';
 
@@ -568,16 +586,20 @@ class _PocketDay1Step5AvatarChatPageState
           textNative: introMl,
           audioText: isGerman
               ? 'Hallo $_userName! Lass uns zusammen lesen.'
-              : isArabic
-                  ? 'Marhaban $_userName! Let us read an Arabic story together.'
-                  : 'Hi $_userName! Today we have a story reading session. Please read this.',
+              : isHindi
+                  ? 'Namaste $_userName! Let us read a Hindi story together.'
+                  : isArabic
+                      ? 'Marhaban $_userName! Let us read an Arabic story together.'
+                      : 'Hi $_userName! Today we have a story reading session. Please read this.',
           inBubbleOptions: [
             Step5InBubbleOption(
               labelEn: isGerman
                   ? '📖 GESCHICHTE ÖFFNEN (START READING) ➔'
-                  : isArabic
-                      ? '📖 اِفْتَحِ القِصَّةَ (START READING) ➔'
-                      : '📖 OPEN STORYBOOK READING ➔',
+                  : isHindi
+                      ? '📖 कहानी खोलें (START READING) ➔'
+                      : isArabic
+                          ? '📖 اِفْتَحِ القِصَّةَ (START READING) ➔'
+                          : '📖 OPEN STORYBOOK READING ➔',
               labelNative: 'കഥ വായിച്ചു തുടങ്ങാം',
               icon: '📚',
               isHighlighted: true,
@@ -589,9 +611,11 @@ class _PocketDay1Step5AvatarChatPageState
             Step5InBubbleOption(
               labelEn: isGerman
                   ? '🐣 EINFACH LESEN (EASY READING) ➔'
-                  : isArabic
-                      ? '🐣 قِرَاءَةٌ سَهْلَةٌ (EASY READING) ➔'
-                      : '🐣 EASY STARTER READING ➔',
+                  : isHindi
+                      ? '🐣 आसान पठन (EASY READING) ➔'
+                      : isArabic
+                          ? '🐣 قِرَاءَةٌ سَهْلَةٌ (EASY READING) ➔'
+                          : '🐣 EASY STARTER READING ➔',
               labelNative: 'ലളിതമായി വായിച്ചു തുടങ്ങാം',
               icon: '🌱',
               backgroundColor: const Color(0xFF1E293B),
@@ -606,9 +630,11 @@ class _PocketDay1Step5AvatarChatPageState
 
     _speak(isGerman
         ? 'Hallo $_userName! Lass uns zusammen lesen.'
-        : isArabic
-            ? 'Marhaban $_userName! Let us read an Arabic story together.'
-            : 'Hi $_userName! Today we have a story reading session. Please read this.');
+        : isHindi
+            ? 'Namaste $_userName! Let us read a Hindi story together.'
+            : isArabic
+                ? 'Marhaban $_userName! Let us read an Arabic story together.'
+                : 'Hi $_userName! Today we have a story reading session. Please read this.');
     _scrollToBottom();
   }
 
@@ -638,7 +664,8 @@ class _PocketDay1Step5AvatarChatPageState
     _currentExpectedVoicePhrase = target;
 
     final isGerman = widget.isGermanMode;
-    final isArabic = !isGerman && widget.customPassages != null;
+    final isHindi = _isHindiPassages;
+    final isArabic = _isArabicPassages;
     setState(() {
       _messages.add(
         Step5ChatMessage(
@@ -646,15 +673,17 @@ class _PocketDay1Step5AvatarChatPageState
           isAvatar: true,
           textEn: isGerman
               ? 'Teil ${_currentStoryPartIndex + 1} von ${activeList.length}: Lies laut vor! 📖'
-              : isArabic
-                  ? 'الجُزْءُ ${_currentStoryPartIndex + 1} مِنْ ${activeList.length}: اِقْرَأْ بِصَوْتٍ عَالٍ 📖'
-                  : 'Part ${_currentStoryPartIndex + 1} of ${activeList.length}: Please read aloud.',
-          textNative: (isGerman || isArabic)
+              : isHindi
+                  ? 'भाग ${_currentStoryPartIndex + 1} / ${activeList.length}: ज़ोर से पढ़ें! 📖'
+                  : isArabic
+                      ? 'الجُزْءُ ${_currentStoryPartIndex + 1} مِنْ ${activeList.length}: اِقْرَأْ بِصَوْتٍ عَالٍ 📖'
+                      : 'Part ${_currentStoryPartIndex + 1} of ${activeList.length}: Please read aloud.',
+          textNative: (isGerman || isHindi || isArabic)
               ? 'ഭാഗം ${_currentStoryPartIndex + 1}/${activeList.length}: ദയവായി ഉച്ചത്തിൽ വായിക്കൂ'
               : null,
           audioText: isGerman
               ? 'Teil ${_currentStoryPartIndex + 1}. Lies bitte laut vor.'
-              : isArabic
+              : (isHindi || isArabic)
                   ? 'Part ${_currentStoryPartIndex + 1}. Please read aloud.'
                   : 'Please read this paragraph.',
           storyCard: _buildRichStoryBookCard(
