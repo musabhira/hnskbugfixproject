@@ -96,6 +96,24 @@ class PocketVoiceService {
         return;
       }
 
+      // 🇮🇳 When Hindi 21-Day Track is active, switch TTS automatically to Hindi (hi-IN)
+      if (PocketLearningTrackService.isHindi) {
+        await tts.setLanguage('hi-IN');
+        await tts.setSpeechRate(isIos ? 0.45 : 0.42);
+        final double pitch = _currentPersona == 'cybercat'
+            ? 1.18
+            : (_currentPersona == 'male' ? 0.96 : 1.05);
+        await tts.setPitch(pitch);
+        await _applyVoiceCandidates(
+          tts,
+          _currentPersona == 'male'
+              ? ['hemant', 'prabhat', 'hi-in', 'hi_in', 'hindi']
+              : ['lekha', 'kalpana', 'hi-in', 'hi_in', 'hindi'],
+          localePrefix: 'hi',
+        );
+        return;
+      }
+
       switch (_currentPersona) {
         case 'cybercat':
           await tts.setLanguage('en-US');

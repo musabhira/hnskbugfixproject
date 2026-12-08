@@ -784,6 +784,12 @@ class RobotSnapDataset {
     'Don\'t forget your 21-Day Arabic streak — one quick round builds fluency! 🔥',
   ];
 
+  static const List<String> _hindiProactiveMessages = [
+    'नमस्ते! Ready for 5 minutes of Hindi practice today? 🇮🇳',
+    'चलिए सीखते हैं! Let\'s practice Varnamala & your 21 Secret Codes together ⚡',
+    'Don\'t forget your 21-Day Hindi streak — one quick round builds fluency! 🔥',
+  ];
+
   static String getProactiveGreeting(PocketRobot robot) {
     if (PocketLearningTrackService.isPsc) {
       final msg =
@@ -799,6 +805,11 @@ class RobotSnapDataset {
       final msg = _arabicProactiveMessages[
           _random.nextInt(_arabicProactiveMessages.length)];
       return '🇸🇦 ${robot.name}: $msg';
+    }
+    if (PocketLearningTrackService.isHindi) {
+      final msg = _hindiProactiveMessages[
+          _random.nextInt(_hindiProactiveMessages.length)];
+      return '🇮🇳 ${robot.name}: $msg';
     }
     // 60% chance to ask an engaging interactive question, 40% inspiring check-in
     if (_random.nextDouble() < 0.60) {

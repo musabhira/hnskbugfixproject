@@ -81,6 +81,8 @@ class PocketTeachingNotificationData {
       pool = _germanLessons;
     } else if (PocketLearningTrackService.isArabic) {
       pool = _arabicLessons;
+    } else if (PocketLearningTrackService.isHindi) {
+      pool = _hindiLessons;
     } else {
       pool = _englishLessons;
     }
@@ -452,6 +454,42 @@ class PocketTeachingNotificationData {
       ta: 'நீரில் கரையும் வைட்டமின்கள்: B, C | கொழுப்பில்: A, D, E, K.',
       te: 'నీటిలో కరిగేవి: B, C | కొవ్వులో కరిగేవి: A, D, E, K.',
       kn: 'ನೀರಿನಲ್ಲಿ ಕರಗುವವು: B, C | ಕೊಬ್ಬಿನಲ್ಲಿ: A, D, E, K.',
+    ),
+  ];
+
+  static const List<_TeachingLesson> _hindiLessons = [
+    _TeachingLesson(
+      title: '🇮🇳 Hindi Secret Code #1 • मैं [X] हूँ',
+      primaryLine: 'मैं एक छात्र हूँ (Main ek chhaatr hoon — I am a student)',
+      secondaryLine: 'मैं बिल्कुल ठीक हूँ (Main bilkul theek hoon — I am fine)',
+      exampleLine: 'नमस्ते! मेरा नाम आरव है। (Namaste! My name is Aarav.)',
+      ml: '"मैं" വന്നാൽ അവസാനം "हूँ" ചേർക്കണം — ഇതാണ് Day 1 ഹിന്ദി കോഡ്!',
+      hi: 'मैं के साथ हमेशा हूँ का प्रयोग करें।',
+      ta: 'நான் என்பதற்கு "मैं ... हूँ" பயன்படுத்தவும்.',
+      te: 'నేను అనేందుకు "मैं ... हूँ" వాడండి.',
+      kn: 'ನಾನು ಎಂಬುದಕ್ಕೆ "मैं ... हूँ" ಬಳಸಿ.',
+    ),
+    _TeachingLesson(
+      title: '🇮🇳 Hindi Secret Code #2 • मेरे पास [X] है',
+      primaryLine: 'मेरे पास गाड़ी है (Mere paas gaadi hai — I have a car)',
+      secondaryLine: 'मुझे एक कप चाय चाहिए (Mujhe ek cup chai chahiye)',
+      exampleLine: 'मेरे पास समय नहीं है। (I do not have time.)',
+      ml: '"എന്റെ കയ്യിലുണ്ട്" = मेरे पास है | "എനിക്ക് വേണം" = मुझे चाहिए!',
+      hi: 'मेरे पास = I have | मुझे चाहिए = I want.',
+      ta: 'என்னிடம் உள்ளது = मेरे पास है.',
+      te: 'నా దగ్గర ఉంది = मेरे पास है.',
+      kn: 'ನನ್ನ ಬಳಿ ಇದೆ = मेरे पास है.',
+    ),
+    _TeachingLesson(
+      title: '🇮🇳 Hindi Question Words • क्या / कहाँ / कैसे',
+      primaryLine: 'आप कैसे हैं? (Aap kaise hain? — How are you?)',
+      secondaryLine: 'स्टेशन कहाँ है? (Station kahaan hai? — Where is the station?)',
+      exampleLine: 'यह कितने का है? (How much does this cost?)',
+      ml: 'कैसे (എങ്ങനെ) • कहाँ (എവിടെ) • क्या (എന്ത്) • कब (എപ്പോൾ)',
+      hi: 'कैसे, कहाँ, क्या, कब — प्रमुख प्रश्नवाचक शब्द।',
+      ta: 'எப்படி, எங்கே, என்ன, எப்போது.',
+      te: 'ఎలా, ఎక్కడ, ఏమిటి, ఎప్పుడు.',
+      kn: 'ಹೇಗೆ, ಎಲ್ಲಿ, ಏನು, ಯಾವಾಗ.',
     ),
   ];
 }

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/curriculum_data/arabic_90day_curriculum_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/hindi_21day/curriculum_data/hindi_5000_dataset_service.dart';
 import 'package:pocket_mates_app/services/push_notification_service.dart';
 
 /// 🌍 Unified Target Track Service (English Mastery vs German A1 Master Track)
@@ -348,6 +349,7 @@ class PocketLearningTrackService {
         Arabic90DayCurriculumData.ensureLoaded();
       } else if (saved == trackHindi) {
         activeTrackNotifier.value = trackHindi;
+        Hindi5000DatasetService.ensureLoaded();
       } else {
         activeTrackNotifier.value = trackEnglish;
       }
@@ -370,6 +372,8 @@ class PocketLearningTrackService {
     _initialized = true;
     if (normalized == trackArabic) {
       await Arabic90DayCurriculumData.ensureLoaded();
+    } else if (normalized == trackHindi) {
+      await Hindi5000DatasetService.ensureLoaded();
     }
     try {
       final prefs = await SharedPreferences.getInstance();
