@@ -577,6 +577,226 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     });
   }
 
+  Widget _buildAdminUserSubjectAndOutreach(
+      BuildContext context, Map<String, dynamic> user) {
+    final avatarConfig = user['avatar_config'];
+    final trackLevels =
+        avatarConfig is Map ? avatarConfig['track_levels'] : null;
+
+    final trackMeta = <String, Map<String, String>>{
+      'en': {'label': 'English', 'badge': '🇬🇧 English'},
+      'english': {'label': 'English', 'badge': '🇬🇧 English'},
+      'ar': {'label': 'Arabic', 'badge': '🇸🇦 Arabic'},
+      'arabic': {'label': 'Arabic', 'badge': '🇸🇦 Arabic'},
+      'de': {'label': 'German', 'badge': '🇩🇪 German'},
+      'german': {'label': 'German', 'badge': '🇩🇪 German'},
+      'psc': {'label': 'Kerala PSC', 'badge': '🏛️ Kerala PSC'},
+      'kerala_psc': {'label': 'Kerala PSC', 'badge': '🏛️ Kerala PSC'},
+      'hi': {'label': 'Hindi', 'badge': '🇮🇳 Hindi'},
+      'hindi': {'label': 'Hindi', 'badge': '🇮🇳 Hindi'},
+    };
+
+    final List<String> activeTracks = [];
+    String primarySubject = 'English';
+    if (trackLevels is Map && trackLevels.isNotEmpty) {
+      for (final entry in trackLevels.entries) {
+        final key = entry.key.toString().trim().toLowerCase();
+        final meta = trackMeta[key];
+        final baseBadge = meta?['badge'] ?? '📘 ${entry.key}';
+        final lv = entry.value?.toString().trim() ?? '';
+        activeTracks.add(lv.isNotEmpty ? '$baseBadge (Lv.$lv)' : baseBadge);
+        if (primarySubject == 'English' && meta?['label'] != null) {
+          primarySubject = meta!['label']!;
+        } else if (meta?['label'] != null &&
+            trackLevels.length == 1) {
+          primarySubject = meta!['label']!;
+        }
+      }
+      if (trackLevels.length > 1) {
+        primarySubject = trackLevels.keys
+            .map((k) => trackMeta[k.toString().trim().toLowerCase()]?['label'] ?? k.toString())
+            .toSet()
+            .join(' & ');
+      }
+    }
+
+    final rawPhone = user['phone_no']?.toString().trim() ?? '';
+    final digitsWithPlus = rawPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final plainDigits = digitsWithPlus.replaceAll('+', '');
+    String waDigits = plainDigits;
+    if (digitsWithPlus.startsWith('+')) {
+      waDigits = plainDigits;
+    } else if (plainDigits.length == 10) {
+      waDigits = '91$plainDigits';
+    } else if (plainDigits.startsWith('0') && plainDigits.length == 11) {
+      waDigits = '91${plainDigits.substring(1)}';
+    }
+
+    final nativeLang =
+        user['native_language']?.toString().trim().toLowerCase() ?? '';
+    final isMalayaliOrIndian = nativeLang.contains('malayalam') ||
+        rawPhone.startsWith('+91') ||
+        waDigits.startsWith('91') ||
+        (plainDigits.length == 10 && RegExp(r'^[6-9]').hasMatch(plainDigits));
+
+    final userName = (user['name']?.toString().trim().isNotEmpty == true)
+        ? user['name'].toString().trim()
+        : 'Friend';
+    const communityLink =
+        'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
+
+    final String waMessage = isMalayaliOrIndian
+        ? 'നമസ്കാരം $userName! 👋 PoketMates-ലേക്ക് സ്വാഗതം! 🎉\n\n'
+            'നിങ്ങളുടെ $primarySubject പഠനത്തിന് എല്ലാ ദിവസവും ഡെയിലി അപ്‌ഡേറ്റ്സും ടാസ്ക്കുകളും ലഭിക്കുന്നതാണ്. എന്തെങ്കിലും സംശയങ്ങളോ (Doubts) സഹായമോ ആവശ്യമുണ്ടെങ്കിൽ ഇവിടെ ചോദിക്കാവുന്നതാണ്.\n\n'
+            '✅ ഞങ്ങളുടെ ഒഫീഷ്യൽ WhatsApp കമ്മ്യൂണിറ്റിയിൽ ജോയിൻ ചെയ്യൂ:\n'
+            '$communityLink\n\n'
+            '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം. Ads ഇല്ലാതെ VIP പ്രീമിയം എടുക്കാൻ വെറും ₹99 നൽകിയാൽ മതി! ✨'
+        : 'Hi $userName! 👋 Welcome to PoketMates! 🎉\n\n'
+            'You will receive daily updates and tasks for your $primarySubject learning journey. Feel free to ask any doubts or questions anytime!\n\n'
+            '✅ Join our official WhatsApp Community for daily updates:\n'
+            '$communityLink\n\n'
+            '🎁 You can use $primarySubject for free with ads, or upgrade to Ad-Free VIP Premium for just ₹99! ✨';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (activeTracks.isNotEmpty)
+            ...activeTracks.map(
+              (label) => Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF6366F1).withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: const Color(0xFF818CF8).withValues(alpha: 0.45),
+                    width: 0.8,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFC7D2FE),
+                  ),
+                ),
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  width: 0.8,
+                ),
+              ),
+              child: const Text(
+                '📚 Subject: Not selected',
+                style: TextStyle(fontSize: 10, color: Colors.white54),
+              ),
+            ),
+          if (rawPhone.isNotEmpty) ...[
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: rawPhone));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Copied $rawPhone'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: Colors.white24,
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.copy_rounded,
+                          size: 12, color: Colors.white70),
+                      const SizedBox(width: 4),
+                      Text(
+                        rawPhone,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (waDigits.isNotEmpty)
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () async {
+                    final uri = Uri.parse(
+                      'https://wa.me/$waDigits?text=${Uri.encodeComponent(waMessage)}',
+                    );
+                    if (!await launchUrl(uri,
+                        mode: LaunchMode.externalApplication)) {
+                      await launchUrl(uri, mode: LaunchMode.platformDefault);
+                    }
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF25D366).withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: const Color(0xFF25D366).withValues(alpha: 0.65),
+                        width: 0.9,
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.chat_rounded,
+                            size: 12, color: Color(0xFF4ADE80)),
+                        SizedBox(width: 4),
+                        Text(
+                          'WhatsApp',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF4ADE80),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Future<void> _loadInitialData() async {
     await Future.wait([
       _loadStats(),
@@ -2739,6 +2959,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                                           ],
                                         ],
                                       ),
+                                      _buildAdminUserSubjectAndOutreach(context, user),
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
@@ -18773,6 +18994,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                                           fontSize: 10.5,
                                         ),
                                       ),
+                                      _buildAdminUserSubjectAndOutreach(context, user),
                                     ],
                                   ),
                                 ),
