@@ -327,6 +327,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   Timer? _hubRobotIdleConversationTimer;
   Timer? _hubRobotReplyCooldownTimer;
   Timer? _hubCloudCleanupTimer;
+  Timer? _hubAdminIdleEngagementTimer;
   bool _isEnglishHubRobotsEnabled = false;
   bool _isRobotReplyingToHuman = false;
   int _hubMinLevel = 1;
@@ -848,9 +849,10 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         .read(chatMessagesProvider(widget.groupId).notifier)
         .cleanupOldMessages());
 
-    // 🤖 Initialize English Hub Autonomous Robot Participation & 15m cloud purge
+    // 🤖 Initialize English Hub Autonomous Robot Participation & Admin Community Engagement
     if (_isEnglishHubGroup) {
       _initEnglishHubRobotParticipation();
+      _initHubAdminEngagementAutomation();
       _hubCloudCleanupTimer = Timer.periodic(const Duration(minutes: 2), (_) {
         if (mounted) {
           ref
@@ -927,6 +929,194 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
           }
         },
       );
+    }
+  }
+
+  void _initHubAdminEngagementAutomation() {
+    final gName = _currentGroupName.toLowerCase().trim();
+    if (gName == 'public group' ||
+        gName == 'announcement group' ||
+        gName == 'announcement') {
+      return; // Never automate inside Public / Announcement group
+    }
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        _sendHubAdminSelfIntroIfNeeded();
+      }
+    });
+    _scheduleHubAdminIdleEngagement();
+  }
+
+  String _resolveHubTrackLabel() {
+    final lower = _currentGroupName.toLowerCase();
+    if (lower.contains('arabic')) return 'Arabic';
+    if (lower.contains('german')) return 'German';
+    if (lower.contains('psc')) return 'Kerala PSC';
+    if (lower.contains('hindi')) return 'Hindi';
+    return 'English';
+  }
+
+  Future<void> _sendHubAdminSelfIntroIfNeeded() async {
+    try {
+      final uid = SupaFlow.client.auth.currentUser?.id ?? '';
+      if (uid.isEmpty || uid == PocketMateService.masterAdminUserId) return;
+
+      final prefs = await SharedPreferences.getInstance();
+      final introKey = 'hub_admin_intro_prompted_${widget.groupId}_$uid';
+      if (prefs.getBool(introKey) == true) return;
+      await prefs.setBool(introKey, true);
+
+      final track = _resolveHubTrackLabel();
+      String userName = 'Friend';
+      try {
+        final prof = await SupaFlow.client
+            .from('profile')
+            .select('name')
+            .eq('id', uid)
+            .maybeSingle();
+        final n = prof?['name']?.toString().trim() ?? '';
+        if (n.isNotEmpty) userName = n;
+      } catch (_) {}
+
+      final String introPrompt;
+      if (track == 'Arabic') {
+        introPrompt =
+            '👋 Marhaban $userName! Welcome to the Arabic Hub! 🇸🇦\n\nPlease introduce yourself in 2–3 lines — your name, where you are from, and why you want to learn Arabic! 💬✨';
+      } else if (track == 'German') {
+        introPrompt =
+            '👋 Hallo $userName! Welcome to the German Hub! 🇩🇪\n\nPlease introduce yourself in 2–3 lines — your name, city, and your German learning goal! 💬✨';
+      } else if (track == 'Hindi') {
+        introPrompt =
+            '👋 Namaste $userName! Welcome to the Hindi Hub! 🇮🇳\n\nPlease introduce yourself in 2–3 lines — your name, where you are from, and practice saying "Mera naam ... hai"! 💬✨';
+      } else if (track == 'Kerala PSC') {
+        introPrompt =
+            '👋 Welcome $userName to the Kerala PSC Hub! 🏛️\n\nPlease introduce yourself — your name, district, and which PSC exam you are preparing for! 💬✨';
+      } else {
+        introPrompt =
+            '👋 Welcome $userName to the English Hub! 🇬🇧\n\nPlease give a quick Self-Introduction in English (2–3 lines: your name, where you are from, and your goal). Don\'t worry about mistakes — let\'s practice together! 💬✨';
+      }
+
+      await _postAdminHubAutomationMessage(
+        content: introPrompt,
+        type: 'self_intro_prompt',
+      );
+    } catch (_) {}
+  }
+
+  void _scheduleHubAdminIdleEngagement() {
+    _hubAdminIdleEngagementTimer?.cancel();
+    _hubAdminIdleEngagementTimer =
+        Timer.periodic(const Duration(minutes: 4), (_) {
+      if (mounted) {
+        _checkAndSendHubAdminIdleLesson();
+      }
+    });
+    Future.delayed(const Duration(seconds: 45), () {
+      if (mounted) {
+        _checkAndSendHubAdminIdleLesson();
+      }
+    });
+  }
+
+  Future<void> _checkAndSendHubAdminIdleLesson() async {
+    try {
+      final gName = _currentGroupName.toLowerCase().trim();
+      if (gName == 'public group' ||
+          gName == 'announcement group' ||
+          gName == 'announcement') {
+        return;
+      }
+
+      final msgState = ref.read(chatMessagesProvider(widget.groupId));
+      final msgs = msgState.asData?.value ?? [];
+      if (msgs.isNotEmpty) {
+        final latest = msgs.first.createdAt;
+        if (DateTime.now().difference(latest).inMinutes < 15) {
+          return; // Group is already active
+        }
+      }
+
+      final prefs = await SharedPreferences.getInstance();
+      final lastKey = 'hub_admin_idle_last_ts_${widget.groupId}';
+      final lastIdxKey = 'hub_admin_idle_idx_${widget.groupId}';
+      final lastMs = prefs.getInt(lastKey) ?? 0;
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      if (nowMs - lastMs < const Duration(minutes: 30).inMilliseconds) {
+        return;
+      }
+
+      final idx = prefs.getInt(lastIdxKey) ?? 0;
+      await prefs.setInt(lastKey, nowMs);
+      await prefs.setInt(lastIdxKey, idx + 1);
+
+      final track = _resolveHubTrackLabel();
+      final lessons = _getHubAdminIdleLessons(track);
+      final lesson = lessons[idx % lessons.length];
+
+      await _postAdminHubAutomationMessage(
+        content: lesson,
+        type: 'idle_grammar_phrase',
+      );
+    } catch (_) {}
+  }
+
+  List<String> _getHubAdminIdleLessons(String track) {
+    if (track == 'Arabic') {
+      return const [
+        '📘 Arabic Mini Grammar & Phrase:\n"أَنَا أُحِبُّ..." (Ana uhibbu...) = I like / I love...\nExample: أَنَا أُحِبُّ القَهْوَةَ (Ana uhibbul qahwah = I love coffee).\n👇 Reply with 1 thing you like in Arabic!',
+        '💬 Useful Arabic Phrase:\n"مِنْ فَضْلِكَ" (Min fadlika) = Please • "شُكْرًا" (Shukran) = Thank you.\n👇 Try writing a polite request below!',
+        '🌟 Quick Arabic Check-in:\n"كَيْفَ حَالُكَ اليَوْم؟" (Kaifa haaluka al-yawm? = How are you today?)\nReply: "بِخَيْرٍ، الحَمْدُ لِلّٰه" (Bikhair, Alhamdulillah)!',
+      ];
+    }
+    if (track == 'German') {
+      return const [
+        '📘 German Mini Grammar Rule:\nIn German statements, the verb ALWAYS stays in Position 2!\nExample: "Heute lerne ich Deutsch." (Today learn I German).\n👇 Try making 1 sentence!',
+        '💬 Useful German Phrase:\n"Ich möchte bitte..." (I would like, please...)\nExample: "Ich möchte bitte einen Kaffee."\n👇 What would you like to order?',
+        '🌟 Quick German Check-in:\n"Wie geht es dir heute?" (How are you today?)\nReply with: "Mir geht es gut, danke!"',
+      ];
+    }
+    if (track == 'Hindi') {
+      return const [
+        '📘 Hindi Mini Grammar & Phrase:\nSecret Code: मैं [Verb]ता/ती हूँ (I do ... daily).\nExample: "Main roz Hindi seekhta/seekhti hoon."\n👇 What do you do every day? Reply in Hinglish or Hindi!',
+        '💬 Useful Hindi Phrase:\n"Kripya mujhe ... dijiye" (कृपया मुझे ... दीजिए) = Please give me...\n👇 Try asking for water or tea politely in Hindi!',
+        '🌟 Quick Hindi Check-in:\n"Aapka naam kya hai aur aap kahaan se hain?"\nReply: "Mera naam ... hai, main ... se hoon."',
+      ];
+    }
+    if (track == 'Kerala PSC') {
+      return const [
+        '🏛️ PSC Quick Rank-Maker Question:\nWhich Article of the Indian Constitution did Dr. B.R. Ambedkar call the "Heart and Soul of the Constitution"?\nA) Art. 14  B) Art. 21  C) Art. 32  D) Art. 44\n👇 Comment your answer!',
+        '📘 PSC English Grammar Tip:\n"Neither the teacher nor the students ___ present."\nRule: With Neither...nor, the verb agrees with the nearest subject ("students" → were)!\n👇 Try one example!',
+        '🔢 PSC Maths Challenge:\nWhat is the difference between Compound Interest and Simple Interest on ₹10,000 at 10% for 2 years?\nHint: P(R/100)² — comment your answer!',
+      ];
+    }
+    return const [
+      '📘 Quick English Grammar & Phrase:\nShall we learn 1 useful grammar pattern? 😊\nPattern: "I am looking forward to + [Verb-ing]"\nExample: "I am looking forward to meeting you!" (Not "to meet"!)\n👇 Try making 1 sentence with it below!',
+      '💬 Daily Smart English Phrase:\nInstead of "I am very busy", try:\n✨ "My schedule is packed today."\n✨ "I have a lot on my plate."\n👇 Which one will you use today? Reply below!',
+      '📘 English Grammar Fix:\n❌ "I didn\'t went there."\n✅ "I didn\'t go there." (After did/didn\'t, always use the base verb V1!)\n👇 Write one "I didn\'t ..." sentence to practice!',
+      '🎙️ English Speaking Warm-up:\nTell everyone in 2 lines: What is one thing you learned today or one goal for this week? 💬',
+    ];
+  }
+
+  Future<void> _postAdminHubAutomationMessage({
+    required String content,
+    required String type,
+  }) async {
+    try {
+      await SupaFlow.client.from('group_messages').insert({
+        'group_id': widget.groupId,
+        'sender_id': PocketMateService.masterAdminUserId,
+        'content': content,
+        'message_type': 'text',
+        'metadata': {
+          'is_admin_hub_automation': true,
+          'automation_type': type,
+        },
+      });
+      if (mounted) {
+        ref.invalidate(chatMessagesProvider(widget.groupId));
+      }
+    } catch (e) {
+      debugPrint('Hub admin automation error: $e');
     }
   }
 
@@ -1358,6 +1548,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     _hubRobotIdleConversationTimer?.cancel();
     _hubRobotReplyCooldownTimer?.cancel();
     _hubCloudCleanupTimer?.cancel();
+    _hubAdminIdleEngagementTimer?.cancel();
     PocketRobotService.clearAllTyping();
     _pactActiveTimer?.cancel();
     _messageController.removeListener(_onMessageChanged);

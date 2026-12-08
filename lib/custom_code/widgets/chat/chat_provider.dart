@@ -83,29 +83,9 @@ class ChatMessages extends _$ChatMessages {
     // Start polling
     _startPolling();
 
-    // Cache-First Strategy
+    // Cache-First Strategy (Robots are no longer auto-seeded into Community Hubs)
     final cached = await _loadFromCache();
     final freshFuture = _fetchMessages(isInitial: true);
-
-    if (_isEnglishHubGroup) {
-      final robotCount = cached.where((m) =>
-          PocketRobotService.isRobotId(m.senderId) ||
-          m.metadata?['is_robot'] == true ||
-          m.senderProfile?['is_robot'] == true).length;
-      if (robotCount < 4) {
-        final seeds = PocketRobotService.getInitialEnglishHubRobotConversations(
-          groupId: groupId,
-          minLevel: 1,
-          maxLevel: 90,
-        );
-        for (final s in seeds) {
-          if (!cached.any((m) => m.id == s.id)) {
-            cached.add(s);
-          }
-        }
-        cached.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      }
-    }
 
     if (cached.isNotEmpty) {
       freshFuture.then((fresh) {
@@ -646,7 +626,23 @@ class ChatMessages extends _$ChatMessages {
             .lt('created_at', cutoffTime.toIso8601String())
             .or('and(sender_id.eq.$uid,receiver_id.eq.$actualId),and(sender_id.eq.$actualId,receiver_id.eq.$uid)');
       } else {
-        // 1. Text/media messages cleanup (15m for hubs, 12h for regular groups) — exclude voice notes so voices stay for 3h (and admin voices stay until manually cleared)
+        // Never auto-delete messages from Announcement / Public Group!
+        try {
+          final grpRow = await _supabase
+              .from(_groupsTable)
+              .select('name')
+              .eq('id', actualId)
+              .maybeSingle();
+          final gName =
+              grpRow?['name']?.toString().trim().toLowerCase() ?? '';
+          if (gName == 'public group' ||
+              gName == 'announcement group' ||
+              gName == 'announcement') {
+            return;
+          }
+        } catch (_) {}
+
+        // 1. Text/media messages cleanup (24h for hubs, 12h for regular groups) — exclude voice notes so voices stay for 3h (and admin voices stay until manually cleared)
         await _supabase
             .from(_groupMessagesTable)
             .delete()
