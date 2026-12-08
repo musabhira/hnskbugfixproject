@@ -40,9 +40,11 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
         ? PocketLearningTrackService.trackPsc
         : (PocketLearningTrackService.isArabic
             ? PocketLearningTrackService.trackArabic
-            : (widget.isGermanActive
-                ? PocketLearningTrackService.trackGerman
-                : PocketLearningTrackService.trackEnglish));
+            : (PocketLearningTrackService.isHindi
+                ? PocketLearningTrackService.trackHindi
+                : (widget.isGermanActive
+                    ? PocketLearningTrackService.trackGerman
+                    : PocketLearningTrackService.trackEnglish)));
   }
 
   @override
@@ -95,12 +97,15 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
   Widget build(BuildContext context) {
     final isPsc = PocketLearningTrackService.isPsc;
     final isAr = PocketLearningTrackService.isArabic;
-    final isDe = !isPsc && !isAr && widget.isGermanActive;
+    final isHi = PocketLearningTrackService.isHindi;
+    final isDe = !isPsc && !isAr && !isHi && widget.isGermanActive;
     final title = isPsc
         ? 'PSC MASTER TRACK'
         : (isAr
             ? 'ARABIC MASTER TRACK'
-            : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK'));
+            : (isHi
+                ? 'HINDI 21-DAY TRACK'
+                : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK')));
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),
@@ -142,7 +147,9 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                                     ? '🇩🇪'
                                     : (PocketLearningTrackService.isArabic
                                         ? '🇸🇦'
-                                        : '🎯')),
+                                        : (PocketLearningTrackService.isHindi
+                                            ? '🇮🇳'
+                                            : '🎯'))),
                             style: const TextStyle(fontSize: 12)),
                         const SizedBox(width: 7),
                         Flexible(
@@ -295,6 +302,12 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                           flag: '🇸🇦',
                           label: 'Arabic Master Track',
                           value: PocketLearningTrackService.trackArabic,
+                        ),
+                        const SizedBox(height: 6),
+                        _trackOption(
+                          flag: '🇮🇳',
+                          label: 'Hindi 21-Day Master',
+                          value: PocketLearningTrackService.trackHindi,
                         ),
                         const SizedBox(height: 8),
                         SizedBox(

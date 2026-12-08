@@ -810,6 +810,7 @@ class EnglishHubLevelGroupService {
     if (groupName.startsWith('Arabic Hub')) return 'Arabic Hub%';
     if (groupName.startsWith('German Hub')) return 'German Hub%';
     if (groupName.startsWith('PSC Hub')) return 'PSC Hub%';
+    if (groupName.startsWith('Hindi Hub')) return 'Hindi Hub%';
     return 'English Hub%';
   }
 
@@ -881,7 +882,9 @@ class EnglishHubLevelGroupService {
             ? '🇸🇦'
             : (mName.contains('German')
                 ? '🇩🇪'
-                : (mName.contains('PSC') ? '📚' : '🌐')),
+                : (mName.contains('PSC')
+                    ? '📚'
+                    : (mName.contains('Hindi') ? '🇮🇳' : '🌐'))),
       );
     }
 
@@ -889,19 +892,22 @@ class EnglishHubLevelGroupService {
     final bool isPsc = track == PocketLearningTrackService.trackPsc;
     final bool isGerman = track == PocketLearningTrackService.trackGerman;
     final bool isArabic = track == PocketLearningTrackService.trackArabic;
+    final bool isHindi = track == PocketLearningTrackService.trackHindi;
 
     final targetBaseName = isPsc
         ? 'PSC Hub'
         : (isGerman
             ? 'German Hub'
-            : (isArabic ? 'Arabic Hub' : 'English Hub'));
+            : (isArabic ? 'Arabic Hub' : (isHindi ? 'Hindi Hub' : 'English Hub')));
     final targetDesc = isPsc
         ? 'Kerala PSC Aspirants Community Hub'
         : (isGerman
             ? 'German Learners Community Hub'
             : (isArabic
                 ? 'Arabic Learners Community Hub'
-                : 'English Learners Community Hub'));
+                : (isHindi
+                    ? 'Hindi 21-Day Learners Community Hub'
+                    : 'English Learners Community Hub')));
 
     String targetGroupId = '';
     String targetGroupName = targetBaseName;
@@ -948,7 +954,9 @@ class EnglishHubLevelGroupService {
           ? 'psc_hub'
           : (isGerman
               ? 'german_hub'
-              : (isArabic ? 'arabic_hub' : 'english_hub')),
+              : (isArabic
+                  ? 'arabic_hub'
+                  : (isHindi ? 'hindi_hub' : 'english_hub'))),
       groupId: targetGroupId,
       groupName: targetGroupName,
       minLevel: 1,
@@ -957,13 +965,19 @@ class EnglishHubLevelGroupService {
           ? 'Kerala PSC Hub'
           : (isGerman
               ? 'Deutsch Hub'
-              : (isArabic ? 'Arabic Hub' : 'English Hub')),
+              : (isArabic
+                  ? 'Arabic Hub'
+                  : (isHindi ? 'Hindi Hub' : 'English Hub'))),
       tagBadge: isPsc
           ? 'PSC Aspirants'
           : (isGerman
               ? 'A1–C1 Learners'
-              : (isArabic ? 'Arabic Learners' : 'English Learners')),
-      iconEmoji: isPsc ? '📚' : (isGerman ? '🇩🇪' : (isArabic ? '🇸🇦' : '🌐')),
+              : (isArabic
+                  ? 'Arabic Learners'
+                  : (isHindi ? 'Hindi 21-Day' : 'English Learners'))),
+      iconEmoji: isPsc
+          ? '📚'
+          : (isGerman ? '🇩🇪' : (isArabic ? '🇸🇦' : (isHindi ? '🇮🇳' : '🌐'))),
     );
   }
 
@@ -1013,17 +1027,23 @@ class EnglishHubLevelGroupService {
     final Set<String> seenGroupIds = {};
 
     try {
-      // Fetch only the 4 main Hub groups: English Hub, Arabic Hub, German Hub, PSC Hub
+      // Fetch the 5 main Hub groups: English Hub, Arabic Hub, German Hub, PSC Hub, Hindi Hub
       final trackRes = await _supabase
           .from('groups')
           .select('id, name, description, active_member_count')
-          .inFilter('name', ['English Hub', 'Arabic Hub', 'German Hub', 'PSC Hub'])
+          .inFilter('name', [
+            'English Hub',
+            'Arabic Hub',
+            'German Hub',
+            'PSC Hub',
+            'Hindi Hub'
+          ])
           .order('created_at', ascending: true);
 
       final List<Map<String, dynamic>> shardedRows =
           List<Map<String, dynamic>>.from(trackRes as List);
 
-      // Ensure at least 1 base room exists for English, Arabic, German, and PSC
+      // Ensure at least 1 base room exists for English, Arabic, German, PSC, and Hindi
       const baseDefs = [
         {
           'name': 'English Hub',
@@ -1048,6 +1068,12 @@ class EnglishHubLevelGroupService {
           'category': 'PSC',
           'emoji': '📚',
           'desc': 'Kerala PSC Aspirants Community Hub',
+        },
+        {
+          'name': 'Hindi Hub',
+          'category': 'Hindi',
+          'emoji': '🇮🇳',
+          'desc': 'Hindi 21-Day Learners Community Hub',
         },
       ];
 
@@ -1083,12 +1109,14 @@ class EnglishHubLevelGroupService {
             ? 'Arabic'
             : (name.startsWith('German')
                 ? 'German'
-                : (name.startsWith('PSC') ? 'PSC' : 'English'));
+                : (name.startsWith('PSC')
+                    ? 'PSC'
+                    : (name.startsWith('Hindi') ? 'Hindi' : 'English')));
         final emoji = cat == 'Arabic'
             ? '🇸🇦'
             : (cat == 'German'
                 ? '🇩🇪'
-                : (cat == 'PSC' ? '📚' : '🌐'));
+                : (cat == 'PSC' ? '📚' : (cat == 'Hindi' ? '🇮🇳' : '🌐')));
         final cnt = (row['active_member_count'] as num?)?.toInt() ?? 0;
         items.add({
           'groupId': gid,

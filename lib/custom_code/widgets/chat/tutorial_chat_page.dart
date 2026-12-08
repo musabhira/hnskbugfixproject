@@ -234,6 +234,8 @@ class _TutorialChatPageState extends State<TutorialChatPage>
           PocketLearningTrackService.trackGerman),
       ...PocketTutorialService.getBuiltInDocsForTrack(
           PocketLearningTrackService.trackPsc),
+      ...PocketTutorialService.getBuiltInDocsForTrack(
+          PocketLearningTrackService.trackHindi),
     ];
 
     setState(() {
@@ -541,6 +543,7 @@ class _TutorialChatPageState extends State<TutorialChatPage>
       (key: PocketLearningTrackService.trackArabic, label: '🇸🇦 Arabic'),
       (key: PocketLearningTrackService.trackGerman, label: '🇩🇪 German'),
       (key: PocketLearningTrackService.trackPsc, label: '🏛️ PSC'),
+      (key: PocketLearningTrackService.trackHindi, label: '🇮🇳 Hindi'),
     ];
     final currentAppTrack = PocketLearningTrackService.currentTrack;
     final showSwitchAppBanner = _selectedDocTrack != currentAppTrack;
@@ -669,6 +672,9 @@ class _TutorialChatPageState extends State<TutorialChatPage>
     } else if (route.endsWith('_psc')) {
       await PocketLearningTrackService.setTrack(
           PocketLearningTrackService.trackPsc);
+    } else if (route.endsWith('_hindi')) {
+      await PocketLearningTrackService.setTrack(
+          PocketLearningTrackService.trackHindi);
     } else if (route.endsWith('_english')) {
       await PocketLearningTrackService.setTrack(
           PocketLearningTrackService.trackEnglish);

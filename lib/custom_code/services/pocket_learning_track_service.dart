@@ -18,8 +18,10 @@ class PocketLearningTrackService {
   static const String trackGerman = 'german';
   static const String trackPsc = 'psc';
   static const String trackArabic = 'arabic';
+  static const String trackHindi = 'hindi';
   static const int germanMaxDay = 90;
   static const int germanPhase1MaxDay = 90;
+  static const int hindiMaxDay = 21;
 
   static const String officialInstagramWebUrl =
       'https://www.instagram.com/poketmates/';
@@ -171,6 +173,14 @@ class PocketLearningTrackService {
                 label: 'Arabic Attack',
                 accent: const Color(0xFFFF80AB),
               ),
+              const SizedBox(height: 11),
+              buildBattleOption(
+                dialogCtx: ctx,
+                modeKey: 'hindi',
+                emoji: '🇮🇳',
+                label: 'Hindi Attack (21 Days)',
+                accent: const Color(0xFFFF9100),
+              ),
               if (luxuryBuyLabel != null && luxuryBuyPricePs != null) ...[
                 const SizedBox(height: 11),
                 buildBattleOption(
@@ -195,49 +205,64 @@ class PocketLearningTrackService {
   static bool get isGerman => activeTrackNotifier.value == trackGerman;
   static bool get isPsc => activeTrackNotifier.value == trackPsc;
   static bool get isArabic => activeTrackNotifier.value == trackArabic;
-  static bool get isEnglish => !isGerman && !isPsc && !isArabic;
+  static bool get isHindi => activeTrackNotifier.value == trackHindi;
+  static bool get isEnglish => !isGerman && !isPsc && !isArabic && !isHindi;
 
   /// Compact 3-letter track badge for chat headers & rank bubbles
   static String get shortTrackTag => isGerman
       ? 'GER'
-      : (isPsc ? 'PSC' : (isArabic ? 'ARB' : 'ENG'));
+      : (isPsc ? 'PSC' : (isArabic ? 'ARB' : (isHindi ? 'HIN' : 'ENG')));
 
   static String get ttsLocale => isGerman
       ? 'de-DE'
-      : (isPsc ? 'ml-IN' : (isArabic ? 'ar-SA' : 'en-US'));
+      : (isPsc
+          ? 'ml-IN'
+          : (isArabic ? 'ar-SA' : (isHindi ? 'hi-IN' : 'en-US')));
   static String get sttLocale => isGerman
       ? 'de_DE'
-      : (isPsc ? 'ml_IN' : (isArabic ? 'ar_SA' : 'en_US'));
+      : (isPsc
+          ? 'ml_IN'
+          : (isArabic ? 'ar_SA' : (isHindi ? 'hi_IN' : 'en_US')));
 
-  /// Isolated SharedPreferences key prefixes so German, PSC & Arabic progress never overwrite English progress
+  /// Isolated SharedPreferences key prefixes so German, PSC, Arabic & Hindi progress never overwrite English progress
   static String get dayPrefPrefix => isGerman
       ? 'pocket_de_day_'
       : (isPsc
           ? 'pocket_psc_day_'
-          : (isArabic ? 'pocket_ar_day_' : 'pocket_day_'));
+          : (isArabic
+              ? 'pocket_ar_day_'
+              : (isHindi ? 'pocket_hi_day_' : 'pocket_day_')));
   static String dayStorageKey(String suffix) => '$dayPrefPrefix$suffix';
   static String get learningDatePrefix => isGerman
       ? 'learning_de_day_'
       : (isPsc
           ? 'learning_psc_day_'
-          : (isArabic ? 'learning_ar_day_' : 'learning_day_'));
+          : (isArabic
+              ? 'learning_ar_day_'
+              : (isHindi ? 'learning_hi_day_' : 'learning_day_')));
   static String get gateBreachedPrefix => isGerman
       ? 'pocket_de_gate_'
       : (isPsc
           ? 'pocket_psc_gate_'
-          : (isArabic ? 'pocket_ar_gate_' : 'pocket_gate_'));
+          : (isArabic
+              ? 'pocket_ar_gate_'
+              : (isHindi ? 'pocket_hi_gate_' : 'pocket_gate_')));
   static String get stagePrefPrefix => isGerman
       ? 'pocket_learning_de_stage_'
       : (isPsc
           ? 'pocket_learning_psc_stage_'
           : (isArabic
               ? 'pocket_learning_ar_stage_'
-              : 'pocket_learning_user_stage_'));
+              : (isHindi
+                  ? 'pocket_learning_hi_stage_'
+                  : 'pocket_learning_user_stage_')));
   static String get activeDayPrefPrefix => isGerman
       ? 'learning_de_day_'
       : (isPsc
           ? 'learning_psc_day_'
-          : (isArabic ? 'learning_ar_day_' : 'learning_day_'));
+          : (isArabic
+              ? 'learning_ar_day_'
+              : (isHindi ? 'learning_hi_day_' : 'learning_day_')));
 
   static String lastCompletedDayKey(String uid) => isGerman
       ? 'learning_de_last_completed_day_$uid'
@@ -245,7 +270,9 @@ class PocketLearningTrackService {
           ? 'learning_psc_last_completed_day_$uid'
           : (isArabic
               ? 'learning_ar_last_completed_day_$uid'
-              : 'learning_last_completed_day_$uid'));
+              : (isHindi
+                  ? 'learning_hi_last_completed_day_$uid'
+                  : 'learning_last_completed_day_$uid')));
 
   static String currentDayPref(String uid) => isGerman
       ? 'learning_de_current_day_$uid'
@@ -253,7 +280,9 @@ class PocketLearningTrackService {
           ? 'learning_psc_current_day_$uid'
           : (isArabic
               ? 'learning_ar_current_day_$uid'
-              : 'learning_current_day_$uid'));
+              : (isHindi
+                  ? 'learning_hi_current_day_$uid'
+                  : 'learning_current_day_$uid')));
 
   static String scorePref(String uid) => isGerman
       ? 'learning_de_score_$uid'
@@ -261,7 +290,9 @@ class PocketLearningTrackService {
           ? 'learning_psc_score_$uid'
           : (isArabic
               ? 'learning_ar_score_$uid'
-              : 'learning_score_$uid'));
+              : (isHindi
+                  ? 'learning_hi_score_$uid'
+                  : 'learning_score_$uid')));
 
   static String streakPref(String uid) => isGerman
       ? 'learning_de_streak_$uid'
@@ -269,7 +300,9 @@ class PocketLearningTrackService {
           ? 'learning_psc_streak_$uid'
           : (isArabic
               ? 'learning_ar_streak_$uid'
-              : 'learning_streak_$uid'));
+              : (isHindi
+                  ? 'learning_hi_streak_$uid'
+                  : 'learning_streak_$uid')));
 
   static String completedDayPref(String uid, int day) =>
       '${dayPrefPrefix}${uid}_${day}_completed';
@@ -278,12 +311,16 @@ class PocketLearningTrackService {
       ? 'Deutsch 90-Tage-Kurs'
       : (isPsc
           ? 'Kerala PSC 90-Day Master'
-          : (isArabic ? 'Arabic 90-Day Master' : 'English Mastery Track'));
+          : (isArabic
+              ? 'Arabic 90-Day Master'
+              : (isHindi ? 'Hindi 21-Day Master' : 'English Mastery Track')));
   static String get displayPillTitle => isGerman
       ? 'DEUTSCH 90-DAY TRACK'
       : (isPsc
           ? 'PSC 90-DAY TRACK'
-          : (isArabic ? 'ARABIC 90-DAY TRACK' : 'ENGLISH MASTERY TRACK'));
+          : (isArabic
+              ? 'ARABIC 90-DAY TRACK'
+              : (isHindi ? 'HINDI 21-DAY TRACK' : 'ENGLISH MASTERY TRACK')));
 
   static bool _initialized = false;
 
@@ -309,6 +346,8 @@ class PocketLearningTrackService {
       } else if (saved == trackArabic) {
         activeTrackNotifier.value = trackArabic;
         Arabic90DayCurriculumData.ensureLoaded();
+      } else if (saved == trackHindi) {
+        activeTrackNotifier.value = trackHindi;
       } else {
         activeTrackNotifier.value = trackEnglish;
       }
@@ -324,7 +363,9 @@ class PocketLearningTrackService {
         ? trackGerman
         : (track == trackPsc
             ? trackPsc
-            : (track == trackArabic ? trackArabic : trackEnglish));
+            : (track == trackArabic
+                ? trackArabic
+                : (track == trackHindi ? trackHindi : trackEnglish)));
     activeTrackNotifier.value = normalized;
     _initialized = true;
     if (normalized == trackArabic) {
@@ -348,7 +389,9 @@ class PocketLearningTrackService {
             ? 'German'
             : (normalized == trackPsc
                 ? 'PSC'
-                : (normalized == trackArabic ? 'Arabic' : 'English')),
+                : (normalized == trackArabic
+                    ? 'Arabic'
+                    : (normalized == trackHindi ? 'Hindi' : 'English'))),
       );
       final savedDay = prefs.getInt(currentDayPref(uid)) ?? 1;
       unawaited(PushNotificationService.scheduleMultiSlotDailyReminders(
@@ -409,11 +452,18 @@ class PocketLearningTrackService {
         'pocket_learning_psc_stage_$uid',
         'learning_psc_last_completed_day_$uid',
       );
+      final hi = readTrackDay(
+        'learning_hi_current_day_$uid',
+        'learning_hi_day_$uid',
+        'pocket_learning_hi_stage_$uid',
+        'learning_hi_last_completed_day_$uid',
+      );
 
       final enScore = prefs.getInt('learning_score_$uid') ?? 0;
       final deScore = prefs.getInt('learning_de_score_$uid') ?? 0;
       final arScore = prefs.getInt('learning_ar_score_$uid') ?? 0;
       final pscScore = prefs.getInt('learning_psc_score_$uid') ?? 0;
+      final hiScore = prefs.getInt('learning_hi_score_$uid') ?? 0;
 
       if (en > 1 || enScore > 0 || active == trackEnglish) {
         result['EN'] = en.clamp(1, 90);
@@ -426,6 +476,9 @@ class PocketLearningTrackService {
       }
       if (psc > 1 || pscScore > 0 || active == trackPsc) {
         result['PSC'] = psc.clamp(1, 90);
+      }
+      if (hi > 1 || hiScore > 0 || active == trackHindi) {
+        result['HI'] = hi.clamp(1, hindiMaxDay);
       }
       if (result.isEmpty) {
         result['EN'] = 1;
@@ -453,7 +506,7 @@ class PocketLearningTrackService {
         for (final entry in rawMap.entries) {
           final k = entry.key.toString().toUpperCase();
           final v = (entry.value as num?)?.toInt();
-          if (v != null && v > 0 && ['EN', 'DE', 'AR', 'PSC'].contains(k)) {
+          if (v != null && v > 0 && ['EN', 'DE', 'AR', 'PSC', 'HI'].contains(k)) {
             final prev = levels[k] ?? 0;
             if (v > prev) levels[k] = v.clamp(1, 90);
           }

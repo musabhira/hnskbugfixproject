@@ -145,6 +145,33 @@ class PocketTutorialService {
   static List<TutorialVideoItem> getBuiltInDocsForTrack(String track) {
     final now = DateTime.now();
     switch (track.toLowerCase()) {
+      case PocketLearningTrackService.trackHindi:
+        return [
+          TutorialVideoItem(
+            id: 'doc_hindi_1',
+            title: '🇮🇳 Step 1: Start Hindi 21-Day Target',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Tap the Target tab (center icon at the bottom)\n2️⃣ Start Day 1 Hindi Varnamala (अ–ज्ञ) Balloon & Mic game\n3️⃣ Unlock all 21 Secret Codes day by day!',
+            actionLabel: '🎯 Open Hindi Target (Day 1)',
+            actionRoute: 'target_hindi',
+            category: PocketLearningTrackService.trackHindi,
+            createdAt: now,
+          ),
+          TutorialVideoItem(
+            id: 'doc_hindi_2',
+            title: '👥 Step 2: Join Hindi Hub Community',
+            youtubeUrl: '',
+            videoId: '',
+            guideText:
+                '1️⃣ Open Community Hub (👥 tab) to chat in Hindi Hub\n2️⃣ Practice daily Secret Codes with fellow Hindi learners!',
+            actionLabel: '👥 Open Hindi Hub',
+            actionRoute: 'hub_hindi',
+            category: PocketLearningTrackService.trackHindi,
+            createdAt: now.subtract(const Duration(seconds: 1)),
+          ),
+        ];
       case PocketLearningTrackService.trackArabic:
         return [
           TutorialVideoItem(
