@@ -250,7 +250,9 @@ class _GermanSentenceBuilderGamePageState
     if (_isRoundCompleted) return;
 
     final round = _rounds[_currentRoundIdx];
-    final targetWords = round.sentence.split(' ');
+    final targetWords = round.tiles.isNotEmpty
+        ? round.tiles.map((t) => t.word).toList()
+        : round.sentence.split(' ');
     final nextExpectedIndex = _placedTiles.length;
 
     if (nextExpectedIndex >= targetWords.length) return;
@@ -361,7 +363,9 @@ class _GermanSentenceBuilderGamePageState
     PocketGameSfx.instance.playClick();
 
     final round = _rounds[_currentRoundIdx];
-    final targetWords = round.sentence.split(' ');
+    final targetWords = round.tiles.isNotEmpty
+        ? round.tiles.map((t) => t.word).toList()
+        : round.sentence.split(' ');
     final nextIndex = _placedTiles.length;
     if (nextIndex >= targetWords.length) return;
 
