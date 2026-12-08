@@ -83,6 +83,7 @@ import 'hindi_day1_step1_avatar_chat_page.dart';
 import 'curriculum_data/hindi_day1_ui_data.dart';
 import 'curriculum_data/hindi_day2_ui_data.dart';
 import 'curriculum_data/hindi_day3_ui_data.dart';
+import 'hindi_grammar_page.dart';
 import '../arabic_90day/curriculum_data/arabic_day_ui_bundle.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
@@ -4273,13 +4274,13 @@ class _HindiDayOpenWorldAdventurePageState
         );
         return;
       case 11:
-        await PocketSecretCodeFullScreenPage.open(
+        await HindiGrammarPage.show(
           context,
           day: day,
-          customKey: HindiDay2UiData.day2SecretKey,
-          customDrills: HindiDay2UiData.day2SecretDrills,
+          stepIndex: 11,
+          userId: uid,
+          onStepFinished: (_) => _onStepCompleted(11),
         );
-        await _onStepCompleted(11);
         return;
       case 12:
         await PocketHouseAttackPage.show(
@@ -4411,13 +4412,13 @@ class _HindiDayOpenWorldAdventurePageState
         );
         return;
       case 11:
-        await PocketSecretCodeFullScreenPage.open(
+        await HindiGrammarPage.show(
           context,
           day: day,
-          customKey: HindiDay3UiData.day3SecretKey,
-          customDrills: HindiDay3UiData.day3SecretDrills,
+          stepIndex: 11,
+          userId: uid,
+          onStepFinished: (_) => _onStepCompleted(11),
         );
-        await _onStepCompleted(11);
         return;
       case 12:
         await PocketHouseAttackPage.show(
@@ -4809,13 +4810,13 @@ class _HindiDayOpenWorldAdventurePageState
       return;
     }
     if (day == 1 && s == 13) {
-      await PocketSecretCodeFullScreenPage.open(
+      await HindiGrammarPage.show(
         context,
         day: day,
-        customKey: HindiDay1UiData.day1SecretKey,
-        customDrills: HindiDay1UiData.day1SecretDrills,
+        stepIndex: 13,
+        userId: uid,
+        onStepFinished: (_) => _onStepCompleted(13),
       );
-      await _onStepCompleted(13);
       await _syncStepCompletionIfDone(13);
       await _loadState(preserveCarPosition: true);
       return;
