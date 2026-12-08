@@ -1033,7 +1033,7 @@ class PocketMateService {
 
       if (existingMsg == null) {
         const welcomeText =
-            'Hello! Welcome to PoketMates! 👋✨ We are the PoketMates Team. Feel free to message us anytime if you have any doubts, feedback, or questions!';
+            'Hello! Welcome to PoketMates! 👋✨ We are the PoketMates Team. Feel free to message us anytime if you have any doubts, feedback, or questions!\n\n✅ Join our official WhatsApp Community for daily updates:\nhttps://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
         await _supabase.from('messages').insert({
           'sender_id': masterAdminUserId,
           'receiver_id': uid,

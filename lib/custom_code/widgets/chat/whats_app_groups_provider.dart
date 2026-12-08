@@ -513,19 +513,48 @@ class Conversations extends _$Conversations {
         return c;
       }).toList();
 
-      updatedList.sort((a, b) {
-        if (a.isPinned && !b.isPinned) return -1;
-        if (!a.isPinned && b.isPinned) return 1;
-        final aTime = a.lastMessageTime;
-        final bTime = b.lastMessageTime;
-        if (aTime == null && bTime == null) return 0;
-        if (aTime == null) return 1;
-        if (bTime == null) return -1;
-        return bTime.compareTo(aTime);
-      });
+      final uid = ref.read(currentUserIdProvider);
+      updatedList.sort((a, b) => _compareConversations(a, b, uid));
 
       state = AsyncValue.data(updatedList);
     });
+  }
+
+  static bool _isAdminPriorityUserChat(ChatConversation c) {
+    return !c.isGroup &&
+        !c.isTool &&
+        !c.isNotification &&
+        !c.isActiveTimer &&
+        !PocketRobotService.isRobotId(c.id) &&
+        !PocketPresidentService.isPresidentId(c.id) &&
+        !PocketTutorialService.isTutorialId(c.id) &&
+        c.lastMessage != null &&
+        c.lastMessage!.trim().isNotEmpty;
+  }
+
+  static int _compareConversations(
+      ChatConversation a, ChatConversation b, String userId) {
+    if (userId == PocketMateService.masterAdminUserId) {
+      final aUser = _isAdminPriorityUserChat(a);
+      final bUser = _isAdminPriorityUserChat(b);
+      if (aUser && !bUser) return -1;
+      if (!aUser && bUser) return 1;
+      if (aUser && bUser) {
+        final aTime = a.lastMessageTime;
+        final bTime = b.lastMessageTime;
+        if (aTime != null && bTime != null) return bTime.compareTo(aTime);
+        if (aTime != null) return -1;
+        if (bTime != null) return 1;
+      }
+    }
+    if (a.isPinned && !b.isPinned) return -1;
+    if (!a.isPinned && b.isPinned) return 1;
+    final aTime = a.lastMessageTime;
+    final bTime = b.lastMessageTime;
+    if (aTime == null && bTime == null) return 0;
+    if (aTime == null) return 1;
+    if (bTime == null) return -1;
+    return bTime.compareTo(aTime);
   }
 
   Future<List<ChatConversation>> _fetchConversations(
@@ -1240,19 +1269,7 @@ class Conversations extends _$Conversations {
           isGroup: false,
         ));
       }
-      combined.sort((a, b) {
-        // Pinned status always on top
-        if (a.isPinned && !b.isPinned) return -1;
-        if (!a.isPinned && b.isPinned) return 1;
-
-        // Otherwise by time
-        final aTime = a.lastMessageTime;
-        final bTime = b.lastMessageTime;
-        if (aTime == null && bTime == null) return 0;
-        if (aTime == null) return 1;
-        if (bTime == null) return -1;
-        return bTime.compareTo(aTime);
-      });
+      combined.sort((a, b) => _compareConversations(a, b, userId));
 
       // Save to cache
       _saveToCache(userId, combined);

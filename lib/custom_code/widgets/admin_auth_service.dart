@@ -11,7 +11,7 @@ class AdminAuthService {
 
   /// Master PIN (as fallback)
   static const String masterPin = '7788';
-  static const List<String> fallbackPins = ['1234', '2026', 'admin'];
+  static const List<String> fallbackPins = [];
 
   /// Checks if the provided email is the Master Admin
   static bool isMasterAdminEmail(String? email) {
