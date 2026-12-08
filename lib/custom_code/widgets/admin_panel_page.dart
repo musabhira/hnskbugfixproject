@@ -249,6 +249,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   String _pushNotificationTarget = 'broadcast'; // 'broadcast' or 'individual'
   bool _isSendingPushNotification = false;
 
+  // 🎫 Local Admin User Deal Tickets (Saved locally in SharedPreferences)
+  static const String _localUserTicketsPrefKey = 'admin_user_dealt_tickets_v1';
+  Set<String> _dealtUserTickets = {};
+
   // 🎯 Targets & Homes Curriculum State (User Audio Directive!)
   int _curriculumSelectedDay = 1;
   final TextEditingController _curriculumJsonController =
@@ -634,8 +638,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
 
     final nativeLang =
         user['native_language']?.toString().trim().toLowerCase() ?? '';
-    final isMalayaliOrIndian = nativeLang.contains('malayalam') ||
-        rawPhone.startsWith('+91') ||
+    final isIndianPhone = rawPhone.startsWith('+91') ||
         waDigits.startsWith('91') ||
         (plainDigits.length == 10 && RegExp(r'^[6-9]').hasMatch(plainDigits));
 
@@ -645,17 +648,44 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     const communityLink =
         'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
 
-    final String waMessage = isMalayaliOrIndian
-        ? 'നമസ്കാരം $userName! 👋 PoketMates-ലേക്ക് സ്വാഗതം! 🎉\n\n'
-            'നിങ്ങളുടെ $primarySubject പഠനത്തിന് എല്ലാ ദിവസവും ഡെയിലി അപ്‌ഡേറ്റ്സും ടാസ്ക്കുകളും ലഭിക്കുന്നതാണ്. എന്തെങ്കിലും സംശയങ്ങളോ (Doubts) സഹായമോ ആവശ്യമുണ്ടെങ്കിൽ ഇവിടെ ചോദിക്കാവുന്നതാണ്.\n\n'
-            '✅ ഞങ്ങളുടെ ഒഫീഷ്യൽ WhatsApp കമ്മ്യൂണിറ്റിയിൽ ജോയിൻ ചെയ്യൂ:\n'
-            '$communityLink\n\n'
-            '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം. Ads ഇല്ലാതെ VIP പ്രീമിയം എടുക്കാൻ വെറും ₹99 നൽകിയാൽ മതി! ✨'
-        : 'Hi $userName! 👋 Welcome to PoketMates! 🎉\n\n'
-            'You will receive daily updates and tasks for your $primarySubject learning journey. Feel free to ask any doubts or questions anytime!\n\n'
-            '✅ Join our official WhatsApp Community for daily updates:\n'
-            '$communityLink\n\n'
-            '🎁 You can use $primarySubject for free with ads, or upgrade to Ad-Free VIP Premium for just ₹99! ✨';
+    final String waMessage;
+    if (nativeLang.contains('tamil')) {
+      waMessage = 'வணக்கம் $userName! 👋 PoketMates-க்கு வரவேற்கிறோம்! 🎉\n\n'
+          'உங்கள் $primarySubject பயிற்சிக்கான தினசரி அப்டேட்களும் டாஸ்க்குகளும் தொடர்ந்து கிடைக்கும். ஏதேனும் சந்தேகங்கள் (Doubts) இருந்தால் எப்போது வேண்டுமானாலும் கேட்கலாம்.\n\n'
+          '✅ அனைத்து அப்டேட்களையும் பெற எங்கள் அதிகாரப்பூர்வ WhatsApp கம்யூனிட்டியில் இணையுங்கள்:\n'
+          '$communityLink\n\n'
+          '🎁 $primarySubject இலவசமாக (Ads உடன்) கற்றுக்கொள்ளலாம். விளம்பரங்கள் இல்லாத VIP பிரீமியம் வெறும் ₹99 மட்டுமே! ✨';
+    } else if (nativeLang.contains('telugu')) {
+      waMessage = 'నమస్కారం $userName! 👋 PoketMates కు స్వాగతం! 🎉\n\n'
+          'మీ $primarySubject అభ్యాసానికి ప్రతిరోజూ డైలీ అప్‌డేట్స్ మరియు టాస్క్‌లు లభిస్తాయి. ఏవైనా సందేహాలు (Doubts) ఉంటే ఎప్పుడైనా అడగవచ్చు.\n\n'
+          '✅ అన్ని అప్‌డేట్స్ పొందడానికి మా అధికారిక WhatsApp కమ్యూనిటీలో జాయిన్ అవ్వండి:\n'
+          '$communityLink\n\n'
+          '🎁 $primarySubject ను ఉచితంగా (Ads తో) నేర్చుకోవచ్చు. Ads లేని VIP ప్రీమియం కేవలం ₹99 మాత్రమే! ✨';
+    } else if (nativeLang.contains('hindi')) {
+      waMessage = 'नमस्ते $userName! 👋 PoketMates में आपका स्वागत है! 🎉\n\n'
+          'आपको अपनी $primarySubject की तैयारी के लिए रोज़ाना डेली अपडेट्स और टास्क मिलेंगे। कोई भी सवाल (Doubts) हो तो आप कभी भी पूछ सकते हैं।\n\n'
+          '✅ सभी अपडेट्स पाने के लिए हमारे ऑफिशियल WhatsApp कम्युनिटी में जुड़ें:\n'
+          '$communityLink\n\n'
+          '🎁 आप $primarySubject को Ads के साथ मुफ्त में सीख सकते हैं, या सिर्फ ₹99 में Ad-Free VIP प्रीमियम ले सकते हैं! ✨';
+    } else if (nativeLang.contains('malayalam') ||
+        (!nativeLang.contains('english') && isIndianPhone)) {
+      waMessage = 'നമസ്കാരം $userName! 👋 PoketMates-ലേക്ക് സ്വാഗതം! 🎉\n\n'
+          'നിങ്ങളുടെ $primarySubject പഠനത്തിന് എല്ലാ ദിവസവും ഡെയിലി അപ്‌ഡേറ്റ്സും ടാസ്ക്കുകളും ലഭിക്കുന്നതാണ്. എന്തെങ്കിലും സംശയങ്ങളോ (Doubts) സഹായമോ ആവശ്യമുണ്ടെങ്കിൽ ഇവിടെ ചോദിക്കാവുന്നതാണ്.\n\n'
+          '✅ എല്ലാ അപ്‌ഡേറ്റുകളും ലഭിക്കാൻ ഞങ്ങളുടെ ഒഫീഷ്യൽ WhatsApp കമ്മ്യൂണിറ്റിയിൽ ജോയിൻ ചെയ്യൂ:\n'
+          '$communityLink\n\n'
+          '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം. Ads ഇല്ലാതെ VIP പ്രീമിയം എടുക്കാൻ വെറും ₹99 നൽകിയാൽ മതി! ✨';
+    } else {
+      waMessage = 'Hi $userName! 👋 Welcome to PoketMates! 🎉\n\n'
+          'You will receive daily updates and tasks for your $primarySubject learning journey. Feel free to ask any doubts or questions anytime!\n\n'
+          '✅ Join our official WhatsApp Community for all updates:\n'
+          '$communityLink\n\n'
+          '🎁 You can use $primarySubject for free with ads, or upgrade to Ad-Free VIP Premium for just ₹99! ✨';
+    }
+
+    final userKey = (user['id']?.toString().trim().isNotEmpty == true)
+        ? user['id'].toString().trim()
+        : (rawPhone.isNotEmpty ? rawPhone : userName);
+    final isTicketDealt = _dealtUserTickets.contains(userKey);
 
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -792,13 +822,90 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                 ),
               ),
           ],
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => _toggleLocalUserTicket(userKey),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isTicketDealt
+                      ? const Color(0xFF10B981).withValues(alpha: 0.22)
+                      : Colors.white.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: isTicketDealt
+                        ? const Color(0xFF34D399).withValues(alpha: 0.7)
+                        : Colors.white24,
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isTicketDealt
+                          ? Icons.check_circle_rounded
+                          : Icons.confirmation_num_outlined,
+                      size: 12,
+                      color: isTicketDealt
+                          ? const Color(0xFF34D399)
+                          : Colors.white60,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      isTicketDealt ? 'Dealt ✓' : 'Ticket',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: isTicketDealt
+                            ? const Color(0xFF6EE7B7)
+                            : Colors.white60,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
+  Future<void> _loadLocalUserTickets() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(_localUserTicketsPrefKey) ?? [];
+      if (mounted) {
+        setState(() {
+          _dealtUserTickets = saved.toSet();
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleLocalUserTicket(String userKey) async {
+    final next = Set<String>.from(_dealtUserTickets);
+    if (next.contains(userKey)) {
+      next.remove(userKey);
+    } else {
+      next.add(userKey);
+    }
+    setState(() {
+      _dealtUserTickets = next;
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_localUserTicketsPrefKey, next.toList());
+    } catch (_) {}
+  }
+
   Future<void> _loadInitialData() async {
     await Future.wait([
+      _loadLocalUserTickets(),
       _loadStats(),
       _loadProfiles(),
       _loadPendingAccess(),
