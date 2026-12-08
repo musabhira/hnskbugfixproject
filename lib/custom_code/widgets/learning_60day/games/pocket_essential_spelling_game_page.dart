@@ -383,11 +383,11 @@ class _PocketEssentialSpellingPageState
   Future<void> _speakWord(String text) async {
     try {
       String spoken = text;
-      if (RegExp(r'[\u0600-\u06FF]').hasMatch(text)) {
+      if (RegExp(r'[\u0600-\u06FF\u0900-\u097F]').hasMatch(text)) {
         for (final m in _words) {
           if (text.contains(m.word) && m.phonetic.isNotEmpty) {
             final clean = m.phonetic.split('•').first.trim();
-            if (clean.isNotEmpty) {
+            if (clean.isNotEmpty && !clean.startsWith('/')) {
               spoken = text.replaceAll(m.word, clean);
             }
             break;
@@ -496,9 +496,10 @@ class _PocketEssentialSpellingPageState
 
     final targetWord = _words[index].word.toLowerCase();
     final isArabicWord = RegExp(r'[\u0600-\u06FF]').hasMatch(targetWord);
+    final isHindiWord = RegExp(r'[\u0900-\u097F]').hasMatch(targetWord);
     final letterChars = targetWord.split('');
 
-    // Add 2 distractor letters (Arabic pool for Arabic words, English pool for English)
+    // Add 2 distractor letters (Arabic / Hindi / English pool)
     const englishDistractorPool = [
       'a',
       'b',
@@ -539,8 +540,13 @@ class _PocketEssentialSpellingPageState
       'و',
       'ي'
     ];
-    final distractorPool =
-        isArabicWord ? arabicDistractorPool : englishDistractorPool;
+    const hindiDistractorPool = [
+      'क', 'ख', 'ग', 'च', 'ज', 'त', 'द', 'न', 'प', 'ब', 'म', 'य', 'र', 'ल',
+      'व', 'स', 'ह', 'ा', 'ि', 'ी'
+    ];
+    final distractorPool = isArabicWord
+        ? arabicDistractorPool
+        : (isHindiWord ? hindiDistractorPool : englishDistractorPool);
     final rng = math.Random();
     final distractorPoolFiltered =
         distractorPool.where((c) => !letterChars.contains(c)).toList();
@@ -551,7 +557,7 @@ class _PocketEssentialSpellingPageState
       allLetters.add(distractorPoolFiltered[0]);
       allLetters.add(distractorPoolFiltered[1]);
     } else {
-      allLetters.add(isArabicWord ? 'ز' : 'z');
+      allLetters.add(isArabicWord ? 'ز' : (isHindiWord ? 'क' : 'z'));
     }
 
     allLetters.shuffle(rng);
@@ -561,7 +567,9 @@ class _PocketEssentialSpellingPageState
     for (int i = 0; i < allLetters.length; i++) {
       bank.add(LetterTileItem(
         id: 'q${index}_tile_${i}_${allLetters[i]}',
-        letter: isArabicWord ? allLetters[i] : allLetters[i].toUpperCase(),
+        letter: (isArabicWord || isHindiWord)
+            ? allLetters[i]
+            : allLetters[i].toUpperCase(),
         color: _candyColors[i % _candyColors.length],
         isUsed: false,
       ));
@@ -971,53 +979,59 @@ class _PocketEssentialSpellingPageState
           ),
 
           // Center Gamified Title & Badge
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF6366F1).withValues(alpha: 0.4),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
                     ),
-                  ],
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF6366F1).withValues(alpha: 0.4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    widget.customTitle != null
+                        ? (_isPracticeExamMode
+                            ? '${widget.customTitle!} EXAM 🎮'
+                            : widget.customTitle!)
+                        : (_isPracticeExamMode
+                            ? 'DAY ${widget.day} • SPELLING EXAM 🎮'
+                            : 'DAY ${widget.day} • SPELLING 🔤'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11.5,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
                 ),
-                child: Text(
-                  widget.customTitle != null
-                      ? (_isPracticeExamMode
-                          ? '${widget.customTitle!} EXAM 🎮'
-                          : widget.customTitle!)
-                      : (_isPracticeExamMode
-                          ? 'DAY ${widget.day} • SPELLING EXAM 🎮'
-                          : 'DAY ${widget.day} • SPELLING 🔤'),
+                const SizedBox(height: 4),
+                Text(
+                  _isPracticeExamMode
+                      ? 'Word ${_examQuestionIndex + 1} of ${_words.length}'
+                      : 'Listen & Learn (${_words.length} Words)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.outfit(
                     color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                    letterSpacing: 0.6,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _isPracticeExamMode
-                    ? 'Word ${_examQuestionIndex + 1} of ${_words.length}'
-                    : 'Listen & Learn (${_words.length} Words)',
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
 
           // Right Skip + Timer Ring or Score
@@ -1226,7 +1240,10 @@ class _PocketEssentialSpellingPageState
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 2,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
                                       item.word,
@@ -1237,7 +1254,6 @@ class _PocketEssentialSpellingPageState
                                         letterSpacing: 0.5,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
                                     Text(
                                       item.phonetic,
                                       style: GoogleFonts.inter(

@@ -82,6 +82,7 @@ import '../german_90day/games/german_day_concept_chat_page.dart';
 import 'hindi_day1_step1_avatar_chat_page.dart';
 import 'curriculum_data/hindi_day1_ui_data.dart';
 import 'curriculum_data/hindi_day2_ui_data.dart';
+import 'curriculum_data/hindi_day3_ui_data.dart';
 import '../arabic_90day/curriculum_data/arabic_day_ui_bundle.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day21_writing_feedback_modal.dart';
@@ -1590,6 +1591,13 @@ class _HindiDayOpenWorldAdventurePageState
                 customKey: HindiDay2UiData.day2SecretKey,
                 customDrills: HindiDay2UiData.day2SecretDrills,
               );
+            } else if (day == 3) {
+              PocketSecretCodeFullScreenPage.open(
+                context,
+                day: day,
+                customKey: HindiDay3UiData.day3SecretKey,
+                customDrills: HindiDay3UiData.day3SecretDrills,
+              );
             } else if (_getBundleForDay(day) != null) {
               final bundle = _getBundleForDay(day)!;
               PocketSecretCodeFullScreenPage.open(
@@ -1599,7 +1607,24 @@ class _HindiDayOpenWorldAdventurePageState
                 customDrills: bundle.secretDrills,
               );
             } else {
-              PocketSecretCodeFullScreenPage.open(context, day: day, customKey: HindiDay2UiData.day2SecretKey, customDrills: HindiDay2UiData.day2SecretDrills);
+              final info = Hindi21DayCurriculumData.secretCodes21.firstWhere(
+                (e) => e.day == day,
+                orElse: () => Hindi21DayCurriculumData.secretCodes21.first,
+              );
+              PocketSecretCodeFullScreenPage.open(
+                context,
+                day: day,
+                customKey: SecretKeyMnemonic(
+                  day: day,
+                  code: info.formula,
+                  topic: info.codeTitle,
+                  breakdown: '${info.exampleHi} (${info.examplePhonetic})',
+                  exampleEn: '${info.examplePhonetic} — ${info.meaningEn}',
+                  tipMl: info.meaningMl,
+                  color: const Color(0xFFFFB300),
+                ),
+                customDrills: HindiDay3UiData.day3SecretDrills,
+              );
             }
           } else {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -3876,6 +3901,39 @@ class _HindiDayOpenWorldAdventurePageState
       final meta = bundle.stepMeta(s);
       return _StepInfo(meta.title, meta.emoji, meta.color);
     }
+    if (widget.day == 3) {
+      switch (s) {
+        case 1:
+          return const _StepInfo('Hindi Questions Spelling', '🔢', Color(0xFFFFCE00));
+        case 2:
+          return const _StepInfo('Hindi Sentence Builder', '🧩', Color(0xFF00E5FF));
+        case 3:
+          return const _StepInfo('Directions & Places Drive', '🚗', Color(0xFF38BDF8));
+        case 4:
+          return const _StepInfo('Spoken Hindi Practice', '🎙️', Color(0xFFF59E0B));
+        case 5:
+          return const _StepInfo('Useful Hindi Phrases', '💬', Color(0xFF06B6D4));
+        case 6:
+          return const _StepInfo('Hindi Reading', '📖', Color(0xFF10B981));
+        case 7:
+          return const _StepInfo('Hindi Verb', '⏳', Color(0xFFFF9100));
+        case 8:
+          return const _StepInfo('Hindi Chat Reply', '💬', Color(0xFF00E676));
+        case 9:
+          return const _StepInfo('Hindi Negative', '🔄', Color(0xFF38BDF8));
+        case 10:
+          return const _StepInfo('Hindi Speech', '🎙️', Color(0xFFEC4899));
+        case 11:
+          return const _StepInfo('Hindi Grammar (पूछना / मुड़ना)', '📜', Color(0xFFFFD700));
+        case 12:
+          return const _StepInfo('Hindi House Attack', '⚔️', Color(0xFFEF4444));
+        case 13:
+          return const _StepInfo('Hindi Pattern Exam (क्या / कहाँ)', '🧩', Color(0xFF60A5FA));
+        case 14:
+        default:
+          return const _StepInfo('Hindi Speak Practice', '🎙️', Color(0xFFA855F7));
+      }
+    }
     if (widget.day == 2) {
       switch (s) {
         case 1:
@@ -3899,11 +3957,11 @@ class _HindiDayOpenWorldAdventurePageState
         case 10:
           return const _StepInfo('Hindi Speech', '🎙️', Color(0xFFEC4899));
         case 11:
-          return const _StepInfo('Hindi Grammar (أَفْعَلُ / يَفْعَلُ)', '📜', Color(0xFFFFD700));
+          return const _StepInfo('Hindi Grammar (करता हूँ / करते हैं)', '📜', Color(0xFFFFD700));
         case 12:
           return const _StepInfo('Hindi House Attack', '⚔️', Color(0xFFEF4444));
         case 13:
-          return const _StepInfo('Hindi Pattern Exam (مَاذَا)', '🧩', Color(0xFF60A5FA));
+          return const _StepInfo('Hindi Pattern Exam (क्या — Kya)', '🧩', Color(0xFF60A5FA));
         case 14:
         default:
           return const _StepInfo('Hindi Speak Practice', '🎙️', Color(0xFFA855F7));
@@ -3912,7 +3970,7 @@ class _HindiDayOpenWorldAdventurePageState
     if (widget.day == 1) {
       switch (s) {
         case 1:
-          return const _StepInfo('Alif–Baa–Taa (Alphabet)', '🔤', Color(0xFFFFCE00));
+          return const _StepInfo('Hindi Varnamala (अ–ज्ञ)', '🔤', Color(0xFFFFCE00));
         case 2:
           return const _StepInfo('Hindi Spelling Master', '⌨️', Color(0xFF00E5FF));
         case 3:
@@ -3936,11 +3994,11 @@ class _HindiDayOpenWorldAdventurePageState
         case 12:
           return const _StepInfo('Hindi Speech', '🎙️', Color(0xFFEC4899));
         case 13:
-          return const _StepInfo('Hindi Grammar (فعل / فعلوا)', '📜', Color(0xFFFFD700));
+          return const _StepInfo('Hindi Grammar (हूँ / है / हैं)', '📜', Color(0xFFFFD700));
         case 14:
           return const _StepInfo('Hindi House Attack', '⚔️', Color(0xFFEF4444));
         case 15:
-          return const _StepInfo('Hindi Pattern Exam (مَنْ)', '🧩', Color(0xFF60A5FA));
+          return const _StepInfo('Hindi Pattern Exam (कौन — Kaun)', '🧩', Color(0xFF60A5FA));
         case 16:
         default:
           return const _StepInfo('Hindi Speak Practice', '🎙️', Color(0xFFA855F7));
@@ -3950,7 +4008,7 @@ class _HindiDayOpenWorldAdventurePageState
       case 1:
         return _StepInfo(
           widget.day == 1
-              ? 'Alif–Baa–Taa (Alphabet)'
+              ? 'Hindi Varnamala (अ–ज्ञ)'
               : 'Hindi Vocabulary Intro',
           '🔤',
           const Color(0xFFFFCE00),
@@ -3983,7 +4041,7 @@ class _HindiDayOpenWorldAdventurePageState
         return _StepInfo(
           widget.day == 1
               ? 'Spoken Hindi Practice'
-              : 'Spoken Hindi (Slow Aranglish)',
+              : 'Spoken Hindi (Slow Hinglish)',
           '🎙️',
           const Color(0xFFF59E0B),
         );
@@ -4000,7 +4058,7 @@ class _HindiDayOpenWorldAdventurePageState
         return _StepInfo(
           widget.day == 1
               ? 'Hindi Reading'
-              : 'Gender Lab (مذكر / مؤنث)',
+              : 'Gender Lab (पुल्लिंग / स्त्रीलिंग)',
           widget.day == 1 ? '📖' : '⚖️',
           const Color(0xFF38BDF8),
           isNew: widget.day == 1,
@@ -4009,7 +4067,7 @@ class _HindiDayOpenWorldAdventurePageState
         return _StepInfo(
           widget.day == 1
               ? 'Hindi Negative'
-              : 'Gender Lab (مذكر / مؤنث)',
+              : 'Gender Lab (पुल्लिंग / स्त्रीलिंग)',
           widget.day == 1 ? '🔄' : '⚖️',
           const Color(0xFF38BDF8),
         );
@@ -4036,8 +4094,8 @@ class _HindiDayOpenWorldAdventurePageState
       case 12:
         return _StepInfo(
           widget.day == 1
-              ? 'Hindi Grammar (فعل / فعلوا)'
-              : 'Alif–Yaa Letter Detective',
+              ? 'Hindi Grammar (हूँ / है / हैं)'
+              : 'Hindi Varnamala Detective',
           widget.day == 1 ? '📜' : '🔍',
           const Color(0xFFFFD700),
         );
@@ -4052,7 +4110,7 @@ class _HindiDayOpenWorldAdventurePageState
       case 14:
         return _StepInfo(
           widget.day == 1
-              ? 'Hindi Pattern Exam (مَنْ)'
+              ? 'Hindi Pattern Exam (कौन — Kaun)'
               : 'Hindi Vocab Open-World Drive',
           widget.day == 1 ? '🧩' : '📖',
           const Color(0xFF60A5FA),
@@ -4256,6 +4314,142 @@ class _HindiDayOpenWorldAdventurePageState
     }
   }
 
+  Future<void> _launchDay3StepActivity(int s, String? uid) async {
+    const int day = 3;
+    switch (s) {
+      case 1:
+        await PocketEssentialSpellingPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customWords: HindiDay3UiData.day3SpellingWords,
+          onStepFinished: (_) => _onStepCompleted(1),
+        );
+        return;
+      case 2:
+        await PocketSentenceBuilderGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customRounds: HindiDay3UiData.day3SentenceRounds,
+          onStepFinished: (_) => _onStepCompleted(2),
+        );
+        return;
+      case 3:
+        await PocketDay1Step2AvatarChatPage.show(
+          context,
+          userId: uid,
+          stepIndex: 3,
+          customCheckpoints: HindiDay3UiData.day3VocabCheckpoints,
+          onStepFinished: (_) => _onStepCompleted(3),
+        );
+        return;
+      case 4:
+        final res = await PocketSpokenAvatarSimulatorPage.launch(
+          context,
+          day: day,
+          customPlan: HindiDay3UiData.day3SpokenPlan,
+          onCompleted: () => _onStepCompleted(4),
+        );
+        if (res == true) await _onStepCompleted(4);
+        return;
+      case 5:
+        await PocketUsefulPhrasesGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customDayPhrases: HindiDay3UiData.day3UsefulPhrases,
+          onStepFinished: (_) => _onStepCompleted(5),
+        );
+        return;
+      case 6:
+        await PocketDay1Step5AvatarChatPage.show(
+          context,
+          day: day,
+          stepIndex: 6,
+          userId: uid,
+          customPassages: HindiDay3UiData.day3ReadingPassages,
+          onStepFinished: (_) => _onStepCompleted(6),
+        );
+        return;
+      case 7:
+        await PocketVerbTimelineGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customItems: HindiDay3UiData.day3VerbTimelines,
+          onStepFinished: (_) => _onStepCompleted(7),
+        );
+        return;
+      case 8:
+        await PocketChatReplyBuilderPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customScenarios: HindiDay3UiData.day3ChatReplyScenarios,
+          onStepFinished: (_) => _onStepCompleted(8),
+        );
+        return;
+      case 9:
+        await PocketNegativeSentenceBuilderPage.show(
+          context,
+          day: day,
+          userId: uid,
+          customRounds: HindiDay3UiData.day3NegativeRounds,
+          onStepFinished: (_) => _onStepCompleted(9),
+        );
+        return;
+      case 10:
+        await PocketMiniSpeechPracticePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customTopics: HindiDay3UiData.day3MiniSpeechTopics,
+          onStepFinished: (_) => _onStepCompleted(10),
+        );
+        return;
+      case 11:
+        await PocketVerbTimelineGamePage.show(
+          context,
+          day: day,
+          userId: uid,
+          customItems: HindiDay3UiData.day3GrammarTimelines,
+          onStepFinished: (_) => _onStepCompleted(11),
+        );
+        return;
+      case 12:
+        await PocketHouseAttackPage.show(
+          context,
+          day: day,
+          stepIndex: 12,
+          userId: uid,
+          isArabicMode: false,
+          customQuestions: HindiDay3UiData.day3HouseAttackQuestions,
+          onStepFinished: (_) => _onStepCompleted(12),
+        );
+        return;
+      case 13:
+        await PocketPatternPhraseBuilderPage.show(
+          context,
+          day: day,
+          stepIndex: 13,
+          isArabicMode: false,
+          onStepFinished: (_) => _onStepCompleted(13),
+        );
+        return;
+      case 14:
+      default:
+        await PocketDay21WritingFeedbackModal.show(
+          context,
+          day: day,
+          speakOnly: true,
+          isArabicMode: false,
+          onStepCompleted: () => _onStepCompleted(14),
+        );
+        return;
+    }
+  }
+
   Future<void> _launchBundleStepActivity(
       ArabicDayUiBundle bundle, int s, String? uid) async {
     final int day = bundle.day;
@@ -4399,6 +4593,13 @@ class _HindiDayOpenWorldAdventurePageState
 
     if (day == 2) {
       await _launchDay2StepActivity(s, uid);
+      await _syncStepCompletionIfDone(s);
+      await _loadState(preserveCarPosition: true);
+      return;
+    }
+
+    if (day == 3) {
+      await _launchDay3StepActivity(s, uid);
       await _syncStepCompletionIfDone(s);
       await _loadState(preserveCarPosition: true);
       return;
@@ -4689,7 +4890,7 @@ class _HindiDayOpenWorldAdventurePageState
       return;
     }
     if (s == 12) {
-      await GermanEssentialSpellingPage.show(
+      await PocketEssentialSpellingPage.show(
         context,
         day: day,
         userId: uid,
@@ -4742,7 +4943,7 @@ class _HindiDayOpenWorldAdventurePageState
       return;
     }
     if (s == 3) {
-      await GermanEssentialSpellingPage.show(
+      await PocketEssentialSpellingPage.show(
         context,
         day: day,
         userId: uid,

@@ -55,6 +55,11 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_90day
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_day_detail_overview_page.dart';
 import 'hindi_day_open_world_adventure_page.dart';
 import '../german_90day/curriculum_data/pocket_german_90day_master_data.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
+import 'curriculum_data/hindi_day1_ui_data.dart';
+import 'curriculum_data/hindi_day2_ui_data.dart';
+import 'curriculum_data/hindi_day3_ui_data.dart';
 import 'hindi_21day_curriculum_data.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import '../german_90day/master_track_selector_pill.dart';
@@ -238,6 +243,27 @@ class HindiTasksMasterHubPage extends StatefulWidget {
 class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
     with SingleTickerProviderStateMixin {
   final _supabase = SupaFlow.client;
+  final FlutterTts _hubTts = FlutterTts();
+
+  Future<void> _speakHinglish(String raw) async {
+    try {
+      String text = raw.trim();
+      if (text.isEmpty) return;
+      if (RegExp(r'[\u0900-\u097F]').hasMatch(text)) {
+        final parenMatch = RegExp(r'\(([^)]*[A-Za-z][^)]*)\)').firstMatch(text);
+        if (parenMatch != null) {
+          text = parenMatch.group(1)!.trim();
+        } else {
+          final latinOnly = text.replaceAll(RegExp(r'[\u0900-\u097F।]+'), ' ').trim();
+          if (latinOnly.isNotEmpty) text = latinOnly;
+        }
+      }
+      await _hubTts.setLanguage('en-IN');
+      await _hubTts.setSpeechRate(0.45);
+      await _hubTts.stop();
+      await _hubTts.speak(text);
+    } catch (_) {}
+  }
   // Initialize with large offset so Flutter clamps to maxScrollExtent on frame 1 without flashing the summit top!
   final ScrollController _scrollController = ScrollController();
   late AnimationController _bobController;
@@ -1203,26 +1229,42 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
     }
   }
 
-  // 5: Secret Code Grammar
+  // 5: Secret Code Grammar (Hindi Secret Codes)
   Future<void> _launchStep5_SecretCode(int day) async {
     HapticFeedback.lightImpact();
-    await _openCardPage(
-      title: 'Secret Code Grammar Matrix',
-      stepTag: 'STEP 5',
-      accentColor: const Color(0xFFFFD700),
-      childBuilder: (ctx, markDone) => PocketSecretCodeGrammarCard(
+    SecretKeyMnemonic hindiKey;
+    List<({String q, List<String> opts, int ans})>? hindiDrills;
+    if (day == 1) {
+      hindiKey = HindiDay1UiData.day1SecretKey;
+      hindiDrills = HindiDay1UiData.day1SecretDrills;
+    } else if (day == 2) {
+      hindiKey = HindiDay2UiData.day2SecretKey;
+      hindiDrills = HindiDay2UiData.day2SecretDrills;
+    } else if (day == 3) {
+      hindiKey = HindiDay3UiData.day3SecretKey;
+      hindiDrills = HindiDay3UiData.day3SecretDrills;
+    } else {
+      final info = Hindi21DayCurriculumData.secretCodes21.firstWhere(
+        (e) => e.day == day,
+        orElse: () => Hindi21DayCurriculumData.secretCodes21.first,
+      );
+      hindiKey = SecretKeyMnemonic(
         day: day,
-        selectedLanguage: 'Malayalam',
-        isCompleted: _subStepFlags['step_5'] ?? false,
-        onSpeak: (text) {},
-        onCompleted: (val) async {
-          if (val) {
-            await _onSubStepFinished(day, 5);
-            markDone(true);
-          }
-        },
-      ),
+        code: info.formula,
+        topic: info.codeTitle,
+        breakdown: '${info.exampleHi} (${info.examplePhonetic})',
+        exampleEn: '${info.examplePhonetic} — ${info.meaningEn}',
+        tipMl: info.meaningMl,
+        color: const Color(0xFFFFB300),
+      );
+    }
+    await PocketSecretCodeFullScreenPage.open(
+      context,
+      day: day,
+      customKey: hindiKey,
+      customDrills: hindiDrills,
     );
+    await _onSubStepFinished(day, 5);
   }
 
   // 6: Sentence Builder Puzzle
@@ -1235,7 +1277,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
       childBuilder: (ctx, markDone) => PocketSentenceBuilderCard(
         day: day,
         isCompleted: _subStepFlags['step_6'] ?? false,
-        onSpeak: (text) {},
+        onSpeak: (text) => _speakHinglish(text),
         onCompleted: (val) async {
           if (val) {
             await _onSubStepFinished(day, 6);
@@ -1257,7 +1299,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
         day: day,
         selectedLanguage: 'Malayalam',
         isCompleted: _subStepFlags['step_7'] ?? false,
-        onSpeak: (text) {},
+        onSpeak: (text) => _speakHinglish(text),
         onCompleted: (val) async {
           if (val) {
             await _onSubStepFinished(day, 7);
@@ -1345,7 +1387,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
       childBuilder: (ctx, markDone) => PocketVerbTimelineCard(
         day: day,
         isCompleted: _subStepFlags['step_18'] ?? false,
-        onSpeak: (text) {},
+        onSpeak: (text) => _speakHinglish(text),
         onCompleted: (val) async {
           if (val) {
             await _onSubStepFinished(day, 18);
@@ -1366,7 +1408,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
       childBuilder: (ctx, markDone) => PocketKaraokeChantCard(
         day: day,
         isCompleted: _subStepFlags['step_19'] ?? false,
-        onSpeak: (text) {},
+        onSpeak: (text) => _speakHinglish(text),
         onCompleted: (val) async {
           if (val) {
             await _onSubStepFinished(day, 19);
@@ -1387,7 +1429,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
       childBuilder: (ctx, markDone) => PocketPrepositionsGlassCard(
         day: day,
         isCompleted: _subStepFlags['step_20'] ?? false,
-        onSpeak: (text) {},
+        onSpeak: (text) => _speakHinglish(text),
         onCompleted: (val) async {
           if (val) {
             await _onSubStepFinished(day, 20);
@@ -10831,17 +10873,25 @@ void _openHindi21DaySyllabus(BuildContext context) {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Day  • ',
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFFFFB300),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Day ${item.day} • ${item.codeTitle}',
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFFFFB300),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                          const Icon(Icons.volume_up_rounded,
+                              size: 16, color: Color(0xFFFFB300)),
+                        ],
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        ' — ',
+                        '${item.formula} — ${item.exampleHi}',
                         style: GoogleFonts.notoSansDevanagari(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -10850,7 +10900,7 @@ void _openHindi21DaySyllabus(BuildContext context) {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        ' ()',
+                        '${item.examplePhonetic} (${item.meaningMl})',
                         style: GoogleFonts.inter(
                           color: Colors.white70,
                           fontSize: 11.5,
