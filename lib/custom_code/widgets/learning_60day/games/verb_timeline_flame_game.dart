@@ -11,6 +11,7 @@ import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_verb_localization_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import '../pocket_fortress_defense_service.dart';
 import '../curriculum_data/pocket_90day_verb_timeline_data.dart';
 
@@ -864,6 +865,18 @@ class _PocketVerbTimelineGamePageState extends State<PocketVerbTimelineGamePage>
                 fontSize: 13,
               ),
             ),
+          ),
+          const SizedBox(width: 4),
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 7,
+            stepName: 'Verb Timeline',
+            userId: widget.userId,
+            onSkipped: () {
+              widget.onStepFinished?.call(7);
+              if (mounted) Navigator.of(context).pop();
+            },
           ),
         ],
       ),

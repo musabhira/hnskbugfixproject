@@ -14,6 +14,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_language_service.da
 import '../../kids/pocket_kids_curriculum_adapter.dart';
 import '../../../services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
 /// 📖 Essential Word Item Model
 class EssentialWordModel {
@@ -1019,47 +1020,64 @@ class _PocketEssentialSpellingPageState
             ],
           ),
 
-          // Right Timer Ring or Score
-          if (_isPracticeExamMode)
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF1E293B).withValues(alpha: 0.8),
-                border: Border.all(color: const Color(0xFF38BDF8), width: 2.2),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.4),
-                    blurRadius: 8,
-                  ),
-                ],
+          // Right Skip + Timer Ring or Score
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PocketStepSkipHelper.buildSkipAppBarAction(
+                context: context,
+                day: widget.day,
+                stepIndex: 1,
+                stepName: 'Spelling Master',
+                userId: widget.userId,
+                onSkipped: () {
+                  widget.onStepFinished?.call(1);
+                  if (mounted) Navigator.pop(context);
+                },
               ),
-              child: Center(
-                child: Text(
-                  '$_timerSeconds',
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFF38BDF8),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+              if (_isPracticeExamMode)
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF1E293B).withValues(alpha: 0.8),
+                    border:
+                        Border.all(color: const Color(0xFF38BDF8), width: 2.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.4),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(
+                      '$_timerSeconds',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFF38BDF8),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                IconButton(
+                  onPressed: _startPracticeExam,
+                  icon: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                      border: Border.all(color: const Color(0xFF10B981)),
+                    ),
+                    child: const Icon(Icons.play_arrow_rounded,
+                        color: Color(0xFF10B981), size: 24),
                   ),
                 ),
-              ),
-            )
-          else
-            IconButton(
-              onPressed: _startPracticeExam,
-              icon: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                  border: Border.all(color: const Color(0xFF10B981)),
-                ),
-                child: const Icon(Icons.play_arrow_rounded,
-                    color: Color(0xFF10B981), size: 24),
-              ),
-            ),
+            ],
+          ),
         ],
       ),
     );

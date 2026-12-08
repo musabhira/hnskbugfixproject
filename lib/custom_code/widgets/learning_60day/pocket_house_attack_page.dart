@@ -16,6 +16,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_robots_data.dart';
 import 'flame_english_house_game.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 
 /// ⚔️ Dedicated House Attack Page (Step 8/9 across Days 1 to 90)
 ///
@@ -569,17 +570,37 @@ class _PocketHouseAttackPageState extends State<PocketHouseAttackPage>
             ),
           ),
 
-          // Sound Toggle (No shuffle button as commanded: direct attack!)
-          IconButton(
-            onPressed: () {
-              setState(() => _soundEnabled = !_soundEnabled);
-              if (!_soundEnabled) _tts.stop();
-            },
-            icon: Icon(
-              _soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-              color: _soundEnabled ? const Color(0xFFF43F5E) : Colors.white38,
-              size: 21,
-            ),
+          // Sound Toggle + Skip
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PocketStepSkipHelper.buildSkipAppBarAction(
+                context: context,
+                day: widget.day,
+                stepIndex: widget.stepIndex,
+                stepName: 'House Attack',
+                userId: widget.userId,
+                onSkipped: () {
+                  _tts.stop();
+                  widget.onStepFinished?.call(widget.stepIndex);
+                  if (mounted) Navigator.pop(context);
+                },
+              ),
+              IconButton(
+                onPressed: () {
+                  setState(() => _soundEnabled = !_soundEnabled);
+                  if (!_soundEnabled) _tts.stop();
+                },
+                icon: Icon(
+                  _soundEnabled
+                      ? Icons.volume_up_rounded
+                      : Icons.volume_off_rounded,
+                  color:
+                      _soundEnabled ? const Color(0xFFF43F5E) : Colors.white38,
+                  size: 21,
+                ),
+              ),
+            ],
           ),
         ],
       ),

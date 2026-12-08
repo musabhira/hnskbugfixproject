@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_90day_useful_phrases_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
 
@@ -520,24 +521,40 @@ class _PocketUsefulPhrasesGamePageState
             ),
           ),
 
-          // Hint Bulb button 💡
-          IconButton(
-            onPressed: _giveHint,
-            icon: Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFFFD700).withValues(alpha: 0.15),
-                border: Border.all(
-                  color: const Color(0xFFFFD700).withValues(alpha: 0.5),
+          // Hint Bulb button 💡 + Skip
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PocketStepSkipHelper.buildSkipAppBarAction(
+                context: context,
+                day: widget.day,
+                stepIndex: 5,
+                stepName: 'Useful Phrases',
+                userId: widget.userId,
+                onSkipped: () {
+                  widget.onStepFinished?.call(5);
+                  if (mounted) Navigator.pop(context);
+                },
+              ),
+              IconButton(
+                onPressed: _giveHint,
+                icon: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                    border: Border.all(
+                      color: const Color(0xFFFFD700).withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.lightbulb_rounded,
+                    color: Color(0xFFFFD700),
+                    size: 20,
+                  ),
                 ),
               ),
-              child: const Icon(
-                Icons.lightbulb_rounded,
-                color: Color(0xFFFFD700),
-                size: 20,
-              ),
-            ),
+            ],
           ),
         ],
       ),
