@@ -399,6 +399,42 @@ class _PocketGroundCurrentAffairsCardsState
   String get _effectiveTrack =>
       widget.trackMode ?? (widget.isPsc ? 'psc' : 'english');
 
+  String _selectedPscCategory = 'All';
+
+  static String _fallbackImageForTag(String tag, int index) {
+    final t = tag.toUpperCase();
+    const examImgs = [
+      'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=700&q=70',
+      'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=700&q=70',
+    ];
+    const keralaImgs = [
+      'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=700&q=70',
+      'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=700&q=70',
+    ];
+    const techImgs = [
+      'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=700&q=70',
+      'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=70',
+    ];
+    const sportsImgs = [
+      'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=700&q=70',
+      'https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=700&q=70',
+    ];
+    const generalImgs = [
+      'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=700&q=70',
+      'https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=700&q=70',
+      'https://images.unsplash.com/photo-1526470608268-f674ce90ebd4?auto=format&fit=crop&w=700&q=70',
+    ];
+    if (t.contains('EXAM')) return examImgs[index % examImgs.length];
+    if (t.contains('KERALA')) return keralaImgs[index % keralaImgs.length];
+    if (t.contains('TECH') || t.contains('SPACE') || t.contains('SCIENCE')) {
+      return techImgs[index % techImgs.length];
+    }
+    if (t.contains('SPORT') || t.contains('AWARD')) {
+      return sportsImgs[index % sportsImgs.length];
+    }
+    return generalImgs[index % generalImgs.length];
+  }
+
   @override
   void initState() {
     super.initState();
@@ -445,9 +481,33 @@ class _PocketGroundCurrentAffairsCardsState
       default:
         base = _englishNews10;
     }
-    final cards = _effectiveTrack == 'psc'
-        ? [..._dynamicItems, ...base].take(55).toList()
+    final rawCards = _effectiveTrack == 'psc'
+        ? [..._dynamicItems, ...base].take(65).toList()
         : base.take(10).toList();
+
+    final cards = _effectiveTrack != 'psc' || _selectedPscCategory == 'All'
+        ? rawCards
+        : rawCards.where((c) {
+            final t = c.tag.toUpperCase();
+            switch (_selectedPscCategory) {
+              case 'Exam Dates':
+                return t.contains('EXAM');
+              case 'Kerala':
+                return t.contains('KERALA') && !t.contains('EXAM');
+              case 'National':
+                return t.contains('NATIONAL') ||
+                    t.contains('INDIA') ||
+                    t.contains('GOVT');
+              case 'Science & Tech':
+                return t.contains('SCIENCE') ||
+                    t.contains('TECH') ||
+                    t.contains('SPACE');
+              case 'Sports & Awards':
+                return t.contains('SPORT') || t.contains('AWARD');
+              default:
+                return true;
+            }
+          }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,8 +541,59 @@ class _PocketGroundCurrentAffairsCardsState
             ],
           ),
         ),
+        if (_effectiveTrack == 'psc') ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                for (final cat in [
+                  'All',
+                  'Exam Dates',
+                  'Kerala',
+                  'National',
+                  'Science & Tech',
+                  'Sports & Awards',
+                ])
+                  GestureDetector(
+                    onTap: () => setState(() => _selectedPscCategory = cat),
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: _selectedPscCategory == cat
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF0A141D).withValues(alpha: 0.90),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: _selectedPscCategory == cat
+                              ? const Color(0xFF34D399)
+                              : Colors.white24,
+                        ),
+                      ),
+                      child: Text(
+                        cat == 'Exam Dates' ? '📅 Exam Dates' : cat,
+                        style: GoogleFonts.outfit(
+                          color: _selectedPscCategory == cat
+                              ? Colors.black
+                              : Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
         ...List.generate(cards.length, (i) {
           final card = cards[i];
+          final resolvedImg =
+              (card.imageUrl != null && card.imageUrl!.isNotEmpty)
+                  ? card.imageUrl!
+                  : _fallbackImageForTag(card.tag, i);
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(15),
@@ -541,32 +652,30 @@ class _PocketGroundCurrentAffairsCardsState
                     ),
                   ],
                 ),
-                if (card.imageUrl != null && card.imageUrl!.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      card.imageUrl!,
-                      height: 128,
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    resolvedImg,
+                    height: 128,
+                    width: double.infinity,
+                    cacheWidth: 480,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 76,
                       width: double.infinity,
-                      cacheWidth: 480,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 76,
-                        width: double.infinity,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF1E3A5F), Color(0xFF0F172A)],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF1E3A5F), Color(0xFF0F172A)],
                         ),
-                        child: const Icon(Icons.newspaper_rounded,
-                            color: Color(0xFF38BDF8), size: 30),
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                      child: const Icon(Icons.newspaper_rounded,
+                          color: Color(0xFF38BDF8), size: 30),
                     ),
                   ),
-                ],
+                ),
                 const SizedBox(height: 9),
                 Text(
                   card.headline,

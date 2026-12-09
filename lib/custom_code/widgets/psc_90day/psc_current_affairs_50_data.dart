@@ -4,6 +4,60 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_targe
 class PscCurrentAffairs50Data {
   static const List<PocketCurrentAffairNewsCard> items = [
     PocketCurrentAffairNewsCard(
+      tag: 'EXAM DATES • KERALA PSC',
+      dateLabel: 'Exam Alert #1',
+      headline: 'Kerala PSC LDC (Lower Division Clerk) 2026–27 Roadmap',
+      body:
+          'OMR Prelims & Mains പ്രതീക്ഷിക്കുന്ന സമയം: വിജ്ഞാപനം കഴിഞ്ഞ് 4–6 മാസത്തിനകം. 100 മാർക്ക്, 10th ലെവൽ സിലബസ് (GK, Current Affairs, Simple Arithmetic, English, Malayalam).',
+      imageUrl:
+          'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=700&q=70',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'EXAM DATES • KERALA PSC',
+      dateLabel: 'Exam Alert #2',
+      headline: 'Degree Level Prelims (Secretariat Assistant / SI / KAS)',
+      body:
+          'ബിരുദതല പരീക്ഷകൾ (Degree Prelims Phase I–III): History, Constitution, Economy, Science & Kerala Renaissance എന്നിവയ്ക്ക് മുൻഗണന നൽകുക.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=700&q=70',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'EXAM DATES • KERALA PSC',
+      dateLabel: 'Exam Alert #3',
+      headline: 'LGS (Last Grade Servants) & Village Field Assistant (VFA)',
+      body:
+          'ജില്ലാതല LGS / VFA പരീക്ഷകൾ: 7th/10th ലെവൽ അടിസ്ഥാന ശാസ്ത്രം, കേരള ചരിത്രം, ഇന്ത്യൻ സ്വാതന്ത്ര്യ സമരം, ലഘുഗണിതം എന്നിവ ദിവസവും റിവൈസ് ചെയ്യുക.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=700&q=70',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'EXAM DATES • KERALA PSC',
+      dateLabel: 'Exam Alert #4',
+      headline: 'Civil Police Officer (CPO) & Women CPO Physical + OMR',
+      body:
+          'പോലീസ് കോൺസ്റ്റബിൾ / WCPO: എഴുത്തുപരീക്ഷയ്ക്ക് ശേഷം PET (Physical Efficiency Test) ഘട്ടം. OMR-ൽ നെഗറ്റീവ് മാർക്ക് (-0.33) ശ്രദ്ധിക്കുക.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=700&q=70',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'EXAM DATES • GOVT EXAMS',
+      dateLabel: 'Exam Alert #5',
+      headline: 'University Assistant & Kerala High Court Assistant',
+      body:
+          'യൂണിവേഴ്സിറ്റി അസിസ്റ്റന്റ് & ഹൈക്കോടതി അസിസ്റ്റന്റ്: English Grammar, Legal/Governance GK, Descriptive Writing എന്നിവയിൽ ദിവസേന പ്രാക്ടീസ് ചെയ്യുക.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=700&q=70',
+    ),
+    PocketCurrentAffairNewsCard(
+      tag: 'EXAM DATES • CENTRAL GOVT',
+      dateLabel: 'Exam Alert #6',
+      headline: 'SSC CGL / CHSL & RRB NTPC 2026–27 CBT Schedule',
+      body:
+          'കേന്ദ്ര സർക്കാർ പരീക്ഷകൾ: Tier-1 CBT-യിൽ Quantitative Aptitude, Reasoning, English, Static GK & National Current Affairs എന്നിവയാണ് പ്രധാനം.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=700&q=70',
+    ),
+    PocketCurrentAffairNewsCard(
       tag: 'KERALA • GOVERNANCE',
       dateLabel: 'Update #1',
       headline: 'കേരള ഡിജിറ്റൽ റീ-സർവേ "എന്റെ ഭൂമി" പോർട്ടൽ വിപുലീകരണം',
