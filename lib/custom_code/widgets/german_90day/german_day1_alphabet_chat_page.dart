@@ -11,6 +11,7 @@ import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_widget.dart';
 import 'games/german_alphabet_balloon_sky_game_page.dart';
@@ -526,6 +527,14 @@ class _GermanDay1AlphabetChatPageState
           ],
         ),
         actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: 1,
+            stepIndex: 1,
+            stepName: 'German Alphabet',
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(1),
+          ),
           IconButton(
             icon: Icon(
               _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,

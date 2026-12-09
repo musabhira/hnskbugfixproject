@@ -4,6 +4,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'german_localization_helper.dart';
 
 class _ArticleChallengeItem {
@@ -418,6 +419,14 @@ class _GermanArticleGenderGamePageState
           ),
         ),
         actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: widget.stepIndex,
+            stepName: 'German Article Lab',
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(widget.stepIndex),
+          ),
           Container(
             margin: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 10),

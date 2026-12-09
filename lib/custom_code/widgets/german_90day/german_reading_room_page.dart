@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_pronunciation_evaluator.dart';
@@ -424,6 +425,14 @@ class _GermanReadingRoomPageState extends State<GermanReadingRoomPage> {
           ],
         ),
         actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: widget.stepIndex,
+            stepName: 'German Reading Room',
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(widget.stepIndex),
+          ),
           IconButton(
             icon: Icon(
               _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,

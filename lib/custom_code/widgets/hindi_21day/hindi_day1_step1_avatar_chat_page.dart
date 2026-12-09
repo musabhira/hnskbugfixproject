@@ -14,6 +14,7 @@ import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'hindi_alphabet_balloon_sky_game_page.dart';
 import 'hindi_21day_curriculum_data.dart';
 import '../learning_60day/pocket_fortress_defense_service.dart';
@@ -1727,6 +1728,15 @@ class _HindiDay1Step1AvatarChatPageState
             ),
             tooltip: _isSoundMuted ? 'Unmute Speaker' : 'Mute Speaker',
             onPressed: _toggleSpeaker,
+          ),
+
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: 1,
+            stepIndex: 1,
+            stepName: 'Hindi Alphabet',
+            userId: widget.userId,
+            onSkipped: () => widget.onStepFinished?.call(1),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'curriculum_data/arabic_90day_curriculum_data.dart';
 
 Future<void> _configureArabicTts(FlutterTts tts) async {
@@ -171,6 +172,13 @@ class _ArabicVocabBuilderPageState extends State<ArabicVocabBuilderPage> {
           style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 16.5),
         ),
         actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 5,
+            stepName: 'Arabic Vocabulary',
+            onSkipped: () => widget.onStepFinished?.call(widget.day),
+          ),
           Center(
             child: Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -536,6 +544,13 @@ class _ArabicSentenceBuilderPageState extends State<ArabicSentenceBuilderPage> {
           style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 9,
+            stepName: 'Arabic Sentence Builder',
+            onSkipped: () => widget.onStepFinished?.call(widget.day),
+          ),
           Center(
             child: Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -845,6 +860,15 @@ class _ArabicSpokenPracticePageState extends State<ArabicSpokenPracticePage> {
           '🎙️ Day ${widget.day} Spoken Arabic',
           style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 16),
         ),
+        actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: 14,
+            stepName: 'Arabic Spoken Practice',
+            onSkipped: () => widget.onStepFinished?.call(widget.day),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Padding(

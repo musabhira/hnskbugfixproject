@@ -3,12 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 import 'pocket_admob_service.dart';
 import 'pocket_feedback_service.dart';
 import 'pocket_retention_localization.dart';
 
 /// Reusable top-right Skip button + 1-Tap Reason + Optional Feedback Box.
-/// Awards 0 points, logs silent analytics, and only shows an ad on every 3rd skip.
+/// Awards 0 points, logs silent analytics, and shows an ad for free users.
 class PocketStepSkipHelper {
   static Widget buildSkipAppBarAction({
     required BuildContext context,
@@ -52,6 +53,8 @@ class PocketStepSkipHelper {
     required VoidCallback onSkipped,
   }) async {
     HapticFeedback.lightImpact();
+    final isVip = await PocketAdMobService.instance.isUserVip();
+    if (!context.mounted) return;
     String selectedReason = 'boring';
     final feedbackCtrl = TextEditingController();
 
@@ -163,7 +166,81 @@ class PocketStepSkipHelper {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
+                    if (!isVip) ...[
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          Navigator.pop(ctx, false);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SubscriptionPage(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF2B2110), Color(0xFF1E1B16)],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFFBBF24)
+                                  .withValues(alpha: 0.6),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.workspace_premium_rounded,
+                                  color: Color(0xFFFBBF24), size: 20),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Skip Ads & Go VIP',
+                                      style: GoogleFonts.outfit(
+                                        color: const Color(0xFFFDE68A),
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Unlock ad-free learning & all days',
+                                      style: GoogleFonts.inter(
+                                        color: Colors.white70,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFBBF24),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'PRO',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.black,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Row(
                       children: [
                         Expanded(
@@ -231,13 +308,12 @@ class PocketStepSkipHelper {
       );
     } catch (_) {}
 
-    // Mandatory Interstitial Ad on skip across English, German, and PSC
+    // Show Interstitial Ad on skip for free users (VIP users skip ad-free)
     if (context.mounted) {
       try {
         await PocketAdMobService.instance.showInterstitialAd(
           context: context,
           placement: PocketAdPlacement.learningStep,
-          forceShowForTesting: true,
         );
       } catch (_) {}
     }

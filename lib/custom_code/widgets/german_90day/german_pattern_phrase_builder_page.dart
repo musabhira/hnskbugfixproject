@@ -4,6 +4,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_90day_vocab_curriculum.dart';
 import 'curriculum_data/pocket_german_90day_master_data.dart';
 import 'german_localization_helper.dart';
@@ -452,6 +453,15 @@ class _GermanPatternPhraseBuilderPageState
           style: GoogleFonts.outfit(
               color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
         ),
+        actions: [
+          PocketStepSkipHelper.buildSkipAppBarAction(
+            context: context,
+            day: widget.day,
+            stepIndex: widget.stepIndex,
+            stepName: 'German Pattern Builder',
+            onSkipped: () => widget.onStepFinished?.call(widget.stepIndex),
+          ),
+        ],
       ),
       body: SafeArea(
         child: ListView(
