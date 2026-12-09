@@ -179,6 +179,10 @@ class EnglishHubLevelGroupService {
     }
     if (groupName != null && groupName.isNotEmpty) {
       final lowerName = groupName.toLowerCase();
+      if (lowerName.contains('announcement') ||
+          lowerName.contains('public group')) {
+        return false;
+      }
       if (lowerName.contains('english hub') ||
           lowerName.contains('english learning') ||
           lowerName.contains('english practice') ||
@@ -1004,6 +1008,8 @@ class EnglishHubLevelGroupService {
         // Do NOT register Announcement Group in _knownHubGroupIds so robots never auto-reply there!
         await _ensureActiveMemberRow(
             userId: userId, profileId: profileId, groupId: pubGroupId);
+        // Sync all existing app users into the Announcement / Public group
+        syncAllUsersIntoAnnouncementGroup(pubGroupId);
       } catch (e) {
         debugPrint('Error joining Announcement Group: $e');
       }
@@ -1091,6 +1097,9 @@ class EnglishHubLevelGroupService {
           userId, targetGroupId, targetGroupName);
       await _ensureActiveMemberRow(
           userId: userId, profileId: profileId, groupId: targetGroupId);
+      if (!isPsc && !isGerman && !isArabic && !isHindi && targetGroupId.isNotEmpty) {
+        consolidateAllEnglishHubMembersIntoSingleGroup(targetGroupId);
+      }
     } catch (e) {
       debugPrint('Error in ensureUserInTrackHubGroup ($targetBaseName): $e');
     }
@@ -1165,6 +1174,134 @@ class EnglishHubLevelGroupService {
     }
   }
 
+  static DateTime? _lastAnnouncementSyncAt;
+  static DateTime? _lastEnglishConsolidationAt;
+
+  /// 📢 Ensure all existing users from `profile` are members of the Announcement / Public Group
+  static Future<void> syncAllUsersIntoAnnouncementGroup(
+      String pubGroupId) async {
+    if (pubGroupId.isEmpty) return;
+    final now = DateTime.now();
+    if (_lastAnnouncementSyncAt != null &&
+        now.difference(_lastAnnouncementSyncAt!).inMinutes < 5) {
+      return;
+    }
+    _lastAnnouncementSyncAt = now;
+    try {
+      final profiles = await _supabase
+          .from('profile')
+          .select('id, user_id')
+          .limit(5000);
+      final existingRows = await _supabase
+          .from('group_members')
+          .select('user_id')
+          .eq('group_id', pubGroupId)
+          .limit(5000);
+      final existingUids = (existingRows as List)
+          .map((e) => e['user_id']?.toString() ?? '')
+          .where((u) => u.isNotEmpty)
+          .toSet();
+
+      final toInsert = <Map<String, dynamic>>[];
+      for (final p in (profiles as List)) {
+        final uid = p['user_id']?.toString() ?? '';
+        final pid = p['id']?.toString() ?? uid;
+        if (uid.isEmpty || existingUids.contains(uid)) continue;
+        existingUids.add(uid);
+        toInsert.add({
+          'group_id': pubGroupId,
+          'user_id': uid,
+          'profile_id': pid,
+          'role': 'member',
+          'is_active': true,
+        });
+      }
+
+      for (int i = 0; i < toInsert.length; i += 200) {
+        final batch = toInsert.sublist(
+            i, (i + 200 > toInsert.length) ? toInsert.length : i + 200);
+        try {
+          await _supabase.from('group_members').insert(batch);
+        } catch (_) {}
+      }
+
+      await _supabase
+          .from('groups')
+          .update({'active_member_count': existingUids.length})
+          .eq('id', pubGroupId);
+    } catch (e) {
+      debugPrint('syncAllUsersIntoAnnouncementGroup error: $e');
+    }
+  }
+
+  /// 🌐 Consolidate all legacy English Hub groups' members into the single unified English Hub group
+  static Future<void> consolidateAllEnglishHubMembersIntoSingleGroup(
+      String targetEnglishGroupId) async {
+    if (targetEnglishGroupId.isEmpty) return;
+    final now = DateTime.now();
+    if (_lastEnglishConsolidationAt != null &&
+        now.difference(_lastEnglishConsolidationAt!).inMinutes < 5) {
+      return;
+    }
+    _lastEnglishConsolidationAt = now;
+    try {
+      final allEngGroups = await _supabase
+          .from('groups')
+          .select('id, name')
+          .ilike('name', 'English Hub%');
+      final legacyIds = (allEngGroups as List)
+          .map((g) => g['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty && id != targetEnglishGroupId)
+          .toList();
+
+      final targetMembers = await _supabase
+          .from('group_members')
+          .select('user_id')
+          .eq('group_id', targetEnglishGroupId)
+          .limit(5000);
+      final targetUids = (targetMembers as List)
+          .map((m) => m['user_id']?.toString() ?? '')
+          .where((u) => u.isNotEmpty)
+          .toSet();
+
+      if (legacyIds.isNotEmpty) {
+        final legacyMembers = await _supabase
+            .from('group_members')
+            .select('user_id, profile_id')
+            .inFilter('group_id', legacyIds)
+            .limit(5000);
+        final toInsert = <Map<String, dynamic>>[];
+        for (final m in (legacyMembers as List)) {
+          final uid = m['user_id']?.toString() ?? '';
+          final pid = m['profile_id']?.toString() ?? uid;
+          if (uid.isEmpty || targetUids.contains(uid)) continue;
+          targetUids.add(uid);
+          toInsert.add({
+            'group_id': targetEnglishGroupId,
+            'user_id': uid,
+            'profile_id': pid,
+            'role': 'member',
+            'is_active': true,
+          });
+        }
+        for (int i = 0; i < toInsert.length; i += 200) {
+          final batch = toInsert.sublist(
+              i, (i + 200 > toInsert.length) ? toInsert.length : i + 200);
+          try {
+            await _supabase.from('group_members').insert(batch);
+          } catch (_) {}
+        }
+      }
+
+      await _supabase
+          .from('groups')
+          .update({'active_member_count': targetUids.length})
+          .eq('id', targetEnglishGroupId);
+    } catch (e) {
+      debugPrint('consolidateAllEnglishHubMembersIntoSingleGroup error: $e');
+    }
+  }
+
   /// 📋 Fetch all Community Hub groups across English, Arabic, German, and PSC with active member counts
   static Future<List<Map<String, dynamic>>> getAllTrackHubsDirectory({
     String? currentUserId,
@@ -1199,6 +1336,24 @@ class EnglishHubLevelGroupService {
       if (hasLiveEnglish) {
         shardedRows.removeWhere(
             (r) => (r['name']?.toString() ?? '') == 'English Hub');
+        final engRow = shardedRows.firstWhere((r) =>
+            (r['name']?.toString() ?? '') ==
+            'English Hub (All Learners • Lvl 1 - 90)');
+        final engId = engRow['id']?.toString() ?? '';
+        if (engId.isNotEmpty) {
+          await consolidateAllEnglishHubMembersIntoSingleGroup(engId);
+        }
+      }
+      final pubIdx = shardedRows.indexWhere((r) {
+        final n = r['name']?.toString() ?? '';
+        return n == PocketPublicGroupControlService.publicGroupName ||
+            n == PocketPublicGroupControlService.legacyPublicGroupName;
+      });
+      if (pubIdx >= 0) {
+        final pubId = shardedRows[pubIdx]['id']?.toString() ?? '';
+        if (pubId.isNotEmpty) {
+          await syncAllUsersIntoAnnouncementGroup(pubId);
+        }
       }
 
       // Ensure at least 1 base room exists for Announcement Group, English, Arabic, German, PSC, and Hindi

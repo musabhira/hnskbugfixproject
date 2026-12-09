@@ -248,15 +248,18 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       (_userRole?.toLowerCase() ?? '') == 'admin' ||
       AdminAuthService.isCurrentMasterAdmin();
 
+  bool get _isAnnouncementOrPublicGroup {
+    final name = _currentGroupName.toLowerCase().trim();
+    return name.contains('announcement') || name.contains('public group');
+  }
+
   bool get _isEnglishHubGroup {
     if (_isKidMode)
       return false; // Strict separation: Kids mode has NO English Hub!
-    final name = _currentGroupName.toLowerCase().trim();
-    if (name == 'public group' ||
-        name == 'announcement group' ||
-        name == 'announcement') {
+    if (_isAnnouncementOrPublicGroup) {
       return false; // Announcement Group is Admin-only broadcast — NEVER trigger robots!
     }
+    final name = _currentGroupName.toLowerCase().trim();
     final id = _currentGroupId.toLowerCase();
     return name.contains('english hub') ||
         name.contains('english learning') ||
@@ -936,10 +939,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   }
 
   Future<void> _initHubAdminEngagementAutomation() async {
-    final gName = _currentGroupName.toLowerCase().trim();
-    if (gName == 'public group' ||
-        gName == 'announcement group' ||
-        gName == 'announcement') {
+    if (_isAnnouncementOrPublicGroup) {
       return; // Never automate inside Public / Announcement group
     }
     try {
@@ -1031,10 +1031,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
 
   Future<void> _checkAndSendHubAdminIdleLesson() async {
     try {
-      final gName = _currentGroupName.toLowerCase().trim();
-      if (gName == 'public group' ||
-          gName == 'announcement group' ||
-          gName == 'announcement') {
+      if (_isAnnouncementOrPublicGroup) {
         return;
       }
 
@@ -1085,10 +1082,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     try {
       if (!_isHubAdminAutomationEnabled) return;
       if (uid.isEmpty || uid == PocketMateService.masterAdminUserId) return;
-      final gName = _currentGroupName.toLowerCase().trim();
-      if (gName == 'public group' ||
-          gName == 'announcement group' ||
-          gName == 'announcement') {
+      if (_isAnnouncementOrPublicGroup) {
         return;
       }
       final prefs = await SharedPreferences.getInstance();
@@ -7698,7 +7692,14 @@ Draft: "$draft"''';
               Expanded(
                 child: Builder(
                   builder: (context) {
-                    final messages = chatMessagesAsync.value ?? [];
+                    final rawMessages = chatMessagesAsync.value ?? [];
+                    final messages = _isAnnouncementOrPublicGroup
+                        ? rawMessages
+                            .where((m) =>
+                                !PocketRobotService.isRobotId(m.senderId) &&
+                                m.metadata?['is_robot'] != true)
+                            .toList()
+                        : rawMessages;
                     final isLoadingInitial = chatMessagesAsync.isLoading &&
                         !chatMessagesAsync.hasValue;
                     final isErrorInitial = chatMessagesAsync.hasError &&
