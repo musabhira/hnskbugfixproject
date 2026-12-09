@@ -1342,12 +1342,33 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
 
   Future<FlutterTts> _ensureTts() async {
     final tts = _tts ??= FlutterTts();
+    final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
     try {
-      await tts.setLanguage('en-IN');
+      if (isMobile) {
+        await tts.setLanguage('en-IN');
+        await tts.awaitSpeakCompletion(true);
+      }
       await tts.setSpeechRate(_rate);
-      await tts.awaitSpeakCompletion(true);
     } catch (_) {}
     return tts;
+  }
+
+  Future<void> _speakSafe(FlutterTts tts, String text) async {
+    final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    try {
+      if (isMobile) {
+        await tts.setLanguage('en-IN');
+      }
+      await tts.setSpeechRate(_rate);
+      await tts.speak(text);
+      if (!isMobile) {
+        // On Windows/Desktop, avoid awaitSpeakCompletion(true) native COM crash;
+        // wait proportionally to text length & speech rate instead.
+        final words = text.split(RegExp(r'\s+')).length;
+        final ms = ((words * 340) / (_rate / 0.42)).round().clamp(1800, 9000);
+        await Future.delayed(Duration(milliseconds: ms));
+      }
+    } catch (_) {}
   }
 
   Future<void> _startLoop() async {
@@ -1366,11 +1387,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
           _showAnswerText = false;
         });
       }
-      try {
-        await tts.setLanguage('en-IN');
-        await tts.setSpeechRate(_rate);
-        await tts.speak(item.q);
-      } catch (_) {}
+      await _speakSafe(tts, item.q);
 
       if (!mounted || !_isPlaying || token != _sessionToken) break;
       setState(() => _isThinkingPause = true);
@@ -1381,10 +1398,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
         _isThinkingPause = false;
         _showAnswerText = true;
       });
-      try {
-        await tts.setSpeechRate(_rate);
-        await tts.speak(item.a);
-      } catch (_) {}
+      await _speakSafe(tts, item.a);
 
       if (!mounted || !_isPlaying || token != _sessionToken) break;
       await Future.delayed(const Duration(milliseconds: 900));
