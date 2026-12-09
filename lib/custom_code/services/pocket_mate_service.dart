@@ -1103,12 +1103,19 @@ class PocketMateService {
 
       if (!isEnabled) return;
 
-      // 2. Fetch user profile to determine language/phone and new vs existing user
+      // 2. Fetch user profile to determine VIP status, language/phone and new vs existing user
       final userRow = await _supabase
           .from('profile')
-          .select('name, phone_no, native_language, created_at')
+          .select('name, phone_no, native_language, created_at, is_premium, is_vip')
           .eq('user_id', uid)
           .maybeSingle();
+
+      final isVip =
+          userRow?['is_premium'] == true || userRow?['is_vip'] == true;
+      if (isVip) {
+        await prefs.setBool(doneKey, true);
+        return;
+      }
 
       final existingMsg = await _supabase
           .from('messages')

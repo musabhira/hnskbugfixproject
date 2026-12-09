@@ -9225,12 +9225,12 @@ Draft: "$draft"''';
                                                 },
                                                 icon: const Icon(
                                                   Icons.groups_rounded,
-                                                  size: 18,
+                                                  size: 20,
                                                 ),
                                                 label: Text(
                                                   'Join Community',
                                                   style: GoogleFonts.outfit(
-                                                    fontSize: 13.5,
+                                                    fontSize: 14.5,
                                                     fontWeight: FontWeight.w800,
                                                   ),
                                                 ),
@@ -9242,8 +9242,8 @@ Draft: "$draft"''';
                                                   elevation: 0,
                                                   padding: const EdgeInsets
                                                       .symmetric(
-                                                    horizontal: 14,
-                                                    vertical: 10,
+                                                    horizontal: 16,
+                                                    vertical: 13,
                                                   ),
                                                   shape: RoundedRectangleBorder(
                                                     borderRadius:
@@ -15538,15 +15538,20 @@ Draft: "$draft"''';
   }
 
   void _showAdminVipConnectSheet(BuildContext context) {
-    Future<void> openAdminWa(String planLabel) async {
+    Future<void> openAdminWa(String msg) async {
       Navigator.of(context).pop();
-      final msg =
-          'Hi Admin! I want the $planLabel on PoketMates. Please guide me.';
       final uri = Uri.parse(
         'https://wa.me/919746358192?text=${Uri.encodeComponent(msg)}',
       );
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
+
+    const quickMessages = [
+      'Hi Admin! I want the ₹99 VIP Pack on PoketMates. Please activate it for me! ✨',
+      'Hi Admin! Tell me more about the ₹99 Ad-Free VIP Pack & how to join.',
+      'Hi Admin! I have a doubt about my learning track. Can you help?',
+      'Hi Admin! How do I join the official PoketMates WhatsApp Community?',
+    ];
 
     showModalBottomSheet(
       context: context,
@@ -15557,7 +15562,7 @@ Draft: "$draft"''';
       builder: (ctx) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -15583,113 +15588,51 @@ Draft: "$draft"''';
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Select a plan below to message Admin directly on WhatsApp.',
+                  'Any doubts? Tap a message below to send directly on WhatsApp:',
                   style: GoogleFonts.inter(
                     color: Colors.white70,
                     fontSize: 12.5,
                   ),
                 ),
-                const SizedBox(height: 16),
-                InkWell(
-                  onTap: () => openAdminWa('VIP Plan (1 Month - ₹99)'),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1F2937),
+                const SizedBox(height: 14),
+                ...quickMessages.map(
+                  (msg) => Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: InkWell(
+                      onTap: () => openAdminWa(msg),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFFFFD600).withValues(alpha: 0.7),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const CircleAvatar(
-                          backgroundColor: Color(0xFFFFD600),
-                          foregroundColor: Color(0xFF0B141A),
-                          child: Icon(Icons.workspace_premium_rounded),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'VIP Plan — 1 Month (₹99)',
-                                style: GoogleFonts.outfit(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14.5,
-                                ),
-                              ),
-                              Text(
-                                'Ad-Free learning + VIP access',
-                                style: GoogleFonts.inter(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1F2937),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color:
+                                const Color(0xFF25D366).withValues(alpha: 0.45),
                           ),
                         ),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: Color(0xFF25D366),
-                          size: 16,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                InkWell(
-                  onTap: () => openAdminWa('Premium Plan (3 Months)'),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1F2937),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFF25D366).withValues(alpha: 0.6),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const CircleAvatar(
-                          backgroundColor: Color(0xFF25D366),
-                          foregroundColor: Color(0xFF0B141A),
-                          child: Icon(Icons.auto_awesome_rounded),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Premium Plan — 3 Months',
-                                style: GoogleFonts.outfit(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14.5,
-                                ),
-                              ),
-                              Text(
-                                'Extended VIP access & priority support',
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                msg,
                                 style: GoogleFonts.inter(
-                                  color: Colors.white70,
-                                  fontSize: 12,
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  height: 1.35,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Icon(
+                              Icons.send_rounded,
+                              color: Color(0xFF25D366),
+                              size: 18,
+                            ),
+                          ],
                         ),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: Color(0xFF25D366),
-                          size: 16,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
