@@ -541,6 +541,7 @@ class _PocketGroundCurrentAffairsCardsState
                       card.imageUrl!,
                       height: 128,
                       width: double.infinity,
+                      cacheWidth: 480,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         height: 76,
@@ -1098,6 +1099,7 @@ class _PocketPscToolsVaultSectionState
     final total = _correct + _wrong;
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // 📈 Minimal Growth & Accuracy Indicator
@@ -1270,7 +1272,7 @@ class _PscManglishQaAudioPlayer extends StatefulWidget {
 }
 
 class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
-  final FlutterTts _tts = FlutterTts();
+  FlutterTts? _tts;
   int _idx = 0;
   bool _isPlaying = false;
   bool _isThinkingPause = false;
@@ -1330,28 +1332,31 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _initTts();
-  }
-
-  Future<void> _initTts() async {
-    try {
-      await _tts.setLanguage('en-IN');
-      await _tts.setSpeechRate(_rate);
-      await _tts.awaitSpeakCompletion(true);
-    } catch (_) {}
-  }
-
-  @override
   void dispose() {
     _sessionToken++;
-    _tts.stop();
+    try {
+      _tts?.stop();
+    } catch (_) {}
     super.dispose();
+  }
+
+  Future<FlutterTts> _ensureTts() async {
+    final tts = _tts ??= FlutterTts();
+    try {
+      await tts.setLanguage('en-IN');
+      await tts.setSpeechRate(_rate);
+      await tts.awaitSpeakCompletion(true);
+    } catch (_) {}
+    return tts;
   }
 
   Future<void> _startLoop() async {
     final token = ++_sessionToken;
+    try {
+      await PocketAudioLearningService.instance.stop();
+    } catch (_) {}
+    final tts = await _ensureTts();
+    if (!mounted || token != _sessionToken) return;
     setState(() => _isPlaying = true);
     while (mounted && _isPlaying && token == _sessionToken) {
       final item = _qaList[_idx];
@@ -1362,9 +1367,9 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
         });
       }
       try {
-        await _tts.setLanguage('en-IN');
-        await _tts.setSpeechRate(_rate);
-        await _tts.speak(item.q);
+        await tts.setLanguage('en-IN');
+        await tts.setSpeechRate(_rate);
+        await tts.speak(item.q);
       } catch (_) {}
 
       if (!mounted || !_isPlaying || token != _sessionToken) break;
@@ -1377,8 +1382,8 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
         _showAnswerText = true;
       });
       try {
-        await _tts.setSpeechRate(_rate);
-        await _tts.speak(item.a);
+        await tts.setSpeechRate(_rate);
+        await tts.speak(item.a);
       } catch (_) {}
 
       if (!mounted || !_isPlaying || token != _sessionToken) break;
@@ -1391,7 +1396,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
   Future<void> _stopLoop() async {
     _sessionToken++;
     try {
-      await _tts.stop();
+      await _tts?.stop();
     } catch (_) {}
     if (mounted) {
       setState(() {
@@ -1404,7 +1409,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
   Future<void> _setRate(double r) async {
     setState(() => _rate = r);
     try {
-      await _tts.setSpeechRate(r);
+      await _tts?.setSpeechRate(r);
     } catch (_) {}
   }
 
