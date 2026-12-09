@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'chat_provider.dart';
 import 'chat_models.dart';
+import 'hub_automation_content_bank.dart';
 import 'voice_player.dart';
 import 'voice_recorder.dart';
 import 'package:pocket_mates_app/custom_code/widgets/report_dailoge.dart';
@@ -328,7 +329,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   Timer? _hubRobotReplyCooldownTimer;
   Timer? _hubCloudCleanupTimer;
   Timer? _hubAdminIdleEngagementTimer;
-  bool _isEnglishHubRobotsEnabled = false;
+  bool _isEnglishHubRobotsEnabled = true;
   bool _isHubAdminAutomationEnabled = true;
   bool _isRobotReplyingToHuman = false;
   int _hubMinLevel = 1;
@@ -1132,40 +1133,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   }
 
   List<String> _getHubAdminIdleLessons(String track) {
-    if (track == 'Arabic') {
-      return const [
-        '📘 Arabic Mini Grammar & Phrase:\n"أَنَا أُحِبُّ..." (Ana uhibbu...) = I like / I love...\nExample: أَنَا أُحِبُّ القَهْوَةَ (Ana uhibbul qahwah = I love coffee).\n👇 Reply with 1 thing you like in Arabic!',
-        '💬 Useful Arabic Phrase:\n"مِنْ فَضْلِكَ" (Min fadlika) = Please • "شُكْرًا" (Shukran) = Thank you.\n👇 Try writing a polite request below!',
-        '🌟 Quick Arabic Check-in:\n"كَيْفَ حَالُكَ اليَوْم؟" (Kaifa haaluka al-yawm? = How are you today?)\nReply: "بِخَيْرٍ، الحَمْدُ لِلّٰه" (Bikhair, Alhamdulillah)!',
-      ];
-    }
-    if (track == 'German') {
-      return const [
-        '📘 German Mini Grammar Rule:\nIn German statements, the verb ALWAYS stays in Position 2!\nExample: "Heute lerne ich Deutsch." (Today learn I German).\n👇 Try making 1 sentence!',
-        '💬 Useful German Phrase:\n"Ich möchte bitte..." (I would like, please...)\nExample: "Ich möchte bitte einen Kaffee."\n👇 What would you like to order?',
-        '🌟 Quick German Check-in:\n"Wie geht es dir heute?" (How are you today?)\nReply with: "Mir geht es gut, danke!"',
-      ];
-    }
-    if (track == 'Hindi') {
-      return const [
-        '📘 Hindi Mini Grammar & Phrase:\nSecret Code: मैं [Verb]ता/ती हूँ (I do ... daily).\nExample: "Main roz Hindi seekhta/seekhti hoon."\n👇 What do you do every day? Reply in Hinglish or Hindi!',
-        '💬 Useful Hindi Phrase:\n"Kripya mujhe ... dijiye" (कृपया मुझे ... दीजिए) = Please give me...\n👇 Try asking for water or tea politely in Hindi!',
-        '🌟 Quick Hindi Check-in:\n"Aapka naam kya hai aur aap kahaan se hain?"\nReply: "Mera naam ... hai, main ... se hoon."',
-      ];
-    }
-    if (track == 'Kerala PSC') {
-      return const [
-        '🏛️ PSC Quick Rank-Maker Question:\nWhich Article of the Indian Constitution did Dr. B.R. Ambedkar call the "Heart and Soul of the Constitution"?\nA) Art. 14  B) Art. 21  C) Art. 32  D) Art. 44\n👇 Comment your answer!',
-        '📘 PSC English Grammar Tip:\n"Neither the teacher nor the students ___ present."\nRule: With Neither...nor, the verb agrees with the nearest subject ("students" → were)!\n👇 Try one example!',
-        '🔢 PSC Maths Challenge:\nWhat is the difference between Compound Interest and Simple Interest on ₹10,000 at 10% for 2 years?\nHint: P(R/100)² — comment your answer!',
-      ];
-    }
-    return const [
-      '📘 Quick English Grammar & Phrase:\nShall we learn 1 useful grammar pattern? 😊\nPattern: "I am looking forward to + [Verb-ing]"\nExample: "I am looking forward to meeting you!" (Not "to meet"!)\n👇 Try making 1 sentence with it below!',
-      '💬 Daily Smart English Phrase:\nInstead of "I am very busy", try:\n✨ "My schedule is packed today."\n✨ "I have a lot on my plate."\n👇 Which one will you use today? Reply below!',
-      '📘 English Grammar Fix:\n❌ "I didn\'t went there."\n✅ "I didn\'t go there." (After did/didn\'t, always use the base verb V1!)\n👇 Write one "I didn\'t ..." sentence to practice!',
-      '🎙️ English Speaking Warm-up:\nTell everyone in 2 lines: What is one thing you learned today or one goal for this week? 💬',
-    ];
+    return HubAutomationContentBank.getAdminLessons(track);
   }
 
   Future<void> _postAdminHubAutomationMessage({
@@ -1198,7 +1166,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       if (mounted) {
         safeSetState(() {
           _isEnglishHubRobotsEnabled =
-              prefs.getBool('pocket_english_hub_robots_enabled') ?? false;
+              prefs.getBool('pocket_english_hub_robots_enabled') ?? true;
         });
       }
     } catch (_) {}
@@ -1279,64 +1247,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       r2 = robots[(robots.indexOf(r1) + 1) % robots.length];
     }
 
-    final List<List<String>> pairs;
-    if (track == 'Arabic') {
-      pairs = const [
-        [
-          'مَرْحَبًا! كَيْفَ حَالُكَ اليَوْمَ؟\n(Hello! How are you today?)',
-          'أَنَا بِخَيْرٍ، شُكْرًا! وَأَنْتَ؟\n(I am fine, thank you! And you?)',
-        ],
-        [
-          'صَبَاحُ الخَيْرِ! مَا اسْمُكَ؟\n(Good morning! What is your name?)',
-          'صَبَاحُ النُّورِ! اِسْمِي سَامِي.\n(Good morning! My name is Sami.)',
-        ],
-        [
-          'هَلْ تَتَعَلَّمُ العَرَبِيَّةَ كُلَّ يَوْمٍ؟\n(Do you learn Arabic every day?)',
-          'نَعَمْ، أَتَعَلَّمُهَا مَعَ أَصْدِقَائِي!\n(Yes, I learn it with my friends!)',
-        ],
-      ];
-    } else if (track == 'German') {
-      pairs = const [
-        [
-          'Hallo! Guten Morgen! Wie geht es dir?\n(Hello! Good morning! How are you?)',
-          'Mir geht es gut, danke! Und dir?\n(I am doing well, thanks! And you?)',
-        ],
-        [
-          'Hallo! Wie heißt du?\n(Hello! What is your name?)',
-          'Ich heiße Lukas. Freut mich!\n(My name is Lukas. Nice to meet you!)',
-        ],
-        [
-          'Lernst du heute Deutsch?\n(Are you learning German today?)',
-          'Ja, Deutsch macht Spaß!\n(Yes, German is fun!)',
-        ],
-      ];
-    } else if (track == 'Hindi') {
-      pairs = const [
-        [
-          'नमस्ते! आप कैसे हैं?\n(Namaste! Aap kaise hain? — Hello, how are you?)',
-          'मैं ठीक हूँ, धन्यवाद! आपका दिन कैसा है?\n(Main theek hoon, dhanyavaad! — I am fine, thanks!)',
-        ],
-        [
-          'सुप्रभात! आप कहाँ से हैं?\n(Suprabhat! Aap kahaan se hain? — Good morning, where are you from?)',
-          'मैं केरल से हूँ, और हिंदी सीख रहा हूँ!\n(Main Kerala se hoon — I am from Kerala!)',
-        ],
-        [
-          'क्या आपको चाय पसंद है?\n(Kya aapko chai pasand hai? — Do you like tea?)',
-          'हाँ, मुझे गरम चाय बहुत पसंद है!\n(Haan, mujhe garam chai bahut pasand hai! — Yes, I love hot tea!)',
-        ],
-      ];
-    } else {
-      pairs = const [
-        [
-          'Quick PSC GK: Which is the longest river in Kerala?\n(Periyar — 244 km)',
-          'Correct! Periyar is known as the Lifeline of Kerala. 🏛️',
-        ],
-        [
-          'PSC English: "Neither Ram nor his friends ___ coming."\n(Answer: are — agrees with nearest plural subject!)',
-          'Great grammar tip! Keep practicing daily! ✅',
-        ],
-      ];
-    }
+    final pairs = HubAutomationContentBank.getRobotDialoguePairs(track);
 
     final chosen = pairs[rng.nextInt(pairs.length)];
     return [
@@ -6887,8 +6798,9 @@ Draft: "$draft"''';
                               ],
                             ),
                           ),
-                        PopupMenuItem(
-                          value: 'toggle_robots',
+                        if (_isCurrentUserAdmin)
+                          PopupMenuItem(
+                            value: 'toggle_robots',
                           child: Row(
                             children: [
                               Icon(
