@@ -12,13 +12,25 @@ import 'psc_mistake_vault_service.dart';
 /// Wrong answers are automatically added to PscMistakeVaultService.
 class PscNegativeOmrMockPage extends StatefulWidget {
   final int questionCount;
+  final VoidCallback? onCompleted;
 
-  const PscNegativeOmrMockPage({super.key, this.questionCount = 20});
+  const PscNegativeOmrMockPage({
+    super.key,
+    this.questionCount = 20,
+    this.onCompleted,
+  });
 
-  static Future<void> open(BuildContext context, {int questionCount = 20}) {
+  static Future<void> open(
+    BuildContext context, {
+    int questionCount = 20,
+    VoidCallback? onCompleted,
+  }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PscNegativeOmrMockPage(questionCount: questionCount),
+        builder: (_) => PscNegativeOmrMockPage(
+          questionCount: questionCount,
+          onCompleted: onCompleted,
+        ),
       ),
     );
   }
@@ -102,6 +114,7 @@ class _PscNegativeOmrMockPageState extends State<PscNegativeOmrMockPage> {
       }
     }
     if (!mounted) return;
+    widget.onCompleted?.call();
     setState(() => _submitted = true);
   }
 

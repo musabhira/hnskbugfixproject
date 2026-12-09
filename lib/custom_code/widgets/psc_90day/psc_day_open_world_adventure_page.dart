@@ -29,6 +29,8 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_house
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/spoken/pocket_spoken_avatar_simulator_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket_vocab_open_world_drive_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_mistake_vault_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_negative_omr_mock_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_house_attack_page.dart';
@@ -4413,7 +4415,12 @@ class _PscDayOpenWorldAdventurePageState
         userId: uid,
         onStepFinished: (_) => _onStepCompleted(s),
       );
-    } else if (day <= 90 && s <= 18) {
+    } else if (day <= 90 && s == 18) {
+      await PscMistakeVaultPage.open(
+        context,
+        onCompleted: () => _onStepCompleted(18),
+      );
+    } else if (day <= 90 && s <= 17) {
       await PscDay1KeralaHistoryFlamePage.show(
         context,
         day: day,
@@ -4431,6 +4438,12 @@ class _PscDayOpenWorldAdventurePageState
         targetDay: day,
       );
       await _onStepCompleted(19);
+    } else if (s == 20) {
+      await PscNegativeOmrMockPage.open(
+        context,
+        questionCount: 20,
+        onCompleted: () => _onStepCompleted(20),
+      );
     } else if (s >= 4 && s <= 6) {
       await PscDragDropGamePage.show(
         context,

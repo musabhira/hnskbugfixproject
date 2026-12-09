@@ -91,11 +91,15 @@ class PscMistakeVaultService {
 
 /// 📓 Interactive Mistake Vault Practice Page
 class PscMistakeVaultPage extends StatefulWidget {
-  const PscMistakeVaultPage({super.key});
+  final VoidCallback? onCompleted;
 
-  static Future<void> open(BuildContext context) {
+  const PscMistakeVaultPage({super.key, this.onCompleted});
+
+  static Future<void> open(BuildContext context, {VoidCallback? onCompleted}) {
     return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PscMistakeVaultPage()),
+      MaterialPageRoute(
+        builder: (_) => PscMistakeVaultPage(onCompleted: onCompleted),
+      ),
     );
   }
 
@@ -146,6 +150,7 @@ class _PscMistakeVaultPageState extends State<PscMistakeVaultPage> {
         _picked = null;
       });
     } else {
+      widget.onCompleted?.call();
       _load();
     }
   }
@@ -207,6 +212,28 @@ class _PscMistakeVaultPageState extends State<PscMistakeVaultPage> {
                           style: GoogleFonts.inter(
                               color: Colors.white60, fontSize: 13, height: 1.5),
                         ),
+                        if (widget.onCompleted != null) ...[
+                          const SizedBox(height: 20),
+                          ElevatedButton(
+                            onPressed: () {
+                              widget.onCompleted?.call();
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 24, vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14)),
+                            ),
+                            child: Text(
+                              'Mark Step Done ✓',
+                              style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.w900, fontSize: 14.5),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
