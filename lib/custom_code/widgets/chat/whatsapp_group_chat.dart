@@ -855,17 +855,10 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         .read(chatMessagesProvider(widget.groupId).notifier)
         .cleanupOldMessages());
 
-    // 🤖 Initialize English Hub Autonomous Robot Participation & Admin Community Engagement
+    // 🤖 Initialize Hub Autonomous Robot Participation & Admin Community Engagement
     if (_isEnglishHubGroup) {
       _initEnglishHubRobotParticipation();
       _initHubAdminEngagementAutomation();
-      _hubCloudCleanupTimer = Timer.periodic(const Duration(minutes: 2), (_) {
-        if (mounted) {
-          ref
-              .read(chatMessagesProvider(widget.groupId).notifier)
-              .cleanupOldMessages();
-        }
-      });
     }
 
     // 🛠️ Initialize PocketGang Group-Wide Tools & Tasks
@@ -983,7 +976,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         final prof = await SupaFlow.client
             .from('profile')
             .select('name')
-            .eq('id', uid)
+            .eq('user_id', uid)
             .maybeSingle();
         final n = prof?['name']?.toString().trim() ?? '';
         if (n.isNotEmpty) userName = n;
@@ -1103,7 +1096,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         final prof = await SupaFlow.client
             .from('profile')
             .select('name')
-            .eq('id', uid)
+            .eq('user_id', uid)
             .maybeSingle();
         final n = prof?['name']?.toString().trim() ?? '';
         if (n.isNotEmpty) userName = n;
