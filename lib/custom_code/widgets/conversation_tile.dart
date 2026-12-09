@@ -1498,8 +1498,11 @@ class _ConversationTileState extends State<ConversationTile> {
                                   );
                                 }
 
+                                final bool isUnread =
+                                    widget.conversation.unreadCount > 0;
                                 final bool shouldShowRank = _showRank &&
                                     _globalRank != null &&
+                                    !isUnread &&
                                     !isMentioned &&
                                     !widget.conversation.isActiveTimer &&
                                     !widget.conversation.isGroup &&
@@ -1540,9 +1543,10 @@ class _ConversationTileState extends State<ConversationTile> {
                                             rankLabel,
                                             key: ValueKey('rank_${rankLabel}_$_globalRank'),
                                             style: GoogleFonts.outfit(
-                                              color: const Color(0xFFFFD700),
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 13.5,
+                                              color: const Color(0xFFFFD700)
+                                                  .withValues(alpha: 0.50),
+                                              fontWeight: FontWeight.w500,
+                                              fontSize: 13.0,
                                               letterSpacing: 0.1,
                                             ),
                                             maxLines: 1,
