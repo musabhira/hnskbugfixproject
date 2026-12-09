@@ -1682,12 +1682,48 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
   bool _showAnswerText = false;
   double _rate = 0.42; // 0.34 Slow, 0.42 Normal, 0.54 Fast
   int _sessionToken = 0;
+  bool _useEnglishPsc = false; // Default: Manglish (read with English TTS)
 
   List<({String q, String a, String mlQ, String mlA})> get _activeQaList {
     if (widget.trackMode == 'german') return _germanQaList;
     if (widget.trackMode == 'arabic') return _arabicQaList;
+    if (widget.trackMode == 'psc' && _useEnglishPsc) return _pscEnglishQaList;
     return _qaList;
   }
+
+  static const List<({String q, String a, String mlQ, String mlA})>
+      _pscEnglishQaList = [
+    (
+      q: 'Question 1: Which river is known as the Dakshina Ganga in India?',
+      a: 'Answer: River Godavari.',
+      mlQ: 'Which river is known as the Dakshina Ganga in India?',
+      mlA: 'River Godavari',
+    ),
+    (
+      q: 'Question 2: Which Vitamin deficiency causes Scurvy?',
+      a: 'Answer: Vitamin C, also known as Ascorbic Acid.',
+      mlQ: 'Which Vitamin deficiency causes Scurvy?',
+      mlA: 'Vitamin C (Ascorbic Acid)',
+    ),
+    (
+      q: 'Question 3: Who was the first Chief Minister of Kerala?',
+      a: 'Answer: E. M. S. Namboodiripad.',
+      mlQ: 'Who was the first Chief Minister of Kerala?',
+      mlA: 'E. M. S. Namboodiripad',
+    ),
+    (
+      q: 'Question 4: Which Article of the Indian Constitution abolishes Untouchability?',
+      a: 'Answer: Article 17.',
+      mlQ: 'Which Article abolishes Untouchability?',
+      mlA: 'Article 17',
+    ),
+    (
+      q: 'Question 5: Where is the headquarters of ISRO located?',
+      a: 'Answer: Bengaluru, Karnataka.',
+      mlQ: 'Where is the headquarters of ISRO located?',
+      mlA: 'Bengaluru',
+    ),
+  ];
 
   static const List<({String q, String a, String mlQ, String mlA})>
       _germanQaList = [
@@ -1964,6 +2000,47 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
                 ),
             ],
           ),
+          if (widget.trackMode == 'psc') ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final (lbl, isEng) in [
+                  ('Manglish (Default)', false),
+                  ('English', true),
+                ])
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _useEnglishPsc = isEng;
+                        _idx = 0;
+                        _showAnswerText = false;
+                      });
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _useEnglishPsc == isEng
+                            ? const Color(0xFF1DB954)
+                            : Colors.white12,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        lbl,
+                        style: GoogleFonts.outfit(
+                          color: _useEnglishPsc == isEng
+                              ? Colors.black
+                              : Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           Text(
             item.mlQ,
