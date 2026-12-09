@@ -66,6 +66,7 @@ import 'german_reading_room_page.dart';
 import 'curriculum_data/pocket_german_90day_master_data.dart';
 import 'curriculum_data/german_90day_secret_codes.dart';
 import 'curriculum_data/german_day1_english_ui_data.dart';
+import 'curriculum_data/german_day2_english_ui_data.dart';
 import 'games/german_sentence_builder_game.dart';
 import 'games/german_essential_spelling_game_page.dart';
 import 'games/german_useful_phrases_game_page.dart';
@@ -294,9 +295,10 @@ class _GermanDayOpenWorldAdventurePageState
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
   int get _totalSteps =>
-      widget.day == 1 ? 16 : ((widget.day >= 3 && widget.day <= 30) ? 14 : 20);
+      widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 30) ? 14 : 20);
 
   GermanDayUiBundle? _getGermanBundleForDay(int day) =>
+      (day == 2 ? GermanDay2EnglishUiData.bundle : null) ??
       GermanDays3To6EnglishUiData.forDay(day) ??
       GermanDays7To10EnglishUiData.forDay(day) ??
       GermanDays11To14EnglishUiData.forDay(day) ??
@@ -4318,13 +4320,6 @@ class _GermanDayOpenWorldAdventurePageState
   Future<void> _launchStepActivity(int s) async {
     final day = widget.day;
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
-
-    if (day == 2) {
-      await _launchDay2StepActivity(s, uid);
-      await _syncStepCompletionIfDone(s);
-      await _loadState(preserveCarPosition: true);
-      return;
-    }
 
     final bundle = _getGermanBundleForDay(day);
     if (bundle != null) {
