@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/avatar/vector_avatar_config.dart';
+import 'hub_automation_content_bank.dart';
 
 /// 📢 Global Remote Feature Flag for "Public Group Mode"
 /// When ON, opening or returning to the Community Hub tab defaults to 'Public Group'
@@ -1237,16 +1240,120 @@ class EnglishHubLevelGroupService {
         final batch = toInsert.sublist(
             i, (i + 200 > toInsert.length) ? toInsert.length : i + 200);
         try {
-          await _supabase.from('group_members').insert(batch);
-        } catch (_) {}
+          await _supabase.from('group_members').upsert(
+                batch,
+                onConflict: 'group_id,user_id',
+                ignoreDuplicates: true,
+              );
+        } catch (_) {
+          try {
+            await _supabase.from('group_members').insert(batch);
+          } catch (_) {}
+        }
       }
 
+      final totalCount =
+          profiles.length > existingUids.length ? profiles.length : existingUids.length;
       await _supabase
           .from('groups')
-          .update({'active_member_count': existingUids.length})
+          .update({'active_member_count': totalCount})
           .eq('id', pubGroupId);
     } catch (e) {
       debugPrint('syncAllUsersIntoAnnouncementGroup error: $e');
+    }
+  }
+
+  static DateTime? _lastMultiHubAutoSweepAt;
+
+  /// ⚡ Background sweep across ALL 5 Community Hubs (English, Arabic, German, PSC, Hindi)
+  /// so Admin automated lessons & Q&As keep every hub active without needing to visit each manually.
+  static Future<void> triggerBackgroundAllHubsAdminAutomation() async {
+    final now = DateTime.now();
+    if (_lastMultiHubAutoSweepAt != null &&
+        now.difference(_lastMultiHubAutoSweepAt!).inMinutes < 15) {
+      return;
+    }
+    _lastMultiHubAutoSweepAt = now;
+    try {
+      final rows = await _supabase
+          .from('groups')
+          .select('id, name')
+          .inFilter('name', [
+            'English Hub (All Learners • Lvl 1 - 90)',
+            'Arabic Hub',
+            'German Hub',
+            'PSC Hub',
+            'Hindi Hub',
+          ]);
+      final prefs = await SharedPreferences.getInstance();
+      for (final row in (rows as List)) {
+        final gid = row['id']?.toString() ?? '';
+        final gName = row['name']?.toString() ?? '';
+        if (gid.isEmpty) continue;
+        final enabled = prefs.getBool('hub_admin_automation_enabled_$gid') ?? true;
+        if (!enabled) continue;
+
+        final lastKey = 'hub_admin_idle_last_ts_$gid';
+        final lastMs = prefs.getInt(lastKey) ?? 0;
+        if (now.millisecondsSinceEpoch - lastMs <
+            const Duration(minutes: 30).inMilliseconds) {
+          continue;
+        }
+
+        final latestMsg = await _supabase
+            .from('group_messages')
+            .select('created_at, metadata')
+            .eq('group_id', gid)
+            .order('created_at', ascending: false)
+            .limit(5);
+        bool recentlyActive = false;
+        for (final m in (latestMsg as List)) {
+          final meta = m['metadata'];
+          final isRobot = meta is Map && meta['is_robot'] == true;
+          if (!isRobot) {
+            final dt = DateTime.tryParse(m['created_at']?.toString() ?? '');
+            if (dt != null && now.difference(dt).inMinutes < 15) {
+              recentlyActive = true;
+            }
+            break;
+          }
+        }
+        if (recentlyActive) continue;
+
+        final lower = gName.toLowerCase();
+        final track = lower.contains('arabic')
+            ? 'Arabic'
+            : (lower.contains('german')
+                ? 'German'
+                : (lower.contains('psc')
+                    ? 'Kerala PSC'
+                    : (lower.contains('hindi') ? 'Hindi' : 'English')));
+        final idxKey = 'hub_admin_idle_idx_$gid';
+        final idx = prefs.getInt(idxKey) ?? 0;
+        final lessons = HubAutomationContentBank.getAdminLessons(track);
+        final dayOf30 =
+            ((now.difference(DateTime(2026, 1, 1)).inDays + idx) % 30) + 1;
+        final msgText =
+            '📅 Day $dayOf30/30 Practice:\n${lessons[(dayOf30 - 1) % lessons.length]}';
+
+        await _supabase.from('group_messages').insert({
+          'group_id': gid,
+          'sender_id': PocketMateService.masterAdminUserId,
+          'message_text': msgText,
+          'message_type': 'text',
+          'created_at': now.toIso8601String(),
+          'metadata': {
+            'is_admin_hub_automation': true,
+            'automation_type': 'multi_hub_day_$dayOf30',
+            'sender_name': 'Musab Hira (Admin)',
+            'admin_avatar': true,
+          },
+        });
+        await prefs.setInt(lastKey, now.millisecondsSinceEpoch);
+        await prefs.setInt(idxKey, idx + 1);
+      }
+    } catch (e) {
+      debugPrint('triggerBackgroundAllHubsAdminAutomation error: $e');
     }
   }
 
@@ -1372,7 +1479,7 @@ class EnglishHubLevelGroupService {
             'English Hub (All Learners • Lvl 1 - 90)');
         final engId = engRow['id']?.toString() ?? '';
         if (engId.isNotEmpty) {
-          await consolidateAllEnglishHubMembersIntoSingleGroup(engId);
+          unawaited(consolidateAllEnglishHubMembersIntoSingleGroup(engId));
         }
       }
       final pubIdx = shardedRows.indexWhere((r) {
@@ -1383,7 +1490,7 @@ class EnglishHubLevelGroupService {
       if (pubIdx >= 0) {
         final pubId = shardedRows[pubIdx]['id']?.toString() ?? '';
         if (pubId.isNotEmpty) {
-          await syncAllUsersIntoAnnouncementGroup(pubId);
+          unawaited(syncAllUsersIntoAnnouncementGroup(pubId));
         }
       }
 

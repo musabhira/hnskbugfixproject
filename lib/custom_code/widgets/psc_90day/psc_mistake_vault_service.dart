@@ -9,25 +9,40 @@ import 'psc_day1_kerala_history_data.dart';
 class PocketPscAccuracyTracker {
   static const String _kCorrect = 'pm_psc_acc_correct';
   static const String _kWrong = 'pm_psc_acc_wrong';
+  static const String _kHistory = 'pm_psc_acc_history';
 
   static Future<void> recordAttempt({required bool isCorrect}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final key = isCorrect ? _kCorrect : _kWrong;
-      await prefs.setInt(key, (prefs.getInt(key) ?? 0) + 1);
+      final newVal = (prefs.getInt(key) ?? 0) + 1;
+      await prefs.setInt(key, newVal);
+      final c = isCorrect ? newVal : (prefs.getInt(_kCorrect) ?? 0);
+      final w = isCorrect ? (prefs.getInt(_kWrong) ?? 0) : newVal;
+      final total = c + w;
+      final pct = total == 0 ? 0 : ((c * 100) / total).round();
+      final rawHist = prefs.getStringList(_kHistory) ?? <String>[];
+      final hist = [...rawHist, '$pct'];
+      final trimmed =
+          hist.length > 7 ? hist.sublist(hist.length - 7) : hist;
+      await prefs.setStringList(_kHistory, trimmed);
     } catch (_) {}
   }
 
-  static Future<({int correct, int wrong, int percent})> getStats() async {
+  static Future<({int correct, int wrong, int percent, List<int> history})>
+      getStats() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final c = prefs.getInt(_kCorrect) ?? 0;
       final w = prefs.getInt(_kWrong) ?? 0;
       final total = c + w;
       final pct = total == 0 ? 0 : ((c * 100) / total).round();
-      return (correct: c, wrong: w, percent: pct);
+      final hist = (prefs.getStringList(_kHistory) ?? const <String>[])
+          .map((e) => int.tryParse(e) ?? pct)
+          .toList();
+      return (correct: c, wrong: w, percent: pct, history: hist);
     } catch (_) {
-      return (correct: 0, wrong: 0, percent: 0);
+      return (correct: 0, wrong: 0, percent: 0, history: const <int>[]);
     }
   }
 }

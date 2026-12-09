@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/local_sync_server.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_trophy_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
@@ -635,20 +636,31 @@ class ChatMessages extends _$ChatMessages {
               .maybeSingle();
           final gName =
               grpRow?['name']?.toString().trim().toLowerCase() ?? '';
-          if (gName == 'public group' ||
-              gName == 'announcement group' ||
-              gName == 'announcement') {
+          if (gName.contains('announcement') ||
+              gName.contains('public group')) {
             return;
           }
         } catch (_) {}
 
-        // 1. Text/media messages cleanup (24h for hubs, 12h for regular groups) — exclude voice notes so voices stay for 3h (and admin voices stay until manually cleared)
+        // 1. Non-admin text/media cleanup (24h for hubs, 12h for regular groups) — Admin messages stay for 48h (2 days)!
         await _supabase
             .from(_groupMessagesTable)
             .delete()
             .eq('group_id', actualId)
             .neq('message_type', 'voice')
+            .neq('sender_id', PocketMateService.masterAdminUserId)
             .lt('created_at', cutoffTime.toIso8601String());
+
+        // 1b. Admin messages stay for 48 hours (2 days) before cleanup
+        final adminCutoff =
+            DateTime.now().subtract(const Duration(hours: 48)).toUtc();
+        await _supabase
+            .from(_groupMessagesTable)
+            .delete()
+            .eq('group_id', actualId)
+            .eq('sender_id', PocketMateService.masterAdminUserId)
+            .neq('message_type', 'voice')
+            .lt('created_at', adminCutoff.toIso8601String());
 
         // 2. 3-hour Supabase Storage + DB cleanup for non-admin voice messages
         final voiceCutoff =

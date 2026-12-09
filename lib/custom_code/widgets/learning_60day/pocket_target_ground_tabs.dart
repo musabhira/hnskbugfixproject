@@ -9,6 +9,7 @@ import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_audio_learning_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_current_affairs_50_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_daily_current_affairs_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_mistake_vault_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_negative_omr_mock_page.dart';
@@ -426,7 +427,7 @@ class _PocketGroundCurrentAffairsCardsState
     final List<PocketCurrentAffairNewsCard> base;
     switch (_effectiveTrack) {
       case 'psc':
-        base = _keralaPscNews10;
+        base = PscCurrentAffairs50Data.items;
         break;
       case 'arabic':
         base = _arabicNews10;
@@ -438,7 +439,7 @@ class _PocketGroundCurrentAffairsCardsState
         base = _englishNews10;
     }
     final cards = _effectiveTrack == 'psc'
-        ? [..._dynamicItems, ...base].take(10).toList()
+        ? [..._dynamicItems, ...base].take(55).toList()
         : base.take(10).toList();
 
     return Column(
@@ -461,8 +462,8 @@ class _PocketGroundCurrentAffairsCardsState
               Expanded(
                 child: Text(
                   widget.isPsc
-                      ? 'Weekly Current Affairs • Kerala & Society (10 Stories)'
-                      : 'Weekly Current Affairs & World News (10 Stories)',
+                      ? 'Weekly Current Affairs • Kerala & Society (${cards.length} Updates)'
+                      : 'Weekly Current Affairs & World News (${cards.length} Stories)',
                   style: GoogleFonts.outfit(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -514,7 +515,7 @@ class _PocketGroundCurrentAffairsCardsState
                         ),
                       ),
                       child: Text(
-                        '${i + 1}/10 • ${card.tag}',
+                        '${i + 1}/${cards.length} • ${card.tag}',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFF6EE7B7),
                           fontSize: 9.5,
@@ -1031,6 +1032,7 @@ class _PocketPscToolsVaultSectionState
   int _correct = 0;
   int _wrong = 0;
   int _percent = 0;
+  List<int> _history = const [];
 
   @override
   void initState() {
@@ -1045,6 +1047,7 @@ class _PocketPscToolsVaultSectionState
       _correct = s.correct;
       _wrong = s.wrong;
       _percent = s.percent;
+      _history = s.history;
     });
   }
 
@@ -1140,14 +1143,49 @@ class _PocketPscToolsVaultSectionState
                 ],
               ),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: total == 0 ? 0.05 : (_percent / 100.0).clamp(0.0, 1.0),
-                  minHeight: 7,
-                  backgroundColor: Colors.white12,
-                  valueColor:
-                      const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+              // 📊 7-Bar Growth & Accuracy Graph
+              Container(
+                height: 54,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A101D),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(7, (idx) {
+                    final List<int> bars = _history.isEmpty
+                        ? List.filled(7, total == 0 ? 15 : _percent)
+                        : [
+                            ...List.filled(
+                                (7 - _history.length).clamp(0, 7), 15),
+                            ..._history.take(7),
+                          ];
+                    final val = bars[idx].clamp(8, 100);
+                    final isLast = idx == 6;
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Container(
+                              height: 36.0 * (val / 100.0),
+                              decoration: BoxDecoration(
+                                color: isLast
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFF38BDF8)
+                                        .withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ),
               const SizedBox(height: 6),

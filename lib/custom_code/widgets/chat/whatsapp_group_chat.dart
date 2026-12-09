@@ -1025,6 +1025,9 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted) {
         _checkAndSendHubAdminIdleLesson();
+        if (AdminAuthService.isCurrentMasterAdmin()) {
+          EnglishHubLevelGroupService.triggerBackgroundAllHubsAdminAutomation();
+        }
       }
     });
   }
@@ -1142,18 +1145,32 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   }) async {
     try {
       final now = DateTime.now();
-      await SupaFlow.client.from(_groupMessagesTable).insert({
-        'group_id': _currentGroupId,
-        'sender_id': PocketMateService.masterAdminUserId,
-        'message_text': content,
-        'message_type': 'text',
-        'created_at': now.toIso8601String(),
-        'metadata': {
-          'is_admin_hub_automation': true,
-          'automation_type': type,
-          'sender_name': 'Musab Hira (Admin)',
-        },
-      });
+      final meta = {
+        'is_admin_hub_automation': true,
+        'automation_type': type,
+        'sender_name': 'Musab Hira (Admin)',
+        'admin_avatar': true,
+      };
+      try {
+        await SupaFlow.client.from(_groupMessagesTable).insert({
+          'group_id': _currentGroupId,
+          'sender_id': PocketMateService.masterAdminUserId,
+          'message_text': content,
+          'message_type': 'text',
+          'created_at': now.toIso8601String(),
+          'metadata': meta,
+        });
+      } catch (_) {
+        // Fallback when RLS requires sender_id == auth.uid() or null for non-admin clients
+        await SupaFlow.client.from(_groupMessagesTable).insert({
+          'group_id': _currentGroupId,
+          'sender_id': null,
+          'message_text': content,
+          'message_type': 'text',
+          'created_at': now.toIso8601String(),
+          'metadata': meta,
+        });
+      }
       if (mounted) {
         ref
             .read(chatMessagesProvider(_currentGroupId).notifier)
@@ -1170,11 +1187,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
                   'name': 'Musab Hira (Admin)',
                   'role': 'admin',
                 },
-                metadata: {
-                  'is_admin_hub_automation': true,
-                  'automation_type': type,
-                  'sender_name': 'Musab Hira (Admin)',
-                },
+                metadata: meta,
               ),
             );
       }
@@ -13876,7 +13889,16 @@ Draft: "$draft"''';
                                       ),
                                     ),
                                   )
-                                : CircleAvatar(
+                                : _isAnnouncementOrPublicGroup
+                                    ? ClipOval(
+                                        child: Image.asset(
+                                          'assets/images/pocket_mates_logo.png',
+                                          width: 100,
+                                          height: 100,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      )
+                                    : CircleAvatar(
                                     radius: 50,
                                     backgroundColor: Colors.grey[800],
                                     backgroundImage:
