@@ -30,6 +30,7 @@ class ChatConversation {
   final int otherUnreadCount;
   final bool isGroup;
   final String? lastSenderId;
+  final String? lastMessageType;
   final bool isOnline;
   final DateTime? lastSeen;
   final bool isNotification;
@@ -61,6 +62,7 @@ class ChatConversation {
     this.otherUnreadCount = 0,
     required this.isGroup,
     this.lastSenderId,
+    this.lastMessageType,
     this.isOnline = false,
     this.lastSeen,
     this.isNotification = false,
@@ -216,6 +218,7 @@ class ChatConversation {
       'otherUnreadCount': otherUnreadCount,
       'isGroup': isGroup,
       'lastSenderId': lastSenderId,
+      'lastMessageType': lastMessageType,
       'isOnline': isOnline,
       'lastSeen': lastSeen?.toIso8601String(),
       'isNotification': isNotification,
@@ -247,6 +250,7 @@ class ChatConversation {
       otherUnreadCount: json['otherUnreadCount'] ?? 0,
       isGroup: json['isGroup'] ?? false,
       lastSenderId: json['lastSenderId'],
+      lastMessageType: json['lastMessageType'],
       isOnline: json['isOnline'] ?? false,
       lastSeen:
           json['lastSeen'] != null ? DateTime.parse(json['lastSeen']) : null,
@@ -545,6 +549,26 @@ class Conversations extends _$Conversations {
         if (aTime != null && bTime != null) return bTime.compareTo(aTime);
         if (aTime != null) return -1;
         if (bTime != null) return 1;
+      }
+    } else {
+      // Put Master Admin above President when Admin has an unread/newer message
+      if (a.id == PocketMateService.masterAdminUserId &&
+          PocketPresidentService.isPresidentId(b.id)) {
+        if (a.lastMessageTime != null &&
+            (a.unreadCount > 0 ||
+                b.lastMessageTime == null ||
+                a.lastMessageTime!.isAfter(b.lastMessageTime!))) {
+          return -1;
+        }
+      }
+      if (b.id == PocketMateService.masterAdminUserId &&
+          PocketPresidentService.isPresidentId(a.id)) {
+        if (b.lastMessageTime != null &&
+            (b.unreadCount > 0 ||
+                a.lastMessageTime == null ||
+                b.lastMessageTime!.isAfter(a.lastMessageTime!))) {
+          return 1;
+        }
       }
     }
     if (a.isPinned && !b.isPinned) return -1;
@@ -1013,10 +1037,14 @@ class Conversations extends _$Conversations {
             String lastMsg =
                 'Hello! Welcome to PoketMates! 👋 We are the PoketMates Team.';
             DateTime lastTime = DateTime(2024, 1, 1);
+            String? lastSid;
+            String? lastMtype;
+            int adminUnread = 0;
             try {
               final msgRow = await _supabase
                   .from('messages')
-                  .select('message_text, content, created_at')
+                  .select(
+                      'sender_id, message_type, message_text, content, created_at, is_read')
                   .or('and(sender_id.eq.$adminUid,receiver_id.eq.$userId),and(sender_id.eq.$userId,receiver_id.eq.$adminUid)')
                   .order('created_at', ascending: false)
                   .limit(1)
@@ -1028,6 +1056,11 @@ class Conversations extends _$Conversations {
                 final dt = DateTime.tryParse(
                     msgRow['created_at']?.toString() ?? '');
                 if (dt != null) lastTime = dt;
+                lastSid = msgRow['sender_id']?.toString();
+                lastMtype = msgRow['message_type']?.toString();
+                if (lastSid == adminUid && msgRow['is_read'] == false) {
+                  adminUnread = 1;
+                }
               }
             } catch (_) {}
 
@@ -1037,7 +1070,9 @@ class Conversations extends _$Conversations {
               imageUrl: adminImg,
               lastMessage: lastMsg,
               lastMessageTime: lastTime,
-              unreadCount: 0,
+              unreadCount: adminUnread,
+              lastSenderId: lastSid,
+              lastMessageType: lastMtype,
               isGroup: false,
               isOnline: true,
               isPinned: pinnedIds.contains(adminUid),
@@ -1065,14 +1100,15 @@ class Conversations extends _$Conversations {
           debugPrint('Error adding Master Admin conversation: $e');
         }
       } else {
-        // 👑 Master Admin Inbox Sync: ensure every user who messaged Admin appears in All list
+        // 👑 Master Admin Inbox Sync: ensure every user who messaged Admin appears in All / Automation list
         try {
           final recentMsgs = await _supabase
               .from('messages')
-              .select('sender_id, receiver_id, message_text, content, created_at, is_read')
+              .select(
+                  'sender_id, receiver_id, message_type, message_text, content, created_at, is_read')
               .or('receiver_id.eq.$userId,sender_id.eq.$userId')
               .order('created_at', ascending: false)
-              .limit(80);
+              .limit(250);
           final Map<String, Map<String, dynamic>> latestByPartner = {};
           for (final row in (recentMsgs as List)) {
             final sId = row['sender_id']?.toString() ?? '';
@@ -1081,6 +1117,32 @@ class Conversations extends _$Conversations {
             if (partnerId.isEmpty || partnerId == userId) continue;
             latestByPartner.putIfAbsent(
                 partnerId, () => Map<String, dynamic>.from(row as Map));
+          }
+          for (int i = 0; i < updatedPersonal.length; i++) {
+            final cur = updatedPersonal[i];
+            final latest = latestByPartner[cur.id];
+            if (latest != null) {
+              updatedPersonal[i] = ChatConversation(
+                id: cur.id,
+                name: cur.name,
+                imageUrl: cur.imageUrl,
+                lastMessage: cur.lastMessage,
+                lastMessageTime: cur.lastMessageTime,
+                unreadCount: cur.unreadCount,
+                otherUnreadCount: cur.otherUnreadCount,
+                isGroup: cur.isGroup,
+                lastSenderId:
+                    latest['sender_id']?.toString() ?? cur.lastSenderId,
+                lastMessageType:
+                    latest['message_type']?.toString() ?? cur.lastMessageType,
+                isOnline: cur.isOnline,
+                lastSeen: cur.lastSeen,
+                isPinned: cur.isPinned,
+                hasStatus: cur.hasStatus,
+                hasUnwatchedStatus: cur.hasUnwatchedStatus,
+                statusData: cur.statusData,
+              );
+            }
           }
           final missingIds = latestByPartner.keys
               .where((pid) => !updatedPersonal.any((c) => c.id == pid))
@@ -1120,6 +1182,7 @@ class Conversations extends _$Conversations {
                 lastMessageTime: dt,
                 unreadCount: unread,
                 lastSenderId: msg['sender_id']?.toString(),
+                lastMessageType: msg['message_type']?.toString(),
                 isGroup: false,
                 isPinned: pinnedIds.contains(pid),
               ));

@@ -447,8 +447,11 @@ class PocketActionChatService {
     String? senderAvatar,
     String? message,
   }) async {
-    if (senderId.isEmpty || receiverId.isEmpty || senderId == receiverId)
-      return;
+    if (senderId.isEmpty ||
+        receiverId.isEmpty ||
+        senderId == receiverId ||
+        senderId == PocketMateService.masterAdminUserId ||
+        receiverId == PocketMateService.masterAdminUserId) return;
 
     try {
       String sName = senderName ?? 'Pocket Mate';
@@ -535,7 +538,10 @@ class PocketActionChatService {
     required String myId,
     required String otherUserId,
   }) async {
-    if (!_isValidUuid(myId) || !_isValidUuid(otherUserId)) return;
+    if (!_isValidUuid(myId) ||
+        !_isValidUuid(otherUserId) ||
+        myId == PocketMateService.masterAdminUserId ||
+        otherUserId == PocketMateService.masterAdminUserId) return;
     try {
       // 1. Check if a mate_request message already exists between these users
       final existingMsg = await _supabase
@@ -619,7 +625,10 @@ class PocketActionChatService {
     required String myId,
     required String otherUserId,
   }) async {
-    if (!_isValidUuid(myId) || !_isValidUuid(otherUserId)) return;
+    if (!_isValidUuid(myId) ||
+        !_isValidUuid(otherUserId) ||
+        myId == PocketMateService.masterAdminUserId ||
+        otherUserId == PocketMateService.masterAdminUserId) return;
     try {
       // 1. Check if a pocket_talk_request message already exists between these users
       final existingMsg = await _supabase
@@ -735,8 +744,11 @@ class PocketActionChatService {
     String? senderAvatar,
     String? pactId,
   }) async {
-    if (senderId.isEmpty || receiverId.isEmpty || senderId == receiverId)
-      return;
+    if (senderId.isEmpty ||
+        receiverId.isEmpty ||
+        senderId == receiverId ||
+        senderId == PocketMateService.masterAdminUserId ||
+        receiverId == PocketMateService.masterAdminUserId) return;
 
     try {
       String sName = senderName ?? 'Pocket Mate';

@@ -2911,6 +2911,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
 
     final groupsCount = conversations.where((c) => c.isGroup).length;
     final unreadCount = conversations.where((c) => c.unreadCount > 0).length;
+    final bool isMasterAdmin =
+        (_currentUserId ?? supabase.auth.currentUser?.id) ==
+            PocketMateService.masterAdminUserId;
 
     return SliverToBoxAdapter(
       child: Padding(
@@ -2953,6 +2956,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
               buildMinimalPill(label: 'Mates Rank', index: 8),
               const SizedBox(width: 6),
               buildMinimalPill(label: 'All', index: 10),
+              if (isMasterAdmin) ...[
+                const SizedBox(width: 6),
+                buildMinimalPill(label: 'Automation', index: 11),
+              ],
             ],
           ),
         ),
@@ -6049,6 +6056,17 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                         if (isMasterAdmin &&
                             c.lastMessage != null &&
                             c.lastMessage!.trim().isNotEmpty) {
+                          if (_chatCategoryFilterIndex == 0) {
+                            final isUnrepliedAutomation = c.lastSenderId ==
+                                    PocketMateService.masterAdminUserId &&
+                                (c.lastMessageType ==
+                                        'admin_community_welcome' ||
+                                    ((c.lastMessage?.contains('VIP') == true ||
+                                            c.lastMessage?.contains('PoketMates') ==
+                                                true) &&
+                                        c.lastMessage?.contains('99') == true));
+                            if (isUnrepliedAutomation) return false;
+                          }
                           return true;
                         }
 
@@ -6079,6 +6097,33 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
 
                         return isMate || isActivePact || isAttackChat;
                       }).toList();
+                    } else if (_chatCategoryFilterIndex == 11 &&
+                        isMasterAdmin) {
+                      activeFiltered = activeFiltered
+                          .where((c) =>
+                              !c.isGroup &&
+                              !PocketRobotService.isRobotId(c.id) &&
+                              !PocketPresidentService.isPresidentId(c.id) &&
+                              !c.isTool &&
+                              !c.isNotification &&
+                              !c.isActiveTimer &&
+                              (c.lastMessageType ==
+                                      'admin_community_welcome' ||
+                                  (c.lastSenderId ==
+                                          PocketMateService.masterAdminUserId &&
+                                      c.lastMessage != null &&
+                                      c.lastMessage!.trim().isNotEmpty)))
+                          .toList()
+                        ..sort((a, b) {
+                          final aTime = a.lastMessageTime;
+                          final bTime = b.lastMessageTime;
+                          if (aTime != null && bTime != null) {
+                            return bTime.compareTo(aTime);
+                          }
+                          if (aTime != null) return -1;
+                          if (bTime != null) return 1;
+                          return 0;
+                        });
                     } else if (_chatCategoryFilterIndex == 9) {
                       activeFiltered = activeFiltered
                           .where((c) =>

@@ -9003,11 +9003,15 @@ Draft: "$draft"''';
                                         'pocket_talk_request' ||
                                     message.metadata?['is_pocket_talk'] == true)
                                   _buildPocketTalkRequestMessage(message, isMe),
-                                if (message.messageType == 'mate_request' ||
-                                    message.metadata?['type'] ==
-                                        'mate_request' ||
-                                    message.metadata?['is_mate_request'] ==
-                                        true)
+                                if ((message.messageType == 'mate_request' ||
+                                        message.metadata?['type'] ==
+                                            'mate_request' ||
+                                        message.metadata?['is_mate_request'] ==
+                                            true) &&
+                                    message.senderId !=
+                                        PocketMateService.masterAdminUserId &&
+                                    message.receiverId !=
+                                        PocketMateService.masterAdminUserId)
                                   _buildMateRequestMessage(message, isMe),
                                 if (message.messageType == 'citadel_fight' ||
                                     message.metadata?['fight_id'] != null)
@@ -9110,6 +9114,62 @@ Draft: "$draft"''';
                                             letterSpacing: 0.1,
                                           ),
                                         ),
+                                        if (message.messageType ==
+                                                'admin_community_welcome' ||
+                                            message.metadata?[
+                                                    'is_admin_community_welcome'] ==
+                                                true) ...[
+                                          const SizedBox(height: 10),
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: ElevatedButton.icon(
+                                              onPressed: () async {
+                                                HapticFeedback.lightImpact();
+                                                final rawUrl = message
+                                                        .metadata?[
+                                                            'community_url']
+                                                        ?.toString() ??
+                                                    'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
+                                                final uri =
+                                                    Uri.tryParse(rawUrl);
+                                                if (uri != null) {
+                                                  await launchUrl(
+                                                    uri,
+                                                    mode: LaunchMode
+                                                        .externalApplication,
+                                                  );
+                                                }
+                                              },
+                                              icon: const Icon(
+                                                Icons.groups_rounded,
+                                                size: 18,
+                                              ),
+                                              label: Text(
+                                                'Join Community',
+                                                style: GoogleFonts.outfit(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    const Color(0xFF25D366),
+                                                foregroundColor:
+                                                    const Color(0xFF0B141A),
+                                                elevation: 0,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                  vertical: 10,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                         if (_loadingAnalysisMessageIds
                                             .contains(message.id))
                                           Padding(
