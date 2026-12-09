@@ -928,26 +928,22 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                             final isActive = gid == widget.currentGroupId;
                             final isSwitching = _switchingGroupId == gid;
 
-                            return GestureDetector(
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(14),
                               onTap: () => _handleTapHub(gid, gName, isActive),
                               child: Container(
-                                padding: const EdgeInsets.all(14),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 11),
                                 decoration: BoxDecoration(
                                   color: isActive
-                                      ? const Color(0xFFFFFC00)
-                                          .withValues(alpha: 0.12)
-                                      : (isJoined
-                                          ? const Color(0xFF0EA5E9)
-                                              .withValues(alpha: 0.08)
-                                          : const Color(0xFF141C2B)),
+                                      ? const Color(0xFF10B981)
+                                          .withValues(alpha: 0.14)
+                                      : const Color(0xFF111827),
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
                                     color: isActive
-                                        ? const Color(0xFFFFFC00)
-                                        : (isJoined
-                                            ? const Color(0xFF38BDF8)
-                                                .withValues(alpha: 0.55)
-                                            : Colors.white12),
+                                        ? const Color(0xFF10B981)
+                                        : Colors.white12,
                                   ),
                                 ),
                                 child: Row(
@@ -958,24 +954,23 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
                                         color: Colors.white
-                                            .withValues(alpha: 0.06),
-                                        borderRadius:
-                                            BorderRadius.circular(12),
+                                            .withValues(alpha: 0.07),
+                                        shape: BoxShape.circle,
                                       ),
-                                      child: (gName == 'Announcement Group' ||
+                                      child: (gName == 'Announcement' ||
+                                              gName == 'Announcement Group' ||
                                               gName == 'Public Group')
-                                          ? ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
+                                          ? ClipOval(
                                               child: Image.asset(
                                                 'assets/images/pocket_mates_logo.png',
-                                                width: 34,
-                                                height: 34,
+                                                width: 42,
+                                                height: 42,
                                                 fit: BoxFit.cover,
                                               ),
                                             )
                                           : Text(emoji,
-                                          style: const TextStyle(fontSize: 21)),
+                                              style: const TextStyle(
+                                                  fontSize: 21)),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -983,61 +978,24 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Row(
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  gName,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: GoogleFonts.outfit(
-                                                    color: Colors.white,
-                                                    fontSize: 14.5,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.1),
-                                                  borderRadius:
-                                                      BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  cat,
-                                                  style: GoogleFonts.inter(
-                                                    color: Colors.white70,
-                                                    fontSize: 9.5,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
                                           Text(
-                                            sub,
+                                            gName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.outfit(
+                                              color: Colors.white,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '$count members • $sub',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.inter(
                                               color: Colors.white54,
                                               fontSize: 11.5,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 5),
-                                          Text(
-                                            '👥 $count members',
-                                            style: GoogleFonts.outfit(
-                                              color: const Color(0xFF34D399),
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w800,
                                             ),
                                           ),
                                         ],

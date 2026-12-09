@@ -1022,7 +1022,7 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         _checkAndSendHubAdminIdleLesson();
       }
     });
-    Future.delayed(const Duration(seconds: 45), () {
+    Future.delayed(const Duration(seconds: 4), () {
       if (mounted) {
         _checkAndSendHubAdminIdleLesson();
       }
@@ -1035,19 +1035,24 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         return;
       }
 
-      final msgState = ref.read(chatMessagesProvider(widget.groupId));
+      final msgState = ref.read(chatMessagesProvider(_currentGroupId));
       final msgs = msgState.asData?.value ?? [];
       if (!_isHubAdminAutomationEnabled) return;
-      if (msgs.isNotEmpty) {
-        final latest = msgs.first.createdAt;
+      final nonRobotMsgs = msgs
+          .where((m) =>
+              m.metadata?['is_robot'] != true &&
+              !PocketRobotService.isRobotId(m.senderId))
+          .toList();
+      if (nonRobotMsgs.isNotEmpty) {
+        final latest = nonRobotMsgs.first.createdAt;
         if (DateTime.now().difference(latest).inMinutes < 15) {
-          return; // Group is already active
+          return; // Admin or human was active recently
         }
       }
 
       final prefs = await SharedPreferences.getInstance();
-      final lastKey = 'hub_admin_idle_last_ts_${widget.groupId}';
-      final lastIdxKey = 'hub_admin_idle_idx_${widget.groupId}';
+      final lastKey = 'hub_admin_idle_last_ts_$_currentGroupId';
+      final lastIdxKey = 'hub_admin_idle_idx_$_currentGroupId';
       final lastMs = prefs.getInt(lastKey) ?? 0;
       final nowMs = DateTime.now().millisecondsSinceEpoch;
       if (nowMs - lastMs < const Duration(minutes: 30).inMilliseconds) {
@@ -1136,18 +1141,42 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     required String type,
   }) async {
     try {
-      await SupaFlow.client.from('group_messages').insert({
-        'group_id': widget.groupId,
+      final now = DateTime.now();
+      await SupaFlow.client.from(_groupMessagesTable).insert({
+        'group_id': _currentGroupId,
         'sender_id': PocketMateService.masterAdminUserId,
-        'content': content,
+        'message_text': content,
         'message_type': 'text',
+        'created_at': now.toIso8601String(),
         'metadata': {
           'is_admin_hub_automation': true,
           'automation_type': type,
+          'sender_name': 'Musab Hira (Admin)',
         },
       });
       if (mounted) {
-        ref.invalidate(chatMessagesProvider(widget.groupId));
+        ref
+            .read(chatMessagesProvider(_currentGroupId).notifier)
+            .addIncomingMessage(
+              ChatMessage(
+                id: 'hub_admin_${now.millisecondsSinceEpoch}',
+                groupId: _currentGroupId,
+                senderId: PocketMateService.masterAdminUserId,
+                messageText: content,
+                messageType: 'text',
+                createdAt: now,
+                isRead: true,
+                senderProfile: const {
+                  'name': 'Musab Hira (Admin)',
+                  'role': 'admin',
+                },
+                metadata: {
+                  'is_admin_hub_automation': true,
+                  'automation_type': type,
+                  'sender_name': 'Musab Hira (Admin)',
+                },
+              ),
+            );
       }
     } catch (e) {
       debugPrint('Hub admin automation error: $e');
@@ -1404,12 +1433,39 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
           return;
         }
 
-        final reply = await PocketRobotService.generateEnglishHubRobotReply(
-          minLevel: _hubMinLevel,
-          maxLevel: _hubMaxLevel,
-          humanMessageText: humanText,
-          humanSenderName: senderName,
-        );
+        final track = _resolveHubTrackLabel();
+        Map<String, dynamic>? reply;
+        if (track == 'English') {
+          reply = await PocketRobotService.generateEnglishHubRobotReply(
+            minLevel: _hubMinLevel,
+            maxLevel: _hubMaxLevel,
+            humanMessageText: humanText,
+            humanSenderName: senderName,
+          );
+        } else {
+          final robots = PocketRobotService.getRobotsForLevelBracket(
+            _hubMinLevel,
+            _hubMaxLevel,
+          );
+          if (robots.isNotEmpty) {
+            final chosenRobot = robots[math.Random().nextInt(robots.length)];
+            final String replyText;
+            if (track == 'Arabic') {
+              replyText =
+                  'أَهْلًا $senderName! مُمْتَازٌ جِدًّا! وَاصِلِ التَّعَلُّمَ كُلَّ يَوْمٍ.\n(Welcome $senderName! Very good! Keep learning every day!)';
+            } else if (track == 'German') {
+              replyText =
+                  'Super, $senderName! Weiter so! Wie läuft dein Deutsch heute?\n(Great, $senderName! Keep it up! How is your German today?)';
+            } else if (track == 'Hindi') {
+              replyText =
+                  'बहुत बढ़िया, $senderName! ऐसे ही रोज़ अभ्यास करते रहें!\n(Bahut badhiya, $senderName! Keep practicing like this every day!)';
+            } else {
+              replyText =
+                  'Great point, $senderName! Keep practicing PSC PYQs daily — consistency wins the rank! 🏛️';
+            }
+            reply = {'robot': chosenRobot, 'text': replyText};
+          }
+        }
 
         if (reply == null || !mounted) {
           _isRobotReplyingToHuman = false;
@@ -1832,12 +1888,23 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     }
     try {
       final supabase = ref.read(supabaseClientProvider);
-      final response = await supabase.from('group_members').select('''
-            *,
-            profile:profile!profile_id(name, profile_image_url, pocket_score, learning_points, xp, learning_day, learning_stage, stage, level, avatar_config, equipped_talisman, talisman_id)
-          ''').eq('group_id', _currentGroupId).eq('is_active', true);
-
-      final List rawMembers = response as List;
+      final List rawMembers = [];
+      int offset = 0;
+      while (offset < 5000) {
+        final page = await supabase
+            .from('group_members')
+            .select('''
+              *,
+              profile:profile!profile_id(name, profile_image_url, pocket_score, learning_points, xp, learning_day, learning_stage, stage, level, avatar_config, equipped_talisman, talisman_id)
+            ''')
+            .eq('group_id', _currentGroupId)
+            .eq('is_active', true)
+            .range(offset, offset + 999);
+        final batch = page as List;
+        rawMembers.addAll(batch);
+        if (batch.length < 1000) break;
+        offset += 1000;
+      }
       final members = rawMembers.map((m) {
         final profileData = _safeGet(m['profile']);
         return {
@@ -7763,6 +7830,12 @@ Draft: "$draft"''';
                         } else if (englishHubFilter == 'robot') {
                           // Tab 1: Robots + User messages sent specifically in Robot tab.
                           // Human-to-human messages (hubChannel == 'human') NEVER appear.
+                          if (_resolveHubTrackLabel() == 'Arabic' &&
+                              isRobot &&
+                              !RegExp(r'[\u0600-\u06FF]')
+                                  .hasMatch(m.messageText ?? '')) {
+                            return false;
+                          }
                           if (isRobot) return true;
                           if (hubChannel == 'robot') return true;
                           return false;
@@ -14187,27 +14260,26 @@ Draft: "$draft"''';
                               padding: const EdgeInsets.only(top: 6),
                               child: SizedBox(
                                 width: double.infinity,
-                                child: OutlinedButton.icon(
+                                child: TextButton.icon(
                                   onPressed: () {
                                     HapticFeedback.selectionClick();
                                     setExpandState(() => showAllMembers = true);
                                   },
                                   icon: const Icon(Icons.expand_more_rounded,
-                                      size: 18),
+                                      size: 16),
                                   label: Text(
-                                    'More (${_groupMembers.length - 8} more members)',
+                                    'View more (${_groupMembers.length - 8})',
                                     style: GoogleFonts.outfit(
                                         fontWeight: FontWeight.w700,
-                                        fontSize: 12.5),
+                                        fontSize: 12),
                                   ),
-                                  style: OutlinedButton.styleFrom(
+                                  style: TextButton.styleFrom(
                                     foregroundColor: infoTheme.accent,
-                                    side: BorderSide(
-                                        color: infoTheme.accent
-                                            .withValues(alpha: 0.45)),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 6),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
                                   ),
                                 ),
                               ),

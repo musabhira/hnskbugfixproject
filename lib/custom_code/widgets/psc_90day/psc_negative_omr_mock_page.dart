@@ -11,23 +11,27 @@ import 'psc_mistake_vault_service.dart';
 /// +1.00 for Correct, -0.33 for Wrong, 0.00 for Skip.
 /// Wrong answers are automatically added to PscMistakeVaultService.
 class PscNegativeOmrMockPage extends StatefulWidget {
+  final int? day;
   final int questionCount;
   final VoidCallback? onCompleted;
 
   const PscNegativeOmrMockPage({
     super.key,
+    this.day,
     this.questionCount = 20,
     this.onCompleted,
   });
 
   static Future<void> open(
     BuildContext context, {
+    int? day,
     int questionCount = 20,
     VoidCallback? onCompleted,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PscNegativeOmrMockPage(
+          day: day,
           questionCount: questionCount,
           onCompleted: onCompleted,
         ),
@@ -71,14 +75,15 @@ class _PscNegativeOmrMockPageState extends State<PscNegativeOmrMockPage> {
       _currentIdx = 0;
     });
     final cat = PocketPscExamCatalog.currentExam.category;
-    final daySeed = DateTime.now().day + DateTime.now().month * 31;
+    final daySeed = widget.day ?? (DateTime.now().day + DateTime.now().month * 31);
     final qs = await PscQuestionBankService.getNonRepeatingMcqs(
       category: cat,
       day: daySeed,
-      chapter: _selectedCount,
+      chapter: 20 + _selectedCount,
       basePool: const [],
       count: _selectedCount,
     );
+    await PscQuestionBankService.markQuestionsSeen(cat, qs);
     if (!mounted) return;
     setState(() {
       _questions = qs;
@@ -196,7 +201,7 @@ class _PscNegativeOmrMockPageState extends State<PscNegativeOmrMockPage> {
                     fontSize: 12.5),
               ),
               const Spacer(),
-              for (final cnt in [20, 50, 100])
+              for (final cnt in [20, 50])
                 Padding(
                   padding: const EdgeInsets.only(left: 6),
                   child: GestureDetector(

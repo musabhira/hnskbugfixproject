@@ -1188,22 +1188,38 @@ class EnglishHubLevelGroupService {
     }
     _lastAnnouncementSyncAt = now;
     try {
-      final profiles = await _supabase
-          .from('profile')
-          .select('id, user_id')
-          .limit(5000);
-      final existingRows = await _supabase
-          .from('group_members')
-          .select('user_id')
-          .eq('group_id', pubGroupId)
-          .limit(5000);
-      final existingUids = (existingRows as List)
-          .map((e) => e['user_id']?.toString() ?? '')
-          .where((u) => u.isNotEmpty)
-          .toSet();
+      final List profiles = [];
+      int pOffset = 0;
+      while (pOffset < 10000) {
+        final page = await _supabase
+            .from('profile')
+            .select('id, user_id')
+            .range(pOffset, pOffset + 999);
+        final batch = page as List;
+        profiles.addAll(batch);
+        if (batch.length < 1000) break;
+        pOffset += 1000;
+      }
+
+      final existingUids = <String>{};
+      int mOffset = 0;
+      while (mOffset < 10000) {
+        final page = await _supabase
+            .from('group_members')
+            .select('user_id')
+            .eq('group_id', pubGroupId)
+            .range(mOffset, mOffset + 999);
+        final batch = page as List;
+        for (final e in batch) {
+          final u = e['user_id']?.toString() ?? '';
+          if (u.isNotEmpty) existingUids.add(u);
+        }
+        if (batch.length < 1000) break;
+        mOffset += 1000;
+      }
 
       final toInsert = <Map<String, dynamic>>[];
-      for (final p in (profiles as List)) {
+      for (final p in profiles) {
         final uid = p['user_id']?.toString() ?? '';
         final pid = p['id']?.toString() ?? uid;
         if (uid.isEmpty || existingUids.contains(uid)) continue;
@@ -1254,24 +1270,39 @@ class EnglishHubLevelGroupService {
           .where((id) => id.isNotEmpty && id != targetEnglishGroupId)
           .toList();
 
-      final targetMembers = await _supabase
-          .from('group_members')
-          .select('user_id')
-          .eq('group_id', targetEnglishGroupId)
-          .limit(5000);
-      final targetUids = (targetMembers as List)
-          .map((m) => m['user_id']?.toString() ?? '')
-          .where((u) => u.isNotEmpty)
-          .toSet();
+      final targetUids = <String>{};
+      int tOffset = 0;
+      while (tOffset < 10000) {
+        final page = await _supabase
+            .from('group_members')
+            .select('user_id')
+            .eq('group_id', targetEnglishGroupId)
+            .range(tOffset, tOffset + 999);
+        final batch = page as List;
+        for (final m in batch) {
+          final u = m['user_id']?.toString() ?? '';
+          if (u.isNotEmpty) targetUids.add(u);
+        }
+        if (batch.length < 1000) break;
+        tOffset += 1000;
+      }
 
       if (legacyIds.isNotEmpty) {
-        final legacyMembers = await _supabase
-            .from('group_members')
-            .select('user_id, profile_id')
-            .inFilter('group_id', legacyIds)
-            .limit(5000);
+        final List legacyMembers = [];
+        int lOffset = 0;
+        while (lOffset < 10000) {
+          final page = await _supabase
+              .from('group_members')
+              .select('user_id, profile_id')
+              .inFilter('group_id', legacyIds)
+              .range(lOffset, lOffset + 999);
+          final batch = page as List;
+          legacyMembers.addAll(batch);
+          if (batch.length < 1000) break;
+          lOffset += 1000;
+        }
         final toInsert = <Map<String, dynamic>>[];
-        for (final m in (legacyMembers as List)) {
+        for (final m in legacyMembers) {
           final uid = m['user_id']?.toString() ?? '';
           final pid = m['profile_id']?.toString() ?? uid;
           if (uid.isEmpty || targetUids.contains(uid)) continue;

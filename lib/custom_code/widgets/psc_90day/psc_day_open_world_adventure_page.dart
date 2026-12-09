@@ -31,6 +31,7 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/games/pocket
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_mistake_vault_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_negative_omr_mock_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day21_revision_lab_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_house_attack_page.dart';
@@ -4383,7 +4384,7 @@ class _PscDayOpenWorldAdventurePageState
     final uid = widget.userId ?? _supabase.auth.currentUser?.id;
 
     if (s == 21) {
-      await PocketDay21WritingFeedbackModal.show(
+      await PscDay21RevisionLabPage.show(
         context,
         day: day,
         onStepCompleted: () => _onStepCompleted(21),
@@ -4441,6 +4442,7 @@ class _PscDayOpenWorldAdventurePageState
     } else if (s == 20) {
       await PscNegativeOmrMockPage.open(
         context,
+        day: day,
         questionCount: 20,
         onCompleted: () => _onStepCompleted(20),
       );
