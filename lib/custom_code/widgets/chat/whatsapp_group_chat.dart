@@ -8879,6 +8879,17 @@ Draft: "$draft"''';
                   return const PresidentAvatarWidget(size: 28, showGlow: true);
                 }
                 final isRobot = PocketRobotService.isRobotId(message.senderId);
+                if (!isRobot &&
+                    !_userPhotoUrlCache.containsKey(message.senderId)) {
+                  _fetchUserAvatarConfigAsync(message.senderId);
+                }
+                final photoUrl = (_userPhotoUrlCache[message.senderId]
+                            ?.trim()
+                            .isNotEmpty ==
+                        true)
+                    ? _userPhotoUrlCache[message.senderId]
+                    : message.senderProfile?['profile_image_url']?.toString();
+                final hasPhoto = photoUrl?.trim().isNotEmpty == true;
                 return Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -8894,16 +8905,13 @@ Draft: "$draft"''';
                   ),
                   child: PocketPrivacyAvatarFlipWidget(
                     avatarConfig: _getPersonalAvatarConfig(message.senderId),
-                    profileImageUrl: _userPhotoUrlCache[message.senderId],
+                    profileImageUrl: photoUrl,
                     size: 28,
                     showAura: isRobot,
                     isPrivate: _userIsPrivateCache[message.senderId] ?? false,
                     isMate: true,
-                    enableTapPeekFlip: !isRobot,
-                    startWithPhoto: (_userPhotoUrlCache[message.senderId]
-                                ?.trim()
-                                .isNotEmpty ==
-                            true) &&
+                    enableTapPeekFlip: false,
+                    startWithPhoto: hasPhoto &&
                         (!(_userIsPrivateCache[message.senderId] ?? false) ||
                             _isAdmin(message.senderId) ||
                             message.senderId ==
