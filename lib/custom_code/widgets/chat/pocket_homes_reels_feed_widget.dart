@@ -6860,7 +6860,17 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                                 child: Column(
                                   children: [
                                     Text(
-                                      'DAILY ENGLISH PHRASES',
+                                      PocketLearningTrackService.isPsc
+                                          ? 'DAILY PSC UPDATES'
+                                          : (PocketLearningTrackService.isGerman
+                                              ? 'DAILY GERMAN PHRASES'
+                                              : (PocketLearningTrackService
+                                                      .isArabic
+                                                  ? 'DAILY ARABIC PHRASES'
+                                                  : (PocketLearningTrackService
+                                                          .isHindi
+                                                      ? 'DAILY HINDI PHRASES'
+                                                      : 'DAILY ENGLISH PHRASES'))),
                                       style: GoogleFonts.outfit(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w900,

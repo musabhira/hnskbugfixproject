@@ -431,6 +431,10 @@ class ReportButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentUserId = SupaFlow.client.auth.currentUser?.id;
+    final currentEmail =
+        SupaFlow.client.auth.currentUser?.email?.toLowerCase().trim() ?? '';
+    final isMasterAdmin = currentEmail == 'mussabthonippadam@gmail.com' ||
+        currentUserId == '188d1b93-1d15-436e-b6ed-455d91ec8bd6';
     final canBlock =
         authorId != null && authorId!.isNotEmpty && authorId != currentUserId;
 
@@ -464,6 +468,59 @@ class ReportButton extends StatelessWidget {
             targetUserName: authorName ?? 'User',
             onBlocked: onUserBlocked,
           );
+        } else if (value == 'admin_delete' &&
+            isMasterAdmin &&
+            contentType == 'thought') {
+          final confirm = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              backgroundColor: const Color(0xFF1E293B),
+              title: const Text('Delete Doubt?',
+                  style: TextStyle(color: Colors.white)),
+              content: const Text(
+                'Permanently delete this doubt/thought from Supabase?',
+                style: TextStyle(color: Colors.white70),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                  child: const Text('Delete',
+                      style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            ),
+          );
+          if (confirm == true) {
+            try {
+              await SupaFlow.client
+                  .from('threads')
+                  .delete()
+                  .eq('id', contentId);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Doubt deleted by Admin'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
+              onReportSubmitted?.call();
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Delete error: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
+          }
         }
       },
       itemBuilder: (context) => [
@@ -486,6 +543,19 @@ class ReportButton extends StatelessWidget {
                 Icon(Icons.block_rounded, color: Colors.redAccent, size: 18),
                 SizedBox(width: 10),
                 Text('Block User',
+                    style: TextStyle(color: Colors.redAccent, fontSize: 13)),
+              ],
+            ),
+          ),
+        if (isMasterAdmin && contentType == 'thought')
+          const PopupMenuItem(
+            value: 'admin_delete',
+            child: Row(
+              children: [
+                Icon(Icons.delete_forever_rounded,
+                    color: Colors.redAccent, size: 18),
+                SizedBox(width: 10),
+                Text('Delete Doubt (Admin)',
                     style: TextStyle(color: Colors.redAccent, fontSize: 13)),
               ],
             ),

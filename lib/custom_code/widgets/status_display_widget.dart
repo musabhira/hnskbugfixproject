@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
 import 'package:pocket_mates_app/custom_code/widgets/verified_switch_page.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -6019,7 +6020,17 @@ class _StatusViewerScreenState extends State<StatusViewerScreen>
                               child: Column(
                                 children: [
                                   Text(
-                                    'DAILY ENGLISH PHRASES',
+                                    PocketLearningTrackService.isPsc
+                                        ? 'DAILY PSC UPDATES'
+                                        : (PocketLearningTrackService.isGerman
+                                            ? 'DAILY GERMAN PHRASES'
+                                            : (PocketLearningTrackService
+                                                    .isArabic
+                                                ? 'DAILY ARABIC PHRASES'
+                                                : (PocketLearningTrackService
+                                                        .isHindi
+                                                    ? 'DAILY HINDI PHRASES'
+                                                    : 'DAILY ENGLISH PHRASES'))),
                                     style: GoogleFonts.outfit(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w900,
@@ -10637,7 +10648,15 @@ class _VibesDailyEnglishScrapbookCardState
                     child: Column(
                       children: [
                         Text(
-                          'DAILY ENGLISH PHRASES',
+                          PocketLearningTrackService.isPsc
+                              ? 'DAILY PSC UPDATES'
+                              : (PocketLearningTrackService.isGerman
+                                  ? 'DAILY GERMAN PHRASES'
+                                  : (PocketLearningTrackService.isArabic
+                                      ? 'DAILY ARABIC PHRASES'
+                                      : (PocketLearningTrackService.isHindi
+                                          ? 'DAILY HINDI PHRASES'
+                                          : 'DAILY ENGLISH PHRASES'))),
                           style: GoogleFonts.outfit(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w900,
@@ -10647,7 +10666,7 @@ class _VibesDailyEnglishScrapbookCardState
                           textAlign: TextAlign.center,
                         ),
                         Text(
-                          'English - $activeLang • ${deck.word}',
+                          '${PocketLearningTrackService.isPsc ? 'PSC' : (PocketLearningTrackService.isGerman ? 'German' : (PocketLearningTrackService.isArabic ? 'Arabic' : (PocketLearningTrackService.isHindi ? 'Hindi' : 'English')))} - $activeLang • ${deck.word}',
                           style: GoogleFonts.outfit(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
