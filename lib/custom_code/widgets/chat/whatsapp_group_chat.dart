@@ -1007,10 +1007,13 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     } catch (_) {}
   }
 
+  int _hubBurstCount = 0;
+  DateTime? _hubCooldownUntil;
+
   void _scheduleHubAdminIdleEngagement() {
     _hubAdminIdleEngagementTimer?.cancel();
     _hubAdminIdleEngagementTimer =
-        Timer.periodic(const Duration(seconds: 20), (_) {
+        Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted) {
         _checkAndSendHubAdminIdleLesson();
         if (AdminAuthService.isCurrentMasterAdmin()) {
@@ -1036,12 +1039,21 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
 
       if (!_isHubAdminAutomationEnabled) return;
 
+      final now = DateTime.now();
+      if (_hubCooldownUntil != null && now.isBefore(_hubCooldownUntil!)) {
+        return;
+      }
+      if (_hubCooldownUntil != null && !now.isBefore(_hubCooldownUntil!)) {
+        _hubCooldownUntil = null;
+        _hubBurstCount = 0;
+      }
+
       final prefs = await SharedPreferences.getInstance();
       final lastKey = 'hub_admin_idle_last_ts_$_currentGroupId';
       final lastIdxKey = 'hub_admin_idle_idx_$_currentGroupId';
       final lastMs = prefs.getInt(lastKey) ?? 0;
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
-      if (nowMs - lastMs < const Duration(seconds: 15).inMilliseconds) {
+      final nowMs = now.millisecondsSinceEpoch;
+      if (nowMs - lastMs < const Duration(seconds: 9).inMilliseconds) {
         return;
       }
 
@@ -1052,12 +1064,25 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       final track = _resolveHubTrackLabel();
       final lessons = _getHubAdminIdleLessons(track);
       final slot = (idx % lessons.length) + 1;
-      final lesson = _getHubAdmin30DayLesson(track, slot);
+      const greetings = [
+        'Hi everyone! 👋 How are you all doing today?',
+        'Hello mates! 😊 Ready to practice together?',
+        'Hey team! ✨ Drop a quick message or question below!',
+        'Good going everyone! 💪 Keep the streak alive!',
+      ];
+      final lesson = (idx % 4 == 0)
+          ? greetings[(idx ~/ 4) % greetings.length]
+          : _getHubAdmin30DayLesson(track, slot);
 
       await _postAdminHubAutomationMessage(
         content: lesson,
         type: 'idle_grammar_phrase_day_$slot',
       );
+
+      _hubBurstCount++;
+      if (_hubBurstCount >= 4) {
+        _hubCooldownUntil = DateTime.now().add(const Duration(minutes: 5));
+      }
 
       // Auto-trim hub messages in background once total reaches 500+
       await EnglishHubLevelGroupService.trimHubMessagesIfOverLimit(

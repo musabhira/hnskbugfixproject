@@ -39,41 +39,48 @@ class _PocketGangDiagramHubWidgetState
     _loadGangDiagrams();
   }
 
+  bool get _isPersonalFocusScope =>
+      widget.groupId.startsWith('focus_') ||
+      widget.groupName == 'Poket Focus';
+
   Future<void> _loadGangDiagrams() async {
     final prefs = await SharedPreferences.getInstance();
     final cacheKey = 'gang_diagrams_${widget.groupId}';
 
-    try {
-      final supabase = Supabase.instance.client;
-      final res = await supabase
-          .from('group_activities')
-          .select('data')
-          .eq('group_id', widget.groupId)
-          .eq('activity_type', 'gang_diagram_studio')
-          .order('updated_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
+    if (!_isPersonalFocusScope) {
+      try {
+        final supabase = Supabase.instance.client;
+        final res = await supabase
+            .from('group_activities')
+            .select('data')
+            .eq('group_id', widget.groupId)
+            .eq('activity_type', 'gang_diagram_studio')
+            .order('updated_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
 
-      if (res != null && res['data'] != null) {
-        final data = res['data'];
-        List<dynamic> list = [];
-        if (data is Map && data['diagrams'] is List) {
-          list = data['diagrams'];
-        } else if (data is List) {
-          list = data;
+        if (res != null && res['data'] != null) {
+          final data = res['data'];
+          List<dynamic> list = [];
+          if (data is Map && data['diagrams'] is List) {
+            list = data['diagrams'];
+          } else if (data is List) {
+            list = data;
+          }
+          final loaded = list
+              .map((item) => Map<String, dynamic>.from(item as Map))
+              .toList();
+          await prefs.setString(cacheKey, jsonEncode(loaded));
+          if (mounted) {
+            setState(() {
+              _diagrams = loaded;
+              _isLoading = false;
+            });
+          }
+          return;
         }
-        final loaded =
-            list.map((item) => Map<String, dynamic>.from(item as Map)).toList();
-        await prefs.setString(cacheKey, jsonEncode(loaded));
-        if (mounted) {
-          setState(() {
-            _diagrams = loaded;
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     final cached = prefs.getString(cacheKey);
     if (cached != null) {
@@ -97,6 +104,7 @@ class _PocketGangDiagramHubWidgetState
     final prefs = await SharedPreferences.getInstance();
     final cacheKey = 'gang_diagrams_${widget.groupId}';
     await prefs.setString(cacheKey, jsonEncode(_diagrams));
+    if (_isPersonalFocusScope) return;
 
     try {
       final supabase = Supabase.instance.client;
@@ -133,12 +141,14 @@ class _PocketGangDiagramHubWidgetState
 
   Future<void> _createNewDiagram(
       String templateKey, String templateName) async {
-    final allowed = await PocketGangToolStorage.checkFreeLimitOrPromptVip(
-      context: context,
-      currentCount: _diagrams.length,
-      itemLabel: 'Diagrams & Whiteboards',
-    );
-    if (!allowed || !mounted) return;
+    if (!_isPersonalFocusScope) {
+      final allowed = await PocketGangToolStorage.checkFreeLimitOrPromptVip(
+        context: context,
+        currentCount: _diagrams.length,
+        itemLabel: 'Diagrams & Whiteboards',
+      );
+      if (!allowed || !mounted) return;
+    }
     final titleController =
         TextEditingController(text: '$templateName - ${widget.groupName}');
 

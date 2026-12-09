@@ -1684,88 +1684,189 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     // Poket Focus is 100% free (no task limit)
     final t = _theme;
     final titleCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
     String subject = _subjects.first;
-    String kind = 'Exam';
-    DateTime due = DateTime.now().add(const Duration(days: 3));
+    String kind = 'Task';
+    String priority = 'Medium';
+    DateTime due = DateTime.now().add(const Duration(days: 1));
 
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setM) => AlertDialog(
-          backgroundColor: t.cardColor,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Add Exam / Homework',
-              style: GoogleFonts.outfit(
-                  color: t.textColor, fontWeight: FontWeight.w800)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                style: TextStyle(color: t.textColor),
-                decoration: InputDecoration(
-                  hintText: 'Title (e.g. Chapter 4 Quiz)',
-                  hintStyle: TextStyle(color: t.subTextColor),
-                ),
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setM) => Scaffold(
+            backgroundColor: t.bgGradient.first,
+            appBar: AppBar(
+              backgroundColor: t.cardColor,
+              foregroundColor: t.textColor,
+              elevation: 0,
+              title: Text(
+                'New Task / Study Note',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: subject,
-                dropdownColor: t.cardColor,
-                style: TextStyle(color: t.textColor),
-                items: _subjects
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setM(() => subject = v);
-                },
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                children: ['Exam', 'Homework', 'Revision'].map((k) {
-                  final sel = kind == k;
-                  return ChoiceChip(
-                    label: Text(k),
-                    selected: sel,
-                    selectedColor: t.accent,
-                    labelStyle: TextStyle(
-                      color: sel ? t.onAccentTextColor : t.textColor,
-                      fontSize: 11.5,
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    if (titleCtrl.text.trim().isEmpty) return;
+                    Navigator.pop(ctx, true);
+                  },
+                  child: Text(
+                    'Save ✓',
+                    style: GoogleFonts.outfit(
+                      color: t.accent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
                     ),
-                    onSelected: (_) => setM(() => kind = k),
-                  );
-                }).toList(),
-              ),
-              TextButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: ctx,
-                    initialDate: due,
-                    firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                  );
-                  if (picked != null) setM(() => due = picked);
-                },
-                icon: Icon(Icons.calendar_today_rounded,
-                    color: t.accent, size: 16),
-                label: Text('Due: ${due.day}/${due.month}/${due.year}',
-                    style: TextStyle(color: t.accent)),
-              ),
-            ],
+                  ),
+                ),
+              ],
+            ),
+            body: ListView(
+              padding: const EdgeInsets.all(18),
+              children: [
+                TextField(
+                  controller: titleCtrl,
+                  autofocus: true,
+                  style: GoogleFonts.outfit(
+                      color: t.textColor,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(
+                    labelText: 'Task Title',
+                    hintText: 'e.g. Complete Chapter 4 Quiz',
+                    labelStyle: TextStyle(color: t.subTextColor),
+                    hintStyle: TextStyle(color: t.subTextColor),
+                    filled: true,
+                    fillColor: t.cardColor,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: notesCtrl,
+                  maxLines: 6,
+                  style: GoogleFonts.inter(color: t.textColor, fontSize: 14),
+                  decoration: InputDecoration(
+                    labelText: 'Notes / Details',
+                    hintText: 'Write study notes, checklist, or key points...',
+                    alignLabelWithHint: true,
+                    labelStyle: TextStyle(color: t.subTextColor),
+                    hintStyle: TextStyle(color: t.subTextColor),
+                    filled: true,
+                    fillColor: t.cardColor,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  initialValue: subject,
+                  dropdownColor: t.cardColor,
+                  style: TextStyle(color: t.textColor),
+                  decoration: InputDecoration(
+                    labelText: 'Subject / Track',
+                    labelStyle: TextStyle(color: t.subTextColor),
+                    filled: true,
+                    fillColor: t.cardColor,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                  items: _subjects
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setM(() => subject = v);
+                  },
+                ),
+                const SizedBox(height: 14),
+                Text('Category',
+                    style: GoogleFonts.outfit(
+                        color: t.subTextColor, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: ['Task', 'Exam', 'Homework', 'Revision'].map((k) {
+                    final sel = kind == k;
+                    return ChoiceChip(
+                      label: Text(k),
+                      selected: sel,
+                      selectedColor: t.accent,
+                      labelStyle: TextStyle(
+                        color: sel ? t.onAccentTextColor : t.textColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      onSelected: (_) => setM(() => kind = k),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text('Priority',
+                    style: GoogleFonts.outfit(
+                        color: t.subTextColor, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: ['Low', 'Medium', 'High'].map((p) {
+                    final sel = priority == p;
+                    return ChoiceChip(
+                      label: Text(p),
+                      selected: sel,
+                      selectedColor: t.accent,
+                      labelStyle: TextStyle(
+                        color: sel ? t.onAccentTextColor : t.textColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      onSelected: (_) => setM(() => priority = p),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                ListTile(
+                  tileColor: t.cardColor,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                  leading: Icon(Icons.calendar_today_rounded, color: t.accent),
+                  title: Text('Due Date: ${due.day}/${due.month}/${due.year}',
+                      style: TextStyle(
+                          color: t.textColor, fontWeight: FontWeight.w700)),
+                  trailing: Text('Change', style: TextStyle(color: t.accent)),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: due,
+                      firstDate:
+                          DateTime.now().subtract(const Duration(days: 1)),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                    );
+                    if (picked != null) setM(() => due = picked);
+                  },
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      if (titleCtrl.text.trim().isEmpty) return;
+                      Navigator.pop(ctx, true);
+                    },
+                    icon: const Icon(Icons.check_circle_rounded),
+                    label: Text(
+                      'Save Task',
+                      style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w900, fontSize: 16),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: t.accent,
+                      foregroundColor: t.onAccentTextColor,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Cancel', style: TextStyle(color: t.subTextColor))),
-            ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: t.accent,
-                    foregroundColor: t.onAccentTextColor),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Save')),
-          ],
         ),
       ),
     );
@@ -1775,8 +1876,10 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
         {
           'id': 'ex_${DateTime.now().millisecondsSinceEpoch}',
           'title': titleCtrl.text.trim(),
+          'notes': notesCtrl.text.trim(),
           'subject': subject,
           'type': kind,
+          'priority': priority,
           'due_date': due.toIso8601String(),
           'done': false,
         },
@@ -1791,63 +1894,172 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
     // Poket Focus is 100% free (no schedule limit)
     final t = _theme;
     final topicCtrl = TextEditingController();
-    final timeCtrl = TextEditingController(text: '09:00 AM');
+    final notesCtrl = TextEditingController();
+    TimeOfDay pickedTime = const TimeOfDay(hour: 9, minute: 0);
+    int dayIdx = _selectedWeekday;
     String subject = _subjects.first;
+    bool repeatWeekly = true;
 
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setM) => AlertDialog(
-          backgroundColor: t.cardColor,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Add ${_weekdays[_selectedWeekday]} Study Slot',
-              style: GoogleFonts.outfit(
-                  color: t.textColor, fontWeight: FontWeight.w800)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: timeCtrl,
-                style: TextStyle(color: t.textColor),
-                decoration: InputDecoration(
-                  labelText: 'Time (e.g. 09:00 AM)',
-                  labelStyle: TextStyle(color: t.subTextColor),
+    String formatTod(TimeOfDay tod) {
+      final h = tod.hourOfPeriod == 0 ? 12 : tod.hourOfPeriod;
+      final m = tod.minute.toString().padLeft(2, '0');
+      final p = tod.period == DayPeriod.am ? 'AM' : 'PM';
+      return '${h.toString().padLeft(2, '0')}:$m $p';
+    }
+
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setM) => Scaffold(
+            backgroundColor: t.bgGradient.first,
+            appBar: AppBar(
+              backgroundColor: t.cardColor,
+              foregroundColor: t.textColor,
+              elevation: 0,
+              title: Text(
+                'Schedule Study Slot',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(
+                    'Save ✓',
+                    style: GoogleFonts.outfit(
+                      color: t.accent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: subject,
-                dropdownColor: t.cardColor,
-                style: TextStyle(color: t.textColor),
-                items: _subjects
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setM(() => subject = v);
-                },
-              ),
-              TextField(
-                controller: topicCtrl,
-                style: TextStyle(color: t.textColor),
-                decoration: InputDecoration(
-                  labelText: 'Topic / Chapter',
-                  labelStyle: TextStyle(color: t.subTextColor),
+              ],
+            ),
+            body: ListView(
+              padding: const EdgeInsets.all(18),
+              children: [
+                Text('Day of Week',
+                    style: GoogleFonts.outfit(
+                        color: t.subTextColor, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: List.generate(_weekdays.length, (i) {
+                    final sel = dayIdx == i;
+                    return ChoiceChip(
+                      label: Text(_weekdays[i]),
+                      selected: sel,
+                      selectedColor: t.accent,
+                      labelStyle: TextStyle(
+                        color: sel ? t.onAccentTextColor : t.textColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      onSelected: (_) => setM(() => dayIdx = i),
+                    );
+                  }),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                ListTile(
+                  tileColor: t.cardColor,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                  leading: Icon(Icons.access_time_rounded, color: t.accent),
+                  title: Text('Time: ${formatTod(pickedTime)}',
+                      style: GoogleFonts.outfit(
+                          color: t.textColor, fontWeight: FontWeight.w800)),
+                  trailing: Text('Pick Time', style: TextStyle(color: t.accent)),
+                  onTap: () async {
+                    final res = await showTimePicker(
+                      context: ctx,
+                      initialTime: pickedTime,
+                    );
+                    if (res != null) setM(() => pickedTime = res);
+                  },
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  initialValue: subject,
+                  dropdownColor: t.cardColor,
+                  style: TextStyle(color: t.textColor),
+                  decoration: InputDecoration(
+                    labelText: 'Subject / Track',
+                    labelStyle: TextStyle(color: t.subTextColor),
+                    filled: true,
+                    fillColor: t.cardColor,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                  items: _subjects
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setM(() => subject = v);
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: topicCtrl,
+                  style: GoogleFonts.outfit(color: t.textColor, fontSize: 16),
+                  decoration: InputDecoration(
+                    labelText: 'Topic / Chapter',
+                    hintText: 'e.g. Grammar + Speaking 30 mins',
+                    labelStyle: TextStyle(color: t.subTextColor),
+                    hintStyle: TextStyle(color: t.subTextColor),
+                    filled: true,
+                    fillColor: t.cardColor,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: notesCtrl,
+                  maxLines: 3,
+                  style: GoogleFonts.inter(color: t.textColor, fontSize: 14),
+                  decoration: InputDecoration(
+                    labelText: 'Schedule Notes (optional)',
+                    labelStyle: TextStyle(color: t.subTextColor),
+                    filled: true,
+                    fillColor: t.cardColor,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SwitchListTile(
+                  tileColor: t.cardColor,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                  activeColor: t.accent,
+                  title: Text('Repeat Weekly',
+                      style: TextStyle(
+                          color: t.textColor, fontWeight: FontWeight.w700)),
+                  value: repeatWeekly,
+                  onChanged: (v) => setM(() => repeatWeekly = v),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    icon: const Icon(Icons.event_available_rounded),
+                    label: Text(
+                      'Save Schedule Slot',
+                      style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w900, fontSize: 16),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: t.accent,
+                      foregroundColor: t.onAccentTextColor,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Cancel', style: TextStyle(color: t.subTextColor))),
-            ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: t.accent,
-                    foregroundColor: t.onAccentTextColor),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Save')),
-          ],
         ),
       ),
     );
@@ -1857,14 +2069,18 @@ class _PoketFocusPageState extends State<PoketFocusPage> {
         ..._timetable,
         {
           'id': 'tt_${DateTime.now().millisecondsSinceEpoch}',
-          'weekday': _selectedWeekday,
-          'time':
-              timeCtrl.text.trim().isEmpty ? '09:00 AM' : timeCtrl.text.trim(),
+          'weekday': dayIdx,
+          'time': formatTod(pickedTime),
           'subject': subject,
           'topic': topicCtrl.text.trim(),
+          'notes': notesCtrl.text.trim(),
+          'repeat_weekly': repeatWeekly,
         }
       ];
-      setState(() => _timetable = updated);
+      setState(() {
+        _selectedWeekday = dayIdx;
+        _timetable = updated;
+      });
       await _persist('timetable', updated);
     }
   }

@@ -811,6 +811,37 @@ class _PscDayOpenWorldAdventurePageState
 
           // 3. Bottom Fast Scroller / Slider Bar (Quick Scrubbing through 11 Steps)
           _buildBottomFastScroller(completedCount),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: (completedCount >= _totalSteps) ? 162.0 : 76.0,
+            child: Center(
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  HapticFeedback.mediumImpact();
+                  _launchStepActivity(_currentLedgeStep);
+                },
+                icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                label: Text(
+                  'Tap • Step $_currentLedgeStep',
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFFD600),
+                  foregroundColor: const Color(0xFF0B141A),
+                  elevation: 6,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+              ),
+            ),
+          ),
 
           // 4. Stage Complete Bottom Floating Bar
           if (completedCount >= _totalSteps)

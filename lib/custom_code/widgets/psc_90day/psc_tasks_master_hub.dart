@@ -3225,7 +3225,9 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                       width: screenWidth,
                       height: _groundSectionTab == 0
                           ? totalMapHeight
-                          : (_groundSectionTab == 2 ? 3350.0 : 2850.0),
+                          : (_groundSectionTab == 1
+                              ? 19500.0
+                              : (_groundSectionTab == 2 ? 3350.0 : 2850.0)),
                       child: Stack(
                         children: [
                           // Background Biomes & Curved Trail Road (or Newsroom Navy / Spotify Dark Atmosphere)
