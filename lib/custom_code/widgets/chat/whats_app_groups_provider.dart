@@ -31,6 +31,7 @@ class ChatConversation {
   final bool isGroup;
   final String? lastSenderId;
   final String? lastMessageType;
+  final bool hasAdminAutomation;
   final bool isOnline;
   final DateTime? lastSeen;
   final bool isNotification;
@@ -63,6 +64,7 @@ class ChatConversation {
     required this.isGroup,
     this.lastSenderId,
     this.lastMessageType,
+    this.hasAdminAutomation = false,
     this.isOnline = false,
     this.lastSeen,
     this.isNotification = false,
@@ -219,6 +221,7 @@ class ChatConversation {
       'isGroup': isGroup,
       'lastSenderId': lastSenderId,
       'lastMessageType': lastMessageType,
+      'hasAdminAutomation': hasAdminAutomation,
       'isOnline': isOnline,
       'lastSeen': lastSeen?.toIso8601String(),
       'isNotification': isNotification,
@@ -251,6 +254,7 @@ class ChatConversation {
       isGroup: json['isGroup'] ?? false,
       lastSenderId: json['lastSenderId'],
       lastMessageType: json['lastMessageType'],
+      hasAdminAutomation: json['hasAdminAutomation'] ?? false,
       isOnline: json['isOnline'] ?? false,
       lastSeen:
           json['lastSeen'] != null ? DateTime.parse(json['lastSeen']) : null,
@@ -1105,23 +1109,30 @@ class Conversations extends _$Conversations {
           final recentMsgs = await _supabase
               .from('messages')
               .select(
-                  'sender_id, receiver_id, message_type, message_text, content, created_at, is_read')
+                  'sender_id, receiver_id, message_type, metadata, message_text, content, created_at, is_read')
               .or('receiver_id.eq.$userId,sender_id.eq.$userId')
               .order('created_at', ascending: false)
               .limit(250);
           final Map<String, Map<String, dynamic>> latestByPartner = {};
+          final Set<String> automationPartners = {};
           for (final row in (recentMsgs as List)) {
             final sId = row['sender_id']?.toString() ?? '';
             final rId = row['receiver_id']?.toString() ?? '';
             final partnerId = (sId == userId) ? rId : sId;
             if (partnerId.isEmpty || partnerId == userId) continue;
+            if (row['message_type']?.toString() == 'admin_community_welcome' ||
+                (row['metadata'] is Map &&
+                    row['metadata']['is_admin_community_welcome'] == true)) {
+              automationPartners.add(partnerId);
+            }
             latestByPartner.putIfAbsent(
                 partnerId, () => Map<String, dynamic>.from(row as Map));
           }
           for (int i = 0; i < updatedPersonal.length; i++) {
             final cur = updatedPersonal[i];
             final latest = latestByPartner[cur.id];
-            if (latest != null) {
+            final hasAuto = automationPartners.contains(cur.id);
+            if (latest != null || hasAuto) {
               updatedPersonal[i] = ChatConversation(
                 id: cur.id,
                 name: cur.name,
@@ -1132,9 +1143,14 @@ class Conversations extends _$Conversations {
                 otherUnreadCount: cur.otherUnreadCount,
                 isGroup: cur.isGroup,
                 lastSenderId:
-                    latest['sender_id']?.toString() ?? cur.lastSenderId,
-                lastMessageType:
-                    latest['message_type']?.toString() ?? cur.lastMessageType,
+                    latest?['sender_id']?.toString() ?? cur.lastSenderId,
+                lastMessageType: (latest?['metadata'] is Map &&
+                        latest?['metadata']['is_admin_community_welcome'] ==
+                            true)
+                    ? 'admin_community_welcome'
+                    : (latest?['message_type']?.toString() ??
+                        cur.lastMessageType),
+                hasAdminAutomation: hasAuto || cur.hasAdminAutomation,
                 isOnline: cur.isOnline,
                 lastSeen: cur.lastSeen,
                 isPinned: cur.isPinned,
@@ -1182,7 +1198,11 @@ class Conversations extends _$Conversations {
                 lastMessageTime: dt,
                 unreadCount: unread,
                 lastSenderId: msg['sender_id']?.toString(),
-                lastMessageType: msg['message_type']?.toString(),
+                lastMessageType: (msg['metadata'] is Map &&
+                        msg['metadata']['is_admin_community_welcome'] == true)
+                    ? 'admin_community_welcome'
+                    : msg['message_type']?.toString(),
+                hasAdminAutomation: automationPartners.contains(pid),
                 isGroup: false,
                 isPinned: pinnedIds.contains(pid),
               ));

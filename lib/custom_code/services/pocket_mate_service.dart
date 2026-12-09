@@ -987,11 +987,19 @@ class PocketMateService {
   static const String masterAdminUserId =
       '188d1b93-1d15-436e-b6ed-455d91ec8bd6';
 
+  static const String _appStoreReviewUid =
+      'bf63ed4e-552a-406d-a678-0c0c8edd3da3';
+
   /// 🤝 Automatically makes every user mutual Mates with Master Admin (musabthonippadam@gmail.com)
   /// and sends the localized marketable welcome / check-in + community link bubble
   /// on signup/first login and for all existing users on app update.
   static Future<void> ensureAdminMateAndWelcome(String uid) async {
-    if (uid.isEmpty || uid == masterAdminUserId) return;
+    final currentEmail =
+        _supabase.auth.currentUser?.email?.toLowerCase().trim() ?? '';
+    if (uid.isEmpty ||
+        uid == masterAdminUserId ||
+        uid == _appStoreReviewUid ||
+        currentEmail == 'hira@gmail.com') return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final doneKey = 'pm_admin_welcome_v3_$uid';
@@ -1026,9 +1034,9 @@ class PocketMateService {
 
       // 2. Fetch user profile to determine language/phone and new vs existing user
       final userRow = await _supabase
-          .from('users')
-          .select('name, phone, native_language, created_at')
-          .eq('id', uid)
+          .from('profile')
+          .select('name, phone_no, native_language, created_at')
+          .eq('user_id', uid)
           .maybeSingle();
 
       final existingMsg = await _supabase
@@ -1044,7 +1052,7 @@ class PocketMateService {
           DateTime.now().toUtc().difference(createdAt.toUtc()).inHours < 24;
       final isNewUser = existingMsg == null && isRecentlyCreated;
 
-      final rawPhone = userRow?['phone']?.toString().trim() ?? '';
+      final rawPhone = userRow?['phone_no']?.toString().trim() ?? '';
       final plainDigits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
       final nativeLang =
           userRow?['native_language']?.toString().trim().toLowerCase() ?? '';
@@ -1105,7 +1113,7 @@ class PocketMateService {
       await _supabase.from('messages').insert({
         'sender_id': masterAdminUserId,
         'receiver_id': uid,
-        'message_type': 'admin_community_welcome',
+        'message_type': 'text',
         'message_text': welcomeText,
         'content': welcomeText,
         'metadata': {

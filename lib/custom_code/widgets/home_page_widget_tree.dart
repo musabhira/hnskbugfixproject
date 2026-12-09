@@ -2924,6 +2924,10 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
           child: Row(
             children: [
               buildMinimalPill(label: 'Humans', index: 0),
+              if (isMasterAdmin) ...[
+                const SizedBox(width: 6),
+                buildMinimalPill(label: 'Automation', index: 11),
+              ],
               const SizedBox(width: 6),
               buildMinimalPill(
                 label: 'Requests',
@@ -2956,10 +2960,6 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
               buildMinimalPill(label: 'Mates Rank', index: 8),
               const SizedBox(width: 6),
               buildMinimalPill(label: 'All', index: 10),
-              if (isMasterAdmin) ...[
-                const SizedBox(width: 6),
-                buildMinimalPill(label: 'Automation', index: 11),
-              ],
             ],
           ),
         ),
@@ -6107,12 +6107,9 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                               !c.isTool &&
                               !c.isNotification &&
                               !c.isActiveTimer &&
-                              (c.lastMessageType ==
-                                      'admin_community_welcome' ||
-                                  (c.lastSenderId ==
-                                          PocketMateService.masterAdminUserId &&
-                                      c.lastMessage != null &&
-                                      c.lastMessage!.trim().isNotEmpty)))
+                              (c.hasAdminAutomation ||
+                                  c.lastMessageType ==
+                                      'admin_community_welcome'))
                           .toList()
                         ..sort((a, b) {
                           final aTime = a.lastMessageTime;

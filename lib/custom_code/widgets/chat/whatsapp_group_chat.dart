@@ -9123,6 +9123,44 @@ Draft: "$draft"''';
                                           SizedBox(
                                             width: double.infinity,
                                             child: ElevatedButton.icon(
+                                              onPressed: () {
+                                                HapticFeedback.lightImpact();
+                                                _showAdminVipConnectSheet(
+                                                    context);
+                                              },
+                                              icon: const Icon(
+                                                Icons.workspace_premium_rounded,
+                                                size: 18,
+                                              ),
+                                              label: Text(
+                                                'Just ₹99',
+                                                style: GoogleFonts.outfit(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    const Color(0xFFFFD600),
+                                                foregroundColor:
+                                                    const Color(0xFF0B141A),
+                                                elevation: 0,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                  vertical: 10,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: ElevatedButton.icon(
                                               onPressed: () async {
                                                 HapticFeedback.lightImpact();
                                                 final rawUrl = message
@@ -12296,54 +12334,6 @@ Draft: "$draft"''';
                           const BoxConstraints(minWidth: 36, minHeight: 36),
                       icon: Icon(
                           _showEmojiPicker
-                              ? Icons.keyboard
-                              : Icons.emoji_emotions_outlined,
-                          color: inputIconColor),
-                      onPressed: () {
-                        safeSetState(
-                            () => _showEmojiPicker = !_showEmojiPicker);
-                        if (_showEmojiPicker) FocusScope.of(context).unfocus();
-                      },
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: _messageController,
-                        focusNode: _focusNode,
-                        style: TextStyle(color: inputTextColor, fontSize: 14.5),
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) {
-                          if (_isEditing) {
-                            _submitEdit();
-                          } else {
-                            _handleSendAction();
-                          }
-                          FocusScope.of(context).unfocus();
-                        },
-                        decoration: InputDecoration(
-                          hintText: (_isEnglishHubGroup ||
-                                  widget.groupId.startsWith('p:'))
-                              ? 'Type in English only... 🇬🇧'
-                              : 'Type a message...',
-                          hintStyle:
-                              TextStyle(color: inputHintColor, fontSize: 14),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 8),
-                        ),
-                        minLines: 1,
-                        maxLines: 5,
-                      ),
-                    ),
-                    ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _messageController,
-                      builder: (context, value, child) {
-                        if (!_isRecording && value.text.isEmpty) {
-                          return Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (!_isEnglishHubGroup || _isCurrentUserAdmin)
-                                IconButton(
-                                  iconSize: 20,
                                   constraints: const BoxConstraints(
                                       minWidth: 32, minHeight: 36),
                                   padding: EdgeInsets.zero,
@@ -15449,6 +15439,170 @@ Draft: "$draft"''';
           );
         },
       ),
+    );
+  }
+
+  void _showAdminVipConnectSheet(BuildContext context) {
+    Future<void> openAdminWa(String planLabel) async {
+      Navigator.of(context).pop();
+      final msg =
+          'Hi Admin! I want the $planLabel on PoketMates. Please guide me.';
+      final uri = Uri.parse(
+        'https://wa.me/919746358192?text=${Uri.encodeComponent(msg)}',
+      );
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF111827),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  "You're connecting to Admin 💬",
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Select a plan below to message Admin directly on WhatsApp.',
+                  style: GoogleFonts.inter(
+                    color: Colors.white70,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                InkWell(
+                  onTap: () => openAdminWa('VIP Plan (1 Month - ₹99)'),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1F2937),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFFFD600).withValues(alpha: 0.7),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: Color(0xFFFFD600),
+                          foregroundColor: Color(0xFF0B141A),
+                          child: Icon(Icons.workspace_premium_rounded),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'VIP Plan — 1 Month (₹99)',
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              Text(
+                                'Ad-Free learning + VIP access',
+                                style: GoogleFonts.inter(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          color: Color(0xFF25D366),
+                          size: 16,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                InkWell(
+                  onTap: () => openAdminWa('Premium Plan (3 Months)'),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1F2937),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFF25D366).withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: Color(0xFF25D366),
+                          foregroundColor: Color(0xFF0B141A),
+                          child: Icon(Icons.auto_awesome_rounded),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Premium Plan — 3 Months',
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              Text(
+                                'Extended VIP access & priority support',
+                                style: GoogleFonts.inter(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          color: Color(0xFF25D366),
+                          size: 16,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
