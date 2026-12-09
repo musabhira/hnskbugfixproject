@@ -31,6 +31,9 @@ import 'package:pocket_mates_app/custom_code/widgets/learning_60day/day90_master
 import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_days_list_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_negative_omr_mock_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_mistake_vault_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_daily_current_affairs_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_syllabus_repository.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_ground_tabs.dart';
@@ -5624,6 +5627,31 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
               ),
             ),
             const SizedBox(height: 6),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildPscQuickToolChip(
+                    label: '📝 OMR (-0.33)',
+                    color: const Color(0xFF38BDF8),
+                    onTap: () => PscNegativeOmrMockPage.open(context),
+                  ),
+                  const SizedBox(width: 6),
+                  _buildPscQuickToolChip(
+                    label: '📓 Mistakes',
+                    color: const Color(0xFFFBBF24),
+                    onTap: () => PscMistakeVaultPage.open(context),
+                  ),
+                  const SizedBox(width: 6),
+                  _buildPscQuickToolChip(
+                    label: '📰 Daily 5 CA',
+                    color: const Color(0xFFA78BFA),
+                    onTap: () => PscDailyCurrentAffairsPage.open(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
             GestureDetector(
               onTap: hasUpdate
                   ? () async {
@@ -8395,6 +8423,35 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
   }
 
   /// 🎯 In-Path Sub-Step Node rendered directly on the climbing road (User Audio Directive!)
+  Widget _buildPscQuickToolChip({
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withValues(alpha: 0.55)),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSubStepNode({
     required InPathSubStep step,
     required double x,

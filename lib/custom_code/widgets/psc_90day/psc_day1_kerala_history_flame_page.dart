@@ -11,6 +11,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.da
 import 'package:pocket_mates_app/custom_code/services/psc_question_bank_service.dart';
 import 'psc_day1_category_syllabi.dart';
 import 'psc_day1_kerala_history_data.dart';
+import 'psc_mistake_vault_service.dart';
 import 'psc_theme_service.dart';
 
 enum _ChapterStepPhase {
@@ -158,6 +159,7 @@ class _PscDay1KeralaHistoryFlamePageState
     } else {
       if (_vibrationEnabled) HapticFeedback.heavyImpact();
       PocketGameSfx.instance.playErrorBuzz();
+      PscMistakeVaultService.recordMistake(q);
     }
   }
 

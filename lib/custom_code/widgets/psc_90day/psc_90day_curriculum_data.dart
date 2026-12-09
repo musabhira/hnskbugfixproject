@@ -4,6 +4,8 @@
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'psc_days2_to_15_unique_data.dart';
 import 'psc_days16_to_30_unique_data.dart';
+import 'psc_days31_to_60_unique_data.dart';
+import 'psc_days61_to_90_unique_data.dart';
 
 enum PscStepMode {
   conceptStory, // Steps 1–3: Visual Story Card + Image + Audio
@@ -58,7 +60,9 @@ class Psc90DayCurriculumData {
     final exam = PocketPscExamCatalog.currentExam;
     final tailored = PocketPscExamCatalog.getExamTailoredFacts(exam);
     final dedicated = PscDays2To15UniqueData.getItemsForDay(d, mode) ??
-        PscDays16To30UniqueData.getItemsForDay(d, mode);
+        PscDays16To30UniqueData.getItemsForDay(d, mode) ??
+        PscDays31To60UniqueData.getItemsForDay(d, mode) ??
+        PscDays61To90UniqueData.getItemsForDay(d, mode);
     if (dedicated != null && dedicated.isNotEmpty) {
       if (tailored.isNotEmpty &&
           (mode == PscStepMode.conceptStory ||
@@ -150,7 +154,9 @@ class Psc90DayCurriculumData {
       ];
     }
     final dedicatedPairs = PscDays2To15UniqueData.getMatchPairsForDay(d) ??
-        PscDays16To30UniqueData.getMatchPairsForDay(d);
+        PscDays16To30UniqueData.getMatchPairsForDay(d) ??
+        PscDays31To60UniqueData.getMatchPairsForDay(d) ??
+        PscDays61To90UniqueData.getMatchPairsForDay(d);
     if (dedicatedPairs != null && dedicatedPairs.isNotEmpty) {
       return dedicatedPairs;
     }
