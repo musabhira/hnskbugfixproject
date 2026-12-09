@@ -86,6 +86,10 @@ import 'curriculum_data/hindi_day3_ui_data.dart';
 import 'curriculum_data/hindi_day_ui_bundle.dart';
 import 'curriculum_data/hindi_days4_to7_ui_data.dart';
 import 'curriculum_data/hindi_days8_to10_ui_data.dart';
+import 'curriculum_data/hindi_days11_to_30_ui_data.dart';
+import 'curriculum_data/hindi_days31_to_50_ui_data.dart';
+import 'curriculum_data/hindi_days51_to_70_ui_data.dart';
+import 'curriculum_data/hindi_days71_to_90_ui_data.dart';
 import 'hindi_grammar_page.dart';
 import '../arabic_90day/curriculum_data/arabic_day_ui_bundle.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_secret_keys_vault.dart';
@@ -301,7 +305,12 @@ class _HindiDayOpenWorldAdventurePageState
   int get _totalSteps => widget.day == 1 ? 16 : 14;
 
   HindiDayUiBundle? _getHindiBundleForDay(int day) =>
-      HindiDays4To7UiData.forDay(day) ?? HindiDays8To10UiData.forDay(day);
+      HindiDays4To7UiData.forDay(day) ??
+      HindiDays8To10UiData.forDay(day) ??
+      HindiDays11To30UiData.forDay(day) ??
+      HindiDays31To50UiData.forDay(day) ??
+      HindiDays51To70UiData.forDay(day) ??
+      HindiDays71To90UiData.forDay(day);
 
   ArabicDayUiBundle? _getBundleForDay(int day) =>
       null;
