@@ -10397,6 +10397,10 @@ Draft: "$draft"''';
             final accepted = isAcceptedFromMeta ||
                 (pact != null && pact.isAccepted && !pact.isForfeited);
             final streakDays = pact?.streakDays ?? 1;
+            final talkLang =
+                metadata['language']?.toString().trim().isNotEmpty == true
+                    ? metadata['language'].toString().trim()
+                    : 'English';
 
             return Container(
               width: 275,
@@ -10466,8 +10470,8 @@ Draft: "$draft"''';
                             ),
                             Text(
                               accepted
-                                  ? 'Active Spoken Pact'
-                                  : '4-Day Spoken Pact',
+                                  ? 'Active • $talkLang'
+                                  : 'Language: $talkLang',
                               style: GoogleFonts.inter(
                                 color: accepted
                                     ? const Color(0xFF34D399)
@@ -11223,6 +11227,70 @@ Draft: "$draft"''';
     }
 
     HapticFeedback.mediumImpact();
+    final chosenLang = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF111827),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          '⚡ Poket Talk Language',
+          style: GoogleFonts.outfit(
+              color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Select the language you both want to chat & practice in:',
+              style: TextStyle(color: Colors.white70, fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            for (final (emoji, lang) in [
+              ('🇬🇧', 'English'),
+              ('🇩🇪', 'German'),
+              ('🇮🇳', 'Malayalam'),
+              ('🇸🇦', 'Arabic'),
+              ('🇮🇳', 'Hindi'),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx, lang),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1F2937),
+                      foregroundColor: Colors.white,
+                      alignment: Alignment.centerLeft,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: const Color(0xFF00E5FF).withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      '$emoji  $lang',
+                      style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w700, fontSize: 14),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    if (chosenLang == null || !mounted) return;
+
     final pact = await PocketTrophyService.requestPact(
       myId: _currentUserId,
       otherUserId: otherUserId,
@@ -11230,10 +11298,11 @@ Draft: "$draft"''';
     );
 
     await _sendMessage(
-      text: '🔥 Pocket Talk 4-Day Spoken Pact Request',
+      text: '⚡ Poket Talk Request ($chosenLang)',
       messageType: 'pocket_talk_request',
       metadata: {
         'is_pocket_talk': true,
+        'language': chosenLang,
         'pact_id': pact?.pactId,
         'sender_id': _currentUserId,
         'status': 'pending',
