@@ -1036,14 +1036,22 @@ class PocketMateService {
           : 'ഹലോ $userName! 👋 വെൽക്കം ബാക്ക്! സുഖമല്ലേ? 😊';
       return '$greeting\n\n'
           'നിങ്ങളുടെ $primarySubject പഠനത്തിന് എല്ലാ ദിവസവും ഡെയിലി അപ്‌ഡേറ്റ്സും ടാസ്ക്കുകളും ലഭിക്കുന്നതാണ്. എന്തെങ്കിലും സംശയങ്ങളോ (Doubts) സഹായമോ ആവശ്യമുണ്ടെങ്കിൽ ഇവിടെ ചോദിക്കാവുന്നതാണ്.\n\n'
-          '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം. Ads ഇല്ലാതെ VIP പ്രീമിയം എടുക്കാൻ വെറും ₹99 നൽകിയാൽ മതി! ✨';
+          '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം.\n'
+          '👑 VIP പ്രീമിയം (വെറും ₹99 മുതൽ) എടുത്താൽ:\n'
+          '• 100% പരസ്യങ്ങളില്ലാത്ത (Ad-Free) പഠനം\n'
+          '• എല്ലാ 90-ദിവസത്തെ സ്റ്റെപ്പുകളും ടൂളുകളും അൺലോക്ക്\n'
+          '• AI സ്പീക്കിംഗ് പ്രാക്ടീസ് + അഡ്മിൻ സപ്പോർട്ട് + സർട്ടിഫിക്കറ്റ്! ✨';
     } else {
       final greeting = isNewUser
           ? 'Hi $userName! 👋 Welcome to PoketMates! 🎉'
           : 'Hello $userName! 👋 Welcome back! How are you doing? 😊';
       return '$greeting\n\n'
           'You will receive daily updates and tasks for your $primarySubject learning journey. Feel free to ask any doubts or questions anytime!\n\n'
-          '🎁 You can use $primarySubject for free with ads, or upgrade to Ad-Free VIP Premium for just ₹99! ✨';
+          '🎁 Learn $primarySubject for free with ads.\n'
+          '👑 Upgrade to VIP Premium (starting at just ₹99) for:\n'
+          '• 100% Ad-Free fast learning\n'
+          '• All 90-Day Steps & Tools unlocked\n'
+          '• AI Speaking Practice + Priority Admin Support + Certificate! ✨';
     }
   }
 
@@ -1184,6 +1192,7 @@ class PocketMateService {
           if (imageUrl.isNotEmpty) 'image_url': imageUrl,
           'show_vip_button': showVipBtn,
           'show_community_button': showCommunityBtn,
+          'native_lang': nativeLang,
         },
         'is_read': false,
       });

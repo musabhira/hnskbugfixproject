@@ -9165,7 +9165,13 @@ Draft: "$draft"''';
                                                 onPressed: () {
                                                   HapticFeedback.lightImpact();
                                                   _showAdminVipConnectSheet(
-                                                      context);
+                                                    context,
+                                                    nativeLang: message
+                                                            .metadata?[
+                                                                'native_lang']
+                                                            ?.toString() ??
+                                                        '',
+                                                  );
                                                 },
                                                 icon: const Icon(
                                                   Icons
@@ -12276,17 +12282,6 @@ Draft: "$draft"''';
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: const BoxDecoration(
-            color: Color(0xFF0A0F14),
-            border: Border(top: BorderSide(color: Colors.white12)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('📢', style: TextStyle(fontSize: 16)),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
                   'Announcement • Only Admin can send messages',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.outfit(
@@ -15537,7 +15532,8 @@ Draft: "$draft"''';
     );
   }
 
-  void _showAdminVipConnectSheet(BuildContext context) {
+  void _showAdminVipConnectSheet(BuildContext context,
+      {String nativeLang = ''}) {
     Future<void> openAdminWa(String msg) async {
       Navigator.of(context).pop();
       final uri = Uri.parse(
@@ -15546,97 +15542,120 @@ Draft: "$draft"''';
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
 
-    const quickMessages = [
-      'Hi Admin! I want the ₹99 VIP Pack on PoketMates. Please activate it for me! ✨',
-      'Hi Admin! Tell me more about the ₹99 Ad-Free VIP Pack & how to join.',
-      'Hi Admin! I have a doubt about my learning track. Can you help?',
-      'Hi Admin! How do I join the official PoketMates WhatsApp Community?',
-    ];
+    final lang = nativeLang.trim().toLowerCase();
+    final isMl = lang.isEmpty || lang.contains('malayalam');
+
+    final String title = isMl
+        ? 'അഡ്മിനുമായി കണക്ട് ചെയ്യുന്നു 💬'
+        : "You're connecting to Admin 💬";
+    final String subtitle = isMl
+        ? 'താഴെ കാണുന്ന ഒരു മെസ്സേജിൽ ടാപ്പ് ചെയ്ത് WhatsApp-ൽ അയക്കൂ:'
+        : 'Tap a message below to send directly to Admin on WhatsApp:';
+
+    final List<String> quickMessages = isMl
+        ? const [
+            'ഹായ് അഡ്മിൻ! എനിക്ക് ₹99-ന്റെ 1 മാസത്തെ VIP പാക്ക് വേണം. ✨',
+            'ഹായ് അഡ്മിൻ! എനിക്ക് 2 മാസത്തെ VIP പാക്ക് വേണം. 👑',
+            'ഹായ് അഡ്മിൻ! എനിക്ക് ₹750-ന്റെ 3 മാസത്തെ പ്രീമിയം പാക്ക് വേണം. 🚀',
+            'ഹായ് അഡ്മിൻ! എനിക്ക് പഠനത്തെക്കുറിച്ച് ഒരു സംശയം ചോദിക്കാനുണ്ട്.',
+          ]
+        : const [
+            'Hi Admin! I want the ₹99 (1 Month) VIP Pack on PoketMates. ✨',
+            'Hi Admin! I want the 2 Months VIP Pack on PoketMates. 👑',
+            'Hi Admin! I want the ₹750 (3 Months) Premium Pack. 🚀',
+            'Hi Admin! I have a doubt about my learning track. Can you help?',
+          ];
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: const Color(0xFF111827),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(2),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.78,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  "You're connecting to Admin 💬",
-                  style: GoogleFonts.outfit(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                  const SizedBox(height: 14),
+                  Text(
+                    title,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Any doubts? Tap a message below to send directly on WhatsApp:',
-                  style: GoogleFonts.inter(
-                    color: Colors.white70,
-                    fontSize: 12.5,
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      color: Colors.white70,
+                      fontSize: 12.5,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                ...quickMessages.map(
-                  (msg) => Padding(
-                    padding: const EdgeInsets.only(bottom: 9),
-                    child: InkWell(
-                      onTap: () => openAdminWa(msg),
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1F2937),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color:
-                                const Color(0xFF25D366).withValues(alpha: 0.45),
+                  const SizedBox(height: 14),
+                  ...quickMessages.map(
+                    (msg) => Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: InkWell(
+                        onTap: () => openAdminWa(msg),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1F2937),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFF25D366)
+                                  .withValues(alpha: 0.45),
+                            ),
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                msg,
-                                style: GoogleFonts.inter(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  height: 1.35,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  msg,
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    height: 1.35,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            const Icon(
-                              Icons.send_rounded,
-                              color: Color(0xFF25D366),
-                              size: 18,
-                            ),
-                          ],
+                              const SizedBox(width: 10),
+                              const Icon(
+                                Icons.send_rounded,
+                                color: Color(0xFF25D366),
+                                size: 18,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
