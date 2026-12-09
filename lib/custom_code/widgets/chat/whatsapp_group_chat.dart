@@ -1,5 +1,6 @@
 import 'package:pocket_mates_app/custom_code/services/pocket_pinned_group_messages_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin_auth_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/admin_whatsapp_connect_sheet.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart' show DefaultCacheManager;
 import 'package:pocket_mates_app/custom_code/widgets/pocketgang/pocket_diagram_studio_editor_page.dart';
 // Automatic FlutterFlow imports
@@ -6593,9 +6594,6 @@ Draft: "$draft"''';
                   icon: Icon(Icons.more_vert, color: appBarTextColor),
                   color: appBarColor,
                   onSelected: (value) async {
-                    if (value == 'switch_world') {
-                      PocketWorldModeSelectionDialog.show(context);
-                    }
                     if (value == 'refresh') _handleRefresh();
                     if (value == 'info') _showGroupInfo();
                     if (value == 'topics') {
@@ -6732,6 +6730,17 @@ Draft: "$draft"''';
                     if (value == 'clear') {
                       _clearChat();
                     }
+                    if (value == 'whatsapp_connect' &&
+                        AdminAuthService.isCurrentMasterAdmin()) {
+                      final otherUserId = _personalPeerId;
+                      if (otherUserId.isNotEmpty && mounted) {
+                        AdminWhatsAppConnectSheet.show(
+                          context,
+                          targetUserId: otherUserId,
+                          targetUserName: _currentGroupName,
+                        );
+                      }
+                    }
                   },
                   itemBuilder: (context) {
                     final isPersonalChat = _isPersonalChat;
@@ -6847,18 +6856,6 @@ Draft: "$draft"''';
                           ],
                         ),
                       ),
-                      if (AppStoreReviewService.isWorldSwitchVisible)
-                        const PopupMenuItem(
-                          value: 'switch_world',
-                          child: Row(
-                            children: [
-                              Text('🌐', style: TextStyle(fontSize: 16)),
-                              SizedBox(width: 10),
-                              Text('Switch World Mode',
-                                  style: TextStyle(color: Color(0xFFFFD700))),
-                            ],
-                          ),
-                        ),
                       if (!isPersonalChat && !_isEnglishHubGroup)
                         const PopupMenuItem(
                           value: 'leave',
@@ -6922,6 +6919,19 @@ Draft: "$draft"''';
                             ],
                           ),
                         ),
+                        if (AdminAuthService.isCurrentMasterAdmin())
+                          const PopupMenuItem(
+                            value: 'whatsapp_connect',
+                            child: Row(
+                              children: [
+                                Icon(Icons.chat_rounded,
+                                    color: Color(0xFF4ADE80), size: 18),
+                                SizedBox(width: 10),
+                                Text('WhatsApp Connect',
+                                    style: TextStyle(color: Color(0xFF4ADE80))),
+                              ],
+                            ),
+                          ),
                       ],
                     ];
                   },

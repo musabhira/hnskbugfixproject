@@ -56,6 +56,8 @@ import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dar
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_saved_account_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/settings_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/admin_auth_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/admin_whatsapp_connect_sheet.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_card_flame_game.dart';
 import 'package:pocket_mates_app/custom_code/widgets/cards/pop_art_cards_viewer_page.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_avatar_system.dart';
@@ -6089,6 +6091,13 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                         _showCitadelReportOptions();
                       } else if (val == 'block_defender') {
                         _showBlockDefenderDialog();
+                      } else if (val == 'whatsapp_connect' &&
+                          AdminAuthService.isCurrentMasterAdmin()) {
+                        AdminWhatsAppConnectSheet.show(
+                          context,
+                          targetUserId: widget.neighbor.id,
+                          targetUserName: widget.neighbor.name,
+                        );
                       }
                     },
                     itemBuilder: (ctx) => [
@@ -6152,6 +6161,19 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
                           ],
                         ),
                       ),
+                      if (AdminAuthService.isCurrentMasterAdmin())
+                        const PopupMenuItem(
+                          value: 'whatsapp_connect',
+                          child: Row(
+                            children: [
+                              Icon(Icons.chat_rounded,
+                                  color: Color(0xFF4ADE80), size: 18),
+                              SizedBox(width: 8),
+                              Text('WhatsApp Connect',
+                                  style: TextStyle(color: Color(0xFF4ADE80))),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
               ],
