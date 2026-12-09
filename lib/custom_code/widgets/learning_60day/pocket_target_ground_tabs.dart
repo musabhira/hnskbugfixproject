@@ -400,6 +400,132 @@ class _PocketGroundCurrentAffairsCardsState
       widget.trackMode ?? (widget.isPsc ? 'psc' : 'english');
 
   String _selectedPscCategory = 'All';
+  String _targetExamName = 'Kerala PSC LDC';
+  DateTime _targetExamDate = DateTime.now().add(const Duration(days: 90));
+
+  Future<void> _loadExamCountdown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final name = prefs.getString('pm_psc_target_exam_name');
+      final iso = prefs.getString('pm_psc_target_exam_date');
+      if (!mounted) return;
+      setState(() {
+        if (name != null && name.isNotEmpty) _targetExamName = name;
+        final dt = iso != null ? DateTime.tryParse(iso) : null;
+        if (dt != null) _targetExamDate = dt;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _pickExamCountdown() async {
+    final presets = <(String, int)>[
+      ('Kerala PSC LDC', 90),
+      ('Degree Level Prelims', 60),
+      ('LGS / VFA', 75),
+      ('CPO / WCPO', 110),
+      ('University / HC Asst', 80),
+      ('SSC CGL / RRB', 120),
+    ];
+    String chosenName = _targetExamName;
+    DateTime chosenDate = _targetExamDate;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setM) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '🎯 Select Target Exam',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: presets.map((p) {
+                    final sel = chosenName == p.$1;
+                    return ChoiceChip(
+                      label: Text(p.$1),
+                      selected: sel,
+                      selectedColor: const Color(0xFF10B981),
+                      labelStyle: TextStyle(
+                        color: sel ? Colors.black : Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                      onSelected: (_) => setM(() {
+                        chosenName = p.$1;
+                        chosenDate = DateTime.now().add(Duration(days: p.$2));
+                      }),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  tileColor: const Color(0xFF1E293B),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  leading: const Icon(Icons.calendar_month_rounded,
+                      color: Color(0xFFFFD700)),
+                  title: Text(
+                    'Target Date: ${chosenDate.day}/${chosenDate.month}/${chosenDate.year}',
+                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                  ),
+                  trailing: const Text('Change',
+                      style: TextStyle(color: Color(0xFF34D399))),
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: chosenDate,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 730)),
+                    );
+                    if (d != null) setM(() => chosenDate = d);
+                  },
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _targetExamName = chosenName;
+                      _targetExamDate = chosenDate;
+                    });
+                    try {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setString(
+                          'pm_psc_target_exam_name', chosenName);
+                      await prefs.setString('pm_psc_target_exam_date',
+                          chosenDate.toIso8601String());
+                    } catch (_) {}
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: Text('Save Countdown',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w900)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   static String _fallbackImageForTag(String tag, int index) {
     final t = tag.toUpperCase();
@@ -440,6 +566,7 @@ class _PocketGroundCurrentAffairsCardsState
     super.initState();
     if (_effectiveTrack == 'psc') {
       _loadDynamic();
+      _loadExamCountdown();
     }
   }
 
@@ -542,6 +669,66 @@ class _PocketGroundCurrentAffairsCardsState
           ),
         ),
         if (_effectiveTrack == 'psc') ...[
+          GestureDetector(
+            onTap: _pickExamCountdown,
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF064E3B), Color(0xFF0F172A)],
+                ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFF34D399).withValues(alpha: 0.65),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Text('⏳', style: TextStyle(fontSize: 20)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _targetExamName,
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        Text(
+                          'Tap to change exam or target date',
+                          style: GoogleFonts.inter(
+                            color: Colors.white70,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFD700),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${_targetExamDate.difference(DateTime.now()).inDays.clamp(0, 999)} Days Left',
+                      style: GoogleFonts.outfit(
+                        color: Colors.black,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.only(bottom: 12),
