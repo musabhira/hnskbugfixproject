@@ -3,35 +3,44 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_audio_learning_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_daily_current_affairs_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_mistake_vault_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_negative_omr_mock_page.dart';
 
 class PocketCurrentAffairNewsCard {
   final String tag;
   final String dateLabel;
   final String headline;
   final String body;
+  final String? imageUrl;
 
   const PocketCurrentAffairNewsCard({
     required this.tag,
     required this.dateLabel,
     required this.headline,
     required this.body,
+    this.imageUrl,
   });
 }
 
-/// 3-Tab Segmented Bar placed directly below Membership/Syllabus card:
-/// 0 = Roadmap (Houses), 1 = Current Affairs (10 News Cards), 2 = Hearing (Spotify UI)
+/// 3-Tab Segmented Bar + Minimal 4th Tools Icon (index 3) placed below Membership/Syllabus card:
+/// 0 = Roadmap (Houses), 1 = Current Affairs (News Cards), 2 = Hearing (Audio), 3 = Tools (Minimal Icon)
 class PocketTargetGroundTabBar extends StatelessWidget {
-  final int activeTab; // 0, 1, 2
+  final int activeTab; // 0, 1, 2, 3
   final ValueChanged<int> onTabChanged;
+  final bool showToolsTab;
 
   const PocketTargetGroundTabBar({
     super.key,
     required this.activeTab,
     required this.onTabChanged,
+    this.showToolsTab = false,
   });
 
   @override
@@ -96,11 +105,38 @@ class PocketTargetGroundTabBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          tabBtn(0, '🗺️ Roadmap', const Color(0xFFFFFC00), Colors.black),
+          tabBtn(0, 'ðŸ—ºï¸ Roadmap', const Color(0xFFFFFC00), Colors.black),
           const SizedBox(width: 3),
-          tabBtn(1, '📰 Current', const Color(0xFF38BDF8), Colors.black),
+          tabBtn(1, 'ðŸ“° Current', const Color(0xFF38BDF8), Colors.black),
           const SizedBox(width: 3),
-          tabBtn(2, '🎧 Hearing', const Color(0xFF1DB954), Colors.black),
+          tabBtn(2, 'ðŸŽ§ Hearing', const Color(0xFF1DB954), Colors.black),
+          if (showToolsTab) ...[
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: () {
+                if (activeTab == 3) return;
+                HapticFeedback.selectionClick();
+                onTabChanged(3);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 36,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: activeTab == 3
+                      ? const Color(0xFFFBBF24)
+                      : Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.build_circle_rounded,
+                  size: 18,
+                  color: activeTab == 3 ? Colors.black : const Color(0xFFFBBF24),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -129,177 +165,187 @@ class _PocketGroundCurrentAffairsCardsState
 
   static const List<PocketCurrentAffairNewsCard> _arabicNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'ARABIC • CULTURE & LANGUAGE',
+      tag: 'ARABIC â€¢ CULTURE & LANGUAGE',
       dateLabel: 'This Week',
-      headline: 'اليوم العالمي للغة العربية وتعزيز التعليم الرقمي',
+      headline: 'Ø§Ù„ÙŠÙˆÙ… Ø§Ù„Ø¹Ø§Ù„Ù…ÙŠ Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© ÙˆØªØ¹Ø²ÙŠØ² Ø§Ù„ØªØ¹Ù„ÙŠÙ… Ø§Ù„Ø±Ù‚Ù…ÙŠ',
       body:
-          'توسّع منصات تعليم اللغة العربية التفاعلية في الخليج والشرق الأوسط لدعم المهارات العملية والمحادثة اليومية.',
+          'ØªÙˆØ³Ù‘Ø¹ Ù…Ù†ØµØ§Øª ØªØ¹Ù„ÙŠÙ… Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ø§Ù„ØªÙØ§Ø¹Ù„ÙŠØ© ÙÙŠ Ø§Ù„Ø®Ù„ÙŠØ¬ ÙˆØ§Ù„Ø´Ø±Ù‚ Ø§Ù„Ø£ÙˆØ³Ø· Ù„Ø¯Ø¹Ù… Ø§Ù„Ù…Ù‡Ø§Ø±Ø§Øª Ø§Ù„Ø¹Ù…Ù„ÙŠØ© ÙˆØ§Ù„Ù…Ø­Ø§Ø¯Ø«Ø© Ø§Ù„ÙŠÙˆÙ…ÙŠØ©.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'GULF • INNOVATION',
+      tag: 'GULF â€¢ INNOVATION',
       dateLabel: 'This Week',
-      headline: 'مشاريع المدن الذكية والطاقة النظيفة في دول الخليج',
+      headline: 'Ù…Ø´Ø§Ø±ÙŠØ¹ Ø§Ù„Ù…Ø¯Ù† Ø§Ù„Ø°ÙƒÙŠØ© ÙˆØ§Ù„Ø·Ø§Ù‚Ø© Ø§Ù„Ù†Ø¸ÙŠÙØ© ÙÙŠ Ø¯ÙˆÙ„ Ø§Ù„Ø®Ù„ÙŠØ¬',
       body:
-          'إطلاق مبادرات جديدة للطاقة الشمسية والنقل الذكي ترفع الحاجة إلى التواصل باللغة العربية في بيئات العمل.',
+          'Ø¥Ø·Ù„Ø§Ù‚ Ù…Ø¨Ø§Ø¯Ø±Ø§Øª Ø¬Ø¯ÙŠØ¯Ø© Ù„Ù„Ø·Ø§Ù‚Ø© Ø§Ù„Ø´Ù…Ø³ÙŠØ© ÙˆØ§Ù„Ù†Ù‚Ù„ Ø§Ù„Ø°ÙƒÙŠ ØªØ±ÙØ¹ Ø§Ù„Ø­Ø§Ø¬Ø© Ø¥Ù„Ù‰ Ø§Ù„ØªÙˆØ§ØµÙ„ Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© ÙÙŠ Ø¨ÙŠØ¦Ø§Øª Ø§Ù„Ø¹Ù…Ù„.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ARABIC • VOCABULARY',
+      tag: 'ARABIC â€¢ VOCABULARY',
       dateLabel: 'This Week',
-      headline: 'أهم عبارات الترحيب والضيافة العربية (أهلاً وسهلاً)',
+      headline: 'Ø£Ù‡Ù… Ø¹Ø¨Ø§Ø±Ø§Øª Ø§Ù„ØªØ±Ø­ÙŠØ¨ ÙˆØ§Ù„Ø¶ÙŠØ§ÙØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© (Ø£Ù‡Ù„Ø§Ù‹ ÙˆØ³Ù‡Ù„Ø§Ù‹)',
       body:
-          'تعرف على أسلوب التحية والرد اللبق في المجالس والاجتماعات الرسمية باللغة العربية الفصحى واللهجة الخليجية.',
+          'ØªØ¹Ø±Ù Ø¹Ù„Ù‰ Ø£Ø³Ù„ÙˆØ¨ Ø§Ù„ØªØ­ÙŠØ© ÙˆØ§Ù„Ø±Ø¯ Ø§Ù„Ù„Ø¨Ù‚ ÙÙŠ Ø§Ù„Ù…Ø¬Ø§Ù„Ø³ ÙˆØ§Ù„Ø§Ø¬ØªÙ…Ø§Ø¹Ø§Øª Ø§Ù„Ø±Ø³Ù…ÙŠØ© Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ø§Ù„ÙØµØ­Ù‰ ÙˆØ§Ù„Ù„Ù‡Ø¬Ø© Ø§Ù„Ø®Ù„ÙŠØ¬ÙŠØ©.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'TRAVEL • MIDDLE EAST',
+      tag: 'TRAVEL â€¢ MIDDLE EAST',
       dateLabel: 'This Week',
-      headline: 'الربط الجوي والسياحي الجديد بين الهند ودول الخليج',
+      headline: 'Ø§Ù„Ø±Ø¨Ø· Ø§Ù„Ø¬ÙˆÙŠ ÙˆØ§Ù„Ø³ÙŠØ§Ø­ÙŠ Ø§Ù„Ø¬Ø¯ÙŠØ¯ Ø¨ÙŠÙ† Ø§Ù„Ù‡Ù†Ø¯ ÙˆØ¯ÙˆÙ„ Ø§Ù„Ø®Ù„ÙŠØ¬',
       body:
-          'زيادة الرحلات السياحية والتجارية تجعل إتقان مفردات المطار والفندق باللغة العربية ميزة قوية للمسافرين.',
+          'Ø²ÙŠØ§Ø¯Ø© Ø§Ù„Ø±Ø­Ù„Ø§Øª Ø§Ù„Ø³ÙŠØ§Ø­ÙŠØ© ÙˆØ§Ù„ØªØ¬Ø§Ø±ÙŠØ© ØªØ¬Ø¹Ù„ Ø¥ØªÙ‚Ø§Ù† Ù…ÙØ±Ø¯Ø§Øª Ø§Ù„Ù…Ø·Ø§Ø± ÙˆØ§Ù„ÙÙ†Ø¯Ù‚ Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ù…ÙŠØ²Ø© Ù‚ÙˆÙŠØ© Ù„Ù„Ù…Ø³Ø§ÙØ±ÙŠÙ†.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'LITERATURE • HERITAGE',
+      tag: 'LITERATURE â€¢ HERITAGE',
       dateLabel: 'This Week',
-      headline: 'معارض الكتاب العربية الدولية تشهد إقبالاً قياسياً',
+      headline: 'Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙƒØªØ§Ø¨ Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ØªØ´Ù‡Ø¯ Ø¥Ù‚Ø¨Ø§Ù„Ø§Ù‹ Ù‚ÙŠØ§Ø³ÙŠØ§Ù‹',
       body:
-          'ازدياد الاهتمام بالكتب الصوتية والقصص القصيرة باللغة العربية لتسريع الاستيعاب السمعي والنطق السليم.',
+          'Ø§Ø²Ø¯ÙŠØ§Ø¯ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù… Ø¨Ø§Ù„ÙƒØªØ¨ Ø§Ù„ØµÙˆØªÙŠØ© ÙˆØ§Ù„Ù‚ØµØµ Ø§Ù„Ù‚ØµÙŠØ±Ø© Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ù„ØªØ³Ø±ÙŠØ¹ Ø§Ù„Ø§Ø³ØªÙŠØ¹Ø§Ø¨ Ø§Ù„Ø³Ù…Ø¹ÙŠ ÙˆØ§Ù„Ù†Ø·Ù‚ Ø§Ù„Ø³Ù„ÙŠÙ….',
     ),
   ];
 
   static const List<PocketCurrentAffairNewsCard> _germanNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'GERMANY • CAREERS',
+      tag: 'GERMANY â€¢ CAREERS',
       dateLabel: 'This Week',
-      headline: 'Fachkräfteeinwanderung: Chancen für Deutschlernende',
+      headline: 'FachkrÃ¤fteeinwanderung: Chancen fÃ¼r Deutschlernende',
       body:
-          'Deutschland erweitert Programme für Pflege, IT und Ingenieurwesen — gute Deutschkenntnisse (A1–B2) öffnen neue Türen.',
+          'Deutschland erweitert Programme fÃ¼r Pflege, IT und Ingenieurwesen â€” gute Deutschkenntnisse (A1â€“B2) Ã¶ffnen neue TÃ¼ren.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'DACH • MOBILITY',
+      tag: 'DACH â€¢ MOBILITY',
       dateLabel: 'This Week',
-      headline: 'Deutschlandticket & Grüner Bahnverkehr in Europa',
+      headline: 'Deutschlandticket & GrÃ¼ner Bahnverkehr in Europa',
       body:
-          'Immer mehr Reisende nutzen moderne Regionalzüge und digitale Fahrpläne im gesamten deutschsprachigen Raum.',
+          'Immer mehr Reisende nutzen moderne RegionalzÃ¼ge und digitale FahrplÃ¤ne im gesamten deutschsprachigen Raum.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'LANGUAGE • ALLTAG',
+      tag: 'LANGUAGE â€¢ ALLTAG',
       dateLabel: 'This Week',
-      headline: 'Höfliche Alltagsphrasen im Büro und Café',
+      headline: 'HÃ¶fliche Alltagsphrasen im BÃ¼ro und CafÃ©',
       body:
-          'Mit klaren Ausdrücken wie „Ich hätte gern…“ und „Entschuldigung“ meistern Lernende echte Gespräche sicher.',
+          'Mit klaren AusdrÃ¼cken wie â€žIch hÃ¤tte gernâ€¦â€œ und â€žEntschuldigungâ€œ meistern Lernende echte GesprÃ¤che sicher.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SCIENCE • INNOVATION',
+      tag: 'SCIENCE â€¢ INNOVATION',
       dateLabel: 'This Week',
-      headline: 'Erneuerbare Energien und KI-Forschung in München & Berlin',
+      headline: 'Erneuerbare Energien und KI-Forschung in MÃ¼nchen & Berlin',
       body:
-          'Deutsche Universitäten und Startups investieren stark in nachhaltige Technologien und internationale Talente.',
+          'Deutsche UniversitÃ¤ten und Startups investieren stark in nachhaltige Technologien und internationale Talente.',
     ),
   ];
 
   static const List<PocketCurrentAffairNewsCard> _keralaPscNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA • GOVERNANCE',
+      tag: 'KERALA â€¢ GOVERNANCE',
       dateLabel: 'This Week',
-      headline: 'കേരള ഡിജിറ്റൽ റീ-സർവേ "എന്റെ ഭൂമി" പോർട്ടൽ വിപുലീകരണം',
+      headline: 'à´•àµ‡à´°à´³ à´¡à´¿à´œà´¿à´±àµà´±àµ½ à´±àµ€-à´¸àµ¼à´µàµ‡ "à´Žà´¨àµà´±àµ† à´­àµ‚à´®à´¿" à´ªàµ‹àµ¼à´Ÿàµà´Ÿàµ½ à´µà´¿à´ªàµà´²àµ€à´•à´°à´£à´‚',
       body:
-          'ഭൂമി സംബന്ധമായ രേഖകളും റവന്യൂ സേവനങ്ങളും ഒറ്റ പ്ലാറ്റ്‌ഫോമിൽ ലഭ്യമാക്കുന്ന എന്റെ ഭൂമി പോർട്ടൽ കൂടുതൽ വില്ലേജുകളിലേക്ക് വ്യാപിപ്പിച്ചു.',
+          'à´­àµ‚à´®à´¿ à´¸à´‚à´¬à´¨àµà´§à´®à´¾à´¯ à´°àµ‡à´–à´•à´³àµà´‚ à´±à´µà´¨àµà´¯àµ‚ à´¸àµ‡à´µà´¨à´™àµà´™à´³àµà´‚ à´’à´±àµà´± à´ªàµà´²à´¾à´±àµà´±àµâ€Œà´«àµ‹à´®à´¿àµ½ à´²à´­àµà´¯à´®à´¾à´•àµà´•àµà´¨àµà´¨ à´Žà´¨àµà´±àµ† à´­àµ‚à´®à´¿ à´ªàµ‹àµ¼à´Ÿàµà´Ÿàµ½ à´•àµ‚à´Ÿàµà´¤àµ½ à´µà´¿à´²àµà´²àµ‡à´œàµà´•à´³à´¿à´²àµ‡à´•àµà´•àµ à´µàµà´¯à´¾à´ªà´¿à´ªàµà´ªà´¿à´šàµà´šàµ.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA • INFRASTRUCTURE',
+      tag: 'KERALA â€¢ INFRASTRUCTURE',
       dateLabel: 'This Week',
-      headline: 'വിഴിഞ്ഞം അന്താരാഷ്ട്ര തുറമുഖം: പുതിയ മദർഷിപ്പ് ബെർത്തിംഗ്',
+      headline: 'à´µà´¿à´´à´¿à´žàµà´žà´‚ à´…à´¨àµà´¤à´¾à´°à´¾à´·àµà´Ÿàµà´° à´¤àµà´±à´®àµà´–à´‚: à´ªàµà´¤à´¿à´¯ à´®à´¦àµ¼à´·à´¿à´ªàµà´ªàµ à´¬àµ†àµ¼à´¤àµà´¤à´¿à´‚à´—àµ',
       body:
-          'ദക്ഷിണേന്ത്യയിലെ പ്രമുഖ ട്രാൻസ്ഷിപ്പ്‌മെന്റ് ഹബ്ബായ വിഴിഞ്ഞം തുറമുഖത്ത് കണ്ടെയ്നർ നീക്കം പുതിയ നാഴികക്കല്ലിലേക്ക് കടന്നു.',
+          'à´¦à´•àµà´·à´¿à´£àµ‡à´¨àµà´¤àµà´¯à´¯à´¿à´²àµ† à´ªàµà´°à´®àµà´– à´Ÿàµà´°à´¾àµ»à´¸àµà´·à´¿à´ªàµà´ªàµâ€Œà´®àµ†à´¨àµà´±àµ à´¹à´¬àµà´¬à´¾à´¯ à´µà´¿à´´à´¿à´žàµà´žà´‚ à´¤àµà´±à´®àµà´–à´¤àµà´¤àµ à´•à´£àµà´Ÿàµ†à´¯àµà´¨àµ¼ à´¨àµ€à´•àµà´•à´‚ à´ªàµà´¤à´¿à´¯ à´¨à´¾à´´à´¿à´•à´•àµà´•à´²àµà´²à´¿à´²àµ‡à´•àµà´•àµ à´•à´Ÿà´¨àµà´¨àµ.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA • HEALTH & SOCIETY',
+      tag: 'KERALA â€¢ HEALTH & SOCIETY',
       dateLabel: 'This Week',
-      headline: 'സംസ്ഥാനത്ത് ജീവിതശൈലീ രോഗ നിയന്ത്രണ "ശൈലി" ക്യാമ്പയിൻ',
+      headline: 'à´¸à´‚à´¸àµà´¥à´¾à´¨à´¤àµà´¤àµ à´œàµ€à´µà´¿à´¤à´¶àµˆà´²àµ€ à´°àµ‹à´— à´¨à´¿à´¯à´¨àµà´¤àµà´°à´£ "à´¶àµˆà´²à´¿" à´•àµà´¯à´¾à´®àµà´ªà´¯à´¿àµ»',
       body:
-          'വാർഡുകൾ തോറും പ്രാഥമികാരോഗ്യ കേന്ദ്രങ്ങളുടെ നേതൃത്വത്തിൽ സൗജന്യ സ്ക്രീനിങ്ങും ബോധവത്കരണവും ശക്തമാക്കി.',
+          'à´µà´¾àµ¼à´¡àµà´•àµ¾ à´¤àµ‹à´±àµà´‚ à´ªàµà´°à´¾à´¥à´®à´¿à´•à´¾à´°àµ‹à´—àµà´¯ à´•àµ‡à´¨àµà´¦àµà´°à´™àµà´™à´³àµà´Ÿàµ† à´¨àµ‡à´¤àµƒà´¤àµà´µà´¤àµà´¤à´¿àµ½ à´¸àµ—à´œà´¨àµà´¯ à´¸àµà´•àµà´°àµ€à´¨à´¿à´™àµà´™àµà´‚ à´¬àµ‹à´§à´µà´¤àµà´•à´°à´£à´µàµà´‚ à´¶à´•àµà´¤à´®à´¾à´•àµà´•à´¿.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'NATIONAL • SCIENCE & SPACE',
+      tag: 'NATIONAL â€¢ SCIENCE & SPACE',
       dateLabel: 'This Week',
-      headline: 'ഐ.എസ്.ആർ.ഒ ഗഗൻയാൻ & സ്വകാര്യ ബഹിരാകാശ സ്റ്റാർട്ടപ്പുകൾ',
+      headline: 'à´.à´Žà´¸àµ.à´†àµ¼.à´’ à´—à´—àµ»à´¯à´¾àµ» & à´¸àµà´µà´•à´¾à´°àµà´¯ à´¬à´¹à´¿à´°à´¾à´•à´¾à´¶ à´¸àµà´±àµà´±à´¾àµ¼à´Ÿàµà´Ÿà´ªàµà´ªàµà´•àµ¾',
       body:
-          'ഇന്ത്യയുടെ മനുഷ്യനെ ബഹിരാകാശത്ത് എത്തിക്കുന്ന ഗഗൻയാൻ ദൗത്യത്തിന്റെ ക്രൂ മോഡ്യൂൾ സുരക്ഷാ പരിശോധനകൾ അടുത്ത ഘട്ടത്തിലേക്ക്.',
+          'à´‡à´¨àµà´¤àµà´¯à´¯àµà´Ÿàµ† à´®à´¨àµà´·àµà´¯à´¨àµ† à´¬à´¹à´¿à´°à´¾à´•à´¾à´¶à´¤àµà´¤àµ à´Žà´¤àµà´¤à´¿à´•àµà´•àµà´¨àµà´¨ à´—à´—àµ»à´¯à´¾àµ» à´¦àµ—à´¤àµà´¯à´¤àµà´¤à´¿à´¨àµà´±àµ† à´•àµà´°àµ‚ à´®àµ‹à´¡àµà´¯àµ‚àµ¾ à´¸àµà´°à´•àµà´·à´¾ à´ªà´°à´¿à´¶àµ‹à´§à´¨à´•àµ¾ à´…à´Ÿàµà´¤àµà´¤ à´˜à´Ÿàµà´Ÿà´¤àµà´¤à´¿à´²àµ‡à´•àµà´•àµ.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA • EDUCATION',
+      tag: 'KERALA â€¢ EDUCATION',
       dateLabel: 'This Week',
-      headline: 'സ്കൂളുകളിൽ എ.ഐ (AI) & റോബോട്ടിക്സ് ലാബുകൾ',
+      headline: 'à´¸àµà´•àµ‚à´³àµà´•à´³à´¿àµ½ à´Ž.à´ (AI) & à´±àµ‹à´¬àµ‹à´Ÿàµà´Ÿà´¿à´•àµà´¸àµ à´²à´¾à´¬àµà´•àµ¾',
       body:
-          'കേരളത്തിലെ പൊതുവിദ്യാലയങ്ങളിൽ ലിറ്റിൽ കൈറ്റ്സ് വഴി കൂടുതൽ എ.ഐ ലേണിംഗ് മൊഡ്യൂളുകൾ നടപ്പിലാക്കി തുടങ്ങി.',
+          'à´•àµ‡à´°à´³à´¤àµà´¤à´¿à´²àµ† à´ªàµŠà´¤àµà´µà´¿à´¦àµà´¯à´¾à´²à´¯à´™àµà´™à´³à´¿àµ½ à´²à´¿à´±àµà´±à´¿àµ½ à´•àµˆà´±àµà´±àµà´¸àµ à´µà´´à´¿ à´•àµ‚à´Ÿàµà´¤àµ½ à´Ž.à´ à´²àµ‡à´£à´¿à´‚à´—àµ à´®àµŠà´¡àµà´¯àµ‚à´³àµà´•àµ¾ à´¨à´Ÿà´ªàµà´ªà´¿à´²à´¾à´•àµà´•à´¿ à´¤àµà´Ÿà´™àµà´™à´¿.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ENVIRONMENT • KERALA',
+      tag: 'ENVIRONMENT â€¢ KERALA',
       dateLabel: 'This Week',
-      headline: 'പശ്ചിമഘട്ട സംരക്ഷണവും മഴക്കാല മുന്നൊരുക്കങ്ങളും',
+      headline: 'à´ªà´¶àµà´šà´¿à´®à´˜à´Ÿàµà´Ÿ à´¸à´‚à´°à´•àµà´·à´£à´µàµà´‚ à´®à´´à´•àµà´•à´¾à´² à´®àµà´¨àµà´¨àµŠà´°àµà´•àµà´•à´™àµà´™à´³àµà´‚',
       body:
-          'മണ്ണിടിച്ചിൽ സാധ്യതാ മേഖലകളിൽ ആധുനിക ഓട്ടോമാറ്റിക് വെതർ സ്റ്റേഷനുകൾ സ്ഥാപിച്ച് മുന്നറിയിപ്പ് സംവിധാനം നവീകരിച്ചു.',
+          'à´®à´£àµà´£à´¿à´Ÿà´¿à´šàµà´šà´¿àµ½ à´¸à´¾à´§àµà´¯à´¤à´¾ à´®àµ‡à´–à´²à´•à´³à´¿àµ½ à´†à´§àµà´¨à´¿à´• à´“à´Ÿàµà´Ÿàµ‹à´®à´¾à´±àµà´±à´¿à´•àµ à´µàµ†à´¤àµ¼ à´¸àµà´±àµà´±àµ‡à´·à´¨àµà´•àµ¾ à´¸àµà´¥à´¾à´ªà´¿à´šàµà´šàµ à´®àµà´¨àµà´¨à´±à´¿à´¯à´¿à´ªàµà´ªàµ à´¸à´‚à´µà´¿à´§à´¾à´¨à´‚ à´¨à´µàµ€à´•à´°à´¿à´šàµà´šàµ.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ECONOMY • INDIA',
+      tag: 'ECONOMY â€¢ INDIA',
       dateLabel: 'This Week',
-      headline: 'യു.പി.ഐ (UPI) ഡിജിറ്റൽ ഇടപാടുകളിൽ പുതിയ റെക്കോർഡ്',
+      headline: 'à´¯àµ.à´ªà´¿.à´ (UPI) à´¡à´¿à´œà´¿à´±àµà´±àµ½ à´‡à´Ÿà´ªà´¾à´Ÿàµà´•à´³à´¿àµ½ à´ªàµà´¤à´¿à´¯ à´±àµ†à´•àµà´•àµ‹àµ¼à´¡àµ',
       body:
-          'ചെറുകിട വ്യാപാര മേഖലയിലും ഗ്രാമീണ ബാങ്കിംഗിലും യു.പി.ഐ ഉപയോഗം പ്രതിമാസ റെക്കോർഡ് കടന്നു; വിദേശ രാജ്യങ്ങളിലേക്കും സേവനം വ്യാപിക്കുന്നു.',
+          'à´šàµ†à´±àµà´•à´¿à´Ÿ à´µàµà´¯à´¾à´ªà´¾à´° à´®àµ‡à´–à´²à´¯à´¿à´²àµà´‚ à´—àµà´°à´¾à´®àµ€à´£ à´¬à´¾à´™àµà´•à´¿à´‚à´—à´¿à´²àµà´‚ à´¯àµ.à´ªà´¿.à´ à´‰à´ªà´¯àµ‹à´—à´‚ à´ªàµà´°à´¤à´¿à´®à´¾à´¸ à´±àµ†à´•àµà´•àµ‹àµ¼à´¡àµ à´•à´Ÿà´¨àµà´¨àµ; à´µà´¿à´¦àµ‡à´¶ à´°à´¾à´œàµà´¯à´™àµà´™à´³à´¿à´²àµ‡à´•àµà´•àµà´‚ à´¸àµ‡à´µà´¨à´‚ à´µàµà´¯à´¾à´ªà´¿à´•àµà´•àµà´¨àµà´¨àµ.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SPORTS • KERALA',
+      tag: 'SPORTS â€¢ KERALA',
       dateLabel: 'This Week',
-      headline: 'സംസ്ഥാന കായിക മേഖലയിൽ പുതിയ സിന്തറ്റിക് ട്രാക്കുകൾ',
+      headline: 'à´¸à´‚à´¸àµà´¥à´¾à´¨ à´•à´¾à´¯à´¿à´• à´®àµ‡à´–à´²à´¯à´¿àµ½ à´ªàµà´¤à´¿à´¯ à´¸à´¿à´¨àµà´¤à´±àµà´±à´¿à´•àµ à´Ÿàµà´°à´¾à´•àµà´•àµà´•àµ¾',
       body:
-          'ജില്ലാ സ്റ്റേഡിയങ്ങളിൽ യുവ കായികതാരങ്ങൾക്ക് അന്താരാഷ്ട്ര നിലവാരമുള്ള പരിശീലന സൗകര്യങ്ങൾ ഒരുക്കുന്നു.',
+          'à´œà´¿à´²àµà´²à´¾ à´¸àµà´±àµà´±àµ‡à´¡à´¿à´¯à´™àµà´™à´³à´¿àµ½ à´¯àµà´µ à´•à´¾à´¯à´¿à´•à´¤à´¾à´°à´™àµà´™àµ¾à´•àµà´•àµ à´…à´¨àµà´¤à´¾à´°à´¾à´·àµà´Ÿàµà´° à´¨à´¿à´²à´µà´¾à´°à´®àµà´³àµà´³ à´ªà´°à´¿à´¶àµ€à´²à´¨ à´¸àµ—à´•à´°àµà´¯à´™àµà´™àµ¾ à´’à´°àµà´•àµà´•àµà´¨àµà´¨àµ.',
     ),
     PocketCurrentAffairNewsCard(
       tag: 'AWARDS & CULTURE',
       dateLabel: 'This Week',
-      headline: 'മലയാള സാഹിത്യ-ചലച്ചിത്ര അക്കാദമി പുരസ്കാര ചർച്ചകൾ',
+      headline: 'à´®à´²à´¯à´¾à´³ à´¸à´¾à´¹à´¿à´¤àµà´¯-à´šà´²à´šàµà´šà´¿à´¤àµà´° à´…à´•àµà´•à´¾à´¦à´®à´¿ à´ªàµà´°à´¸àµà´•à´¾à´° à´šàµ¼à´šàµà´šà´•àµ¾',
       body:
-          'പ്രാദേശിക ഭാഷാ സാഹിത്യവും ഡോക്യുമെന്ററി പ്രസ്ഥാനങ്ങളും പ്രോത്സാഹിപ്പിക്കുന്നതിന് പുതിയ ഫെലോഷിപ്പ് പദ്ധതികൾ പ്രഖ്യാപിച്ചു.',
+          'à´ªàµà´°à´¾à´¦àµ‡à´¶à´¿à´• à´­à´¾à´·à´¾ à´¸à´¾à´¹à´¿à´¤àµà´¯à´µàµà´‚ à´¡àµ‹à´•àµà´¯àµà´®àµ†à´¨àµà´±à´±à´¿ à´ªàµà´°à´¸àµà´¥à´¾à´¨à´™àµà´™à´³àµà´‚ à´ªàµà´°àµ‹à´¤àµà´¸à´¾à´¹à´¿à´ªàµà´ªà´¿à´•àµà´•àµà´¨àµà´¨à´¤à´¿à´¨àµ à´ªàµà´¤à´¿à´¯ à´«àµ†à´²àµ‹à´·à´¿à´ªàµà´ªàµ à´ªà´¦àµà´§à´¤à´¿à´•àµ¾ à´ªàµà´°à´–àµà´¯à´¾à´ªà´¿à´šàµà´šàµ.',
     ),
     PocketCurrentAffairNewsCard(
       tag: 'PUBLIC WELFARE',
       dateLabel: 'This Week',
-      headline: 'ഹരിത കർമ്മ സേന & സീറോ വേസ്റ്റ് ക്യാമ്പയിൻ',
+      headline: 'à´¹à´°à´¿à´¤ à´•àµ¼à´®àµà´® à´¸àµ‡à´¨ & à´¸àµ€à´±àµ‹ à´µàµ‡à´¸àµà´±àµà´±àµ à´•àµà´¯à´¾à´®àµà´ªà´¯à´¿àµ»',
       body:
-          'തദ്ദേശ സ്വയംഭരണ സ്ഥാപനങ്ങളുടെ സഹകരണത്തോടെ പ്ലാസ്റ്റിക് മാലിന്യ സംസ്കരണവും റീസൈക്ലിംഗ് യൂണിറ്റുകളും ശക്തിപ്പെടുത്തി.',
+          'à´¤à´¦àµà´¦àµ‡à´¶ à´¸àµà´µà´¯à´‚à´­à´°à´£ à´¸àµà´¥à´¾à´ªà´¨à´™àµà´™à´³àµà´Ÿàµ† à´¸à´¹à´•à´°à´£à´¤àµà´¤àµ‹à´Ÿàµ† à´ªàµà´²à´¾à´¸àµà´±àµà´±à´¿à´•àµ à´®à´¾à´²à´¿à´¨àµà´¯ à´¸à´‚à´¸àµà´•à´°à´£à´µàµà´‚ à´±àµ€à´¸àµˆà´•àµà´²à´¿à´‚à´—àµ à´¯àµ‚à´£à´¿à´±àµà´±àµà´•à´³àµà´‚ à´¶à´•àµà´¤à´¿à´ªàµà´ªàµ†à´Ÿàµà´¤àµà´¤à´¿.',
     ),
   ];
 
   static const List<PocketCurrentAffairNewsCard> _englishNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'GLOBAL • TECH',
+      tag: 'GLOBAL â€¢ TECH',
       dateLabel: 'This Week',
       headline: 'AI Assistants Are Transforming Everyday Workplace Skills',
       body:
           'Companies across the world are encouraging employees to upskill in prompt writing, clear communication, and problem solving.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'CAREER • WORK',
+      tag: 'CAREER â€¢ WORK',
       dateLabel: 'This Week',
       headline: 'Hybrid & Remote Teams Focus on Spoken English Clarity',
       body:
           'Global teams increasingly value concise, polite spoken English during short daily stand-up video calls.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SCIENCE • SPACE',
+      tag: 'SCIENCE â€¢ SPACE',
       dateLabel: 'This Week',
       headline: 'New Solar & Clean Energy Milestones Cross Global Records',
       body:
           'Renewable energy installations grew rapidly this year, lowering battery storage costs for homes and electric vehicles.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SOCIETY • HEALTH',
+      tag: 'SOCIETY â€¢ HEALTH',
       dateLabel: 'This Week',
       headline: 'Digital Detox & Mindful Screen Habits Gain Popularity',
       body:
           'Young professionals are replacing late-night scrolling with audio podcasts, walks, and 15-minute reading habits.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ECONOMY • FINTECH',
+      tag: 'ECONOMY â€¢ FINTECH',
       dateLabel: 'This Week',
       headline: 'Cross-Border Instant Payments Expand Across Asia & Europe',
       body:
@@ -320,7 +366,7 @@ class _PocketGroundCurrentAffairsCardsState
           'City planners are planting native shade trees along walkways to reduce street heat and improve air quality.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'CULTURE • MEDIA',
+      tag: 'CULTURE â€¢ MEDIA',
       dateLabel: 'This Week',
       headline: 'Audiobooks & Spoken Storytelling Reach Record Listeners',
       body:
@@ -410,12 +456,12 @@ class _PocketGroundCurrentAffairsCardsState
           ),
           child: Row(
             children: [
-              const Text('📰', style: TextStyle(fontSize: 16)),
+              const Text('ðŸ“°', style: TextStyle(fontSize: 16)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   widget.isPsc
-                      ? 'Weekly Current Affairs • Kerala & Society (10 Stories)'
+                      ? 'Weekly Current Affairs â€¢ Kerala & Society (10 Stories)'
                       : 'Weekly Current Affairs & World News (10 Stories)',
                   style: GoogleFonts.outfit(
                     color: Colors.white,
@@ -468,7 +514,7 @@ class _PocketGroundCurrentAffairsCardsState
                         ),
                       ),
                       child: Text(
-                        '${i + 1}/10 • ${card.tag}',
+                        '${i + 1}/10 â€¢ ${card.tag}',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFF6EE7B7),
                           fontSize: 9.5,
@@ -487,6 +533,31 @@ class _PocketGroundCurrentAffairsCardsState
                     ),
                   ],
                 ),
+                if (card.imageUrl != null && card.imageUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      card.imageUrl!,
+                      height: 128,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        height: 76,
+                        width: double.infinity,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF1E3A5F), Color(0xFF0F172A)],
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.newspaper_rounded,
+                            color: Color(0xFF38BDF8), size: 30),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 9),
                 Text(
                   card.headline,
@@ -612,7 +683,11 @@ class _PocketGroundHearingSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 🎧 Now Playing Hero Card
+        if (effectiveTrack == 'psc') ...[
+          const _PscManglishQaAudioPlayer(),
+          const SizedBox(height: 14),
+        ],
+        // ðŸŽ§ Now Playing Hero Card
         ValueListenableBuilder<PocketAudioTrack?>(
           valueListenable: _audio.currentTrackNotifier,
           builder: (context, activeTrack, _) {
@@ -658,8 +733,8 @@ class _PocketGroundHearingSectionState
                             ),
                             child: Text(
                               isPlaying
-                                  ? '🎧 PLAYING • BACKGROUND ON'
-                                  : '🎧 HEARING',
+                                  ? 'ðŸŽ§ PLAYING â€¢ BACKGROUND ON'
+                                  : 'ðŸŽ§ HEARING',
                               style: GoogleFonts.outfit(
                                 color: Colors.black,
                                 fontSize: 9.5,
@@ -787,7 +862,7 @@ class _PocketGroundHearingSectionState
         ),
         const SizedBox(height: 12),
 
-        // 📢 Banner Ad between Now Playing Hero and Category Filter Pills
+        // ðŸ“¢ Banner Ad between Now Playing Hero and Category Filter Pills
         const PocketBannerAdWidget(margin: EdgeInsets.only(bottom: 12)),
 
         // Category Filter Pills
@@ -901,7 +976,7 @@ class _PocketGroundHearingSectionState
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${track.category} • ${track.subtitle}',
+                                    '${track.category} â€¢ ${track.subtitle}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
@@ -935,6 +1010,557 @@ class _PocketGroundHearingSectionState
         ),
         const SizedBox(height: 90),
       ],
+    );
+  }
+}
+
+/// ðŸ§° Minimal Level-Gated PSC Tools + Growth & Accuracy % View (Tab 3)
+class PocketPscToolsVaultSection extends StatefulWidget {
+  final int currentDay;
+
+  const PocketPscToolsVaultSection({super.key, required this.currentDay});
+
+  @override
+  State<PocketPscToolsVaultSection> createState() =>
+      _PocketPscToolsVaultSectionState();
+}
+
+class _PocketPscToolsVaultSectionState
+    extends State<PocketPscToolsVaultSection> {
+  int _correct = 0;
+  int _wrong = 0;
+  int _percent = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccuracy();
+  }
+
+  Future<void> _loadAccuracy() async {
+    final s = await PocketPscAccuracyTracker.getStats();
+    if (!mounted) return;
+    setState(() {
+      _correct = s.correct;
+      _wrong = s.wrong;
+      _percent = s.percent;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tools = [
+      (
+        reqLevel: 1,
+        emoji: 'ðŸ“°',
+        title: 'Daily 5 Rapid Revision',
+        sub: '5 fresh Kerala/India Current Affairs flashcards',
+        color: const Color(0xFFA78BFA),
+        onTap: () => PscDailyCurrentAffairsPage.open(context),
+      ),
+      (
+        reqLevel: 2,
+        emoji: 'ðŸ““',
+        title: 'Mistake Vault',
+        sub: 'Re-practice wrong answers & master weak spots',
+        color: const Color(0xFFFBBF24),
+        onTap: () => PscMistakeVaultPage.open(context).then((_) => _loadAccuracy()),
+      ),
+      (
+        reqLevel: 3,
+        emoji: 'ðŸ“',
+        title: 'Negative Marking OMR (-0.33)',
+        sub: '20Q Timed PSC OMR Mock (+1 / -0.33 / 0 Skip)',
+        color: const Color(0xFF38BDF8),
+        onTap: () =>
+            PscNegativeOmrMockPage.open(context, questionCount: 20)
+                .then((_) => _loadAccuracy()),
+      ),
+      (
+        reqLevel: 5,
+        emoji: 'ðŸ”',
+        title: '21-Day PSC Memory Codes',
+        sub: 'Fast-recall shortcuts, dates & constitution codes',
+        color: const Color(0xFF34D399),
+        onTap: () => PocketPsc21DaySyllabusPage.open(context),
+      ),
+      (
+        reqLevel: 10,
+        emoji: 'ðŸ†',
+        title: '50Q Full OMR Sprint (-0.33)',
+        sub: 'Rank-maker 50-question exam simulation',
+        color: const Color(0xFFF472B6),
+        onTap: () =>
+            PscNegativeOmrMockPage.open(context, questionCount: 50)
+                .then((_) => _loadAccuracy()),
+      ),
+    ];
+
+    final total = _correct + _wrong;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // ðŸ“ˆ Minimal Growth & Accuracy Indicator
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: const Color(0xFF10B981).withValues(alpha: 0.55),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.trending_up_rounded,
+                      color: Color(0xFF34D399), size: 18),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Growth & Accuracy',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    total == 0 ? 'Start practicing!' : '$_percent%',
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF34D399),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: total == 0 ? 0.05 : (_percent / 100.0).clamp(0.0, 1.0),
+                  minHeight: 7,
+                  backgroundColor: Colors.white12,
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                total == 0
+                    ? 'Level ${widget.currentDay} â€¢ Accuracy updates with every right/wrong MCQ'
+                    : 'Level ${widget.currentDay} â€¢ âœ… $_correct Correct  â€¢  âŒ $_wrong Wrong',
+                style: GoogleFonts.inter(color: Colors.white60, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (final t in tools)
+          Builder(
+            builder: (context) {
+              final unlocked = widget.currentDay >= t.reqLevel;
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  if (unlocked) {
+                    t.onTap();
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'ðŸ”’ Unlocks automatically when you reach Level ${t.reqLevel}!',
+                          style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+                        ),
+                        backgroundColor: const Color(0xFF1E293B),
+                      ),
+                    );
+                  }
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: unlocked
+                        ? const Color(0xFF131C2E)
+                        : const Color(0xFF0D131F),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: unlocked
+                          ? t.color.withValues(alpha: 0.55)
+                          : Colors.white12,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: (unlocked ? t.color : Colors.white24)
+                              .withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          unlocked ? t.emoji : 'ðŸ”’',
+                          style: const TextStyle(fontSize: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t.title,
+                              style: GoogleFonts.outfit(
+                                color: unlocked ? Colors.white : Colors.white54,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              unlocked
+                                  ? t.sub
+                                  : 'ðŸ”’ Unlocks automatically at Level ${t.reqLevel}',
+                              style: GoogleFonts.inter(
+                                color: unlocked
+                                    ? Colors.white60
+                                    : const Color(0xFFFBBF24),
+                                fontSize: 11.5,
+                                fontWeight: unlocked
+                                    ? FontWeight.normal
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        unlocked
+                            ? Icons.chevron_right_rounded
+                            : Icons.lock_rounded,
+                        color: unlocked ? t.color : Colors.white30,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        const SizedBox(height: 90),
+      ],
+    );
+  }
+}
+
+/// ðŸŽ™ï¸ PSC Manglish Q&A Audio Podcast Mode (Question -> Pause -> Answer -> Next)
+class _PscManglishQaAudioPlayer extends StatefulWidget {
+  const _PscManglishQaAudioPlayer();
+
+  @override
+  State<_PscManglishQaAudioPlayer> createState() =>
+      _PscManglishQaAudioPlayerState();
+}
+
+class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
+  final FlutterTts _tts = FlutterTts();
+  int _idx = 0;
+  bool _isPlaying = false;
+  bool _isThinkingPause = false;
+  bool _showAnswerText = false;
+  double _rate = 0.42; // 0.34 Slow, 0.42 Normal, 0.54 Fast
+  int _sessionToken = 0;
+
+  static const List<({String q, String a, String mlQ, String mlA})> _qaList = [
+    (
+      q: 'Question 1: Keralathile ettavum neelam koodiya nadhi ethaanu?',
+      a: 'Answer: Periyar. Ithinu 244 kilometer neelam undu.',
+      mlQ: 'à´•àµ‡à´°à´³à´¤àµà´¤à´¿à´²àµ† à´à´±àµà´±à´µàµà´‚ à´¨àµ€à´³à´‚ à´•àµ‚à´Ÿà´¿à´¯ à´¨à´¦à´¿ à´à´¤à´¾à´£àµ?',
+      mlA: 'à´ªàµ†à´°à´¿à´¯à´¾àµ¼ (244 à´•à´¿.à´®àµ€)',
+    ),
+    (
+      q: 'Question 2: Indian Constitution-te Hridhayavum Aathmaavum ennu Dr B R Ambedkar visheshippicha Article ethaanu?',
+      a: 'Answer: Article 32. Right to Constitutional Remedies aanithu.',
+      mlQ: 'à´­à´°à´£à´˜à´Ÿà´¨à´¯àµà´Ÿàµ† à´¹àµƒà´¦à´¯à´µàµà´‚ à´†à´¤àµà´®à´¾à´µàµà´‚ à´Žà´¨àµà´¨àµ à´…à´‚à´¬àµ‡à´¦àµà´•àµ¼ à´µà´¿à´¶àµ‡à´·à´¿à´ªàµà´ªà´¿à´šàµà´š à´…à´¨àµà´šàµà´›àµ‡à´¦à´‚?',
+      mlA: 'Article 32',
+    ),
+    (
+      q: 'Question 3: Keralathile aadyathe Chief Minister aarayirunnu?',
+      a: 'Answer: E M S Namboodiripad. 1957 April 5-naanu adhikaram ettathu.',
+      mlQ: 'à´•àµ‡à´°à´³à´¤àµà´¤à´¿à´²àµ† à´†à´¦àµà´¯à´¤àµà´¤àµ† à´®àµà´–àµà´¯à´®à´¨àµà´¤àµà´°à´¿ à´†à´°à´¾à´¯à´¿à´°àµà´¨àµà´¨àµ?',
+      mlA: 'à´‡.à´Žà´‚.à´Žà´¸àµ. à´¨à´®àµà´ªàµ‚à´¤à´¿à´°à´¿à´ªàµà´ªà´¾à´Ÿàµ (1957)',
+    ),
+    (
+      q: 'Question 4: Sadhu Jana Paripalana Sangham sthapichathu aaraanu?',
+      a: 'Answer: Ayyankali. 1907-ilaanu sthapichathu.',
+      mlQ: 'à´¸à´¾à´§àµà´œà´¨ à´ªà´°à´¿à´ªà´¾à´²à´¨ à´¸à´‚à´˜à´‚ à´¸àµà´¥à´¾à´ªà´¿à´šàµà´šà´¤àµ à´†à´°à´¾à´£àµ?',
+      mlA: 'à´…à´¯àµà´¯à´™àµà´•à´¾à´³à´¿ (1907)',
+    ),
+    (
+      q: 'Question 5: Temple Entry Proclamation, athava Kshethrapraveshana Vilambaram nadanna varsham ethaanu?',
+      a: 'Answer: 1936 November 12. Sree Chithira Thirunal maharajavaanu purappeduvichathu.',
+      mlQ: 'à´•àµà´·àµ‡à´¤àµà´°à´ªàµà´°à´µàµ‡à´¶à´¨ à´µà´¿à´³à´‚à´¬à´°à´‚ à´ªàµà´±à´ªàµà´ªàµ†à´Ÿàµà´µà´¿à´šàµà´š à´µàµ¼à´·à´‚?',
+      mlA: '1936 à´¨à´µà´‚à´¬àµ¼ 12',
+    ),
+    (
+      q: 'Question 6: Votavakaasha praayam 21-il ninnu 18 aakki kuracha Constitutional Amendment ethaanu?',
+      a: 'Answer: 61st Amendment, 1988.',
+      mlQ: 'à´µàµ‹à´Ÿàµà´Ÿà´µà´•à´¾à´¶ à´ªàµà´°à´¾à´¯à´‚ 21-àµ½ à´¨à´¿à´¨àµà´¨àµ 18 à´†à´•àµà´•à´¿à´¯ à´­àµ‡à´¦à´—à´¤à´¿?',
+      mlA: '61-à´¾à´‚ à´­àµ‡à´¦à´—à´¤à´¿ (1988)',
+    ),
+    (
+      q: 'Question 7: Dakshina Ganga ennu ariyappedunna nadhi ethaanu?',
+      a: 'Answer: Godavari nadhi.',
+      mlQ: 'à´¦à´•àµà´·à´¿à´£ à´—à´‚à´— à´Žà´¨àµà´¨à´±à´¿à´¯à´ªàµà´ªàµ†à´Ÿàµà´¨àµà´¨ à´¨à´¦à´¿?',
+      mlA: 'à´—àµ‹à´¦à´¾à´µà´°à´¿',
+    ),
+    (
+      q: 'Question 8: Scurvy rogam undaakunnathu ethu vitamin-te kuravu kondanu?',
+      a: 'Answer: Vitamin C, athava Ascorbic Acid.',
+      mlQ: 'à´¸àµà´•àµ¼à´µà´¿ à´°àµ‹à´—à´¤àµà´¤à´¿à´¨àµ à´•à´¾à´°à´£à´®à´¾à´•àµà´¨àµà´¨ à´µà´¿à´±àµà´±à´¾à´®à´¿àµ» à´•àµà´±à´µàµ?',
+      mlA: 'à´µà´¿à´±àµà´±à´¾à´®à´¿àµ» C',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initTts();
+  }
+
+  Future<void> _initTts() async {
+    try {
+      await _tts.setLanguage('en-IN');
+      await _tts.setSpeechRate(_rate);
+      await _tts.awaitSpeakCompletion(true);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _sessionToken++;
+    _tts.stop();
+    super.dispose();
+  }
+
+  Future<void> _startLoop() async {
+    final token = ++_sessionToken;
+    setState(() => _isPlaying = true);
+    while (mounted && _isPlaying && token == _sessionToken) {
+      final item = _qaList[_idx];
+      if (mounted) {
+        setState(() {
+          _isThinkingPause = false;
+          _showAnswerText = false;
+        });
+      }
+      try {
+        await _tts.setLanguage('en-IN');
+        await _tts.setSpeechRate(_rate);
+        await _tts.speak(item.q);
+      } catch (_) {}
+
+      if (!mounted || !_isPlaying || token != _sessionToken) break;
+      setState(() => _isThinkingPause = true);
+      await Future.delayed(const Duration(milliseconds: 2400));
+
+      if (!mounted || !_isPlaying || token != _sessionToken) break;
+      setState(() {
+        _isThinkingPause = false;
+        _showAnswerText = true;
+      });
+      try {
+        await _tts.setSpeechRate(_rate);
+        await _tts.speak(item.a);
+      } catch (_) {}
+
+      if (!mounted || !_isPlaying || token != _sessionToken) break;
+      await Future.delayed(const Duration(milliseconds: 900));
+      if (!mounted || !_isPlaying || token != _sessionToken) break;
+      setState(() => _idx = (_idx + 1) % _qaList.length);
+    }
+  }
+
+  Future<void> _stopLoop() async {
+    _sessionToken++;
+    try {
+      await _tts.stop();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _isPlaying = false;
+        _isThinkingPause = false;
+      });
+    }
+  }
+
+  Future<void> _setRate(double r) async {
+    setState(() => _rate = r);
+    try {
+      await _tts.setSpeechRate(r);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = _qaList[_idx];
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1A2E22), Color(0xFF101914)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFF1DB954).withValues(alpha: 0.65),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.podcasts_rounded,
+                  color: Color(0xFF1DB954), size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'PSC Manglish Q&A Audio (${_idx + 1}/${_qaList.length})',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF1DB954),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              for (final (label, val) in [
+                ('0.75x', 0.34),
+                ('1x', 0.42),
+                ('1.25x', 0.54),
+              ])
+                GestureDetector(
+                  onTap: () => _setRate(val),
+                  child: Container(
+                    margin: const EdgeInsets.only(left: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: (_rate - val).abs() < 0.02
+                          ? const Color(0xFF1DB954)
+                          : Colors.white12,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      label,
+                      style: GoogleFonts.outfit(
+                        color: (_rate - val).abs() < 0.02
+                            ? Colors.black
+                            : Colors.white70,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            item.mlQ,
+            style: GoogleFonts.notoSansMalayalam(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            item.q,
+            style: GoogleFonts.inter(color: Colors.white60, fontSize: 11.5),
+          ),
+          if (_isThinkingPause) ...[
+            const SizedBox(height: 8),
+            Text(
+              'â³ Think... (Answer coming next)',
+              style: GoogleFonts.outfit(
+                  color: const Color(0xFFFBBF24),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700),
+            ),
+          ] else if (_showAnswerText || !_isPlaying) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF064E3B).withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'âœ… ${item.mlA}',
+                style: GoogleFonts.notoSansMalayalam(
+                    color: const Color(0xFFA7F3D0),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: () {
+                  final wasPlaying = _isPlaying;
+                  _stopLoop();
+                  setState(() {
+                    _idx = (_idx - 1 + _qaList.length) % _qaList.length;
+                    _showAnswerText = false;
+                  });
+                  if (wasPlaying) _startLoop();
+                },
+                icon: const Icon(Icons.skip_previous_rounded,
+                    color: Colors.white),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: _isPlaying ? _stopLoop : _startLoop,
+                icon: Icon(
+                    _isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                label: Text(_isPlaying ? 'Stop' : 'Play Manglish Q&A'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1DB954),
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                onPressed: () {
+                  final wasPlaying = _isPlaying;
+                  _stopLoop();
+                  setState(() {
+                    _idx = (_idx + 1) % _qaList.length;
+                    _showAnswerText = false;
+                  });
+                  if (wasPlaying) _startLoop();
+                },
+                icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

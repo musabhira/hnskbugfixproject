@@ -156,9 +156,11 @@ class _PscDay1KeralaHistoryFlamePageState
     if (isCorrect) {
       if (_vibrationEnabled) HapticFeedback.lightImpact();
       PocketGameSfx.instance.playSnapCorrect();
+      PocketPscAccuracyTracker.recordAttempt(isCorrect: true);
     } else {
       if (_vibrationEnabled) HapticFeedback.heavyImpact();
       PocketGameSfx.instance.playErrorBuzz();
+      PocketPscAccuracyTracker.recordAttempt(isCorrect: false);
       PscMistakeVaultService.recordMistake(q);
     }
   }

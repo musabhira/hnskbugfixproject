@@ -5701,6 +5701,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
           const SizedBox(height: 14),
           PocketTargetGroundTabBar(
             activeTab: _groundSectionTab,
+            showToolsTab: true,
             onTabChanged: (t) => setState(() => _groundSectionTab = t),
           ),
           if (_groundSectionTab == 1) ...[
@@ -5710,6 +5711,12 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
           if (_groundSectionTab == 2) ...[
             const SizedBox(height: 12),
             const PocketGroundHearingSection(isPsc: true),
+          ],
+          if (_groundSectionTab == 3) ...[
+            const SizedBox(height: 12),
+            PocketPscToolsVaultSection(
+              currentDay: _progress?.currentDay ?? 1,
+            ),
           ],
         ],
       ),

@@ -5,6 +5,33 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'psc_day1_kerala_history_data.dart';
 
+/// 📈 Tracks cumulative PSC MCQ accuracy (correct vs wrong) locally for the Growth bar.
+class PocketPscAccuracyTracker {
+  static const String _kCorrect = 'pm_psc_acc_correct';
+  static const String _kWrong = 'pm_psc_acc_wrong';
+
+  static Future<void> recordAttempt({required bool isCorrect}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = isCorrect ? _kCorrect : _kWrong;
+      await prefs.setInt(key, (prefs.getInt(key) ?? 0) + 1);
+    } catch (_) {}
+  }
+
+  static Future<({int correct, int wrong, int percent})> getStats() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final c = prefs.getInt(_kCorrect) ?? 0;
+      final w = prefs.getInt(_kWrong) ?? 0;
+      final total = c + w;
+      final pct = total == 0 ? 0 : ((c * 100) / total).round();
+      return (correct: c, wrong: w, percent: pct);
+    } catch (_) {
+      return (correct: 0, wrong: 0, percent: 0);
+    }
+  }
+}
+
 /// 📓 Persists wrong PSC MCQs answered by the user so they can revise
 /// and clear their weak questions anytime.
 class PscMistakeVaultService {

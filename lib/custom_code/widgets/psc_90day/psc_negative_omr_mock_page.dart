@@ -114,8 +114,12 @@ class _PscNegativeOmrMockPageState extends State<PscNegativeOmrMockPage> {
     HapticFeedback.heavyImpact();
     for (int i = 0; i < _questions.length; i++) {
       final ans = _answers[i];
-      if (ans != null && ans != _questions[i].correctIndex) {
-        await PscMistakeVaultService.recordMistake(_questions[i]);
+      if (ans != null) {
+        final ok = ans == _questions[i].correctIndex;
+        await PocketPscAccuracyTracker.recordAttempt(isCorrect: ok);
+        if (!ok) {
+          await PscMistakeVaultService.recordMistake(_questions[i]);
+        }
       }
     }
     if (!mounted) return;
