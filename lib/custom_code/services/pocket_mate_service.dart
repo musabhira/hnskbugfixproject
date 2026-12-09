@@ -988,12 +988,13 @@ class PocketMateService {
       '188d1b93-1d15-436e-b6ed-455d91ec8bd6';
 
   /// 🤝 Automatically makes every user mutual Mates with Master Admin (musabthonippadam@gmail.com)
-  /// and sends a one-time welcome message from PoketMates Team on signup/first login.
+  /// and sends the localized marketable welcome + community link message on signup/first login
+  /// and for all non-VIP users on update.
   static Future<void> ensureAdminMateAndWelcome(String uid) async {
     if (uid.isEmpty || uid == masterAdminUserId) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final doneKey = 'pm_admin_welcome_v1_$uid';
+      final doneKey = 'pm_admin_welcome_v2_$uid';
       if (prefs.getBool(doneKey) == true) return;
 
       // 1. Ensure mutual follows (Mates) with Master Admin
@@ -1023,7 +1024,14 @@ class PocketMateService {
         });
       }
 
-      // 2. Send one-time welcome message from PoketMates Team if no prior chat exists
+      // 2. Fetch user profile to check VIP status and language/phone for localized message
+      final userRow = await _supabase
+          .from('users')
+          .select('name, phone, native_language, is_premium')
+          .eq('id', uid)
+          .maybeSingle();
+
+      final isVip = userRow?['is_premium'] == true;
       final existingMsg = await _supabase
           .from('messages')
           .select('id')
@@ -1031,9 +1039,67 @@ class PocketMateService {
           .limit(1)
           .maybeSingle();
 
-      if (existingMsg == null) {
-        const welcomeText =
-            'Hello! Welcome to PoketMates! 👋✨ We are the PoketMates Team. Feel free to message us anytime if you have any doubts, feedback, or questions!\n\n✅ Join our official WhatsApp Community for daily updates:\nhttps://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
+      // Send mandatory welcome message if no prior chat exists (new user) OR user is non-VIP
+      if (existingMsg == null || !isVip) {
+        final rawPhone = userRow?['phone']?.toString().trim() ?? '';
+        final plainDigits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+        final nativeLang =
+            userRow?['native_language']?.toString().trim().toLowerCase() ?? '';
+        final isIndianPhone = rawPhone.startsWith('+91') ||
+            plainDigits.startsWith('91') ||
+            (plainDigits.length == 10 &&
+                RegExp(r'^[6-9]').hasMatch(plainDigits));
+        final userName =
+            (userRow?['name']?.toString().trim().isNotEmpty == true)
+                ? userRow!['name'].toString().trim()
+                : 'Friend';
+        final primarySubject =
+            prefs.getString('selected_learning_track')?.trim().isNotEmpty ==
+                    true
+                ? prefs.getString('selected_learning_track')!.trim()
+                : 'PoketMates';
+        const communityLink =
+            'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
+
+        final String welcomeText;
+        if (nativeLang.contains('tamil')) {
+          welcomeText =
+              'வணக்கம் $userName! 👋 PoketMates-க்கு வரவேற்கிறோம்! 🎉\n\n'
+              'உங்கள் $primarySubject பயிற்சிக்கான தினசரி அப்டேட்களும் டாஸ்க்குகளும் தொடர்ந்து கிடைக்கும். ஏதேனும் சந்தேகங்கள் (Doubts) இருந்தால் எப்போது வேண்டுமானாலும் கேட்கலாம்.\n\n'
+              '✅ அனைத்து அப்டேட்களையும் பெற எங்கள் அதிகாரப்பூர்வ WhatsApp கம்யூனிட்டியில் இணையுங்கள்:\n'
+              '$communityLink\n\n'
+              '🎁 $primarySubject இலவசமாக (Ads உடன்) கற்றுக்கொள்ளலாம். விளம்பரங்கள் இல்லாத VIP பிரீமியம் வெறும் ₹99 மட்டுமே! ✨';
+        } else if (nativeLang.contains('telugu')) {
+          welcomeText =
+              'నమస్కారం $userName! 👋 PoketMates కు స్వాగతం! 🎉\n\n'
+              'మీ $primarySubject అభ్యాసానికి ప్రతిరోజూ డైలీ అప్‌డేట్స్ మరియు టాస్క్‌లు లభిస్తాయి. ఏవైనా సందేహాలు (Doubts) ఉంటే ఎప్పుడైనా అడగవచ్చు.\n\n'
+              '✅ అన్ని అప్‌డేట్స్ పొందడానికి మా అధికారిక WhatsApp కమ్యూనిటీలో జాయిన్ అవ్వండి:\n'
+              '$communityLink\n\n'
+              '🎁 $primarySubject ను ఉచితంగా (Ads తో) నేర్చుకోవచ్చు. Ads లేని VIP ప్రీమియం కేవలం ₹99 మాత్రమే! ✨';
+        } else if (nativeLang.contains('hindi')) {
+          welcomeText =
+              'नमस्ते $userName! 👋 PoketMates में आपका स्वागत है! 🎉\n\n'
+              'आपको अपनी $primarySubject की तैयारी के लिए रोज़ाना डेली अपडेट्स और टास्क मिलेंगे। कोई भी सवाल (Doubts) हो तो आप कभी भी पूछ सकते हैं।\n\n'
+              '✅ सभी अपडेट्स पाने के लिए हमारे ऑफिशियल WhatsApp कम्युनिटी में जुड़ें:\n'
+              '$communityLink\n\n'
+              '🎁 आप $primarySubject को Ads के साथ मुफ्त में सीख सकते हैं, या सिर्फ ₹99 में Ad-Free VIP प्रीमियम ले सकते हैं! ✨';
+        } else if (nativeLang.contains('malayalam') ||
+            (!nativeLang.contains('english') && isIndianPhone)) {
+          welcomeText =
+              'നമസ്കാരം $userName! 👋 PoketMates-ലേക്ക് സ്വാഗതം! 🎉\n\n'
+              'നിങ്ങളുടെ $primarySubject പഠനത്തിന് എല്ലാ ദിവസവും ഡെയിലി അപ്‌ഡേറ്റ്സും ടാസ്ക്കുകളും ലഭിക്കുന്നതാണ്. എന്തെങ്കിലും സംശയങ്ങളോ (Doubts) സഹായമോ ആവശ്യമുണ്ടെങ്കിൽ ഇവിടെ ചോദിക്കാവുന്നതാണ്.\n\n'
+              '✅ എല്ലാ അപ്‌ഡേറ്റുകളും ലഭിക്കാൻ ഞങ്ങളുടെ ഒഫീഷ്യൽ WhatsApp കമ്മ്യൂണിറ്റിയിൽ ജോയിൻ ചെയ്യൂ:\n'
+              '$communityLink\n\n'
+              '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം. Ads ഇല്ലാതെ VIP പ്രീമിയം എടുക്കാൻ വെറും ₹99 നൽകിയാൽ മതി! ✨';
+        } else {
+          welcomeText =
+              'Hi $userName! 👋 Welcome to PoketMates! 🎉\n\n'
+              'You will receive daily updates and tasks for your $primarySubject learning journey. Feel free to ask any doubts or questions anytime!\n\n'
+              '✅ Join our official WhatsApp Community for all updates:\n'
+              '$communityLink\n\n'
+              '🎁 You can use $primarySubject for free with ads, or upgrade to Ad-Free VIP Premium for just ₹99! ✨';
+        }
+
         await _supabase.from('messages').insert({
           'sender_id': masterAdminUserId,
           'receiver_id': uid,
