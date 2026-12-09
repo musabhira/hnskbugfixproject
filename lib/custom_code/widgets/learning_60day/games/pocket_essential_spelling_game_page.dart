@@ -1576,69 +1576,75 @@ class _PocketEssentialSpellingPageState
                       child: child,
                     );
                   },
-                  child: RegExp(r'[\u0600-\u06FF]').hasMatch(currentWord.word)
-                      ? GestureDetector(
-                          onTap: _onBackspacePressed,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: double.infinity,
-                            constraints: const BoxConstraints(minHeight: 74),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0F172A)
-                                  .withValues(alpha: 0.75),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: _isAnswerCorrect == true
-                                    ? const Color(0xFF10B981)
-                                    : (_isAnswerCorrect == false
-                                        ? const Color(0xFFEF4444)
-                                        : currentWord.color),
-                                width: 2.2,
+                  child: RegExp(r'[\u0600-\u06FF\u0900-\u097F]')
+                          .hasMatch(currentWord.word)
+                      ? Builder(builder: (context) {
+                          final isArabic = RegExp(r'[\u0600-\u06FF]')
+                              .hasMatch(currentWord.word);
+                          final joined = _slots
+                              .whereType<LetterTileItem>()
+                              .map((t) => t.letter)
+                              .join('');
+                          return GestureDetector(
+                            onTap: _onBackspacePressed,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: double.infinity,
+                              constraints: const BoxConstraints(minHeight: 74),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F172A)
+                                    .withValues(alpha: 0.75),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: _isAnswerCorrect == true
+                                      ? const Color(0xFF10B981)
+                                      : (_isAnswerCorrect == false
+                                          ? const Color(0xFFEF4444)
+                                          : currentWord.color),
+                                  width: 2.2,
+                                ),
                               ),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Directionality(
-                                  textDirection: TextDirection.rtl,
-                                  child: Text(
-                                    _slots
-                                            .whereType<LetterTileItem>()
-                                            .map((t) => t.letter)
-                                            .join('')
-                                            .isEmpty
-                                        ? 'اكتب هنا...'
-                                        : _slots
-                                            .whereType<LetterTileItem>()
-                                            .map((t) => t.letter)
-                                            .join(''),
-                                    style: GoogleFonts.amiri(
-                                      color: _slots
-                                              .whereType<LetterTileItem>()
-                                              .isEmpty
-                                          ? Colors.white30
-                                          : Colors.white,
-                                      fontSize: 38,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.2,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Directionality(
+                                    textDirection: isArabic
+                                        ? TextDirection.rtl
+                                        : TextDirection.ltr,
+                                    child: Text(
+                                      joined.isEmpty
+                                          ? (isArabic
+                                              ? 'اكتب هنا...'
+                                              : 'यहाँ लिखें...')
+                                          : joined,
+                                      style: (isArabic
+                                              ? GoogleFonts.amiri
+                                              : GoogleFonts.notoSansDevanagari)(
+                                        color: joined.isEmpty
+                                            ? Colors.white30
+                                            : Colors.white,
+                                        fontSize: isArabic ? 38 : 34,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.2,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${_slots.whereType<LetterTileItem>().length} / ${_slots.length} letters',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white54,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${_slots.whereType<LetterTileItem>().length} / ${_slots.length} letters',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white54,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        )
+                          );
+                        })
                       : Wrap(
                     spacing: 10,
                     runSpacing: 10,

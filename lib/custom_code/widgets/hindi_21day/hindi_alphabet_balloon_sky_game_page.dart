@@ -315,9 +315,6 @@ class _HindiAlphabetBalloonSkyGamePageState
       balloon.isPopped = true;
       _poppedLetters.add(balloon.letter);
     });
-
-    // Speak phonetic English/Aranglish name (e.g. "अ", "Baa") so iOS & Android pronounce clearly
-    _speak(balloon.word);
   }
 
   /// Handles Child Tapping the Minimal Bottom Floating Mic Button
@@ -718,14 +715,28 @@ class _HindiAlphabetBalloonSkyGamePageState
               ),
             ],
           ),
-          child: Text(
-            'Speak "$targetPhrase"',
-            style: GoogleFonts.outfit(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                item.letter,
+                style: GoogleFonts.notoSansDevanagari(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Say "$targetPhrase"',
+                style: GoogleFonts.outfit(
+                  color: const Color(0xFFFFD700),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
