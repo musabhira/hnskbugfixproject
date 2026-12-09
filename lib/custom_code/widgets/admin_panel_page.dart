@@ -302,7 +302,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 31, vsync: this);
+    _tabController = TabController(length: 32, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1707,6 +1707,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.call_rounded, size: 16),
                         text: 'Audio Call 📞'),
+                    Tab(
+                        icon: Icon(Icons.auto_awesome_rounded, size: 16),
+                        text: 'Automation 🤖'),
                   ],
                 ),
               ),
@@ -1748,6 +1751,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const _AdminTutorialManagerTab(),
           const _AdminHubsAndVoicesTab(),
           const _AdminAudioCallControlTab(),
+          const _AdminAutomationControlTab(),
         ],
       ),
     ),
@@ -23546,6 +23550,582 @@ class _AdminHubsAndVoicesTabState extends State<_AdminHubsAndVoicesTab> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _AdminAutomationControlTab extends StatefulWidget {
+  const _AdminAutomationControlTab();
+
+  @override
+  State<_AdminAutomationControlTab> createState() =>
+      _AdminAutomationControlTabState();
+}
+
+class _AdminAutomationControlTabState
+    extends State<_AdminAutomationControlTab> {
+  final _supabase = Supabase.instance.client;
+  bool _loading = true;
+  bool _saving = false;
+  bool _broadcasting = false;
+  bool _sendingNotif = false;
+
+  bool _isEnabled = true;
+  bool _showVipButton = true;
+  bool _showCommunityButton = true;
+  String _broadcastStatus = '';
+
+  final _newUserCtrl = TextEditingController();
+  final _existingUserCtrl = TextEditingController();
+  final _imageUrlCtrl = TextEditingController();
+  final _communityUrlCtrl =
+      TextEditingController(text: PocketMateService.defaultCommunityUrl);
+  final _notifTitleCtrl = TextEditingController();
+  final _notifBodyCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConfig();
+  }
+
+  @override
+  void dispose() {
+    _newUserCtrl.dispose();
+    _existingUserCtrl.dispose();
+    _imageUrlCtrl.dispose();
+    _communityUrlCtrl.dispose();
+    _notifTitleCtrl.dispose();
+    _notifBodyCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadConfig() async {
+    try {
+      final row = await _supabase
+          .from('admin_automation_config')
+          .select('*')
+          .eq('id', 1)
+          .maybeSingle();
+      if (!mounted) return;
+      setState(() {
+        _isEnabled = row?['is_enabled'] != false;
+        _showVipButton = row?['show_vip_button'] != false;
+        _showCommunityButton = row?['show_community_button'] != false;
+        _newUserCtrl.text = row?['new_user_override']?.toString() ?? '';
+        _existingUserCtrl.text =
+            row?['existing_user_override']?.toString() ?? '';
+        _imageUrlCtrl.text = row?['image_url']?.toString() ?? '';
+        final cUrl = row?['community_url']?.toString().trim() ?? '';
+        if (cUrl.isNotEmpty) _communityUrlCtrl.text = cUrl;
+        _loading = false;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _saveConfig() async {
+    setState(() => _saving = true);
+    try {
+      await _supabase.from('admin_automation_config').upsert({
+        'id': 1,
+        'is_enabled': _isEnabled,
+        'show_vip_button': _showVipButton,
+        'show_community_button': _showCommunityButton,
+        'new_user_override': _newUserCtrl.text.trim(),
+        'existing_user_override': _existingUserCtrl.text.trim(),
+        'image_url': _imageUrlCtrl.text.trim(),
+        'community_url': _communityUrlCtrl.text.trim().isNotEmpty
+            ? _communityUrlCtrl.text.trim()
+            : PocketMateService.defaultCommunityUrl,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Automation settings saved!'),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error saving: $e'), backgroundColor: Colors.red),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _broadcastAutomationToAll() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF111827),
+        title: const Text('Send Automation Bubble to All Users?',
+            style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'This sends the configured automation chat bubble (with optional image & buttons) to all users immediately, excluding hira@gmail.com.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF25D366)),
+            child: const Text('Send Now',
+                style: TextStyle(color: Colors.black)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    setState(() {
+      _broadcasting = true;
+      _broadcastStatus = 'Loading users...';
+    });
+    try {
+      const reviewUid = 'bf63ed4e-552a-406d-a678-0c0c8edd3da3';
+      final profiles = await _supabase
+          .from('profile')
+          .select('user_id, name, phone_no, native_language')
+          .limit(3000);
+      final list = (profiles as List).where((p) {
+        final uid = p['user_id']?.toString() ?? '';
+        return uid.isNotEmpty &&
+            uid != PocketMateService.masterAdminUserId &&
+            uid != reviewUid;
+      }).toList();
+
+      final imageUrl = _imageUrlCtrl.text.trim();
+      final communityUrl = _communityUrlCtrl.text.trim().isNotEmpty
+          ? _communityUrlCtrl.text.trim()
+          : PocketMateService.defaultCommunityUrl;
+      final customOverride = _existingUserCtrl.text.trim();
+
+      int sent = 0;
+      final rows = <Map<String, dynamic>>[];
+      for (final p in list) {
+        final uid = p['user_id'].toString();
+        final userName = (p['name']?.toString().trim().isNotEmpty == true)
+            ? p['name'].toString().trim()
+            : 'Friend';
+        final rawPhone = p['phone_no']?.toString().trim() ?? '';
+        final plainDigits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+        final isIndian = rawPhone.startsWith('+91') ||
+            plainDigits.startsWith('91') ||
+            (plainDigits.length == 10 &&
+                RegExp(r'^[6-9]').hasMatch(plainDigits));
+        final nativeLang = p['native_language']?.toString() ?? '';
+        final msgText = PocketMateService.buildLocalizedAutomationMessage(
+          userName: userName,
+          nativeLang: nativeLang,
+          isIndianPhone: isIndian,
+          primarySubject: 'PoketMates',
+          isNewUser: false,
+          customOverride: customOverride,
+        );
+        rows.add({
+          'sender_id': PocketMateService.masterAdminUserId,
+          'receiver_id': uid,
+          'message_type': 'text',
+          'message_text': msgText,
+          'content': msgText,
+          if (imageUrl.isNotEmpty) 'file_url': imageUrl,
+          'metadata': {
+            'is_admin_community_welcome': true,
+            'community_url': communityUrl,
+            'is_new_user': false,
+            if (imageUrl.isNotEmpty) 'image_url': imageUrl,
+            'show_vip_button': _showVipButton,
+            'show_community_button': _showCommunityButton,
+          },
+          'is_read': false,
+        });
+      }
+
+      for (int i = 0; i < rows.length; i += 50) {
+        final chunk =
+            rows.sublist(i, (i + 50 > rows.length) ? rows.length : i + 50);
+        await _supabase.from('messages').insert(chunk);
+        sent += chunk.length;
+        if (mounted) {
+          setState(() =>
+              _broadcastStatus = 'Sent $sent / ${rows.length} users...');
+        }
+      }
+
+      if (mounted) {
+        setState(() => _broadcastStatus =
+            'Done! Sent automation bubble to $sent users.');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _broadcastStatus = 'Broadcast error: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _broadcasting = false);
+    }
+  }
+
+  Future<void> _sendNotificationToAll() async {
+    final title = _notifTitleCtrl.text.trim();
+    final body = _notifBodyCtrl.text.trim();
+    if (title.isEmpty || body.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter both Notification Title & Body')),
+      );
+      return;
+    }
+    setState(() => _sendingNotif = true);
+    try {
+      final profiles =
+          await _supabase.from('profile').select('user_id').limit(3000);
+      final uids = (profiles as List)
+          .map((p) => p['user_id']?.toString() ?? '')
+          .where((u) => u.isNotEmpty)
+          .toSet()
+          .toList();
+      final rows = uids
+          .map((uid) => {
+                'user_id': uid,
+                'sender_id': PocketMateService.masterAdminUserId,
+                'type': 'admin_announcement',
+                'title': title,
+                'message': body,
+                'is_read': false,
+              })
+          .toList();
+      for (int i = 0; i < rows.length; i += 100) {
+        final chunk =
+            rows.sublist(i, (i + 100 > rows.length) ? rows.length : i + 100);
+        await _supabase.from('notifications').insert(chunk);
+      }
+      if (!mounted) return;
+      _notifTitleCtrl.clear();
+      _notifBodyCtrl.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Notification sent to ${rows.length} users!'),
+          backgroundColor: const Color(0xFF10B981),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    } finally {
+      if (mounted) setState(() => _sendingNotif = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Center(
+          child: CircularProgressIndicator(color: Color(0xFFFFD600)));
+    }
+    final previewImg = _imageUrlCtrl.text.trim();
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF111827),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+                color: const Color(0xFF25D366).withValues(alpha: 0.4)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '🤖 Admin Chat Automation Control',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Control automatic Welcome (new users) & Welcome Back (existing users) bubbles. hira@gmail.com is always excluded.',
+                style:
+                    GoogleFonts.inter(color: Colors.white70, fontSize: 12.5),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: const Color(0xFF25D366),
+                title: const Text('Enable Auto Welcome & Welcome Back',
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                  _isEnabled
+                      ? 'ON: Automatically sends bubble on target page arrival'
+                      : 'OFF: Auto sending paused',
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+                value: _isEnabled,
+                onChanged: (v) => setState(() => _isEnabled = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: const Color(0xFFFFD600),
+                title: const Text("Show 'Just ₹99' Button in Bubble",
+                    style: TextStyle(color: Colors.white, fontSize: 14)),
+                value: _showVipButton,
+                onChanged: (v) => setState(() => _showVipButton = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: const Color(0xFF25D366),
+                title: const Text("Show 'Join Community' Button in Bubble",
+                    style: TextStyle(color: Colors.white, fontSize: 14)),
+                value: _showCommunityButton,
+                onChanged: (v) => setState(() => _showCommunityButton = v),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _newUserCtrl,
+                maxLines: 3,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'New User Welcome Override (optional)',
+                  hintText:
+                      'Leave blank to use auto-localized Welcome (ML/TA/TE/HI/EN). Use {name} and {track}.',
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  hintStyle:
+                      const TextStyle(color: Colors.white38, fontSize: 12),
+                  filled: true,
+                  fillColor: const Color(0xFF1F2937),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _existingUserCtrl,
+                maxLines: 3,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Existing User Welcome Back Override (optional)',
+                  hintText:
+                      'Leave blank to use auto-localized Welcome Back (ML/TA/TE/HI/EN).',
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  hintStyle:
+                      const TextStyle(color: Colors.white38, fontSize: 12),
+                  filled: true,
+                  fillColor: const Color(0xFF1F2937),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _imageUrlCtrl,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Optional Bubble Image URL',
+                  hintText: 'https://...',
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  hintStyle:
+                      const TextStyle(color: Colors.white38, fontSize: 12),
+                  filled: true,
+                  fillColor: const Color(0xFF1F2937),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              if (previewImg.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(
+                    previewImg,
+                    height: 110,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Text(
+                      'Invalid image URL',
+                      style: TextStyle(color: Colors.redAccent, fontSize: 12),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              TextField(
+                controller: _communityUrlCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'WhatsApp Community URL',
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  filled: true,
+                  fillColor: const Color(0xFF1F2937),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _saving ? null : _saveConfig,
+                      icon: const Icon(Icons.save_rounded, size: 18),
+                      label: Text(_saving ? 'Saving...' : 'Save Settings'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton(
+                    onPressed: () {
+                      _newUserCtrl.clear();
+                      _existingUserCtrl.clear();
+                      _imageUrlCtrl.clear();
+                      setState(() {});
+                    },
+                    child: const Text('Reset Text'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF111827),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+                color: const Color(0xFFFFD600).withValues(alpha: 0.4)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '🚀 One-Click Broadcast Automation to All Users',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Send the automation bubble (with optional image, Just ₹99 & Join Community buttons) to all users right now.',
+                style: GoogleFonts.inter(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed:
+                      _broadcasting ? null : _broadcastAutomationToAll,
+                  icon: const Icon(Icons.send_rounded),
+                  label: Text(_broadcasting
+                      ? 'Sending...'
+                      : 'Send Automation Bubble to All Users'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFD600),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                ),
+              ),
+              if (_broadcastStatus.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _broadcastStatus,
+                  style: const TextStyle(
+                      color: Color(0xFF34D399),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF111827),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '🔔 Send Notification to All Users',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _notifTitleCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Notification Title',
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  filled: true,
+                  fillColor: const Color(0xFF1F2937),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _notifBodyCtrl,
+                maxLines: 3,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Notification Message',
+                  labelStyle: const TextStyle(color: Colors.white70),
+                  filled: true,
+                  fillColor: const Color(0xFF1F2937),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _sendingNotif ? null : _sendNotificationToAll,
+                  icon: const Icon(Icons.notifications_active_rounded),
+                  label: Text(_sendingNotif
+                      ? 'Sending...'
+                      : 'Send Notification to All Users'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF38BDF8),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

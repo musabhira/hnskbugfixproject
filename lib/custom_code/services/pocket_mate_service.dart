@@ -990,8 +990,65 @@ class PocketMateService {
   static const String _appStoreReviewUid =
       'bf63ed4e-552a-406d-a678-0c0c8edd3da3';
 
+  static const String defaultCommunityUrl =
+      'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
+
+  static String buildLocalizedAutomationMessage({
+    required String userName,
+    required String nativeLang,
+    required bool isIndianPhone,
+    required String primarySubject,
+    required bool isNewUser,
+    String? customOverride,
+  }) {
+    if (customOverride != null && customOverride.trim().isNotEmpty) {
+      return customOverride
+          .trim()
+          .replaceAll('{name}', userName)
+          .replaceAll('{track}', primarySubject);
+    }
+    final lang = nativeLang.trim().toLowerCase();
+    if (lang.contains('tamil')) {
+      final greeting = isNewUser
+          ? 'வணக்கம் $userName! 👋 PoketMates-க்கு வரவேற்கிறோம்! 🎉'
+          : 'ஹலோ $userName! 👋 மீண்டும் வரவேற்கிறோம்! 😊';
+      return '$greeting\n\n'
+          'உங்கள் $primarySubject பயிற்சிக்கான தினசரி அப்டேட்களும் டாஸ்க்குகளும் தொடர்ந்து கிடைக்கும். ஏதேனும் சந்தேகங்கள் (Doubts) இருந்தால் எப்போது வேண்டுமானாலும் கேட்கலாம்.\n\n'
+          '🎁 $primarySubject இலவசமாக (Ads உடன்) கற்றுக்கொள்ளலாம். விளம்பரங்கள் இல்லாத VIP பிரீமியம் வெறும் ₹99 மட்டுமே! ✨';
+    } else if (lang.contains('telugu')) {
+      final greeting = isNewUser
+          ? 'నమస్కారం $userName! 👋 PoketMates కు స్వాగతం! 🎉'
+          : 'హలో $userName! 👋 మళ్ళీ స్వాగతం! 😊';
+      return '$greeting\n\n'
+          'మీ $primarySubject అభ్యాసానికి ప్రతిరోజూ డైలీ అప్‌డేట్స్ మరియు టాస్క్‌లు లభిస్తాయి. ఏవైనా సందేహాలు (Doubts) ఉంటే ఎప్పుడైనా అడగవచ్చు.\n\n'
+          '🎁 $primarySubject ను ఉచితంగా (Ads తో) నేర్చుకోవచ్చు. Ads లేని VIP ప్రీమియం కేవలం ₹99 మాత్రమే! ✨';
+    } else if (lang.contains('hindi')) {
+      final greeting = isNewUser
+          ? 'नमस्ते $userName! 👋 PoketMates में आपका स्वागत है! 🎉'
+          : 'हेलो $userName! 👋 वापस स्वागत है! 😊';
+      return '$greeting\n\n'
+          'आपको अपनी $primarySubject की तैयारी के लिए रोज़ाना डेली अपडेट्स और टास्क मिलेंगे। कोई भी सवाल (Doubts) हो तो आप कभी भी पूछ सकते हैं।\n\n'
+          '🎁 आप $primarySubject को Ads के साथ मुफ्त में सीख सकते हैं, या सिर्फ ₹99 में Ad-Free VIP प्रीमियम ले सकते हैं! ✨';
+    } else if (lang.contains('malayalam') ||
+        (!lang.contains('english') && isIndianPhone)) {
+      final greeting = isNewUser
+          ? 'നമസ്കാരം $userName! 👋 PoketMates-ലേക്ക് സ്വാഗതം! 🎉'
+          : 'ഹലോ $userName! 👋 വെൽക്കം ബാക്ക്! സുഖമല്ലേ? 😊';
+      return '$greeting\n\n'
+          'നിങ്ങളുടെ $primarySubject പഠനത്തിന് എല്ലാ ദിവസവും ഡെയിലി അപ്‌ഡേറ്റ്സും ടാസ്ക്കുകളും ലഭിക്കുന്നതാണ്. എന്തെങ്കിലും സംശയങ്ങളോ (Doubts) സഹായമോ ആവശ്യമുണ്ടെങ്കിൽ ഇവിടെ ചോദിക്കാവുന്നതാണ്.\n\n'
+          '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം. Ads ഇല്ലാതെ VIP പ്രീമിയം എടുക്കാൻ വെറും ₹99 നൽകിയാൽ മതി! ✨';
+    } else {
+      final greeting = isNewUser
+          ? 'Hi $userName! 👋 Welcome to PoketMates! 🎉'
+          : 'Hello $userName! 👋 Welcome back! How are you doing? 😊';
+      return '$greeting\n\n'
+          'You will receive daily updates and tasks for your $primarySubject learning journey. Feel free to ask any doubts or questions anytime!\n\n'
+          '🎁 You can use $primarySubject for free with ads, or upgrade to Ad-Free VIP Premium for just ₹99! ✨';
+    }
+  }
+
   /// 🤝 Automatically makes every user mutual Mates with Master Admin (musabthonippadam@gmail.com)
-  /// and sends the localized marketable welcome / check-in + community link bubble
+  /// and sends the localized marketable welcome / welcome-back + community link bubble
   /// on signup/first login and for all existing users on app update.
   static Future<void> ensureAdminMateAndWelcome(String uid) async {
     final currentEmail =
@@ -1004,6 +1061,18 @@ class PocketMateService {
       final prefs = await SharedPreferences.getInstance();
       final doneKey = 'pm_admin_welcome_v3_$uid';
       if (prefs.getBool(doneKey) == true) return;
+
+      // 0. Read Admin Automation Config from Supabase
+      Map<String, dynamic>? cfg;
+      try {
+        cfg = await _supabase
+            .from('admin_automation_config')
+            .select('*')
+            .eq('id', 1)
+            .maybeSingle();
+      } catch (_) {}
+
+      final isEnabled = cfg?['is_enabled'] != false;
 
       // 1. Ensure mutual follows (Mates) with Master Admin
       final existingUserToAdmin = await _supabase
@@ -1031,6 +1100,8 @@ class PocketMateService {
           'followed_id': uid,
         });
       }
+
+      if (!isEnabled) return;
 
       // 2. Fetch user profile to determine language/phone and new vs existing user
       final userRow = await _supabase
@@ -1068,47 +1139,29 @@ class PocketMateService {
           prefs.getString('selected_learning_track')?.trim().isNotEmpty == true
               ? prefs.getString('selected_learning_track')!.trim()
               : 'PoketMates';
-      const communityLink =
-          'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
 
-      final String welcomeText;
-      if (nativeLang.contains('tamil')) {
-        final greeting = isNewUser
-            ? 'வணக்கம் $userName! 👋 PoketMates-க்கு வரவேற்கிறோம்! 🎉'
-            : 'ஹலோ $userName! 👋 நலமா இருக்கீங்களா? 😊';
-        welcomeText = '$greeting\n\n'
-            'உங்கள் $primarySubject பயிற்சிக்கான தினசரி அப்டேட்களும் டாஸ்க்குகளும் தொடர்ந்து கிடைக்கும். ஏதேனும் சந்தேகங்கள் (Doubts) இருந்தால் எப்போது வேண்டுமானாலும் கேட்கலாம்.\n\n'
-            '🎁 $primarySubject இலவசமாக (Ads உடன்) கற்றுக்கொள்ளலாம். விளம்பரங்கள் இல்லாத VIP பிரீமியம் வெறும் ₹99 மட்டுமே! ✨';
-      } else if (nativeLang.contains('telugu')) {
-        final greeting = isNewUser
-            ? 'నమస్కారం $userName! 👋 PoketMates కు స్వాగతం! 🎉'
-            : 'హలో $userName! 👋 బాగున్నారా? 😊';
-        welcomeText = '$greeting\n\n'
-            'మీ $primarySubject అభ్యాసానికి ప్రతిరోజూ డైలీ అప్‌డేట్స్ మరియు టాస్క్‌లు లభిస్తాయి. ఏవైనా సందేహాలు (Doubts) ఉంటే ఎప్పుడైనా అడగవచ్చు.\n\n'
-            '🎁 $primarySubject ను ఉచితంగా (Ads తో) నేర్చుకోవచ్చు. Ads లేని VIP ప్రీమియం కేవలం ₹99 మాత్రమే! ✨';
-      } else if (nativeLang.contains('hindi')) {
-        final greeting = isNewUser
-            ? 'नमस्ते $userName! 👋 PoketMates में आपका स्वागत है! 🎉'
-            : 'हेलो $userName! 👋 कैसे हैं आप? 😊';
-        welcomeText = '$greeting\n\n'
-            'आपको अपनी $primarySubject की तैयारी के लिए रोज़ाना डेली अपडेट्स और टास्क मिलेंगे। कोई भी सवाल (Doubts) हो तो आप कभी भी पूछ सकते हैं।\n\n'
-            '🎁 आप $primarySubject को Ads के साथ मुफ्त में सीख सकते हैं, या सिर्फ ₹99 में Ad-Free VIP प्रीमियम ले सकते हैं! ✨';
-      } else if (nativeLang.contains('malayalam') ||
-          (!nativeLang.contains('english') && isIndianPhone)) {
-        final greeting = isNewUser
-            ? 'നമസ്കാരം $userName! 👋 PoketMates-ലേക്ക് സ്വാഗതം! 🎉'
-            : 'ഹലോ $userName! 👋 സുഖമല്ലേ? 😊';
-        welcomeText = '$greeting\n\n'
-            'നിങ്ങളുടെ $primarySubject പഠനത്തിന് എല്ലാ ദിവസവും ഡെയിലി അപ്‌ഡേറ്റ്സും ടാസ്ക്കുകളും ലഭിക്കുന്നതാണ്. എന്തെങ്കിലും സംശയങ്ങളോ (Doubts) സഹായമോ ആവശ്യമുണ്ടെങ്കിൽ ഇവിടെ ചോദിക്കാവുന്നതാണ്.\n\n'
-            '🎁 $primarySubject സൗജന്യമായി (Ads-ഓടെ) പഠിക്കാം. Ads ഇല്ലാതെ VIP പ്രീമിയം എടുക്കാൻ വെറും ₹99 നൽകിയാൽ മതി! ✨';
+      final communityLink =
+          (cfg?['community_url']?.toString().trim().isNotEmpty == true)
+              ? cfg!['community_url'].toString().trim()
+              : defaultCommunityUrl;
+      final imageUrl = cfg?['image_url']?.toString().trim() ?? '';
+      final showVipBtn = cfg?['show_vip_button'] != false;
+      final showCommunityBtn = cfg?['show_community_button'] != false;
+      final String? customOverride;
+      if (isNewUser) {
+        customOverride = cfg?['new_user_override']?.toString();
       } else {
-        final greeting = isNewUser
-            ? 'Hi $userName! 👋 Welcome to PoketMates! 🎉'
-            : 'Hello $userName! 👋 How are you doing? 😊';
-        welcomeText = '$greeting\n\n'
-            'You will receive daily updates and tasks for your $primarySubject learning journey. Feel free to ask any doubts or questions anytime!\n\n'
-            '🎁 You can use $primarySubject for free with ads, or upgrade to Ad-Free VIP Premium for just ₹99! ✨';
+        customOverride = cfg?['existing_user_override']?.toString();
       }
+
+      final welcomeText = buildLocalizedAutomationMessage(
+        userName: userName,
+        nativeLang: nativeLang,
+        isIndianPhone: isIndianPhone,
+        primarySubject: primarySubject,
+        isNewUser: isNewUser,
+        customOverride: customOverride,
+      );
 
       await _supabase.from('messages').insert({
         'sender_id': masterAdminUserId,
@@ -1116,10 +1169,14 @@ class PocketMateService {
         'message_type': 'text',
         'message_text': welcomeText,
         'content': welcomeText,
+        if (imageUrl.isNotEmpty) 'file_url': imageUrl,
         'metadata': {
           'is_admin_community_welcome': true,
           'community_url': communityLink,
           'is_new_user': isNewUser,
+          if (imageUrl.isNotEmpty) 'image_url': imageUrl,
+          'show_vip_button': showVipBtn,
+          'show_community_button': showCommunityBtn,
         },
         'is_read': false,
       });

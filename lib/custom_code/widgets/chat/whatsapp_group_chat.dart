@@ -9104,6 +9104,42 @@ Draft: "$draft"''';
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
+                                        if ((message.messageType ==
+                                                    'admin_community_welcome' ||
+                                                message.metadata?[
+                                                        'is_admin_community_welcome'] ==
+                                                    true) &&
+                                            ((message.fileUrl
+                                                        ?.trim()
+                                                        .isNotEmpty ==
+                                                    true) ||
+                                                (message.metadata?['image_url']
+                                                        ?.toString()
+                                                        .trim()
+                                                        .isNotEmpty ==
+                                                    true))) ...[
+                                          ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            child: Image.network(
+                                              (message.fileUrl
+                                                          ?.trim()
+                                                          .isNotEmpty ==
+                                                      true)
+                                                  ? message.fileUrl!.trim()
+                                                  : message
+                                                      .metadata!['image_url']
+                                                      .toString()
+                                                      .trim(),
+                                              width: double.infinity,
+                                              height: 160,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  const SizedBox.shrink(),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                        ],
                                         _buildLinkedMessageText(
                                           message.messageText!,
                                           baseStyle: GoogleFonts.inter(
@@ -9119,94 +9155,105 @@ Draft: "$draft"''';
                                             message.metadata?[
                                                     'is_admin_community_welcome'] ==
                                                 true) ...[
-                                          const SizedBox(height: 10),
-                                          SizedBox(
-                                            width: double.infinity,
-                                            child: ElevatedButton.icon(
-                                              onPressed: () {
-                                                HapticFeedback.lightImpact();
-                                                _showAdminVipConnectSheet(
-                                                    context);
-                                              },
-                                              icon: const Icon(
-                                                Icons.workspace_premium_rounded,
-                                                size: 18,
-                                              ),
-                                              label: Text(
-                                                'Just ₹99',
-                                                style: GoogleFonts.outfit(
-                                                  fontSize: 13.5,
-                                                  fontWeight: FontWeight.w800,
+                                          if (message.metadata?[
+                                                  'show_vip_button'] !=
+                                              false) ...[
+                                            const SizedBox(height: 10),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: ElevatedButton.icon(
+                                                onPressed: () {
+                                                  HapticFeedback.lightImpact();
+                                                  _showAdminVipConnectSheet(
+                                                      context);
+                                                },
+                                                icon: const Icon(
+                                                  Icons
+                                                      .workspace_premium_rounded,
+                                                  size: 18,
                                                 ),
-                                              ),
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor:
-                                                    const Color(0xFFFFD600),
-                                                foregroundColor:
-                                                    const Color(0xFF0B141A),
-                                                elevation: 0,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 14,
-                                                  vertical: 10,
+                                                label: Text(
+                                                  'Just ₹99',
+                                                  style: GoogleFonts.outfit(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
                                                 ),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          SizedBox(
-                                            width: double.infinity,
-                                            child: ElevatedButton.icon(
-                                              onPressed: () async {
-                                                HapticFeedback.lightImpact();
-                                                final rawUrl = message
-                                                        .metadata?[
-                                                            'community_url']
-                                                        ?.toString() ??
-                                                    'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
-                                                final uri =
-                                                    Uri.tryParse(rawUrl);
-                                                if (uri != null) {
-                                                  await launchUrl(
-                                                    uri,
-                                                    mode: LaunchMode
-                                                        .externalApplication,
-                                                  );
-                                                }
-                                              },
-                                              icon: const Icon(
-                                                Icons.groups_rounded,
-                                                size: 18,
-                                              ),
-                                              label: Text(
-                                                'Join Community',
-                                                style: GoogleFonts.outfit(
-                                                  fontSize: 13.5,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor:
-                                                    const Color(0xFF25D366),
-                                                foregroundColor:
-                                                    const Color(0xFF0B141A),
-                                                elevation: 0,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 14,
-                                                  vertical: 10,
-                                                ),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      const Color(0xFFFFD600),
+                                                  foregroundColor:
+                                                      const Color(0xFF0B141A),
+                                                  elevation: 0,
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 10,
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
+                                          ],
+                                          if (message.metadata?[
+                                                  'show_community_button'] !=
+                                              false) ...[
+                                            const SizedBox(height: 8),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: ElevatedButton.icon(
+                                                onPressed: () async {
+                                                  HapticFeedback.lightImpact();
+                                                  final rawUrl = message
+                                                          .metadata?[
+                                                              'community_url']
+                                                          ?.toString() ??
+                                                      'https://chat.whatsapp.com/HqRgqeHEQVm6LoZ7L8dO6r';
+                                                  final uri =
+                                                      Uri.tryParse(rawUrl);
+                                                  if (uri != null) {
+                                                    await launchUrl(
+                                                      uri,
+                                                      mode: LaunchMode
+                                                          .externalApplication,
+                                                    );
+                                                  }
+                                                },
+                                                icon: const Icon(
+                                                  Icons.groups_rounded,
+                                                  size: 18,
+                                                ),
+                                                label: Text(
+                                                  'Join Community',
+                                                  style: GoogleFonts.outfit(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      const Color(0xFF25D366),
+                                                  foregroundColor:
+                                                      const Color(0xFF0B141A),
+                                                  elevation: 0,
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 10,
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ],
                                         if (_loadingAnalysisMessageIds
                                             .contains(message.id))
@@ -12334,6 +12381,54 @@ Draft: "$draft"''';
                           const BoxConstraints(minWidth: 36, minHeight: 36),
                       icon: Icon(
                           _showEmojiPicker
+                              ? Icons.keyboard
+                              : Icons.emoji_emotions_outlined,
+                          color: inputIconColor),
+                      onPressed: () {
+                        safeSetState(
+                            () => _showEmojiPicker = !_showEmojiPicker);
+                        if (_showEmojiPicker) FocusScope.of(context).unfocus();
+                      },
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _messageController,
+                        focusNode: _focusNode,
+                        style: TextStyle(color: inputTextColor, fontSize: 14.5),
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) {
+                          if (_isEditing) {
+                            _submitEdit();
+                          } else {
+                            _handleSendAction();
+                          }
+                          FocusScope.of(context).unfocus();
+                        },
+                        decoration: InputDecoration(
+                          hintText: (_isEnglishHubGroup ||
+                                  widget.groupId.startsWith('p:'))
+                              ? 'Type in English only... 🇬🇧'
+                              : 'Type a message...',
+                          hintStyle:
+                              TextStyle(color: inputHintColor, fontSize: 14),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 8),
+                        ),
+                        minLines: 1,
+                        maxLines: 5,
+                      ),
+                    ),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _messageController,
+                      builder: (context, value, child) {
+                        if (!_isRecording && value.text.isEmpty) {
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (!_isEnglishHubGroup || _isCurrentUserAdmin)
+                                IconButton(
+                                  iconSize: 20,
                                   constraints: const BoxConstraints(
                                       minWidth: 32, minHeight: 36),
                                   padding: EdgeInsets.zero,
