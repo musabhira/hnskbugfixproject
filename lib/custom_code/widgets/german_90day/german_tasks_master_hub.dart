@@ -5577,6 +5577,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
           const SizedBox(height: 14),
           PocketTargetGroundTabBar(
             activeTab: _groundSectionTab,
+            showToolsTab: true,
             onTabChanged: (t) => setState(() => _groundSectionTab = t),
           ),
           if (_groundSectionTab == 1) ...[
@@ -5588,6 +5589,12 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
             const SizedBox(height: 12),
             const PocketGroundHearingSection(
                 isPsc: false, trackMode: 'german'),
+          ],
+          if (_groundSectionTab == 3) ...[
+            const SizedBox(height: 12),
+            PocketGermanToolsVaultSection(
+              currentDay: _progress?.currentDay ?? 1,
+            ),
           ],
         ],
       ),

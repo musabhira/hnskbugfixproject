@@ -8,11 +8,18 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_admob_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_audio_learning_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/arabic_harakat_practice_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/arabic_90day/arabic_vocab_and_sentence_pages.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_article_gender_game_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_article_sprint_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_pattern_phrase_builder_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/german_90day/german_reading_room_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_21day_memory_codes.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_current_affairs_50_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_daily_current_affairs_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_mistake_vault_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_negative_omr_mock_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PocketCurrentAffairNewsCard {
   final String tag;
@@ -685,8 +692,10 @@ class _PocketGroundHearingSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (effectiveTrack == 'psc') ...[
-          const _PscManglishQaAudioPlayer(),
+        if (effectiveTrack == 'psc' ||
+            effectiveTrack == 'german' ||
+            effectiveTrack == 'arabic') ...[
+          _PscManglishQaAudioPlayer(trackMode: effectiveTrack),
           const SizedBox(height: 14),
         ],
         // 🎧 Now Playing Hero Card
@@ -1300,9 +1309,365 @@ class _PocketPscToolsVaultSectionState
   }
 }
 
-/// 🎙️ PSC Manglish Q&A Audio Podcast Mode (Question -> Pause -> Answer -> Next)
+/// 🧰 Minimal Level-Gated German Tools + Accuracy View (Tab 3)
+class PocketGermanToolsVaultSection extends StatefulWidget {
+  final int currentDay;
+
+  const PocketGermanToolsVaultSection({super.key, required this.currentDay});
+
+  @override
+  State<PocketGermanToolsVaultSection> createState() =>
+      _PocketGermanToolsVaultSectionState();
+}
+
+class _PocketGermanToolsVaultSectionState
+    extends State<PocketGermanToolsVaultSection> {
+  int _correct = 0;
+  int _wrong = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _correct = prefs.getInt('pm_german_acc_correct') ?? 0;
+        _wrong = prefs.getInt('pm_german_acc_wrong') ?? 0;
+      });
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = _correct + _wrong;
+    final pct = total == 0 ? 0 : ((_correct * 100) / total).round();
+    final tools = [
+      (
+        req: 1,
+        emoji: '⚡',
+        title: 'der / die / das Article Sprint',
+        sub: '60s rapid gender article drill (with Skip)',
+        color: const Color(0xFF38BDF8),
+        onTap: () => GermanArticleSprintPage.open(context, day: widget.currentDay)
+            .then((_) => _load()),
+      ),
+      (
+        req: 2,
+        emoji: '🎯',
+        title: 'German Article Gender Lab',
+        sub: 'Nominative & Akkusativ article practice',
+        color: const Color(0xFFF472B6),
+        onTap: () =>
+            GermanArticleGenderGamePage.show(context, day: widget.currentDay),
+      ),
+      (
+        req: 3,
+        emoji: '🧩',
+        title: 'German Pattern Phrase Builder',
+        sub: 'Core German roots (Ich möchte, Wie viel...)',
+        color: const Color(0xFFFBBF24),
+        onTap: () =>
+            GermanPatternPhraseBuilderPage.show(context, day: widget.currentDay),
+      ),
+      (
+        req: 5,
+        emoji: '📖',
+        title: 'German Reading Room',
+        sub: 'Pure Deutsch stories with native guidance',
+        color: const Color(0xFF34D399),
+        onTap: () => GermanReadingRoomPage.show(context, day: widget.currentDay),
+      ),
+    ];
+
+    return _buildGenericToolsVault(
+      context: context,
+      currentDay: widget.currentDay,
+      title: 'German Growth & Accuracy',
+      correct: _correct,
+      wrong: _wrong,
+      pct: pct,
+      tools: tools,
+    );
+  }
+}
+
+/// 🧰 Minimal Level-Gated Arabic Tools + Accuracy View (Tab 3)
+class PocketArabicToolsVaultSection extends StatefulWidget {
+  final int currentDay;
+
+  const PocketArabicToolsVaultSection({super.key, required this.currentDay});
+
+  @override
+  State<PocketArabicToolsVaultSection> createState() =>
+      _PocketArabicToolsVaultSectionState();
+}
+
+class _PocketArabicToolsVaultSectionState
+    extends State<PocketArabicToolsVaultSection> {
+  int _correct = 0;
+  int _wrong = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _correct = prefs.getInt('pm_arabic_acc_correct') ?? 0;
+        _wrong = prefs.getInt('pm_arabic_acc_wrong') ?? 0;
+      });
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = _correct + _wrong;
+    final pct = total == 0 ? 0 : ((_correct * 100) / total).round();
+    final tools = [
+      (
+        req: 1,
+        emoji: '🔤',
+        title: 'Harakat & Reading Booster',
+        sub: 'Fatha / Kasra / Damma reading speed (with Skip)',
+        color: const Color(0xFF10B981),
+        onTap: () =>
+            ArabicHarakatPracticePage.open(context, day: widget.currentDay)
+                .then((_) => _load()),
+      ),
+      (
+        req: 2,
+        emoji: '📚',
+        title: 'Arabic Vocabulary Builder',
+        sub: 'Arabic + Aranglish + Meaning quiz',
+        color: const Color(0xFF38BDF8),
+        onTap: () =>
+            ArabicVocabBuilderPage.show(context, day: widget.currentDay),
+      ),
+      (
+        req: 3,
+        emoji: '🧩',
+        title: 'Arabic Sentence Builder',
+        sub: 'Build real spoken Arabic sentences',
+        color: const Color(0xFFFBBF24),
+        onTap: () =>
+            ArabicSentenceBuilderPage.show(context, day: widget.currentDay),
+      ),
+      (
+        req: 5,
+        emoji: '🎙️',
+        title: 'Gulf Spoken Practice',
+        sub: 'Slow Aranglish listening & speaking',
+        color: const Color(0xFFA78BFA),
+        onTap: () =>
+            ArabicSpokenPracticePage.show(context, day: widget.currentDay),
+      ),
+    ];
+
+    return _buildGenericToolsVault(
+      context: context,
+      currentDay: widget.currentDay,
+      title: 'Arabic Growth & Accuracy',
+      correct: _correct,
+      wrong: _wrong,
+      pct: pct,
+      tools: tools,
+    );
+  }
+}
+
+Widget _buildGenericToolsVault({
+  required BuildContext context,
+  required int currentDay,
+  required String title,
+  required int correct,
+  required int wrong,
+  required int pct,
+  required List<
+      ({
+        int req,
+        String emoji,
+        String title,
+        String sub,
+        Color color,
+        VoidCallback onTap
+      })> tools,
+}) {
+  final total = correct + wrong;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFF10B981).withValues(alpha: 0.55),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.trending_up_rounded,
+                    color: Color(0xFF34D399), size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  total == 0 ? 'Start practicing!' : '$pct%',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF34D399),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: total == 0 ? 0.05 : (pct / 100.0).clamp(0.0, 1.0),
+                minHeight: 7,
+                backgroundColor: Colors.white12,
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              total == 0
+                  ? 'Level $currentDay • Accuracy updates as you practice'
+                  : 'Level $currentDay • ✅ $correct Correct  •  ❌ $wrong Wrong',
+              style: GoogleFonts.inter(color: Colors.white60, fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      for (final t in tools)
+        Builder(builder: (context) {
+          final unlocked = currentDay >= t.req;
+          return GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              if (unlocked) {
+                t.onTap();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      '🔒 Unlocks automatically when you reach Level ${t.req}!',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+                    ),
+                    backgroundColor: const Color(0xFF1E293B),
+                  ),
+                );
+              }
+            },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: unlocked
+                    ? const Color(0xFF131C2E)
+                    : const Color(0xFF0D131F),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: unlocked
+                      ? t.color.withValues(alpha: 0.55)
+                      : Colors.white12,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: (unlocked ? t.color : Colors.white24)
+                          .withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      unlocked ? t.emoji : '🔒',
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.title,
+                          style: GoogleFonts.outfit(
+                            color: unlocked ? Colors.white : Colors.white54,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          unlocked
+                              ? t.sub
+                              : '🔒 Unlocks automatically at Level ${t.req}',
+                          style: GoogleFonts.inter(
+                            color: unlocked
+                                ? Colors.white60
+                                : const Color(0xFFFBBF24),
+                            fontSize: 11.5,
+                            fontWeight: unlocked
+                                ? FontWeight.normal
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    unlocked
+                        ? Icons.chevron_right_rounded
+                        : Icons.lock_rounded,
+                    color: unlocked ? t.color : Colors.white30,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      const SizedBox(height: 90),
+    ],
+  );
+}
+
+/// 🎙️ Podcast Q&A Audio Mode (PSC Manglish / German / Gulf Aranglish)
 class _PscManglishQaAudioPlayer extends StatefulWidget {
-  const _PscManglishQaAudioPlayer();
+  final String trackMode;
+
+  const _PscManglishQaAudioPlayer({this.trackMode = 'psc'});
 
   @override
   State<_PscManglishQaAudioPlayer> createState() =>
@@ -1317,6 +1682,68 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
   bool _showAnswerText = false;
   double _rate = 0.42; // 0.34 Slow, 0.42 Normal, 0.54 Fast
   int _sessionToken = 0;
+
+  List<({String q, String a, String mlQ, String mlA})> get _activeQaList {
+    if (widget.trackMode == 'german') return _germanQaList;
+    if (widget.trackMode == 'arabic') return _arabicQaList;
+    return _qaList;
+  }
+
+  static const List<({String q, String a, String mlQ, String mlA})>
+      _germanQaList = [
+    (
+      q: 'Guten Morgen! Wie geht es Ihnen?',
+      a: 'Meaning: Good morning, how are you? Reply: Danke, mir geht es gut!',
+      mlQ: 'Guten Morgen! Wie geht es Ihnen?',
+      mlA: 'സുപ്രഭാതം! സുഖമാണോ? → നന്ദി, സുഖമാണ്!',
+    ),
+    (
+      q: 'Ich möchte bitte einen Kaffee bestellen.',
+      a: 'Meaning: I would like to order a coffee, please.',
+      mlQ: 'Ich möchte bitte einen Kaffee bestellen.',
+      mlA: 'എനിക്ക് ഒരു കാപ്പി ഓർഡർ ചെയ്യണം.',
+    ),
+    (
+      q: 'Wo ist der Bahnhof, bitte?',
+      a: 'Meaning: Where is the train station, please? Reply: Geradeaus und links.',
+      mlQ: 'Wo ist der Bahnhof, bitte?',
+      mlA: 'റെയിൽവേ സ്റ്റേഷൻ എവിടെയാണ്? → നേരെ പോയി ഇടത്തോട്ട്.',
+    ),
+    (
+      q: 'Ich arbeite als Krankenschwester in Deutschland.',
+      a: 'Meaning: I work as a nurse in Germany.',
+      mlQ: 'Ich arbeite als Krankenschwester in Deutschland.',
+      mlA: 'ഞാൻ ജർമ്മനിയിൽ നഴ്സായി ജോലി ചെയ്യുന്നു.',
+    ),
+  ];
+
+  static const List<({String q, String a, String mlQ, String mlA})>
+      _arabicQaList = [
+    (
+      q: 'Marhaban! Kaifa haaluka al-yawm?',
+      a: 'Meaning: Hello, how are you today? Reply: Ana bikhair, Alhamdulillah!',
+      mlQ: 'مَرْحَبًا! كَيْفَ حَالُكَ اليَوْم؟ (Marhaban! Kaifa haaluk?)',
+      mlA: 'ഹലോ! ഇന്ന് സുഖമാണോ? → അൽഹംദുലില്ലാഹ്, സുഖമാണ്!',
+    ),
+    (
+      q: 'Min fadlika, bikam haadhaa?',
+      a: 'Meaning: Excuse me, how much is this? Useful in every Gulf shop.',
+      mlQ: 'مِنْ فَضْلِكَ، بِكَمْ هٰذَا؟ (Min fadlika, bikam haadha?)',
+      mlA: 'ദയവായി, ഇതിന് എത്ര വിലയാണ്?',
+    ),
+    (
+      q: 'Ureedu maaan baaridan min fadlika.',
+      a: 'Meaning: I want cold water, please.',
+      mlQ: 'أُرِيدُ مَاءً بَارِدًا مِنْ فَضْلِكَ (Ureedu maa\'an baaridan)',
+      mlA: 'എനിക്ക് തണുത്ത വെള്ളം വേണം, ദയവായി.',
+    ),
+    (
+      q: 'Ayna al-matar min fadlika?',
+      a: 'Meaning: Where is the airport, please?',
+      mlQ: 'أَيْنَ المَطَارُ مِنْ فَضْلِكَ؟ (Ayna al-matar?)',
+      mlA: 'എയർപോർട്ട് എവിടെയാണ്?',
+    ),
+  ];
 
   static const List<({String q, String a, String mlQ, String mlA})> _qaList = [
     (
@@ -1418,7 +1845,8 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
     if (!mounted || token != _sessionToken) return;
     setState(() => _isPlaying = true);
     while (mounted && _isPlaying && token == _sessionToken) {
-      final item = _qaList[_idx];
+      final list = _activeQaList;
+      final item = list[_idx % list.length];
       if (mounted) {
         setState(() {
           _isThinkingPause = false;
@@ -1441,7 +1869,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
       if (!mounted || !_isPlaying || token != _sessionToken) break;
       await Future.delayed(const Duration(milliseconds: 900));
       if (!mounted || !_isPlaying || token != _sessionToken) break;
-      setState(() => _idx = (_idx + 1) % _qaList.length);
+      setState(() => _idx = (_idx + 1) % _activeQaList.length);
     }
   }
 
@@ -1467,7 +1895,13 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    final item = _qaList[_idx];
+    final list = _activeQaList;
+    final item = list[_idx % list.length];
+    final headerTitle = widget.trackMode == 'german'
+        ? 'German Slow Audio (${_idx + 1}/${list.length})'
+        : (widget.trackMode == 'arabic'
+            ? 'Gulf Aranglish Audio (${_idx + 1}/${list.length})'
+            : 'PSC Manglish Q&A Audio (${_idx + 1}/${list.length})');
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
@@ -1491,7 +1925,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'PSC Manglish Q&A Audio (${_idx + 1}/${_qaList.length})',
+                  headerTitle,
                   style: GoogleFonts.outfit(
                     color: const Color(0xFF1DB954),
                     fontWeight: FontWeight.w900,
@@ -1579,7 +2013,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
                   final wasPlaying = _isPlaying;
                   _stopLoop();
                   setState(() {
-                    _idx = (_idx - 1 + _qaList.length) % _qaList.length;
+                    _idx = (_idx - 1 + list.length) % list.length;
                     _showAnswerText = false;
                   });
                   if (wasPlaying) _startLoop();
@@ -1592,7 +2026,13 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
                 onPressed: _isPlaying ? _stopLoop : _startLoop,
                 icon: Icon(
                     _isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                label: Text(_isPlaying ? 'Stop' : 'Play Manglish Q&A'),
+                label: Text(_isPlaying
+                    ? 'Stop'
+                    : (widget.trackMode == 'german'
+                        ? 'Play German Audio'
+                        : (widget.trackMode == 'arabic'
+                            ? 'Play Aranglish Audio'
+                            : 'Play Manglish Q&A'))),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF1DB954),
                   foregroundColor: Colors.black,
@@ -1606,7 +2046,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
                   final wasPlaying = _isPlaying;
                   _stopLoop();
                   setState(() {
-                    _idx = (_idx + 1) % _qaList.length;
+                    _idx = (_idx + 1) % list.length;
                     _showAnswerText = false;
                   });
                   if (wasPlaying) _startLoop();

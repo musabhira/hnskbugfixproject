@@ -91,6 +91,10 @@ import 'curriculum_data/german_days31_to_35_english_ui_data.dart';
 import 'curriculum_data/german_days36_to_40_english_ui_data.dart';
 import 'curriculum_data/german_days41_to_45_english_ui_data.dart';
 import 'curriculum_data/german_days46_to_50_english_ui_data.dart';
+import 'curriculum_data/german_days51_to_60_english_ui_data.dart';
+import 'curriculum_data/german_days61_to_70_english_ui_data.dart';
+import 'curriculum_data/german_days71_to_80_english_ui_data.dart';
+import 'curriculum_data/german_days81_to_90_english_ui_data.dart';
 
 /// 🏔️ Dedicated Open-World Level Adventure Page (Light Mode Hill-Climb Adventure!)
 ///
@@ -299,7 +303,7 @@ class _GermanDayOpenWorldAdventurePageState
   bool _isPageBgmMuted = false;
   bool _initialGlobalMuteState = false;
   int get _totalSteps =>
-      widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 50) ? 14 : 20);
+      widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 90) ? 14 : 20);
 
   GermanDayUiBundle? _getGermanBundleForDay(int day) =>
       (day == 2 ? GermanDay2EnglishUiData.bundle : null) ??
@@ -313,7 +317,11 @@ class _GermanDayOpenWorldAdventurePageState
       GermanDays31To35EnglishUiData.forDay(day) ??
       GermanDays36To40EnglishUiData.forDay(day) ??
       GermanDays41To45EnglishUiData.forDay(day) ??
-      GermanDays46To50EnglishUiData.forDay(day);
+      GermanDays46To50EnglishUiData.forDay(day) ??
+      GermanDays51To60EnglishUiData.forDay(day) ??
+      GermanDays61To70EnglishUiData.forDay(day) ??
+      GermanDays71To80EnglishUiData.forDay(day) ??
+      GermanDays81To90EnglishUiData.forDay(day);
 
   /// Exact coordinate of milestone step on the mountain slope (Steps 1 to 20)
   static Offset getStepPosition(int stepIndex, {int totalSteps = 20}) {
