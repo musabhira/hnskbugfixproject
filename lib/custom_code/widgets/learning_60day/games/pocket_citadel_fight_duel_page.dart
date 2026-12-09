@@ -223,18 +223,31 @@ List<_Q> _buildQuestions(int count, int seed, {String? attackMode}) {
     pool.shuffle(r);
     for (final item in pool) {
       if (out.length >= count) break;
-      if (usedPrompts.contains(item.prompt)) continue;
-      usedPrompts.add(item.prompt);
-      final opts = <String>{item.answer, ...item.options}.toList()..shuffle(r);
-      final ansIdx = opts.indexOf(item.answer);
+      final promptText = item.prompt.trim();
+      final answerText = item.answer.trim();
+      if (promptText.isEmpty ||
+          answerText.isEmpty ||
+          usedPrompts.contains(promptText)) {
+        continue;
+      }
+      final distractors = item.options
+          .map((o) => o.trim())
+          .where((o) => o.isNotEmpty && o != answerText)
+          .toSet()
+          .toList()
+        ..shuffle(r);
+      if (distractors.length < 3) continue;
+      usedPrompts.add(promptText);
+      final opts = <String>[answerText, ...distractors.take(3)]..shuffle(r);
+      final ansIdx = opts.indexOf(answerText);
       if (ansIdx < 0) continue;
       out.add(_Q(
         type: _GameType.vocab,
-        prompt: item.prompt,
+        prompt: promptText,
         sub: '🏛️ Kerala PSC • ${item.title}',
-        options: opts.take(4).toList(),
+        options: opts,
         answerIndex: ansIdx,
-        answer: item.answer,
+        answer: answerText,
         par: 7.0,
       ));
     }
@@ -1203,6 +1216,7 @@ class _ChoiceGameState extends State<_ChoiceGame> {
 
   Widget _opt(int i) {
     final q = widget.q;
+    if (i >= q.options.length) return const SizedBox.shrink();
     var fill = _kPanel;
     var border = _kPanel2;
     if (_picked != null) {
@@ -1266,13 +1280,15 @@ class _ChoiceGameState extends State<_ChoiceGame> {
   Widget build(BuildContext context) {
     final q = widget.q;
     final isVocab = q.type == _GameType.vocab;
-    return Padding(
+    final promptSize =
+        isVocab ? (q.prompt.length > 28 ? 16.5 : 24.0) : 18.0;
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(children: [
         _gameHeader(q.type, q.sub),
         const SizedBox(height: 8),
         _promptCard(q.prompt,
-            size: isVocab ? 28 : 18,
+            size: promptSize,
             extra: q.type == _GameType.tense ? _timeline(q.zone) : null),
         const SizedBox(height: 12),
         Row(children: [
