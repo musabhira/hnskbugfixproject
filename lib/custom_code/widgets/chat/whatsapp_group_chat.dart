@@ -1010,12 +1010,15 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   void _scheduleHubAdminIdleEngagement() {
     _hubAdminIdleEngagementTimer?.cancel();
     _hubAdminIdleEngagementTimer =
-        Timer.periodic(const Duration(minutes: 4), (_) {
+        Timer.periodic(const Duration(seconds: 20), (_) {
       if (mounted) {
         _checkAndSendHubAdminIdleLesson();
+        if (AdminAuthService.isCurrentMasterAdmin()) {
+          EnglishHubLevelGroupService.triggerBackgroundAllHubsAdminAutomation();
+        }
       }
     });
-    Future.delayed(const Duration(seconds: 4), () {
+    Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
         _checkAndSendHubAdminIdleLesson();
         if (AdminAuthService.isCurrentMasterAdmin()) {
@@ -1031,27 +1034,14 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         return;
       }
 
-      final msgState = ref.read(chatMessagesProvider(_currentGroupId));
-      final msgs = msgState.asData?.value ?? [];
       if (!_isHubAdminAutomationEnabled) return;
-      final nonRobotMsgs = msgs
-          .where((m) =>
-              m.metadata?['is_robot'] != true &&
-              !PocketRobotService.isRobotId(m.senderId))
-          .toList();
-      if (nonRobotMsgs.isNotEmpty) {
-        final latest = nonRobotMsgs.first.createdAt;
-        if (DateTime.now().difference(latest).inMinutes < 15) {
-          return; // Admin or human was active recently
-        }
-      }
 
       final prefs = await SharedPreferences.getInstance();
       final lastKey = 'hub_admin_idle_last_ts_$_currentGroupId';
       final lastIdxKey = 'hub_admin_idle_idx_$_currentGroupId';
       final lastMs = prefs.getInt(lastKey) ?? 0;
       final nowMs = DateTime.now().millisecondsSinceEpoch;
-      if (nowMs - lastMs < const Duration(minutes: 30).inMilliseconds) {
+      if (nowMs - lastMs < const Duration(seconds: 15).inMilliseconds) {
         return;
       }
 
@@ -1060,16 +1050,18 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       await prefs.setInt(lastIdxKey, idx + 1);
 
       final track = _resolveHubTrackLabel();
-      final dayOf30 =
-          ((DateTime.now().difference(DateTime(2026, 1, 1)).inDays + idx) %
-                  30) +
-              1;
-      final lesson = _getHubAdmin30DayLesson(track, dayOf30);
+      final lessons = _getHubAdminIdleLessons(track);
+      final slot = (idx % lessons.length) + 1;
+      final lesson = _getHubAdmin30DayLesson(track, slot);
 
       await _postAdminHubAutomationMessage(
         content: lesson,
-        type: 'idle_grammar_phrase_day_$dayOf30',
+        type: 'idle_grammar_phrase_day_$slot',
       );
+
+      // Auto-trim hub messages in background once total reaches 500+
+      await EnglishHubLevelGroupService.trimHubMessagesIfOverLimit(
+          _currentGroupId);
     } catch (_) {}
   }
 
@@ -12275,6 +12267,17 @@ Draft: "$draft"''';
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: const BoxDecoration(
+            color: Color(0xFF0A0F14),
+            border: Border(top: BorderSide(color: Colors.white12)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('📢', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
                   'Announcement • Only Admin can send messages',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.outfit(

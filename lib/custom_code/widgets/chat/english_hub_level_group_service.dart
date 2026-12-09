@@ -1267,10 +1267,37 @@ class EnglishHubLevelGroupService {
 
   /// ⚡ Background sweep across ALL 5 Community Hubs (English, Arabic, German, PSC, Hindi)
   /// so Admin automated lessons & Q&As keep every hub active without needing to visit each manually.
+  static Future<void> trimHubMessagesIfOverLimit(String groupId,
+      {int maxMessages = 500, int keepNewest = 200}) async {
+    if (groupId.isEmpty) return;
+    try {
+      final rows = await _supabase
+          .from('group_messages')
+          .select('id, created_at')
+          .eq('group_id', groupId)
+          .order('created_at', ascending: false)
+          .limit(maxMessages + 50);
+      final list = rows as List;
+      if (list.length < maxMessages) return;
+      final idsToDelete = list
+          .skip(keepNewest)
+          .map((r) => r['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+      for (int i = 0; i < idsToDelete.length; i += 100) {
+        final chunk = idsToDelete.sublist(
+            i, (i + 100 > idsToDelete.length) ? idsToDelete.length : i + 100);
+        await _supabase.from('group_messages').delete().inFilter('id', chunk);
+      }
+    } catch (e) {
+      debugPrint('trimHubMessagesIfOverLimit error: $e');
+    }
+  }
+
   static Future<void> triggerBackgroundAllHubsAdminAutomation() async {
     final now = DateTime.now();
     if (_lastMultiHubAutoSweepAt != null &&
-        now.difference(_lastMultiHubAutoSweepAt!).inMinutes < 15) {
+        now.difference(_lastMultiHubAutoSweepAt!).inSeconds < 18) {
       return;
     }
     _lastMultiHubAutoSweepAt = now;
@@ -1296,29 +1323,9 @@ class EnglishHubLevelGroupService {
         final lastKey = 'hub_admin_idle_last_ts_$gid';
         final lastMs = prefs.getInt(lastKey) ?? 0;
         if (now.millisecondsSinceEpoch - lastMs <
-            const Duration(minutes: 30).inMilliseconds) {
+            const Duration(seconds: 15).inMilliseconds) {
           continue;
         }
-
-        final latestMsg = await _supabase
-            .from('group_messages')
-            .select('created_at, metadata')
-            .eq('group_id', gid)
-            .order('created_at', ascending: false)
-            .limit(5);
-        bool recentlyActive = false;
-        for (final m in (latestMsg as List)) {
-          final meta = m['metadata'];
-          final isRobot = meta is Map && meta['is_robot'] == true;
-          if (!isRobot) {
-            final dt = DateTime.tryParse(m['created_at']?.toString() ?? '');
-            if (dt != null && now.difference(dt).inMinutes < 15) {
-              recentlyActive = true;
-            }
-            break;
-          }
-        }
-        if (recentlyActive) continue;
 
         final lower = gName.toLowerCase();
         final track = lower.contains('arabic')
@@ -1331,10 +1338,9 @@ class EnglishHubLevelGroupService {
         final idxKey = 'hub_admin_idle_idx_$gid';
         final idx = prefs.getInt(idxKey) ?? 0;
         final lessons = HubAutomationContentBank.getAdminLessons(track);
-        final dayOf30 =
-            ((now.difference(DateTime(2026, 1, 1)).inDays + idx) % 30) + 1;
+        final slot = (idx % lessons.length) + 1;
         final msgText =
-            '📅 Day $dayOf30/30 Practice:\n${lessons[(dayOf30 - 1) % lessons.length]}';
+            '📅 Practice #$slot:\n${lessons[(slot - 1) % lessons.length]}';
 
         await _supabase.from('group_messages').insert({
           'group_id': gid,
@@ -1344,13 +1350,14 @@ class EnglishHubLevelGroupService {
           'created_at': now.toIso8601String(),
           'metadata': {
             'is_admin_hub_automation': true,
-            'automation_type': 'multi_hub_day_$dayOf30',
+            'automation_type': 'multi_hub_slot_$slot',
             'sender_name': 'Musab Hira (Admin)',
             'admin_avatar': true,
           },
         });
         await prefs.setInt(lastKey, now.millisecondsSinceEpoch);
         await prefs.setInt(idxKey, idx + 1);
+        await trimHubMessagesIfOverLimit(gid);
       }
     } catch (e) {
       debugPrint('triggerBackgroundAllHubsAdminAutomation error: $e');
