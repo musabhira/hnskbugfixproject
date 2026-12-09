@@ -629,14 +629,23 @@ class _GermanEssentialSpellingPageState
       // ❌ WRONG SPELLING
       PocketGameSfx.instance.playErrorBuzz();
 
+      final expected = _words[_examQuestionIndex].word;
       setState(() {
         _isAnswerValidated = true;
         _isAnswerCorrect = false;
-        _validationFeedback =
-            '❌ Not quite. Tap slots to change or tap 👂 to listen again.';
+        _validationFeedback = '❌ Correct: $expected';
       });
 
       _shakeAnimController.forward(from: 0.0);
+      final qIdx = _examQuestionIndex;
+      Future.delayed(const Duration(milliseconds: 1600), () {
+        if (mounted &&
+            _examQuestionIndex == qIdx &&
+            _isAnswerValidated &&
+            _isAnswerCorrect == false) {
+          _nextExamQuestion();
+        }
+      });
     }
   }
 
