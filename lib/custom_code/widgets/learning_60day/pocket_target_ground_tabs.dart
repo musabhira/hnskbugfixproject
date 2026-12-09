@@ -105,11 +105,11 @@ class PocketTargetGroundTabBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          tabBtn(0, 'ðŸ—ºï¸ Roadmap', const Color(0xFFFFFC00), Colors.black),
+          tabBtn(0, '🗺️ Roadmap', const Color(0xFFFFFC00), Colors.black),
           const SizedBox(width: 3),
-          tabBtn(1, 'ðŸ“° Current', const Color(0xFF38BDF8), Colors.black),
+          tabBtn(1, '📰 Current', const Color(0xFF38BDF8), Colors.black),
           const SizedBox(width: 3),
-          tabBtn(2, 'ðŸŽ§ Hearing', const Color(0xFF1DB954), Colors.black),
+          tabBtn(2, '🎧 Hearing', const Color(0xFF1DB954), Colors.black),
           if (showToolsTab) ...[
             const SizedBox(width: 4),
             GestureDetector(
@@ -165,187 +165,187 @@ class _PocketGroundCurrentAffairsCardsState
 
   static const List<PocketCurrentAffairNewsCard> _arabicNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'ARABIC â€¢ CULTURE & LANGUAGE',
+      tag: 'ARABIC • CULTURE & LANGUAGE',
       dateLabel: 'This Week',
-      headline: 'Ø§Ù„ÙŠÙˆÙ… Ø§Ù„Ø¹Ø§Ù„Ù…ÙŠ Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© ÙˆØªØ¹Ø²ÙŠØ² Ø§Ù„ØªØ¹Ù„ÙŠÙ… Ø§Ù„Ø±Ù‚Ù…ÙŠ',
+      headline: 'اليوم العالمي للغة العربية وتعزيز التعليم الرقمي',
       body:
-          'ØªÙˆØ³Ù‘Ø¹ Ù…Ù†ØµØ§Øª ØªØ¹Ù„ÙŠÙ… Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ø§Ù„ØªÙØ§Ø¹Ù„ÙŠØ© ÙÙŠ Ø§Ù„Ø®Ù„ÙŠØ¬ ÙˆØ§Ù„Ø´Ø±Ù‚ Ø§Ù„Ø£ÙˆØ³Ø· Ù„Ø¯Ø¹Ù… Ø§Ù„Ù…Ù‡Ø§Ø±Ø§Øª Ø§Ù„Ø¹Ù…Ù„ÙŠØ© ÙˆØ§Ù„Ù…Ø­Ø§Ø¯Ø«Ø© Ø§Ù„ÙŠÙˆÙ…ÙŠØ©.',
+          'توسّع منصات تعليم اللغة العربية التفاعلية في الخليج والشرق الأوسط لدعم المهارات العملية والمحادثة اليومية.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'GULF â€¢ INNOVATION',
+      tag: 'GULF • INNOVATION',
       dateLabel: 'This Week',
-      headline: 'Ù…Ø´Ø§Ø±ÙŠØ¹ Ø§Ù„Ù…Ø¯Ù† Ø§Ù„Ø°ÙƒÙŠØ© ÙˆØ§Ù„Ø·Ø§Ù‚Ø© Ø§Ù„Ù†Ø¸ÙŠÙØ© ÙÙŠ Ø¯ÙˆÙ„ Ø§Ù„Ø®Ù„ÙŠØ¬',
+      headline: 'مشاريع المدن الذكية والطاقة النظيفة في دول الخليج',
       body:
-          'Ø¥Ø·Ù„Ø§Ù‚ Ù…Ø¨Ø§Ø¯Ø±Ø§Øª Ø¬Ø¯ÙŠØ¯Ø© Ù„Ù„Ø·Ø§Ù‚Ø© Ø§Ù„Ø´Ù…Ø³ÙŠØ© ÙˆØ§Ù„Ù†Ù‚Ù„ Ø§Ù„Ø°ÙƒÙŠ ØªØ±ÙØ¹ Ø§Ù„Ø­Ø§Ø¬Ø© Ø¥Ù„Ù‰ Ø§Ù„ØªÙˆØ§ØµÙ„ Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© ÙÙŠ Ø¨ÙŠØ¦Ø§Øª Ø§Ù„Ø¹Ù…Ù„.',
+          'إطلاق مبادرات جديدة للطاقة الشمسية والنقل الذكي ترفع الحاجة إلى التواصل باللغة العربية في بيئات العمل.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ARABIC â€¢ VOCABULARY',
+      tag: 'ARABIC • VOCABULARY',
       dateLabel: 'This Week',
-      headline: 'Ø£Ù‡Ù… Ø¹Ø¨Ø§Ø±Ø§Øª Ø§Ù„ØªØ±Ø­ÙŠØ¨ ÙˆØ§Ù„Ø¶ÙŠØ§ÙØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© (Ø£Ù‡Ù„Ø§Ù‹ ÙˆØ³Ù‡Ù„Ø§Ù‹)',
+      headline: 'أهم عبارات الترحيب والضيافة العربية (أهلاً وسهلاً)',
       body:
-          'ØªØ¹Ø±Ù Ø¹Ù„Ù‰ Ø£Ø³Ù„ÙˆØ¨ Ø§Ù„ØªØ­ÙŠØ© ÙˆØ§Ù„Ø±Ø¯ Ø§Ù„Ù„Ø¨Ù‚ ÙÙŠ Ø§Ù„Ù…Ø¬Ø§Ù„Ø³ ÙˆØ§Ù„Ø§Ø¬ØªÙ…Ø§Ø¹Ø§Øª Ø§Ù„Ø±Ø³Ù…ÙŠØ© Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ø§Ù„ÙØµØ­Ù‰ ÙˆØ§Ù„Ù„Ù‡Ø¬Ø© Ø§Ù„Ø®Ù„ÙŠØ¬ÙŠØ©.',
+          'تعرف على أسلوب التحية والرد اللبق في المجالس والاجتماعات الرسمية باللغة العربية الفصحى واللهجة الخليجية.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'TRAVEL â€¢ MIDDLE EAST',
+      tag: 'TRAVEL • MIDDLE EAST',
       dateLabel: 'This Week',
-      headline: 'Ø§Ù„Ø±Ø¨Ø· Ø§Ù„Ø¬ÙˆÙŠ ÙˆØ§Ù„Ø³ÙŠØ§Ø­ÙŠ Ø§Ù„Ø¬Ø¯ÙŠØ¯ Ø¨ÙŠÙ† Ø§Ù„Ù‡Ù†Ø¯ ÙˆØ¯ÙˆÙ„ Ø§Ù„Ø®Ù„ÙŠØ¬',
+      headline: 'الربط الجوي والسياحي الجديد بين الهند ودول الخليج',
       body:
-          'Ø²ÙŠØ§Ø¯Ø© Ø§Ù„Ø±Ø­Ù„Ø§Øª Ø§Ù„Ø³ÙŠØ§Ø­ÙŠØ© ÙˆØ§Ù„ØªØ¬Ø§Ø±ÙŠØ© ØªØ¬Ø¹Ù„ Ø¥ØªÙ‚Ø§Ù† Ù…ÙØ±Ø¯Ø§Øª Ø§Ù„Ù…Ø·Ø§Ø± ÙˆØ§Ù„ÙÙ†Ø¯Ù‚ Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ù…ÙŠØ²Ø© Ù‚ÙˆÙŠØ© Ù„Ù„Ù…Ø³Ø§ÙØ±ÙŠÙ†.',
+          'زيادة الرحلات السياحية والتجارية تجعل إتقان مفردات المطار والفندق باللغة العربية ميزة قوية للمسافرين.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'LITERATURE â€¢ HERITAGE',
+      tag: 'LITERATURE • HERITAGE',
       dateLabel: 'This Week',
-      headline: 'Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙƒØªØ§Ø¨ Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ØªØ´Ù‡Ø¯ Ø¥Ù‚Ø¨Ø§Ù„Ø§Ù‹ Ù‚ÙŠØ§Ø³ÙŠØ§Ù‹',
+      headline: 'معارض الكتاب العربية الدولية تشهد إقبالاً قياسياً',
       body:
-          'Ø§Ø²Ø¯ÙŠØ§Ø¯ Ø§Ù„Ø§Ù‡ØªÙ…Ø§Ù… Ø¨Ø§Ù„ÙƒØªØ¨ Ø§Ù„ØµÙˆØªÙŠØ© ÙˆØ§Ù„Ù‚ØµØµ Ø§Ù„Ù‚ØµÙŠØ±Ø© Ø¨Ø§Ù„Ù„ØºØ© Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© Ù„ØªØ³Ø±ÙŠØ¹ Ø§Ù„Ø§Ø³ØªÙŠØ¹Ø§Ø¨ Ø§Ù„Ø³Ù…Ø¹ÙŠ ÙˆØ§Ù„Ù†Ø·Ù‚ Ø§Ù„Ø³Ù„ÙŠÙ….',
+          'ازدياد الاهتمام بالكتب الصوتية والقصص القصيرة باللغة العربية لتسريع الاستيعاب السمعي والنطق السليم.',
     ),
   ];
 
   static const List<PocketCurrentAffairNewsCard> _germanNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'GERMANY â€¢ CAREERS',
+      tag: 'GERMANY • CAREERS',
       dateLabel: 'This Week',
-      headline: 'FachkrÃ¤fteeinwanderung: Chancen fÃ¼r Deutschlernende',
+      headline: 'Fachkräfteeinwanderung: Chancen für Deutschlernende',
       body:
-          'Deutschland erweitert Programme fÃ¼r Pflege, IT und Ingenieurwesen â€” gute Deutschkenntnisse (A1â€“B2) Ã¶ffnen neue TÃ¼ren.',
+          'Deutschland erweitert Programme für Pflege, IT und Ingenieurwesen — gute Deutschkenntnisse (A1–B2) öffnen neue Türen.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'DACH â€¢ MOBILITY',
+      tag: 'DACH • MOBILITY',
       dateLabel: 'This Week',
-      headline: 'Deutschlandticket & GrÃ¼ner Bahnverkehr in Europa',
+      headline: 'Deutschlandticket & Grüner Bahnverkehr in Europa',
       body:
-          'Immer mehr Reisende nutzen moderne RegionalzÃ¼ge und digitale FahrplÃ¤ne im gesamten deutschsprachigen Raum.',
+          'Immer mehr Reisende nutzen moderne Regionalzüge und digitale Fahrpläne im gesamten deutschsprachigen Raum.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'LANGUAGE â€¢ ALLTAG',
+      tag: 'LANGUAGE • ALLTAG',
       dateLabel: 'This Week',
-      headline: 'HÃ¶fliche Alltagsphrasen im BÃ¼ro und CafÃ©',
+      headline: 'Höfliche Alltagsphrasen im Büro und Café',
       body:
-          'Mit klaren AusdrÃ¼cken wie â€žIch hÃ¤tte gernâ€¦â€œ und â€žEntschuldigungâ€œ meistern Lernende echte GesprÃ¤che sicher.',
+          'Mit klaren Ausdrücken wie „Ich hätte gern…“ und „Entschuldigung“ meistern Lernende echte Gespräche sicher.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SCIENCE â€¢ INNOVATION',
+      tag: 'SCIENCE • INNOVATION',
       dateLabel: 'This Week',
-      headline: 'Erneuerbare Energien und KI-Forschung in MÃ¼nchen & Berlin',
+      headline: 'Erneuerbare Energien und KI-Forschung in München & Berlin',
       body:
-          'Deutsche UniversitÃ¤ten und Startups investieren stark in nachhaltige Technologien und internationale Talente.',
+          'Deutsche Universitäten und Startups investieren stark in nachhaltige Technologien und internationale Talente.',
     ),
   ];
 
   static const List<PocketCurrentAffairNewsCard> _keralaPscNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA â€¢ GOVERNANCE',
+      tag: 'KERALA • GOVERNANCE',
       dateLabel: 'This Week',
-      headline: 'à´•àµ‡à´°à´³ à´¡à´¿à´œà´¿à´±àµà´±àµ½ à´±àµ€-à´¸àµ¼à´µàµ‡ "à´Žà´¨àµà´±àµ† à´­àµ‚à´®à´¿" à´ªàµ‹àµ¼à´Ÿàµà´Ÿàµ½ à´µà´¿à´ªàµà´²àµ€à´•à´°à´£à´‚',
+      headline: 'കേരള ഡിജിറ്റൽ റീ-സർവേ "എന്റെ ഭൂമി" പോർട്ടൽ വിപുലീകരണം',
       body:
-          'à´­àµ‚à´®à´¿ à´¸à´‚à´¬à´¨àµà´§à´®à´¾à´¯ à´°àµ‡à´–à´•à´³àµà´‚ à´±à´µà´¨àµà´¯àµ‚ à´¸àµ‡à´µà´¨à´™àµà´™à´³àµà´‚ à´’à´±àµà´± à´ªàµà´²à´¾à´±àµà´±àµâ€Œà´«àµ‹à´®à´¿àµ½ à´²à´­àµà´¯à´®à´¾à´•àµà´•àµà´¨àµà´¨ à´Žà´¨àµà´±àµ† à´­àµ‚à´®à´¿ à´ªàµ‹àµ¼à´Ÿàµà´Ÿàµ½ à´•àµ‚à´Ÿàµà´¤àµ½ à´µà´¿à´²àµà´²àµ‡à´œàµà´•à´³à´¿à´²àµ‡à´•àµà´•àµ à´µàµà´¯à´¾à´ªà´¿à´ªàµà´ªà´¿à´šàµà´šàµ.',
+          'ഭൂമി സംബന്ധമായ രേഖകളും റവന്യൂ സേവനങ്ങളും ഒറ്റ പ്ലാറ്റ്‌ഫോമിൽ ലഭ്യമാക്കുന്ന എന്റെ ഭൂമി പോർട്ടൽ കൂടുതൽ വില്ലേജുകളിലേക്ക് വ്യാപിപ്പിച്ചു.',
       imageUrl:
           'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA â€¢ INFRASTRUCTURE',
+      tag: 'KERALA • INFRASTRUCTURE',
       dateLabel: 'This Week',
-      headline: 'à´µà´¿à´´à´¿à´žàµà´žà´‚ à´…à´¨àµà´¤à´¾à´°à´¾à´·àµà´Ÿàµà´° à´¤àµà´±à´®àµà´–à´‚: à´ªàµà´¤à´¿à´¯ à´®à´¦àµ¼à´·à´¿à´ªàµà´ªàµ à´¬àµ†àµ¼à´¤àµà´¤à´¿à´‚à´—àµ',
+      headline: 'വിഴിഞ്ഞം അന്താരാഷ്ട്ര തുറമുഖം: പുതിയ മദർഷിപ്പ് ബെർത്തിംഗ്',
       body:
-          'à´¦à´•àµà´·à´¿à´£àµ‡à´¨àµà´¤àµà´¯à´¯à´¿à´²àµ† à´ªàµà´°à´®àµà´– à´Ÿàµà´°à´¾àµ»à´¸àµà´·à´¿à´ªàµà´ªàµâ€Œà´®àµ†à´¨àµà´±àµ à´¹à´¬àµà´¬à´¾à´¯ à´µà´¿à´´à´¿à´žàµà´žà´‚ à´¤àµà´±à´®àµà´–à´¤àµà´¤àµ à´•à´£àµà´Ÿàµ†à´¯àµà´¨àµ¼ à´¨àµ€à´•àµà´•à´‚ à´ªàµà´¤à´¿à´¯ à´¨à´¾à´´à´¿à´•à´•àµà´•à´²àµà´²à´¿à´²àµ‡à´•àµà´•àµ à´•à´Ÿà´¨àµà´¨àµ.',
+          'ദക്ഷിണേന്ത്യയിലെ പ്രമുഖ ട്രാൻസ്ഷിപ്പ്‌മെന്റ് ഹബ്ബായ വിഴിഞ്ഞം തുറമുഖത്ത് കണ്ടെയ്നർ നീക്കം പുതിയ നാഴികക്കല്ലിലേക്ക് കടന്നു.',
       imageUrl:
           'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA â€¢ HEALTH & SOCIETY',
+      tag: 'KERALA • HEALTH & SOCIETY',
       dateLabel: 'This Week',
-      headline: 'à´¸à´‚à´¸àµà´¥à´¾à´¨à´¤àµà´¤àµ à´œàµ€à´µà´¿à´¤à´¶àµˆà´²àµ€ à´°àµ‹à´— à´¨à´¿à´¯à´¨àµà´¤àµà´°à´£ "à´¶àµˆà´²à´¿" à´•àµà´¯à´¾à´®àµà´ªà´¯à´¿àµ»',
+      headline: 'സംസ്ഥാനത്ത് ജീവിതശൈലീ രോഗ നിയന്ത്രണ "ശൈലി" ക്യാമ്പയിൻ',
       body:
-          'à´µà´¾àµ¼à´¡àµà´•àµ¾ à´¤àµ‹à´±àµà´‚ à´ªàµà´°à´¾à´¥à´®à´¿à´•à´¾à´°àµ‹à´—àµà´¯ à´•àµ‡à´¨àµà´¦àµà´°à´™àµà´™à´³àµà´Ÿàµ† à´¨àµ‡à´¤àµƒà´¤àµà´µà´¤àµà´¤à´¿àµ½ à´¸àµ—à´œà´¨àµà´¯ à´¸àµà´•àµà´°àµ€à´¨à´¿à´™àµà´™àµà´‚ à´¬àµ‹à´§à´µà´¤àµà´•à´°à´£à´µàµà´‚ à´¶à´•àµà´¤à´®à´¾à´•àµà´•à´¿.',
+          'വാർഡുകൾ തോറും പ്രാഥമികാരോഗ്യ കേന്ദ്രങ്ങളുടെ നേതൃത്വത്തിൽ സൗജന്യ സ്ക്രീനിങ്ങും ബോധവത്കരണവും ശക്തമാക്കി.',
       imageUrl:
           'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'NATIONAL â€¢ SCIENCE & SPACE',
+      tag: 'NATIONAL • SCIENCE & SPACE',
       dateLabel: 'This Week',
-      headline: 'à´.à´Žà´¸àµ.à´†àµ¼.à´’ à´—à´—àµ»à´¯à´¾àµ» & à´¸àµà´µà´•à´¾à´°àµà´¯ à´¬à´¹à´¿à´°à´¾à´•à´¾à´¶ à´¸àµà´±àµà´±à´¾àµ¼à´Ÿàµà´Ÿà´ªàµà´ªàµà´•àµ¾',
+      headline: 'ഐ.എസ്.ആർ.ഒ ഗഗൻയാൻ & സ്വകാര്യ ബഹിരാകാശ സ്റ്റാർട്ടപ്പുകൾ',
       body:
-          'à´‡à´¨àµà´¤àµà´¯à´¯àµà´Ÿàµ† à´®à´¨àµà´·àµà´¯à´¨àµ† à´¬à´¹à´¿à´°à´¾à´•à´¾à´¶à´¤àµà´¤àµ à´Žà´¤àµà´¤à´¿à´•àµà´•àµà´¨àµà´¨ à´—à´—àµ»à´¯à´¾àµ» à´¦àµ—à´¤àµà´¯à´¤àµà´¤à´¿à´¨àµà´±àµ† à´•àµà´°àµ‚ à´®àµ‹à´¡àµà´¯àµ‚àµ¾ à´¸àµà´°à´•àµà´·à´¾ à´ªà´°à´¿à´¶àµ‹à´§à´¨à´•àµ¾ à´…à´Ÿàµà´¤àµà´¤ à´˜à´Ÿàµà´Ÿà´¤àµà´¤à´¿à´²àµ‡à´•àµà´•àµ.',
+          'ഇന്ത്യയുടെ മനുഷ്യനെ ബഹിരാകാശത്ത് എത്തിക്കുന്ന ഗഗൻയാൻ ദൗത്യത്തിന്റെ ക്രൂ മോഡ്യൂൾ സുരക്ഷാ പരിശോധനകൾ അടുത്ത ഘട്ടത്തിലേക്ക്.',
       imageUrl:
           'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'KERALA â€¢ EDUCATION',
+      tag: 'KERALA • EDUCATION',
       dateLabel: 'This Week',
-      headline: 'à´¸àµà´•àµ‚à´³àµà´•à´³à´¿àµ½ à´Ž.à´ (AI) & à´±àµ‹à´¬àµ‹à´Ÿàµà´Ÿà´¿à´•àµà´¸àµ à´²à´¾à´¬àµà´•àµ¾',
+      headline: 'സ്കൂളുകളിൽ എ.ഐ (AI) & റോബോട്ടിക്സ് ലാബുകൾ',
       body:
-          'à´•àµ‡à´°à´³à´¤àµà´¤à´¿à´²àµ† à´ªàµŠà´¤àµà´µà´¿à´¦àµà´¯à´¾à´²à´¯à´™àµà´™à´³à´¿àµ½ à´²à´¿à´±àµà´±à´¿àµ½ à´•àµˆà´±àµà´±àµà´¸àµ à´µà´´à´¿ à´•àµ‚à´Ÿàµà´¤àµ½ à´Ž.à´ à´²àµ‡à´£à´¿à´‚à´—àµ à´®àµŠà´¡àµà´¯àµ‚à´³àµà´•àµ¾ à´¨à´Ÿà´ªàµà´ªà´¿à´²à´¾à´•àµà´•à´¿ à´¤àµà´Ÿà´™àµà´™à´¿.',
+          'കേരളത്തിലെ പൊതുവിദ്യാലയങ്ങളിൽ ലിറ്റിൽ കൈറ്റ്സ് വഴി കൂടുതൽ എ.ഐ ലേണിംഗ് മൊഡ്യൂളുകൾ നടപ്പിലാക്കി തുടങ്ങി.',
       imageUrl:
           'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=700&q=70',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ENVIRONMENT â€¢ KERALA',
+      tag: 'ENVIRONMENT • KERALA',
       dateLabel: 'This Week',
-      headline: 'à´ªà´¶àµà´šà´¿à´®à´˜à´Ÿàµà´Ÿ à´¸à´‚à´°à´•àµà´·à´£à´µàµà´‚ à´®à´´à´•àµà´•à´¾à´² à´®àµà´¨àµà´¨àµŠà´°àµà´•àµà´•à´™àµà´™à´³àµà´‚',
+      headline: 'പശ്ചിമഘട്ട സംരക്ഷണവും മഴക്കാല മുന്നൊരുക്കങ്ങളും',
       body:
-          'à´®à´£àµà´£à´¿à´Ÿà´¿à´šàµà´šà´¿àµ½ à´¸à´¾à´§àµà´¯à´¤à´¾ à´®àµ‡à´–à´²à´•à´³à´¿àµ½ à´†à´§àµà´¨à´¿à´• à´“à´Ÿàµà´Ÿàµ‹à´®à´¾à´±àµà´±à´¿à´•àµ à´µàµ†à´¤àµ¼ à´¸àµà´±àµà´±àµ‡à´·à´¨àµà´•àµ¾ à´¸àµà´¥à´¾à´ªà´¿à´šàµà´šàµ à´®àµà´¨àµà´¨à´±à´¿à´¯à´¿à´ªàµà´ªàµ à´¸à´‚à´µà´¿à´§à´¾à´¨à´‚ à´¨à´µàµ€à´•à´°à´¿à´šàµà´šàµ.',
+          'മണ്ണിടിച്ചിൽ സാധ്യതാ മേഖലകളിൽ ആധുനിക ഓട്ടോമാറ്റിക് വെതർ സ്റ്റേഷനുകൾ സ്ഥാപിച്ച് മുന്നറിയിപ്പ് സംവിധാനം നവീകരിച്ചു.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ECONOMY â€¢ INDIA',
+      tag: 'ECONOMY • INDIA',
       dateLabel: 'This Week',
-      headline: 'à´¯àµ.à´ªà´¿.à´ (UPI) à´¡à´¿à´œà´¿à´±àµà´±àµ½ à´‡à´Ÿà´ªà´¾à´Ÿàµà´•à´³à´¿àµ½ à´ªàµà´¤à´¿à´¯ à´±àµ†à´•àµà´•àµ‹àµ¼à´¡àµ',
+      headline: 'യു.പി.ഐ (UPI) ഡിജിറ്റൽ ഇടപാടുകളിൽ പുതിയ റെക്കോർഡ്',
       body:
-          'à´šàµ†à´±àµà´•à´¿à´Ÿ à´µàµà´¯à´¾à´ªà´¾à´° à´®àµ‡à´–à´²à´¯à´¿à´²àµà´‚ à´—àµà´°à´¾à´®àµ€à´£ à´¬à´¾à´™àµà´•à´¿à´‚à´—à´¿à´²àµà´‚ à´¯àµ.à´ªà´¿.à´ à´‰à´ªà´¯àµ‹à´—à´‚ à´ªàµà´°à´¤à´¿à´®à´¾à´¸ à´±àµ†à´•àµà´•àµ‹àµ¼à´¡àµ à´•à´Ÿà´¨àµà´¨àµ; à´µà´¿à´¦àµ‡à´¶ à´°à´¾à´œàµà´¯à´™àµà´™à´³à´¿à´²àµ‡à´•àµà´•àµà´‚ à´¸àµ‡à´µà´¨à´‚ à´µàµà´¯à´¾à´ªà´¿à´•àµà´•àµà´¨àµà´¨àµ.',
+          'ചെറുകിട വ്യാപാര മേഖലയിലും ഗ്രാമീണ ബാങ്കിംഗിലും യു.പി.ഐ ഉപയോഗം പ്രതിമാസ റെക്കോർഡ് കടന്നു; വിദേശ രാജ്യങ്ങളിലേക്കും സേവനം വ്യാപിക്കുന്നു.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SPORTS â€¢ KERALA',
+      tag: 'SPORTS • KERALA',
       dateLabel: 'This Week',
-      headline: 'à´¸à´‚à´¸àµà´¥à´¾à´¨ à´•à´¾à´¯à´¿à´• à´®àµ‡à´–à´²à´¯à´¿àµ½ à´ªàµà´¤à´¿à´¯ à´¸à´¿à´¨àµà´¤à´±àµà´±à´¿à´•àµ à´Ÿàµà´°à´¾à´•àµà´•àµà´•àµ¾',
+      headline: 'സംസ്ഥാന കായിക മേഖലയിൽ പുതിയ സിന്തറ്റിക് ട്രാക്കുകൾ',
       body:
-          'à´œà´¿à´²àµà´²à´¾ à´¸àµà´±àµà´±àµ‡à´¡à´¿à´¯à´™àµà´™à´³à´¿àµ½ à´¯àµà´µ à´•à´¾à´¯à´¿à´•à´¤à´¾à´°à´™àµà´™àµ¾à´•àµà´•àµ à´…à´¨àµà´¤à´¾à´°à´¾à´·àµà´Ÿàµà´° à´¨à´¿à´²à´µà´¾à´°à´®àµà´³àµà´³ à´ªà´°à´¿à´¶àµ€à´²à´¨ à´¸àµ—à´•à´°àµà´¯à´™àµà´™àµ¾ à´’à´°àµà´•àµà´•àµà´¨àµà´¨àµ.',
+          'ജില്ലാ സ്റ്റേഡിയങ്ങളിൽ യുവ കായികതാരങ്ങൾക്ക് അന്താരാഷ്ട്ര നിലവാരമുള്ള പരിശീലന സൗകര്യങ്ങൾ ഒരുക്കുന്നു.',
     ),
     PocketCurrentAffairNewsCard(
       tag: 'AWARDS & CULTURE',
       dateLabel: 'This Week',
-      headline: 'à´®à´²à´¯à´¾à´³ à´¸à´¾à´¹à´¿à´¤àµà´¯-à´šà´²à´šàµà´šà´¿à´¤àµà´° à´…à´•àµà´•à´¾à´¦à´®à´¿ à´ªàµà´°à´¸àµà´•à´¾à´° à´šàµ¼à´šàµà´šà´•àµ¾',
+      headline: 'മലയാള സാഹിത്യ-ചലച്ചിത്ര അക്കാദമി പുരസ്കാര ചർച്ചകൾ',
       body:
-          'à´ªàµà´°à´¾à´¦àµ‡à´¶à´¿à´• à´­à´¾à´·à´¾ à´¸à´¾à´¹à´¿à´¤àµà´¯à´µàµà´‚ à´¡àµ‹à´•àµà´¯àµà´®àµ†à´¨àµà´±à´±à´¿ à´ªàµà´°à´¸àµà´¥à´¾à´¨à´™àµà´™à´³àµà´‚ à´ªàµà´°àµ‹à´¤àµà´¸à´¾à´¹à´¿à´ªàµà´ªà´¿à´•àµà´•àµà´¨àµà´¨à´¤à´¿à´¨àµ à´ªàµà´¤à´¿à´¯ à´«àµ†à´²àµ‹à´·à´¿à´ªàµà´ªàµ à´ªà´¦àµà´§à´¤à´¿à´•àµ¾ à´ªàµà´°à´–àµà´¯à´¾à´ªà´¿à´šàµà´šàµ.',
+          'പ്രാദേശിക ഭാഷാ സാഹിത്യവും ഡോക്യുമെന്ററി പ്രസ്ഥാനങ്ങളും പ്രോത്സാഹിപ്പിക്കുന്നതിന് പുതിയ ഫെലോഷിപ്പ് പദ്ധതികൾ പ്രഖ്യാപിച്ചു.',
     ),
     PocketCurrentAffairNewsCard(
       tag: 'PUBLIC WELFARE',
       dateLabel: 'This Week',
-      headline: 'à´¹à´°à´¿à´¤ à´•àµ¼à´®àµà´® à´¸àµ‡à´¨ & à´¸àµ€à´±àµ‹ à´µàµ‡à´¸àµà´±àµà´±àµ à´•àµà´¯à´¾à´®àµà´ªà´¯à´¿àµ»',
+      headline: 'ഹരിത കർമ്മ സേന & സീറോ വേസ്റ്റ് ക്യാമ്പയിൻ',
       body:
-          'à´¤à´¦àµà´¦àµ‡à´¶ à´¸àµà´µà´¯à´‚à´­à´°à´£ à´¸àµà´¥à´¾à´ªà´¨à´™àµà´™à´³àµà´Ÿàµ† à´¸à´¹à´•à´°à´£à´¤àµà´¤àµ‹à´Ÿàµ† à´ªàµà´²à´¾à´¸àµà´±àµà´±à´¿à´•àµ à´®à´¾à´²à´¿à´¨àµà´¯ à´¸à´‚à´¸àµà´•à´°à´£à´µàµà´‚ à´±àµ€à´¸àµˆà´•àµà´²à´¿à´‚à´—àµ à´¯àµ‚à´£à´¿à´±àµà´±àµà´•à´³àµà´‚ à´¶à´•àµà´¤à´¿à´ªàµà´ªàµ†à´Ÿàµà´¤àµà´¤à´¿.',
+          'തദ്ദേശ സ്വയംഭരണ സ്ഥാപനങ്ങളുടെ സഹകരണത്തോടെ പ്ലാസ്റ്റിക് മാലിന്യ സംസ്കരണവും റീസൈക്ലിംഗ് യൂണിറ്റുകളും ശക്തിപ്പെടുത്തി.',
     ),
   ];
 
   static const List<PocketCurrentAffairNewsCard> _englishNews10 = [
     PocketCurrentAffairNewsCard(
-      tag: 'GLOBAL â€¢ TECH',
+      tag: 'GLOBAL • TECH',
       dateLabel: 'This Week',
       headline: 'AI Assistants Are Transforming Everyday Workplace Skills',
       body:
           'Companies across the world are encouraging employees to upskill in prompt writing, clear communication, and problem solving.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'CAREER â€¢ WORK',
+      tag: 'CAREER • WORK',
       dateLabel: 'This Week',
       headline: 'Hybrid & Remote Teams Focus on Spoken English Clarity',
       body:
           'Global teams increasingly value concise, polite spoken English during short daily stand-up video calls.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SCIENCE â€¢ SPACE',
+      tag: 'SCIENCE • SPACE',
       dateLabel: 'This Week',
       headline: 'New Solar & Clean Energy Milestones Cross Global Records',
       body:
           'Renewable energy installations grew rapidly this year, lowering battery storage costs for homes and electric vehicles.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'SOCIETY â€¢ HEALTH',
+      tag: 'SOCIETY • HEALTH',
       dateLabel: 'This Week',
       headline: 'Digital Detox & Mindful Screen Habits Gain Popularity',
       body:
           'Young professionals are replacing late-night scrolling with audio podcasts, walks, and 15-minute reading habits.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'ECONOMY â€¢ FINTECH',
+      tag: 'ECONOMY • FINTECH',
       dateLabel: 'This Week',
       headline: 'Cross-Border Instant Payments Expand Across Asia & Europe',
       body:
@@ -366,7 +366,7 @@ class _PocketGroundCurrentAffairsCardsState
           'City planners are planting native shade trees along walkways to reduce street heat and improve air quality.',
     ),
     PocketCurrentAffairNewsCard(
-      tag: 'CULTURE â€¢ MEDIA',
+      tag: 'CULTURE • MEDIA',
       dateLabel: 'This Week',
       headline: 'Audiobooks & Spoken Storytelling Reach Record Listeners',
       body:
@@ -456,12 +456,12 @@ class _PocketGroundCurrentAffairsCardsState
           ),
           child: Row(
             children: [
-              const Text('ðŸ“°', style: TextStyle(fontSize: 16)),
+              const Text('📰', style: TextStyle(fontSize: 16)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   widget.isPsc
-                      ? 'Weekly Current Affairs â€¢ Kerala & Society (10 Stories)'
+                      ? 'Weekly Current Affairs • Kerala & Society (10 Stories)'
                       : 'Weekly Current Affairs & World News (10 Stories)',
                   style: GoogleFonts.outfit(
                     color: Colors.white,
@@ -514,7 +514,7 @@ class _PocketGroundCurrentAffairsCardsState
                         ),
                       ),
                       child: Text(
-                        '${i + 1}/10 â€¢ ${card.tag}',
+                        '${i + 1}/10 • ${card.tag}',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFF6EE7B7),
                           fontSize: 9.5,
@@ -687,7 +687,7 @@ class _PocketGroundHearingSectionState
           const _PscManglishQaAudioPlayer(),
           const SizedBox(height: 14),
         ],
-        // ðŸŽ§ Now Playing Hero Card
+        // 🎧 Now Playing Hero Card
         ValueListenableBuilder<PocketAudioTrack?>(
           valueListenable: _audio.currentTrackNotifier,
           builder: (context, activeTrack, _) {
@@ -733,8 +733,8 @@ class _PocketGroundHearingSectionState
                             ),
                             child: Text(
                               isPlaying
-                                  ? 'ðŸŽ§ PLAYING â€¢ BACKGROUND ON'
-                                  : 'ðŸŽ§ HEARING',
+                                  ? '🎧 PLAYING • BACKGROUND ON'
+                                  : '🎧 HEARING',
                               style: GoogleFonts.outfit(
                                 color: Colors.black,
                                 fontSize: 9.5,
@@ -862,7 +862,7 @@ class _PocketGroundHearingSectionState
         ),
         const SizedBox(height: 12),
 
-        // ðŸ“¢ Banner Ad between Now Playing Hero and Category Filter Pills
+        // 📢 Banner Ad between Now Playing Hero and Category Filter Pills
         const PocketBannerAdWidget(margin: EdgeInsets.only(bottom: 12)),
 
         // Category Filter Pills
@@ -976,7 +976,7 @@ class _PocketGroundHearingSectionState
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${track.category} â€¢ ${track.subtitle}',
+                                    '${track.category} • ${track.subtitle}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
@@ -1014,7 +1014,7 @@ class _PocketGroundHearingSectionState
   }
 }
 
-/// ðŸ§° Minimal Level-Gated PSC Tools + Growth & Accuracy % View (Tab 3)
+/// 🧰 Minimal Level-Gated PSC Tools + Growth & Accuracy % View (Tab 3)
 class PocketPscToolsVaultSection extends StatefulWidget {
   final int currentDay;
 
@@ -1052,7 +1052,7 @@ class _PocketPscToolsVaultSectionState
     final tools = [
       (
         reqLevel: 1,
-        emoji: 'ðŸ“°',
+        emoji: '📰',
         title: 'Daily 5 Rapid Revision',
         sub: '5 fresh Kerala/India Current Affairs flashcards',
         color: const Color(0xFFA78BFA),
@@ -1060,25 +1060,25 @@ class _PocketPscToolsVaultSectionState
       ),
       (
         reqLevel: 2,
-        emoji: 'ðŸ““',
+        emoji: '📓',
         title: 'Mistake Vault',
         sub: 'Re-practice wrong answers & master weak spots',
         color: const Color(0xFFFBBF24),
-        onTap: () => PscMistakeVaultPage.open(context).then((_) => _loadAccuracy()),
+        onTap: () =>
+            PscMistakeVaultPage.open(context).then((_) => _loadAccuracy()),
       ),
       (
         reqLevel: 3,
-        emoji: 'ðŸ“',
+        emoji: '📝',
         title: 'Negative Marking OMR (-0.33)',
         sub: '20Q Timed PSC OMR Mock (+1 / -0.33 / 0 Skip)',
         color: const Color(0xFF38BDF8),
-        onTap: () =>
-            PscNegativeOmrMockPage.open(context, questionCount: 20)
-                .then((_) => _loadAccuracy()),
+        onTap: () => PscNegativeOmrMockPage.open(context, questionCount: 20)
+            .then((_) => _loadAccuracy()),
       ),
       (
         reqLevel: 5,
-        emoji: 'ðŸ”',
+        emoji: '🔐',
         title: '21-Day PSC Memory Codes',
         sub: 'Fast-recall shortcuts, dates & constitution codes',
         color: const Color(0xFF34D399),
@@ -1086,13 +1086,12 @@ class _PocketPscToolsVaultSectionState
       ),
       (
         reqLevel: 10,
-        emoji: 'ðŸ†',
+        emoji: '🏆',
         title: '50Q Full OMR Sprint (-0.33)',
         sub: 'Rank-maker 50-question exam simulation',
         color: const Color(0xFFF472B6),
-        onTap: () =>
-            PscNegativeOmrMockPage.open(context, questionCount: 50)
-                .then((_) => _loadAccuracy()),
+        onTap: () => PscNegativeOmrMockPage.open(context, questionCount: 50)
+            .then((_) => _loadAccuracy()),
       ),
     ];
 
@@ -1101,7 +1100,7 @@ class _PocketPscToolsVaultSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ðŸ“ˆ Minimal Growth & Accuracy Indicator
+        // 📈 Minimal Growth & Accuracy Indicator
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -1152,8 +1151,8 @@ class _PocketPscToolsVaultSectionState
               const SizedBox(height: 6),
               Text(
                 total == 0
-                    ? 'Level ${widget.currentDay} â€¢ Accuracy updates with every right/wrong MCQ'
-                    : 'Level ${widget.currentDay} â€¢ âœ… $_correct Correct  â€¢  âŒ $_wrong Wrong',
+                    ? 'Level ${widget.currentDay} • Accuracy updates with every right/wrong MCQ'
+                    : 'Level ${widget.currentDay} • ✅ $_correct Correct  •  ❌ $_wrong Wrong',
                 style: GoogleFonts.inter(color: Colors.white60, fontSize: 11),
               ),
             ],
@@ -1173,7 +1172,7 @@ class _PocketPscToolsVaultSectionState
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'ðŸ”’ Unlocks automatically when you reach Level ${t.reqLevel}!',
+                          '🔒 Unlocks automatically when you reach Level ${t.reqLevel}!',
                           style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
                         ),
                         backgroundColor: const Color(0xFF1E293B),
@@ -1207,7 +1206,7 @@ class _PocketPscToolsVaultSectionState
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          unlocked ? t.emoji : 'ðŸ”’',
+                          unlocked ? t.emoji : '🔒',
                           style: const TextStyle(fontSize: 20),
                         ),
                       ),
@@ -1228,7 +1227,7 @@ class _PocketPscToolsVaultSectionState
                             Text(
                               unlocked
                                   ? t.sub
-                                  : 'ðŸ”’ Unlocks automatically at Level ${t.reqLevel}',
+                                  : '🔒 Unlocks automatically at Level ${t.reqLevel}',
                               style: GoogleFonts.inter(
                                 color: unlocked
                                     ? Colors.white60
@@ -1261,7 +1260,7 @@ class _PocketPscToolsVaultSectionState
   }
 }
 
-/// ðŸŽ™ï¸ PSC Manglish Q&A Audio Podcast Mode (Question -> Pause -> Answer -> Next)
+/// 🎙️ PSC Manglish Q&A Audio Podcast Mode (Question -> Pause -> Answer -> Next)
 class _PscManglishQaAudioPlayer extends StatefulWidget {
   const _PscManglishQaAudioPlayer();
 
@@ -1283,50 +1282,50 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
     (
       q: 'Question 1: Keralathile ettavum neelam koodiya nadhi ethaanu?',
       a: 'Answer: Periyar. Ithinu 244 kilometer neelam undu.',
-      mlQ: 'à´•àµ‡à´°à´³à´¤àµà´¤à´¿à´²àµ† à´à´±àµà´±à´µàµà´‚ à´¨àµ€à´³à´‚ à´•àµ‚à´Ÿà´¿à´¯ à´¨à´¦à´¿ à´à´¤à´¾à´£àµ?',
-      mlA: 'à´ªàµ†à´°à´¿à´¯à´¾àµ¼ (244 à´•à´¿.à´®àµ€)',
+      mlQ: 'കേരളത്തിലെ ഏറ്റവും നീളം കൂടിയ നദി ഏതാണ്?',
+      mlA: 'പെരിയാർ (244 കി.മീ)',
     ),
     (
       q: 'Question 2: Indian Constitution-te Hridhayavum Aathmaavum ennu Dr B R Ambedkar visheshippicha Article ethaanu?',
       a: 'Answer: Article 32. Right to Constitutional Remedies aanithu.',
-      mlQ: 'à´­à´°à´£à´˜à´Ÿà´¨à´¯àµà´Ÿàµ† à´¹àµƒà´¦à´¯à´µàµà´‚ à´†à´¤àµà´®à´¾à´µàµà´‚ à´Žà´¨àµà´¨àµ à´…à´‚à´¬àµ‡à´¦àµà´•àµ¼ à´µà´¿à´¶àµ‡à´·à´¿à´ªàµà´ªà´¿à´šàµà´š à´…à´¨àµà´šàµà´›àµ‡à´¦à´‚?',
+      mlQ: 'ഭരണഘടനയുടെ ഹൃദയവും ആത്മാവും എന്ന് അംബേദ്കർ വിശേഷിപ്പിച്ച അനുച്ഛേദം?',
       mlA: 'Article 32',
     ),
     (
       q: 'Question 3: Keralathile aadyathe Chief Minister aarayirunnu?',
       a: 'Answer: E M S Namboodiripad. 1957 April 5-naanu adhikaram ettathu.',
-      mlQ: 'à´•àµ‡à´°à´³à´¤àµà´¤à´¿à´²àµ† à´†à´¦àµà´¯à´¤àµà´¤àµ† à´®àµà´–àµà´¯à´®à´¨àµà´¤àµà´°à´¿ à´†à´°à´¾à´¯à´¿à´°àµà´¨àµà´¨àµ?',
-      mlA: 'à´‡.à´Žà´‚.à´Žà´¸àµ. à´¨à´®àµà´ªàµ‚à´¤à´¿à´°à´¿à´ªàµà´ªà´¾à´Ÿàµ (1957)',
+      mlQ: 'കേരളത്തിലെ ആദ്യത്തെ മുഖ്യമന്ത്രി ആരായിരുന്നു?',
+      mlA: 'ഇ.എം.എസ്. നമ്പൂതിരിപ്പാട് (1957)',
     ),
     (
       q: 'Question 4: Sadhu Jana Paripalana Sangham sthapichathu aaraanu?',
       a: 'Answer: Ayyankali. 1907-ilaanu sthapichathu.',
-      mlQ: 'à´¸à´¾à´§àµà´œà´¨ à´ªà´°à´¿à´ªà´¾à´²à´¨ à´¸à´‚à´˜à´‚ à´¸àµà´¥à´¾à´ªà´¿à´šàµà´šà´¤àµ à´†à´°à´¾à´£àµ?',
-      mlA: 'à´…à´¯àµà´¯à´™àµà´•à´¾à´³à´¿ (1907)',
+      mlQ: 'സാധുജന പരിപാലന സംഘം സ്ഥാപിച്ചത് ആരാണ്?',
+      mlA: 'അയ്യങ്കാളി (1907)',
     ),
     (
       q: 'Question 5: Temple Entry Proclamation, athava Kshethrapraveshana Vilambaram nadanna varsham ethaanu?',
       a: 'Answer: 1936 November 12. Sree Chithira Thirunal maharajavaanu purappeduvichathu.',
-      mlQ: 'à´•àµà´·àµ‡à´¤àµà´°à´ªàµà´°à´µàµ‡à´¶à´¨ à´µà´¿à´³à´‚à´¬à´°à´‚ à´ªàµà´±à´ªàµà´ªàµ†à´Ÿàµà´µà´¿à´šàµà´š à´µàµ¼à´·à´‚?',
-      mlA: '1936 à´¨à´µà´‚à´¬àµ¼ 12',
+      mlQ: 'ക്ഷേത്രപ്രവേശന വിളംബരം പുറപ്പെടുവിച്ച വർഷം?',
+      mlA: '1936 നവംബർ 12',
     ),
     (
       q: 'Question 6: Votavakaasha praayam 21-il ninnu 18 aakki kuracha Constitutional Amendment ethaanu?',
       a: 'Answer: 61st Amendment, 1988.',
-      mlQ: 'à´µàµ‹à´Ÿàµà´Ÿà´µà´•à´¾à´¶ à´ªàµà´°à´¾à´¯à´‚ 21-àµ½ à´¨à´¿à´¨àµà´¨àµ 18 à´†à´•àµà´•à´¿à´¯ à´­àµ‡à´¦à´—à´¤à´¿?',
-      mlA: '61-à´¾à´‚ à´­àµ‡à´¦à´—à´¤à´¿ (1988)',
+      mlQ: 'വോട്ടവകാശ പ്രായം 21-ൽ നിന്ന് 18 ആക്കിയ ഭേദഗതി?',
+      mlA: '61-ാം ഭേദഗതി (1988)',
     ),
     (
       q: 'Question 7: Dakshina Ganga ennu ariyappedunna nadhi ethaanu?',
       a: 'Answer: Godavari nadhi.',
-      mlQ: 'à´¦à´•àµà´·à´¿à´£ à´—à´‚à´— à´Žà´¨àµà´¨à´±à´¿à´¯à´ªàµà´ªàµ†à´Ÿàµà´¨àµà´¨ à´¨à´¦à´¿?',
-      mlA: 'à´—àµ‹à´¦à´¾à´µà´°à´¿',
+      mlQ: 'ദക്ഷിണ ഗംഗ എന്നറിയപ്പെടുന്ന നദി?',
+      mlA: 'ഗോദാവരി',
     ),
     (
       q: 'Question 8: Scurvy rogam undaakunnathu ethu vitamin-te kuravu kondanu?',
       a: 'Answer: Vitamin C, athava Ascorbic Acid.',
-      mlQ: 'à´¸àµà´•àµ¼à´µà´¿ à´°àµ‹à´—à´¤àµà´¤à´¿à´¨àµ à´•à´¾à´°à´£à´®à´¾à´•àµà´¨àµà´¨ à´µà´¿à´±àµà´±à´¾à´®à´¿àµ» à´•àµà´±à´µàµ?',
-      mlA: 'à´µà´¿à´±àµà´±à´¾à´®à´¿àµ» C',
+      mlQ: 'സ്കർവി രോഗത്തിന് കാരണമാകുന്ന വിറ്റാമിൻ കുറവ്?',
+      mlA: 'വിറ്റാമിൻ C',
     ),
   ];
 
@@ -1491,7 +1490,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
           if (_isThinkingPause) ...[
             const SizedBox(height: 8),
             Text(
-              'â³ Think... (Answer coming next)',
+              '⏳ Think... (Answer coming next)',
               style: GoogleFonts.outfit(
                   color: const Color(0xFFFBBF24),
                   fontSize: 12,
@@ -1506,7 +1505,7 @@ class _PscManglishQaAudioPlayerState extends State<_PscManglishQaAudioPlayer> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                'âœ… ${item.mlA}',
+                '✅ ${item.mlA}',
                 style: GoogleFonts.notoSansMalayalam(
                     color: const Color(0xFFA7F3D0),
                     fontSize: 12.5,
