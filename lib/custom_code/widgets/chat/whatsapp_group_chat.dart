@@ -1007,28 +1007,137 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     } catch (_) {}
   }
 
-  int _hubBurstCount = 0;
-  DateTime? _hubCooldownUntil;
-
   void _scheduleHubAdminIdleEngagement() {
+    // 24/7 Hub automation is handled server-side by Supabase pg_cron (`admin_hub_auto_engagement`)
+    // so there is zero client-side entry glitch and messages keep running even when Admin's phone is off.
     _hubAdminIdleEngagementTimer?.cancel();
-    _hubAdminIdleEngagementTimer =
-        Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted) {
-        _checkAndSendHubAdminIdleLesson();
-        if (AdminAuthService.isCurrentMasterAdmin()) {
-          EnglishHubLevelGroupService.triggerBackgroundAllHubsAdminAutomation();
-        }
+  }
+
+  Future<void> _showHubAutomationControlDialog() async {
+    bool enabled = _isHubAdminAutomationEnabled;
+    int intervalMins = 2;
+    try {
+      final row = await _supabase
+          .from('admin_automation_config')
+          .select('hub_auto_enabled, hub_auto_interval_minutes')
+          .eq('id', 1)
+          .maybeSingle();
+      if (row != null) {
+        enabled = row['hub_auto_enabled'] != false;
+        intervalMins =
+            (row['hub_auto_interval_minutes'] as num?)?.toInt() ?? 2;
       }
-    });
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        _checkAndSendHubAdminIdleLesson();
-        if (AdminAuthService.isCurrentMasterAdmin()) {
-          EnglishHubLevelGroupService.triggerBackgroundAllHubsAdminAutomation();
-        }
-      }
-    });
+    } catch (_) {}
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setM) => AlertDialog(
+          backgroundColor: const Color(0xFF111827),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(
+            '⚡ 24/7 Hub Automation',
+            style: GoogleFonts.outfit(
+                color: Colors.white, fontWeight: FontWeight.w800),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: const Color(0xFF10B981),
+                title: const Text('All 5 Hubs Auto-Active',
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                  enabled
+                      ? 'ON (Runs 24/7 on server even when offline)'
+                      : 'OFF (Paused)',
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+                value: enabled,
+                onChanged: (v) => setM(() => enabled = v),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Message Gap (mins):',
+                      style: TextStyle(color: Colors.white70, fontSize: 13)),
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: intervalMins > 1
+                            ? () => setM(() => intervalMins--)
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline,
+                            color: Color(0xFFFFD600)),
+                      ),
+                      Text(
+                        '${intervalMins}m',
+                        style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16),
+                      ),
+                      IconButton(
+                        onPressed: intervalMins < 60
+                            ? () => setM(() => intervalMins++)
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline,
+                            color: Color(0xFF10B981)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                safeSetState(() => _isHubAdminAutomationEnabled = enabled);
+                try {
+                  await _supabase.from('admin_automation_config').upsert({
+                    'id': 1,
+                    'hub_auto_enabled': enabled,
+                    'hub_auto_interval_minutes': intervalMins,
+                    'updated_at': DateTime.now().toUtc().toIso8601String(),
+                  });
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool(
+                      'hub_admin_automation_enabled_${widget.groupId}',
+                      enabled);
+                } catch (_) {}
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(enabled
+                          ? '⚡ Hub Automation ON (${intervalMins}m gap)'
+                          : '⏸️ Hub Automation OFF'),
+                      backgroundColor: enabled
+                          ? const Color(0xFF059669)
+                          : const Color(0xFF475569),
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF10B981),
+                foregroundColor: Colors.black,
+              ),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _checkAndSendHubAdminIdleLesson() async {
@@ -1040,13 +1149,6 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
       if (!_isHubAdminAutomationEnabled) return;
 
       final now = DateTime.now();
-      if (_hubCooldownUntil != null && now.isBefore(_hubCooldownUntil!)) {
-        return;
-      }
-      if (_hubCooldownUntil != null && !now.isBefore(_hubCooldownUntil!)) {
-        _hubCooldownUntil = null;
-        _hubBurstCount = 0;
-      }
 
       final prefs = await SharedPreferences.getInstance();
       final lastKey = 'hub_admin_idle_last_ts_$_currentGroupId';
@@ -1078,11 +1180,6 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
         content: lesson,
         type: 'idle_grammar_phrase_day_$slot',
       );
-
-      _hubBurstCount++;
-      if (_hubBurstCount >= 4) {
-        _hubCooldownUntil = DateTime.now().add(const Duration(minutes: 5));
-      }
 
       // Auto-trim hub messages in background once total reaches 500+
       await EnglishHubLevelGroupService.trimHubMessagesIfOverLimit(
@@ -6698,41 +6795,7 @@ Draft: "$draft"''';
                       );
                     }
                     if (value == 'toggle_admin_automation') {
-                      final newState = !_isHubAdminAutomationEnabled;
-                      safeSetState(() {
-                        _isHubAdminAutomationEnabled = newState;
-                      });
-                      try {
-                        final prefs = await SharedPreferences.getInstance();
-                        await prefs.setBool(
-                            'hub_admin_automation_enabled_${widget.groupId}',
-                            newState);
-                      } catch (_) {}
-                      if (!newState) {
-                        _hubAdminIdleEngagementTimer?.cancel();
-                      } else {
-                        _initHubAdminEngagementAutomation();
-                      }
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              newState
-                                  ? '⚡ Admin Automation: ON'
-                                  : '⏸️ Admin Automation: OFF',
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            backgroundColor: newState
-                                ? const Color(0xFF059669)
-                                : const Color(0xFF475569),
-                            duration: const Duration(seconds: 2),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
+                      await _showHubAutomationControlDialog();
                     }
                     if (value == 'toggle_robots') {
                       final newState = !_isEnglishHubRobotsEnabled;

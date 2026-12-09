@@ -497,10 +497,14 @@ class ReportButton extends StatelessWidget {
           );
           if (confirm == true) {
             try {
-              await SupaFlow.client
+              final deleted = await SupaFlow.client
                   .from('threads')
                   .delete()
-                  .eq('id', contentId);
+                  .eq('id', contentId)
+                  .select('id');
+              if ((deleted as List).isEmpty) {
+                throw Exception('No permission or row already deleted');
+              }
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
