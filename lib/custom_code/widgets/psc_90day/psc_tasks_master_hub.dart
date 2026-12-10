@@ -3366,10 +3366,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
               },
               children: [
                 // 1. The Scrollable Game World Map with Pull-to-Refresh
-                // Hide until initial scroll to active Day/Gate completes so user never sees top flash
-                Opacity(
-                  opacity: _hasInitiallyScrolled ? 1.0 : 0.0,
-                  child: RefreshIndicator(
+                RefreshIndicator(
                   onRefresh: _loadData,
                   color: const Color(0xFFFFD700),
                   backgroundColor: const Color(0xFF13172A),
@@ -3503,7 +3500,6 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                       ),
                     ),
                   ),
-                ),
                 ),
 
                 // 2. ❓ Doubts Space (Ask & discuss doubts)
