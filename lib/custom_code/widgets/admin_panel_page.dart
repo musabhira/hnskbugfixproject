@@ -1038,6 +1038,60 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
               ),
             ),
           ),
+          if (((user['user_id'] ?? user['id'])?.toString().trim() ?? '')
+              .isNotEmpty)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () {
+                  final targetUid =
+                      (user['user_id'] ?? user['id'])?.toString().trim() ?? '';
+                  if (targetUid.isEmpty) return;
+                  final targetName =
+                      user['name']?.toString().trim().isNotEmpty == true
+                          ? user['name'].toString().trim()
+                          : 'User';
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => WhatsAppGroupChat(
+                        groupId: 'p:$targetUid',
+                        groupName: targetName,
+                        groupImage: user['profile_image_url']?.toString(),
+                      ),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: const Color(0xFF38BDF8).withValues(alpha: 0.65),
+                      width: 0.85,
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.send_rounded,
+                          size: 11.5, color: Color(0xFF38BDF8)),
+                      SizedBox(width: 4),
+                      Text(
+                        'Message',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF38BDF8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -1041,7 +1041,8 @@ class PocketMateService {
           '👑 VIP പ്രീമിയം (വെറും ₹99 മുതൽ) എടുത്താൽ:\n'
           '• 100% പരസ്യങ്ങളില്ലാത്ത (Ad-Free) പഠനം\n'
           '• എല്ലാ 90-ദിവസത്തെ സ്റ്റെപ്പുകളും ടൂളുകളും അൺലോക്ക്\n'
-          '• AI സ്പീക്കിംഗ് പ്രാക്ടീസ് + അഡ്മിൻ സപ്പോർട്ട് + സർട്ടിഫിക്കറ്റ്! ✨';
+          '• സ്പീക്കിംഗ് പ്രാക്ടീസ് + AI സപ്പോർട്ട് + അഡ്മിൻ സപ്പോർട്ട്\n'
+          '• 5 ഭാഷകളിൽ (English, Hindi, Arabic, German & PSC) പഠിക്കാൻ സൗകര്യം! ✨';
     } else {
       final greeting = isNewUser
           ? 'Hi $userName! 👋 Welcome to PoketMates! 🎉'
@@ -1052,7 +1053,8 @@ class PocketMateService {
           '👑 Upgrade to VIP Premium (starting at just ₹99) for:\n'
           '• 100% Ad-Free fast learning\n'
           '• All 90-Day Steps & Tools unlocked\n'
-          '• AI Speaking Practice + Priority Admin Support + Certificate! ✨';
+          '• Speaking Practice + AI Support + Priority Admin Support\n'
+          '• Learn across 5 tracks (English, Hindi, Arabic, German & PSC)! ✨';
     }
   }
 
