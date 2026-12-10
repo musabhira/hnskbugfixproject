@@ -360,6 +360,20 @@ class PocketGameAudioService with WidgetsBindingObserver {
     await playTrack(track, volume: kDefaultBgmVolume);
   }
 
+  /// Restore persisted global mute preference (e.g. when leaving Homes Reels)
+  Future<void> restorePersistedMuteState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final persistedMuted = prefs.getBool(_kPrefMuteKey) ?? false;
+      isMutedNotifier.value = persistedMuted;
+      PocketGameSfx.instance.setMuted(persistedMuted);
+      if (persistedMuted) {
+        await _player?.setVolume(0.0);
+        await _player?.pause();
+      }
+    } catch (_) {}
+  }
+
   /// Explicitly set mute status
   Future<void> setMuted(bool muted, {bool persist = true}) async {
     isMutedNotifier.value = muted;

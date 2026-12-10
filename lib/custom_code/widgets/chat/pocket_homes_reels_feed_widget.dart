@@ -923,6 +923,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
 
   void _pauseBgm() {
     PocketGameAudioService.instance.pause();
+    PocketGameAudioService.instance.restorePersistedMuteState();
   }
 
   void _resumeBgm() {
