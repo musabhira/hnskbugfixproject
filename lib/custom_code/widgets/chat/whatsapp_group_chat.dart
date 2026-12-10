@@ -12354,7 +12354,9 @@ Draft: "$draft"''';
                       color: Color(0xFFFFD600), size: 13),
                 const SizedBox(width: 4.5),
                 Text(
-                  _isCorrectingText ? 'Polishing...' : 'Polish English',
+                  _isCorrectingText
+                      ? 'Polishing...'
+                      : 'Polish ${_resolveHubTrackLabel() == 'PSC' ? 'English' : _resolveHubTrackLabel()}',
                   style: GoogleFonts.outfit(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -12545,7 +12547,7 @@ Draft: "$draft"''';
                         decoration: InputDecoration(
                           hintText: (_isEnglishHubGroup ||
                                   widget.groupId.startsWith('p:'))
-                              ? 'Type in English only... 🇬🇧'
+                              ? 'Type a message...'
                               : 'Type a message...',
                           hintStyle:
                               TextStyle(color: inputHintColor, fontSize: 14),
