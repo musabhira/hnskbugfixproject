@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_quick_guide.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_share_earn_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/learning_models.dart';
@@ -373,6 +374,11 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
       if (mounted) setState(() => _currentLearnerLevel = lvl);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) {
+          PocketTargetQuickGuide.showIfFirstTime(context);
+        }
+      });
       Future.delayed(const Duration(milliseconds: 1800), () {
         if (mounted &&
             !_isSubscribed &&
@@ -3502,7 +3508,7 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
                     );
                   }),
 
-                  // Right Column: 🔋 Watch Reward (+50 PS)
+                  // Right Column: 🔋 Watch Reward (+50 PS) + 🔇 Music Off/On
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -3510,6 +3516,21 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
                       PocketDailyBatteryRewardWidget(
                         onRewardClaimed: () async {
                           await _loadData();
+                        },
+                      ),
+                      const SizedBox(height: 6),
+                      ValueListenableBuilder<bool>(
+                        valueListenable:
+                            PocketGameAudioService.instance.isMutedNotifier,
+                        builder: (context, isMuted, _) {
+                          return _buildMinimalFloatingPill(
+                            icon: isMuted ? '🔇' : '🔊',
+                            label: isMuted ? 'Music Off' : 'Music On',
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              PocketGameAudioService.instance.toggleMute();
+                            },
+                          );
                         },
                       ),
                     ],
@@ -4003,6 +4024,27 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
                       ),
                     );
                   },
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    PocketTargetQuickGuide.show(context);
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white24, width: 0.8),
+                    ),
+                    child: const Icon(
+                      Icons.help_outline_rounded,
+                      color: Color(0xFF10B981),
+                      size: 15,
+                    ),
+                  ),
                 ),
               ],
             ),

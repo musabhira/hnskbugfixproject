@@ -16,6 +16,7 @@ import 'pocket_open_world_game_page.dart';
 import 'pocket_fortress_defense_service.dart';
 import 'pocket_defense_trap_modal.dart';
 import 'pocket_score_level_engine.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_quick_guide.dart';
 import 'pocket_world_game_rules_modal.dart';
 import 'pocket_day1_diagnostic_sheet.dart';
 import 'package:pocket_mates_app/custom_code/widgets/report_dailoge.dart';
@@ -456,6 +457,11 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
       if (mounted) setState(() => _currentLearnerLevel = lvl);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) {
+          PocketTargetQuickGuide.showIfFirstTime(context);
+        }
+      });
       Future.delayed(const Duration(milliseconds: 1800), () {
         if (mounted &&
             !_isSubscribed &&
@@ -3599,7 +3605,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     );
                   }),
 
-                  // Right Column: 🔋 Watch Reward (+50 PS)
+                  // Right Column: 🔋 Watch Reward (+50 PS) + 🔇 Music Off/On
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -3607,6 +3613,21 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       PocketDailyBatteryRewardWidget(
                         onRewardClaimed: () async {
                           await _loadData();
+                        },
+                      ),
+                      const SizedBox(height: 6),
+                      ValueListenableBuilder<bool>(
+                        valueListenable:
+                            PocketGameAudioService.instance.isMutedNotifier,
+                        builder: (context, isMuted, _) {
+                          return _buildMinimalFloatingPill(
+                            icon: isMuted ? '🔇' : '🔊',
+                            label: isMuted ? 'Music Off' : 'Music On',
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              PocketGameAudioService.instance.toggleMute();
+                            },
+                          );
                         },
                       ),
                     ],
@@ -4168,6 +4189,27 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                       ),
                     );
                   },
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    PocketTargetQuickGuide.show(context);
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white24, width: 0.8),
+                    ),
+                    child: const Icon(
+                      Icons.help_outline_rounded,
+                      color: Color(0xFF10B981),
+                      size: 15,
+                    ),
+                  ),
                 ),
               ],
             ),

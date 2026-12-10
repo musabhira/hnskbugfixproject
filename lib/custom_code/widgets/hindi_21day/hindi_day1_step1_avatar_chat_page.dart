@@ -207,9 +207,8 @@ class _HindiDay1Step1AvatarChatPageState
     _nativeLanguage = PocketLanguageService.currentLanguage;
     
 
-    // 🎵 Ensure background music plays softly on load
-    PocketGameAudioService.instance.playAmbientAppTheme();
-    PocketGameAudioService.instance.setVolume(0.16);
+    // 🔇 Keep Day 1 pronunciation clear without background music
+    PocketGameAudioService.instance.pause();
 
     // Auto-start speech immediately upon opening Step 1
     WidgetsBinding.instance.addPostFrameCallback((_) {
