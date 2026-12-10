@@ -581,6 +581,136 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     });
   }
 
+  Future<void> _sendSinglePoketMatesWelcome(
+    BuildContext context,
+    Map<String, dynamic> user,
+    String primarySubject,
+  ) async {
+    final targetUid =
+        (user['user_id'] ?? user['id'])?.toString().trim() ?? '';
+    if (targetUid.isEmpty) return;
+    final name = user['name']?.toString().trim().isNotEmpty == true
+        ? user['name'].toString().trim()
+        : 'User';
+    try {
+      await supabase.rpc(
+        'send_admin_welcome_automation',
+        params: {
+          'p_user_id': targetUid,
+          'p_primary_subject': primarySubject,
+          'p_force': true,
+          'p_app_build': 'admin_manual',
+        },
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✅ Sent PoketMates welcome bubble to $name'),
+            backgroundColor: const Color(0xFF10B981),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('❌ Failed to send to $name: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _triggerPoketMatesBulkOutreach(
+    BuildContext context,
+    List<Map<String, dynamic>> targetUsers,
+  ) async {
+    final ids = targetUsers
+        .map((u) => (u['user_id'] ?? u['id'])?.toString().trim() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (ids.isEmpty) return;
+
+    final bool? onlyMissing = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          '🤖 PoketMates Welcome Outreach',
+          style: TextStyle(color: Colors.white, fontSize: 16),
+        ),
+        content: Text(
+          'Send the localized PoketMates Welcome + Community link chat bubble to ${ids.length} filtered users?\n\n'
+          '• Only Missing: Sends only to users who have NOT received it yet.\n'
+          '• Send to All: Sends to all ${ids.length} filtered users now.',
+          style: const TextStyle(color: Colors.white70, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dlgCtx, false),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFFACC15),
+              side: const BorderSide(color: Color(0xFFFACC15)),
+            ),
+            child: Text('Send All (${ids.length})'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dlgCtx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF10B981),
+              foregroundColor: Colors.black,
+            ),
+            child: const Text('Only Missing'),
+          ),
+        ],
+      ),
+    );
+    if (onlyMissing == null || !context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('🚀 Sending PoketMates welcome to ${ids.length} users...'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    try {
+      final isAllUnfiltered =
+          _userLanguageFilter == 'All' && userSearchQuery.trim().isEmpty;
+      final res = await supabase.rpc(
+        'admin_bulk_send_welcome_automation',
+        params: {
+          'p_user_ids': isAllUnfiltered ? null : ids,
+          'p_only_missing': onlyMissing,
+        },
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✅ Sent PoketMates welcome to $res users!'),
+            backgroundColor: const Color(0xFF10B981),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('❌ Bulk send failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
   Widget _buildAdminUserSubjectAndOutreach(
       BuildContext context, Map<String, dynamic> user) {
     final avatarConfig = user['avatar_config'];
@@ -822,6 +952,44 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                 ),
               ),
           ],
+          if (((user['user_id'] ?? user['id'])?.toString().trim() ?? '')
+              .isNotEmpty)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => _sendSinglePoketMatesWelcome(
+                    context, user, primarySubject),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFACC15).withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: const Color(0xFFFACC15).withValues(alpha: 0.7),
+                      width: 0.9,
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.auto_awesome_rounded,
+                          size: 12, color: Color(0xFFFACC15)),
+                      SizedBox(width: 4),
+                      Text(
+                        'PoketMates',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFFACC15),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           Material(
             color: Colors.transparent,
             child: InkWell(
@@ -2857,6 +3025,38 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     color: Color(0xFF6EE7B7),
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () =>
+                    _triggerPoketMatesBulkOutreach(context, filteredUsers),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFACC15).withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: const Color(0xFFFACC15).withValues(alpha: 0.7)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.auto_awesome_rounded,
+                          size: 13, color: Color(0xFFFACC15)),
+                      SizedBox(width: 4),
+                      Text(
+                        'PoketMates',
+                        style: TextStyle(
+                          color: Color(0xFFFACC15),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
