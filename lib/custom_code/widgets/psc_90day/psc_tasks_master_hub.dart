@@ -3554,10 +3554,17 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
               left: 12,
               right: 12,
               bottom: 16,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: MediaQuery.of(context).size.width - 24,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                   // Left Column: 💬 WhatsApp & Watch Rewards
                   Column(
                     mainAxisSize: MainAxisSize.min,
@@ -3697,14 +3704,16 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                             ? '🌍'
                             : '📋',
                         label: _pscPreferredUiMode == 'open_world'
-                            ? 'Open World'
-                            : 'List View',
+                            ? 'World'
+                            : 'List',
                         onTap: () => _confirmSwitchPscUiMode(),
                       ),
                     ],
                   ),
                 ],
               ),
+            ),
+            ),
             ),
 
           // 4. 🚀 Mobile Fast Scroll Scrubber Bar on right side (User Audio Directive!)
