@@ -4082,6 +4082,69 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
             const SizedBox(height: 6),
 
+            // 🎯 Quick-Start Button right above Roadmap / Current / Hearing Tabs
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  final targetDay = prog.currentDay.clamp(1, 90);
+                  if (!_effectiveRulesAccepted && targetDay == 1) {
+                    PocketWorldGameRulesModal.show(
+                      context,
+                      currentDay: prog.currentDay,
+                      onPledgeAccepted: () {
+                        setState(() => _hasAcceptedRules = true);
+                        _loadData();
+                      },
+                    );
+                    return;
+                  }
+                  _startActiveSubStep(targetDay);
+                },
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF10B981), Color(0xFF059669)],
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.45), width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            const Color(0xFF10B981).withValues(alpha: 0.35),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.play_circle_fill_rounded,
+                          color: Colors.white, size: 16),
+                      const SizedBox(width: 6),
+                      Text(
+                        'LEARN DAY ${prog.currentDay.clamp(1, 90)} • TAP TO START',
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text('👆', style: TextStyle(fontSize: 13)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
             // 🏆 Segmented Tabs: 🗺️ Roadmap vs 🌐 Open World vs 🏅 Global Rank (Audio Directive)
             Container(
               height: 32,
@@ -6413,7 +6476,8 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
               // 7. Green Bouncing Down-Arrow Badge on House $day when immediate previous Day is completed
               // User Audio Directive: "വണ്ടി അങ്ങനെ പോയിട്ട് നമ്മുടെ രണ്ടാമത്തെ വീട്ടിൽ പോയി നിൽക്കുക... നിൽക്കുന്ന സമയത്ത് അവിടെ ആ വീടിന്റെ മേലെ ടാപ്പ് ചെയ്യാൻ പച്ച കളറിൽ ടാപ്പ് ചെയ്യാനുള്ള സാധനം കാണിക്കുക, ഡൗൺ ആരോ. വീട്ടിൽ ടാപ്പ് ചെയ്തു കഴിഞ്ഞാൽ എൻ്റർ ഡേ 2 ലേക്ക് പോകും."
-              if (day > 1 && _isDayCompleted(day - 1) && !isCompleted)
+              if ((day == 1 && !isCompleted) ||
+                  (day > 1 && _isDayCompleted(day - 1) && !isCompleted))
                 Positioned(
                   top: -24,
                   left: 0,
