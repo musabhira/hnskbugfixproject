@@ -882,6 +882,15 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     } else {
       _scrollController.jumpTo(clampedY);
     }
+    _saveTargetFocusOffset(clampedY);
+  }
+
+  void _saveTargetFocusOffset(double offset) {
+    _cachedTargetFocusOffset = offset;
+    final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
+    SharedPreferences.getInstance().then((p) {
+      p.setDouble('english_target_focus_offset_$uid', offset);
+    });
   }
 
   void _scrollToGate(int day, {bool animate = true}) {
@@ -903,6 +912,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
     } else {
       _scrollController.jumpTo(targetY);
     }
+    _saveTargetFocusOffset(targetY);
   }
 
   /// Handler when an in-path sub-step is completed
@@ -3629,21 +3639,6 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           await _loadData();
                         },
                       ),
-                      const SizedBox(height: 6),
-                      ValueListenableBuilder<bool>(
-                        valueListenable:
-                            PocketGameAudioService.instance.isMutedNotifier,
-                        builder: (context, isMuted, _) {
-                          return _buildMinimalFloatingPill(
-                            icon: isMuted ? '🔇' : '🔊',
-                            label: isMuted ? 'Music Off' : 'Music On',
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              PocketGameAudioService.instance.toggleMute();
-                            },
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ],
@@ -4163,66 +4158,6 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                     ),
                     child: const Icon(Icons.public_rounded,
                         color: Color(0xFF38BDF8), size: 16),
-                  ),
-                ),
-                const SizedBox(width: 8),
-
-                // 🔊 Minimal BGM Speaker Toggle (Audio Directive)
-                ValueListenableBuilder<bool>(
-                  valueListenable:
-                      PocketGameAudioService.instance.isMutedNotifier,
-                  builder: (context, isMuted, _) {
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        PocketGameAudioService.instance.toggleMute();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isMuted
-                                ? Colors.white24
-                                : const Color(0xFFFFFC00)
-                                    .withValues(alpha: 0.5),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Icon(
-                          isMuted
-                              ? Icons.volume_off_rounded
-                              : Icons.volume_up_rounded,
-                          color: isMuted
-                              ? Colors.white54
-                              : const Color(0xFFFFFC00),
-                          size: 15,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(width: 6),
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    PocketTargetQuickGuide.show(context);
-                  },
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white24, width: 0.8),
-                    ),
-                    child: const Icon(
-                      Icons.help_outline_rounded,
-                      color: Color(0xFF10B981),
-                      size: 15,
-                    ),
                   ),
                 ),
               ],
