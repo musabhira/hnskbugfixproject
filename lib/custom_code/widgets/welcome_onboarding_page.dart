@@ -872,10 +872,11 @@ class _WelcomeOnboardingPageState extends State<WelcomeOnboardingPage>
 
   Future<void> _initBgm() async {
     try {
-      await PocketGameAudioService.instance.setMuted(false, persist: false);
-      _isAudioMuted = false;
-      await PocketGameAudioService.instance.setVolume(0.16);
-      await PocketGameAudioService.instance.playAmbientAppTheme();
+      _isAudioMuted = PocketGameAudioService.instance.isMuted;
+      if (!_isAudioMuted) {
+        await PocketGameAudioService.instance.setVolume(0.16);
+        await PocketGameAudioService.instance.playAmbientAppTheme();
+      }
     } catch (e) {
       debugPrint('Non-critical BGM note: $e');
     }

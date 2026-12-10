@@ -63,7 +63,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
     _init();
   }
 
-  static const String _kPrefMuteKey = 'game_bgm_muted_pref';
+  static const String _kPrefMuteKey = 'game_bgm_muted_pref_v2';
   static const double kDefaultBgmVolume = 0.28;
   static const double kBattleBgmVolume = 0.38;
 
@@ -75,6 +75,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
   String? _currentTrackTitle;
   int _playGeneration = 0;
   bool _isDisposed = false;
+  bool _wasPlayingBeforeLifecyclePause = false;
   Completer<void>? _initCompleter;
 
   // Anti-boredom queue: records last 6 played track IDs to prevent immediate repeats
@@ -82,7 +83,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
   final math.Random _random = math.Random();
 
   /// Global reactive notifier for mute status (used by Mute/Unmute buttons across screens)
-  final ValueNotifier<bool> isMutedNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isMutedNotifier = ValueNotifier<bool>(true);
   bool get isMuted => isMutedNotifier.value;
 
   /// Global reactive notifier for current track title
@@ -99,8 +100,8 @@ class PocketGameAudioService with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     try {
       final prefs = await SharedPreferences.getInstance();
-      // Audio Directive: Audio must NOT be muted by default
-      final isMuted = prefs.getBool(_kPrefMuteKey) ?? false;
+      // Default BGM to OFF (muted = true) for all new & updated users until explicitly enabled
+      final isMuted = prefs.getBool(_kPrefMuteKey) ?? true;
       isMutedNotifier.value = isMuted;
       PocketGameSfx.instance.setMuted(isMuted);
 
@@ -154,9 +155,14 @@ class PocketGameAudioService with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
+      if (isPlayingNotifier.value) {
+        _wasPlayingBeforeLifecyclePause = true;
+      }
       _player?.pause();
     } else if (state == AppLifecycleState.resumed) {
-      if (!isMutedNotifier.value && _currentTrackUrl != null) {
+      final shouldResume = _wasPlayingBeforeLifecyclePause;
+      _wasPlayingBeforeLifecyclePause = false;
+      if (shouldResume && !isMutedNotifier.value && _currentTrackUrl != null) {
         _player?.resume();
       }
     }
@@ -364,7 +370,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
   Future<void> restorePersistedMuteState() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final persistedMuted = prefs.getBool(_kPrefMuteKey) ?? false;
+      final persistedMuted = prefs.getBool(_kPrefMuteKey) ?? true;
       isMutedNotifier.value = persistedMuted;
       PocketGameSfx.instance.setMuted(persistedMuted);
       if (persistedMuted) {
@@ -480,6 +486,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
   /// Stop current playback
   Future<void> stop() async {
     _playGeneration++;
+    _wasPlayingBeforeLifecyclePause = false;
     try {
       _currentTrackUrl = null;
       _currentTrackTitle = null;
@@ -493,6 +500,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
   /// Pause current playback
   Future<void> pause() async {
     _playGeneration++;
+    _wasPlayingBeforeLifecyclePause = false;
     try {
       await _player?.pause();
     } catch (e) {
