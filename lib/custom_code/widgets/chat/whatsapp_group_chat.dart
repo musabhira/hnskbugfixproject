@@ -4258,11 +4258,13 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
     HapticFeedback.lightImpact();
 
     try {
+      final trackLabel = _resolveHubTrackLabel();
+      final targetLang = trackLabel == 'PSC' ? 'English' : trackLabel;
       final prompt =
-          '''You are an elite English fluency and communication assistant.
-Transform the following draft message into natural, friendly, confident native English suitable for chatting with a friend or mate.
+          '''You are an elite $targetLang fluency and communication assistant.
+Transform (and translate if written in Malayalam, Manglish, or another language) the following draft message into natural, friendly, confident native $targetLang suitable for chatting with a friend or mate.
 Keep the original meaning, intent, and casual/friendly tone intact.
-Output ONLY the final polished sentence with NO explanations, NO markdown quotes, NO introductory greetings, and NO filler text.
+Output ONLY the final polished $targetLang sentence with NO explanations, NO markdown quotes, NO introductory greetings, and NO filler text.
 
 Draft: "$draft"''';
 
@@ -4278,12 +4280,12 @@ Draft: "$draft"''';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Row(
-                children: const [
-                  Text('✨ ', style: TextStyle(fontSize: 16)),
+                children: [
+                  const Text('✨ ', style: TextStyle(fontSize: 16)),
                   Expanded(
                     child: Text(
-                      'Polished to Fluent English!',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                      'Polished to Fluent $targetLang!',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
