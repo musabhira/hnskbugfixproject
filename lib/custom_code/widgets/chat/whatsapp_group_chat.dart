@@ -9231,6 +9231,54 @@ Draft: "$draft"''';
                                             letterSpacing: 0.1,
                                           ),
                                         ),
+                                        if (message.metadata?[
+                                                'is_admin_review_card'] ==
+                                            true) ...[
+                                          const SizedBox(height: 10),
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: ElevatedButton.icon(
+                                              onPressed: () async {
+                                                HapticFeedback.lightImpact();
+                                                final storeUrl = Platform.isIOS
+                                                    ? 'https://apps.apple.com/in/app/poketmates/id6757978594'
+                                                    : 'https://play.google.com/store/apps/details?id=com.poketmates.app';
+                                                final uri = Uri.parse(storeUrl);
+                                                if (await canLaunchUrl(uri)) {
+                                                  await launchUrl(uri,
+                                                      mode: LaunchMode
+                                                          .externalApplication);
+                                                }
+                                              },
+                                              icon: const Icon(
+                                                  Icons.star_rounded,
+                                                  size: 18),
+                                              label: Text(
+                                                'Rate on Store ⭐',
+                                                style: GoogleFonts.outfit(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    const Color(0xFFFFD600),
+                                                foregroundColor:
+                                                    const Color(0xFF0B141A),
+                                                elevation: 0,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                  vertical: 10,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                         if (message.messageType ==
                                                 'admin_community_welcome' ||
                                             message.metadata?[
@@ -12848,6 +12896,17 @@ Draft: "$draft"''';
                         const Color(0xFFFFFC00), 'Tutorial', () {
                       Navigator.pop(ctx);
                       _showTutorialForwardPicker();
+                    }),
+                  if (_isCurrentUserAdmin ||
+                      AdminAuthService.isCurrentMasterAdmin())
+                    _buildAttachOption(Icons.star_rate_rounded,
+                        const Color(0xFFF59E0B), 'Review Card ⭐', () {
+                      Navigator.pop(ctx);
+                      _sendMessage(
+                        text:
+                            '⭐ Enjoying PoketMates? Tap below to leave a quick rating on the Store! Your review helps thousands of learners. 💛',
+                        metadata: const {'is_admin_review_card': true},
+                      );
                     }),
                   if (!_isEnglishHubGroup)
                     _buildAttachOption(Icons.construction_rounded,

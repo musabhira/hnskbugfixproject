@@ -21633,7 +21633,27 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
               const Spacer(),
 
               // Quick Actions
-              if (fb.userId != null && fb.userId!.isNotEmpty)
+              if (fb.userId != null && fb.userId!.isNotEmpty) ...[
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => WhatsAppGroupChat(
+                          groupId: 'p:${fb.userId}',
+                          groupName: fb.userName,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.chat_rounded, size: 14),
+                  label: const Text('Chat'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF10B981),
+                    visualDensity: VisualDensity.compact,
+                    textStyle: GoogleFonts.outfit(
+                        fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
                 TextButton.icon(
                   onPressed: () => _showFeedbackReplyDialog(fb),
                   icon: const Icon(Icons.reply_rounded, size: 14),
@@ -21645,6 +21665,7 @@ HCf76OdaDxn0Yw6/ofdmb8do2Jr0iVsekqxS
                         fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                 ),
+              ],
 
               if (fb.status == 'new')
                 TextButton.icon(

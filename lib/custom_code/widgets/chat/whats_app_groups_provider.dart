@@ -1139,12 +1139,18 @@ class Conversations extends _$Conversations {
             final latest = latestByPartner[cur.id];
             final hasAuto = automationPartners.contains(cur.id);
             if (latest != null || hasAuto) {
+              final latestText =
+                  (latest?['message_text'] ?? latest?['content'])?.toString();
+              final latestDt = DateTime.tryParse(
+                  latest?['created_at']?.toString() ?? '');
               updatedPersonal[i] = ChatConversation(
                 id: cur.id,
                 name: cur.name,
                 imageUrl: cur.imageUrl,
-                lastMessage: cur.lastMessage,
-                lastMessageTime: cur.lastMessageTime,
+                lastMessage: (latestText != null && latestText.isNotEmpty)
+                    ? latestText
+                    : cur.lastMessage,
+                lastMessageTime: latestDt ?? cur.lastMessageTime,
                 unreadCount: cur.unreadCount,
                 otherUnreadCount: cur.otherUnreadCount,
                 isGroup: cur.isGroup,
