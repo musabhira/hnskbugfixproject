@@ -511,6 +511,53 @@ class _EnglishLearningGroupChatWidgetState
       return _buildGuestLanding(context);
     }
 
+    if (!PocketPublicGroupControlService.publicModeEnabledNotifier.value) {
+      return _HubsDirectoryPage(
+        currentUserId: _currentUserId!,
+        currentGroupId: _groupId,
+        isEmbeddedTab: true,
+        onCancel: widget.onCancel,
+        onSelectHub: (groupId, groupName) async {
+          final lower = groupName.trim().toLowerCase();
+          final isAnn = lower == 'announcement' ||
+              lower == 'announcement group' ||
+              lower == 'public group';
+          if (isAnn) {
+            await EnglishHubLevelGroupService
+                .syncAllUsersIntoAnnouncementGroup(groupId);
+          } else {
+            final res =
+                await EnglishHubLevelGroupService.joinSpecificHubGroup(
+              userId: _currentUserId!,
+              profileId: _currentUserProfileId,
+              groupId: groupId,
+              groupName: groupName,
+            );
+            if (res['success'] != true) {
+              return (res['error'] ?? 'Unable to open group').toString();
+            }
+          }
+          if (!mounted) return null;
+          setState(() {
+            _groupId = groupId;
+            _groupName = groupName;
+            _isMember = true;
+            _isLoading = false;
+          });
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => WhatsAppGroupChat(
+                groupId: groupId,
+                groupName: groupName,
+                showBackButton: true,
+              ),
+            ),
+          );
+          return null;
+        },
+      );
+    }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -714,11 +761,15 @@ class _EnglishLearningGroupChatWidgetState
 class _HubsDirectoryPage extends StatefulWidget {
   final String currentUserId;
   final String? currentGroupId;
+  final bool isEmbeddedTab;
+  final VoidCallback? onCancel;
   final Future<String?> Function(String groupId, String groupName) onSelectHub;
 
   const _HubsDirectoryPage({
     required this.currentUserId,
     required this.currentGroupId,
+    this.isEmbeddedTab = false,
+    this.onCancel,
     required this.onSelectHub,
   });
 
@@ -756,7 +807,7 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
     bool isActive,
   ) async {
     if (_switchingGroupId != null) return;
-    if (isActive) {
+    if (isActive && !widget.isEmbeddedTab) {
       Navigator.of(context).pop();
       return;
     }
@@ -777,7 +828,9 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
       );
       return;
     }
-    Navigator.of(context).pop();
+    if (!widget.isEmbeddedTab) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -802,23 +855,32 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B1120),
         elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 19,
-          ),
-        ),
-        titleSpacing: 0,
+        leading: widget.isEmbeddedTab
+            ? const Padding(
+                padding: EdgeInsets.only(left: 12),
+                child: Icon(
+                  Icons.groups_rounded,
+                  color: Color(0xFF10B981),
+                  size: 24,
+                ),
+              )
+            : IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: Colors.white,
+                  size: 19,
+                ),
+              ),
+        titleSpacing: widget.isEmbeddedTab ? 8 : 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Community Hubs Directory',
+              'Community',
               style: GoogleFonts.outfit(
                 color: Colors.white,
-                fontSize: 17,
+                fontSize: 18,
                 fontWeight: FontWeight.w900,
               ),
             ),

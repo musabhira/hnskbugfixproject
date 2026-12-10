@@ -642,7 +642,35 @@ class ChatMessages extends _$ChatMessages {
           }
         } catch (_) {}
 
-        // 1. Non-admin text/media cleanup (24h for hubs, 12h for regular groups) — Admin messages stay for 48h (2 days)!
+        // 🛡️ Hub Groups (English, Arabic, German, Hindi, PSC):
+        // Keep at least 600 messages in Supabase; NEVER clear by 24h/3h timer!
+        // Only trim oldest messages beyond the latest 600 when total > 600.
+        if (_isEnglishHubGroup) {
+          final countRes = await _supabase
+              .from(_groupMessagesTable)
+              .select('id')
+              .eq('group_id', actualId)
+              .count(CountOption.exact);
+          final total = countRes.count;
+          if (total <= 600) return;
+          final excess = total - 600;
+          final oldestRows = await _supabase
+              .from(_groupMessagesTable)
+              .select('id')
+              .eq('group_id', actualId)
+              .order('created_at', ascending: true)
+              .limit(excess);
+          final oldIds = (oldestRows as List)
+              .map((r) => r['id']?.toString() ?? '')
+              .where((id) => id.isNotEmpty)
+              .toList();
+          for (final idStr in oldIds) {
+            await _supabase.from(_groupMessagesTable).delete().eq('id', idStr);
+          }
+          return;
+        }
+
+        // 1. Non-admin text/media cleanup (12h for regular groups) — Admin messages stay for 48h (2 days)!
         await _supabase
             .from(_groupMessagesTable)
             .delete()

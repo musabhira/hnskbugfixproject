@@ -365,6 +365,12 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
 
   bool get _isEligibleForPocketGangWorkspace {
     if (_isKidMode) return false;
+    final lower = _currentGroupName.trim().toLowerCase();
+    if (lower == 'announcement' ||
+        lower == 'announcement group' ||
+        lower == 'public group') {
+      return false;
+    }
     return PocketGangToolsService.isEligibleForPocketGangTools(
       groupId: _currentGroupId,
       groupName: _currentGroupName,
@@ -6270,6 +6276,10 @@ Draft: "$draft"''';
                                           ),
                                         )
                                       : (_currentGroupName.trim().toLowerCase() ==
+                                                  'announcement' ||
+                                              _currentGroupName
+                                                      .trim()
+                                                      .toLowerCase() ==
                                                   'announcement group' ||
                                               _currentGroupName
                                                       .trim()
@@ -12232,87 +12242,7 @@ Draft: "$draft"''';
               _triggerReplyToMessage(message);
             },
           ),
-          if ((_isCurrentUserAdmin || !_isEnglishHubGroup) &&
-              message.messageType != 'snap' &&
-              message.messageType != 'system')
-            ListTile(
-              leading:
-                  const Icon(Icons.forward_rounded, color: Color(0xFFFFFC00)),
-              title: const Text('Forward to Hub / Group',
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-              subtitle: const Text(
-                'Share this message, video or tutorial with another Hub',
-                style: TextStyle(color: Colors.white38, fontSize: 11),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _showForwardTargetSheet(message);
-              },
-            ),
-          if (message.messageText != null)
-            ListTile(
-              leading: const Icon(Icons.copy, color: Colors.green),
-              title: const Text('Copy Text',
-                  style: TextStyle(color: Colors.white)),
-              onTap: () async {
-                Navigator.pop(context);
-                await Clipboard.setData(
-                    ClipboardData(text: message.messageText!));
-                _showSnackBar('Copied to clipboard');
-              },
-            ),
-          if (canEdit)
-            ListTile(
-              leading: const Icon(Icons.edit, color: Colors.orange),
-              title: const Text('Edit Message',
-                  style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                _handleEditAction(message);
-              },
-            ),
-          ListTile(
-            leading:
-                const Icon(Icons.flag_outlined, color: Colors.orangeAccent),
-            title: const Text('Report', style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.pop(context);
-              ReportHelper.showReportDialog(
-                context: context,
-                contentType: 'message',
-                contentId: message.id,
-                contentTitle: message.messageText ?? 'Media Message',
-              );
-            },
-          ),
-          ListTile(
-            leading:
-                const Icon(Icons.security_rounded, color: Colors.amberAccent),
-            title: const Text('Report Non-English',
-                style: TextStyle(color: Colors.white)),
-            onTap: () {
-              Navigator.pop(context);
-              _showReportNonEnglishDialog();
-            },
-          ),
-          if (!isMe &&
-              message.senderId.isNotEmpty &&
-              message.senderId != _currentUserId)
-            ListTile(
-              leading: const Icon(Icons.block, color: Colors.redAccent),
-              title: const Text('Block User',
-                  style: TextStyle(color: Colors.redAccent)),
-              onTap: () {
-                Navigator.pop(context);
-                final senderDisplayName = message.senderName ??
-                    (message.senderProfile?['name'] ??
-                        (message.metadata?['robot_name'] ??
-                            (message.metadata?['sender_name'] ?? 'User')));
-                _showBlockUserDialog(message.senderId, senderDisplayName);
-              },
-            ),
-          if (canDelete)
+          if ((_isCurrentUserAdmin || !_isEnglishHubGroup) && canDelete)
             ListTile(
               leading:
                   const Icon(Icons.delete_outline, color: Colors.redAccent),
