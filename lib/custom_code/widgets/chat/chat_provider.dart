@@ -628,14 +628,14 @@ class ChatMessages extends _$ChatMessages {
             .or('and(sender_id.eq.$uid,receiver_id.eq.$actualId),and(sender_id.eq.$actualId,receiver_id.eq.$uid)');
       } else {
         // Never auto-delete messages from Announcement / Public Group!
+        String gName = '';
         try {
           final grpRow = await _supabase
               .from(_groupsTable)
               .select('name')
               .eq('id', actualId)
               .maybeSingle();
-          final gName =
-              grpRow?['name']?.toString().trim().toLowerCase() ?? '';
+          gName = grpRow?['name']?.toString().trim().toLowerCase() ?? '';
           if (gName.contains('announcement') ||
               gName.contains('public group')) {
             return;
@@ -645,7 +645,14 @@ class ChatMessages extends _$ChatMessages {
         // 🛡️ Hub Groups (English, Arabic, German, Hindi, PSC):
         // Keep up to 600 messages in Supabase; NEVER clear by 24h/3h timer!
         // Once total >= 600, delete ONLY the oldest 300 from Supabase (leaving newest 300+ intact; local cache untouched).
-        if (_isEnglishHubGroup) {
+        final isAnyHubGroup = _isEnglishHubGroup ||
+            gName.contains('hub') ||
+            gName.contains('arabic') ||
+            gName.contains('german') ||
+            gName.contains('hindi') ||
+            gName.contains('psc') ||
+            gName.contains('english');
+        if (isAnyHubGroup) {
           final countRes = await _supabase
               .from(_groupMessagesTable)
               .select('id')
