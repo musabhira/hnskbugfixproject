@@ -3434,61 +3434,96 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                     ],
                   ),
 
-                  // Center Mini Floating Pill: ▶ Learn Day X
-                  GestureDetector(
-                    onTap: () {
-                      HapticFeedback.mediumImpact();
-                      if (!_effectiveRulesAccepted && targetActiveDay == 1) {
-                        PocketWorldGameRulesModal.show(
-                          context,
-                          currentDay: prog.currentDay,
-                          onPledgeAccepted: () {
-                            setState(() => _hasAcceptedRules = true);
-                            _loadData();
-                          },
-                        );
-                        return;
-                      }
-                      _startActiveSubStep(targetActiveDay);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF10B981), Color(0xFF059669)],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white, width: 1.4),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF10B981)
-                                .withValues(alpha: 0.55),
-                            blurRadius: 12,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.play_arrow_rounded,
-                              color: Colors.white, size: 16),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Learn Day $targetActiveDay',
-                            style: GoogleFonts.outfit(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // Center Mini Floating Pill: ▶ Learn Day X / 🛡️ Day X Gate
+                  Builder(builder: (context) {
+                    final bool atGate = _effectiveRulesAccepted &&
+                        (_isDayStepsCompleted(targetActiveDay) ||
+                            _subStepFlags['step_14'] == true) &&
+                        !_isDayCompleted(targetActiveDay);
+                    final bool waitingMidnight = _effectiveRulesAccepted &&
+                        !atGate &&
+                        _isDayWaitingForMidnight(targetActiveDay);
+                    final String pillLabel = atGate
+                        ? 'Day $targetActiveDay Gate'
+                        : (waitingMidnight
+                            ? Learning60DayService.formatRemainingCountdown(
+                                _timeUntilMidnight)
+                            : 'Learn Day $targetActiveDay');
+                    final IconData pillIcon = atGate
+                        ? Icons.shield_rounded
+                        : (waitingMidnight
+                            ? Icons.hourglass_bottom_rounded
+                            : Icons.play_arrow_rounded);
+                    final List<Color> pillColors = atGate
+                        ? const [Color(0xFFF59E0B), Color(0xFFD97706)]
+                        : (waitingMidnight
+                            ? const [Color(0xFF1E293B), Color(0xFF0F172A)]
+                            : const [Color(0xFF10B981), Color(0xFF059669)]);
 
-                  // Right Column: 🔋 Watch Reward (+50 PS) (Top) + 🎯 Today Mission Button (Under Reward)
+                    return GestureDetector(
+                      onTap: () {
+                        HapticFeedback.mediumImpact();
+                        if (!_effectiveRulesAccepted && targetActiveDay == 1) {
+                          PocketWorldGameRulesModal.show(
+                            context,
+                            currentDay: prog.currentDay,
+                            onPledgeAccepted: () {
+                              setState(() => _hasAcceptedRules = true);
+                              _loadData();
+                            },
+                          );
+                          return;
+                        }
+                        if (atGate) {
+                          _scrollToGate(targetActiveDay, animate: true);
+                          return;
+                        }
+                        if (waitingMidnight) {
+                          _scrollToDay(targetActiveDay, animate: true);
+                          return;
+                        }
+                        _startActiveSubStep(targetActiveDay);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: pillColors),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: waitingMidnight
+                                ? const Color(0xFF38BDF8)
+                                : Colors.white,
+                            width: 1.4,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: pillColors.first.withValues(alpha: 0.55),
+                              blurRadius: 12,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(pillIcon, color: Colors.white, size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              pillLabel,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+
+                  // Right Column: 🔋 Watch Reward (+50 PS)
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -3498,93 +3533,6 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                           await _loadData();
                         },
                       ),
-                      const SizedBox(height: 6),
-                      Builder(builder: (context) {
-                        final bool atGate = _effectiveRulesAccepted &&
-                            (_isDayStepsCompleted(targetActiveDay) ||
-                                _subStepFlags['step_14'] == true) &&
-                            !_isDayCompleted(targetActiveDay);
-                        final bool waitingMidnight = _effectiveRulesAccepted &&
-                            !atGate &&
-                            _isDayWaitingForMidnight(targetActiveDay);
-                        final String focusLabel = !_effectiveRulesAccepted
-                            ? 'Rules 📜'
-                            : (atGate
-                                ? 'Gate $targetActiveDay'
-                                : (waitingMidnight
-                                    ? Learning60DayService
-                                        .formatRemainingCountdown(
-                                            _timeUntilMidnight)
-                                    : 'Mission $targetActiveDay'));
-                        final IconData focusIcon = !_effectiveRulesAccepted
-                            ? Icons.menu_book_rounded
-                            : (atGate
-                                ? Icons.shield_rounded
-                                : (waitingMidnight
-                                    ? Icons.hourglass_bottom_rounded
-                                    : Icons.my_location_rounded));
-
-                        return InkWell(
-                          onTap: () {
-                            HapticFeedback.mediumImpact();
-                            if (!_effectiveRulesAccepted) {
-                              _scrollToRule(animate: true);
-                            } else if (atGate) {
-                              _scrollToGate(targetActiveDay, animate: true);
-                            } else {
-                              _scrollToDay(targetActiveDay, animate: true);
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: waitingMidnight
-                                  ? const Color(0xFF1E293B)
-                                  : (atGate
-                                      ? const Color(0xFFF59E0B)
-                                      : const Color(0xFFFFFC00)),
-                              borderRadius: BorderRadius.circular(12),
-                              border: waitingMidnight
-                                  ? Border.all(
-                                      color: const Color(0xFF38BDF8)
-                                          .withValues(alpha: 0.6))
-                                  : null,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.35),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  focusIcon,
-                                  color: waitingMidnight
-                                      ? const Color(0xFF38BDF8)
-                                      : Colors.black,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  focusLabel,
-                                  style: GoogleFonts.outfit(
-                                    color: waitingMidnight
-                                        ? Colors.white
-                                        : Colors.black,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }),
                     ],
                   ),
                 ],
