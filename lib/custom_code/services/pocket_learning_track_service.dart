@@ -25,9 +25,9 @@ class PocketLearningTrackService {
   static const int hindiMaxDay = 21;
 
   static const String officialInstagramWebUrl =
-      'https://www.instagram.com/mus.ab.hira/';
+      'https://www.instagram.com/poketmates/';
   static const String officialInstagramAppUrl =
-      'instagram://user?username=mus.ab.hira';
+      'instagram://user?username=poketmates';
 
   /// Opens the official @poketmates Instagram profile directly in the Instagram app
   /// on Android/iOS when installed, falling back to clean HTTPS in external browser.
