@@ -3442,8 +3442,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                   // Center Mini Floating Pill: ▶ Learn Day X / 🛡️ Day X Gate
                   Builder(builder: (context) {
                     final bool atGate = _effectiveRulesAccepted &&
-                        (_isDayStepsCompleted(targetActiveDay) ||
-                            _subStepFlags['step_14'] == true) &&
+                        _isDayStepsCompleted(targetActiveDay) &&
                         !_isDayCompleted(targetActiveDay);
                     final bool waitingMidnight = _effectiveRulesAccepted &&
                         !atGate &&
@@ -8896,9 +8895,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
       x = (screenWidth / 2) + 54;
       y = _ruleNodeY + 12;
     } else {
-      final bool currentHouseDone = _isMasterAdmin ||
-          _isDayStepsCompleted(effectiveAvatarDay) ||
-          (_subStepFlags['step_14'] == true);
+      final bool currentHouseDone = _isDayStepsCompleted(effectiveAvatarDay);
       final bool gateBreached = _isDayCompleted(effectiveAvatarDay);
       final bool sittingAtGate = currentHouseDone && !gateBreached;
 
@@ -8911,9 +8908,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
       }
     }
 
-    final bool currentHouseDone = _isMasterAdmin ||
-        _isDayStepsCompleted(effectiveAvatarDay) ||
-        (_subStepFlags['step_14'] == true);
+    final bool currentHouseDone = _isDayStepsCompleted(effectiveAvatarDay);
     final bool gateBreached = _isDayCompleted(effectiveAvatarDay);
     final bool sittingAtGate = currentHouseDone && !gateBreached && !atRuleNode;
 
