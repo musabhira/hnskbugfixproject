@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_day_curriculum_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
@@ -2786,6 +2787,10 @@ class _PscDayOpenWorldAdventurePageState
                           onPressed: () async {
                             if (isPassed) {
                               Navigator.pop(dlgCtx);
+                              await PocketStepSkipHelper.maybeShowHappyMomentReviewDialog(
+                                context,
+                                day: widget.day,
+                              );
                               // Open Step 20: Day Review & Performance Card
                               _launchStepActivity(20);
                             } else {

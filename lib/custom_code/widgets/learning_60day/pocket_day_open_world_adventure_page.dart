@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
@@ -2999,6 +3000,10 @@ class _PocketDayOpenWorldAdventurePageState
                           onPressed: () async {
                             if (isPassed) {
                               Navigator.pop(dlgCtx);
+                              await PocketStepSkipHelper.maybeShowHappyMomentReviewDialog(
+                                context,
+                                day: widget.day,
+                              );
                               // Open Step 18 (Day 1) / Step 19 (Days 2-90): Pattern Phrase Builder & Exam
                               _launchStepActivity(widget.day == 1 ? 18 : 19);
                             } else {

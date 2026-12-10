@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 import 'pocket_admob_service.dart';
@@ -293,6 +295,7 @@ class PocketStepSkipHelper {
       await prefs.setBool('pocket_day_${uid}_${day}_step_${stepIndex}_done', true);
     }
     await prefs.setBool('pocket_day_guest_${day}_step_${stepIndex}_done', true);
+    await prefs.setBool('pm_day_had_skip_$day', true);
 
     // Silent analytics log (best effort)
     final extraNote = feedbackCtrl.text.trim();
@@ -322,5 +325,97 @@ class PocketStepSkipHelper {
     if (context.mounted) {
       Navigator.pop(context);
     }
+  }
+
+  /// Shows a policy-safe Happy-Moment Review & Direct Admin Feedback dialog
+  /// once per device, only when the user completes a Day without skipping any step.
+  static Future<void> maybeShowHappyMomentReviewDialog(
+    BuildContext context, {
+    required int day,
+  }) async {
+    if (day < 1 || !context.mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('pm_day_had_skip_$day') == true) return;
+    if (prefs.getBool('pm_happy_review_prompted_v1') == true) return;
+    await prefs.setBool('pm_happy_review_prompted_v1', true);
+    if (!context.mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF181C24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFFFD54F), width: 1.5),
+        ),
+        title: Text(
+          'Day $day Completed! 🎉',
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          'Great job finishing Day $day without skipping any step!\n\n'
+          'Enjoying PoketMates? You can leave a quick rating on the Store, '
+          'or share any pronunciation/feature feedback directly with our Admin.',
+          style: GoogleFonts.poppins(
+            color: Colors.white70,
+            fontSize: 13.5,
+            height: 1.45,
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text(
+              'Later',
+              style: GoogleFonts.poppins(color: Colors.white54),
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              PocketFeedbackService.showFeedbackBottomSheet(
+                context,
+                dayNumber: day,
+              );
+            },
+            icon: const Icon(Icons.chat_bubble_outline, size: 16),
+            label: Text(
+              'Tell Admin',
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF64B5F6),
+              side: const BorderSide(color: Color(0xFF64B5F6)),
+            ),
+          ),
+          ElevatedButton.icon(
+            onPressed: () async {
+              Navigator.pop(dialogCtx);
+              final storeUrl = Platform.isIOS
+                  ? 'https://apps.apple.com/in/app/poketmates/id6757978594'
+                  : 'https://play.google.com/store/apps/details?id=com.poketmates.app';
+              final uri = Uri.parse(storeUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+            icon: const Icon(Icons.star_rounded, size: 18),
+            label: Text(
+              'Rate on Store',
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFFD54F),
+              foregroundColor: Colors.black,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
