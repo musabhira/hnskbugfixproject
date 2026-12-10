@@ -28,6 +28,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_president_poster_se
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_robots_data.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin/admin_sentence_marketing_studio.dart';
+import 'package:pocket_mates_app/custom_code/widgets/admin/admin_feedback_marketing_cards_tab.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_ranking_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin_games_hub_widget.dart';
 import 'package:pocket_mates_app/custom_code/widgets/admin_psc_bank_tab.dart';
@@ -302,7 +303,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   void initState() {
     super.initState();
     PocketGameAudioService.instance.pause();
-    _tabController = TabController(length: 32, vsync: this);
+    _tabController = TabController(length: 33, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPasswordDialog();
       _loadRobotCycleData();
@@ -1721,6 +1722,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       'Secret Codes 🔐',
       'Pocket Score 🪙',
       'Weekly PSC 📰',
+      'Feedback Cards 📸',
     ];
 
     return GestureDetector(
@@ -1932,6 +1934,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Tab(
                         icon: Icon(Icons.auto_awesome_rounded, size: 16),
                         text: 'Automation 🤖'),
+                    Tab(
+                        icon: Icon(Icons.style_rounded, size: 16),
+                        text: 'Feedback Cards 📸'),
                   ],
                 ),
               ),
@@ -1974,6 +1979,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           const _AdminHubsAndVoicesTab(),
           const _AdminAudioCallControlTab(),
           const _AdminAutomationControlTab(),
+          const AdminFeedbackMarketingCardsTab(),
         ],
       ),
     ),

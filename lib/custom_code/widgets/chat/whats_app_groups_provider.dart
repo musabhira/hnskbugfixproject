@@ -1470,8 +1470,15 @@ class Conversations extends _$Conversations {
 
       final List<ChatConversation?> conversations =
           await Future.wait(conversationFutures);
+      final isHiraUser =
+          _supabase.auth.currentUser?.email?.toLowerCase().trim() ==
+              'hira@gmail.com';
       return conversations.whereType<ChatConversation>().where((c) {
         final n = c.name.toLowerCase();
+        if (isHiraUser &&
+            (n.contains('announcement') || n == 'public group')) {
+          return false;
+        }
         // Completely hide ALL Track Hub groups (English / Arabic / German / PSC / Hindi) from regular Chat tiles
         // (Public Group is allowed in Chat tiles when Admin posts announcements)
         if (n.contains('english hub') ||

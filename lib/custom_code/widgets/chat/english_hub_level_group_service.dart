@@ -24,6 +24,13 @@ class PocketPublicGroupControlService {
   static bool _loaded = false;
 
   static Future<void> refresh({bool force = false}) async {
+    final email =
+        Supabase.instance.client.auth.currentUser?.email?.toLowerCase().trim() ??
+            '';
+    if (email == 'hira@gmail.com') {
+      publicModeEnabledNotifier.value = false;
+      return;
+    }
     if (_loaded && !force) return;
     _loaded = true;
     try {
@@ -1455,13 +1462,16 @@ class EnglishHubLevelGroupService {
     final Set<String> seenGroupIds = {};
 
     try {
-      // Fetch the 5 main Hub groups + Announcement Group
+      final currentEmail =
+          _supabase.auth.currentUser?.email?.toLowerCase().trim() ?? '';
+      final isHira = currentEmail == 'hira@gmail.com';
+      // Fetch the 5 main Hub groups + Announcement Group (hidden for hira@gmail.com)
       final trackRes = await _supabase
           .from('groups')
           .select('id, name, description, active_member_count')
           .inFilter('name', [
-            PocketPublicGroupControlService.publicGroupName,
-            PocketPublicGroupControlService.legacyPublicGroupName,
+            if (!isHira) PocketPublicGroupControlService.publicGroupName,
+            if (!isHira) PocketPublicGroupControlService.legacyPublicGroupName,
             'English Hub (All Learners • Lvl 1 - 90)',
             'English Hub',
             'Arabic Hub',
