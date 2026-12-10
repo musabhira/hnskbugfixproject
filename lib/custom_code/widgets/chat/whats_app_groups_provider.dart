@@ -1118,7 +1118,7 @@ class Conversations extends _$Conversations {
                   'sender_id, receiver_id, message_type, metadata, message_text, content, created_at, is_read')
               .or('receiver_id.eq.$userId,sender_id.eq.$userId')
               .order('created_at', ascending: false)
-              .limit(250);
+              .limit(2000);
           final Map<String, Map<String, dynamic>> latestByPartner = {};
           final Set<String> automationPartners = {};
           for (final row in (recentMsgs as List)) {

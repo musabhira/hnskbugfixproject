@@ -1081,136 +1081,24 @@ class PocketMateService {
       final doneKey = 'pm_admin_welcome_v4_${appBuild}_$uid';
       if (prefs.getBool(doneKey) == true) return;
 
-      // 0. Read Admin Automation Config from Supabase
-      Map<String, dynamic>? cfg;
-      try {
-        cfg = await _supabase
-            .from('admin_automation_config')
-            .select('*')
-            .eq('id', 1)
-            .maybeSingle();
-      } catch (_) {}
-
-      final isEnabled = cfg?['is_enabled'] != false;
-
-      // 1. Ensure mutual follows (Mates) with Master Admin
-      final existingUserToAdmin = await _supabase
-          .from('follows')
-          .select('id')
-          .eq('follower_id', uid)
-          .eq('followed_id', masterAdminUserId)
-          .maybeSingle();
-      if (existingUserToAdmin == null) {
-        await _supabase.from('follows').insert({
-          'follower_id': uid,
-          'followed_id': masterAdminUserId,
-        });
-      }
-
-      final existingAdminToUser = await _supabase
-          .from('follows')
-          .select('id')
-          .eq('follower_id', masterAdminUserId)
-          .eq('followed_id', uid)
-          .maybeSingle();
-      if (existingAdminToUser == null) {
-        await _supabase.from('follows').insert({
-          'follower_id': masterAdminUserId,
-          'followed_id': uid,
-        });
-      }
-
-      if (!isEnabled) return;
-
-      // 2. Fetch user profile to determine VIP status, language/phone and new vs existing user
-      final userRow = await _supabase
-          .from('profile')
-          .select('name, phone_no, native_language, created_at, is_premium, is_vip')
-          .eq('user_id', uid)
-          .maybeSingle();
-
-      final isVip =
-          userRow?['is_premium'] == true || userRow?['is_vip'] == true;
-      if (isVip) {
-        await prefs.setBool(doneKey, true);
-        return;
-      }
-
-      final existingMsg = await _supabase
-          .from('messages')
-          .select('id, message_type')
-          .or('and(sender_id.eq.$masterAdminUserId,receiver_id.eq.$uid),and(sender_id.eq.$uid,receiver_id.eq.$masterAdminUserId)')
-          .limit(1)
-          .maybeSingle();
-
-      final createdAt =
-          DateTime.tryParse(userRow?['created_at']?.toString() ?? '');
-      final isRecentlyCreated = userRow == null ||
-          (createdAt != null &&
-              DateTime.now().toUtc().difference(createdAt.toUtc()).inHours <
-                  24);
-      final isNewUser = existingMsg == null && isRecentlyCreated;
-
-      final rawPhone = userRow?['phone_no']?.toString().trim() ?? '';
-      final plainDigits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
-      final nativeLang =
-          userRow?['native_language']?.toString().trim().toLowerCase() ?? '';
-      final isIndianPhone = rawPhone.startsWith('+91') ||
-          plainDigits.startsWith('91') ||
-          (plainDigits.length == 10 &&
-              RegExp(r'^[6-9]').hasMatch(plainDigits));
-      final userName =
-          (userRow?['name']?.toString().trim().isNotEmpty == true)
-              ? userRow!['name'].toString().trim()
-              : 'Friend';
       final primarySubject =
           prefs.getString('selected_learning_track')?.trim().isNotEmpty == true
               ? prefs.getString('selected_learning_track')!.trim()
               : 'PoketMates';
 
-      final communityLink =
-          (cfg?['community_url']?.toString().trim().isNotEmpty == true)
-              ? cfg!['community_url'].toString().trim()
-              : defaultCommunityUrl;
-      final imageUrl = cfg?['image_url']?.toString().trim() ?? '';
-      final showVipBtn = cfg?['show_vip_button'] != false;
-      final showCommunityBtn = cfg?['show_community_button'] != false;
-      final String? customOverride;
-      if (isNewUser) {
-        customOverride = cfg?['new_user_override']?.toString();
-      } else {
-        customOverride = cfg?['existing_user_override']?.toString();
-      }
-
-      final welcomeText = buildLocalizedAutomationMessage(
-        userName: userName,
-        nativeLang: nativeLang,
-        isIndianPhone: isIndianPhone,
-        primarySubject: primarySubject,
-        isNewUser: isNewUser,
-        customOverride: customOverride,
+      // Call SECURITY DEFINER RPC so mutual follows + Admin welcome message
+      // succeed without being blocked by client-side RLS (auth.uid() != masterAdminUserId).
+      final sent = await _supabase.rpc(
+        'ensure_admin_welcome_for_me',
+        params: {
+          'p_primary_subject': primarySubject,
+          'p_app_build': appBuild,
+        },
       );
 
-      await _supabase.from('messages').insert({
-        'sender_id': masterAdminUserId,
-        'receiver_id': uid,
-        'message_type': 'text',
-        'message_text': welcomeText,
-        'content': welcomeText,
-        if (imageUrl.isNotEmpty) 'file_url': imageUrl,
-        'metadata': {
-          'is_admin_community_welcome': true,
-          'community_url': communityLink,
-          'is_new_user': isNewUser,
-          if (imageUrl.isNotEmpty) 'image_url': imageUrl,
-          'show_vip_button': showVipBtn,
-          'show_community_button': showCommunityBtn,
-          'native_lang': nativeLang,
-        },
-        'is_read': false,
-      });
-
-      await prefs.setBool(doneKey, true);
+      if (sent == true || sent == false) {
+        await prefs.setBool(doneKey, true);
+      }
     } catch (e) {
       debugPrint('ensureAdminMateAndWelcome error: $e');
     } finally {
