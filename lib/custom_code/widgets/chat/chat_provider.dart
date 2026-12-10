@@ -609,23 +609,33 @@ class ChatMessages extends _$ChatMessages {
     final uid = ref.read(currentUserIdProvider);
 
     try {
-      // 🧹 For Hub groups: delete messages older than 24 hours from Supabase
-      // For other chats: delete messages older than 12 hours
-      final cutoffDuration = _isEnglishHubGroup
-          ? const Duration(hours: 24)
-          : const Duration(hours: 12);
-      final cutoffTime = DateTime.now().subtract(cutoffDuration).toUtc();
-
       if (isPersonal) {
-        if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(actualId) || PocketRobotService.isRobotId(actualId)) {
+        if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(actualId) ||
+            PocketRobotService.isRobotId(actualId)) {
           return;
         }
-        // Safe delete for personal chat: only messages between these match two users
-        await _supabase
+        // Personal chat: once total >= 100, delete ONLY the oldest 50 from Supabase (keep newest 50+)
+        final filterStr =
+            'and(sender_id.eq.$uid,receiver_id.eq.$actualId),and(sender_id.eq.$actualId,receiver_id.eq.$uid)';
+        final countRes = await _supabase
             .from(_messagesTable)
-            .delete()
-            .lt('created_at', cutoffTime.toIso8601String())
-            .or('and(sender_id.eq.$uid,receiver_id.eq.$actualId),and(sender_id.eq.$actualId,receiver_id.eq.$uid)');
+            .select('id')
+            .or(filterStr)
+            .count(CountOption.exact);
+        if (countRes.count < 100) return;
+        final oldestRows = await _supabase
+            .from(_messagesTable)
+            .select('id')
+            .or(filterStr)
+            .order('created_at', ascending: true)
+            .limit(50);
+        final oldIds = (oldestRows as List)
+            .map((r) => r['id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toList();
+        for (final idStr in oldIds) {
+          await _supabase.from(_messagesTable).delete().eq('id', idStr);
+        }
       } else {
         // Never auto-delete messages from Announcement / Public Group!
         String gName = '';
@@ -642,48 +652,30 @@ class ChatMessages extends _$ChatMessages {
           }
         } catch (_) {}
 
-        // 🛡️ Hub Groups (English, Arabic, German, Hindi, PSC):
-        // Keep up to 600 messages in Supabase; NEVER clear by 24h/3h timer!
+        // 🛡️ ALL Group Chats (except Announcement / Public Group):
+        // Keep up to 600 messages in Supabase; NEVER clear by 12h/24h timer!
         // Once total >= 600, delete ONLY the oldest 300 from Supabase (leaving newest 300+ intact; local cache untouched).
-        final isAnyHubGroup = _isEnglishHubGroup ||
-            gName.contains('hub') ||
-            gName.contains('arabic') ||
-            gName.contains('german') ||
-            gName.contains('hindi') ||
-            gName.contains('psc') ||
-            gName.contains('english');
-        if (isAnyHubGroup) {
-          final countRes = await _supabase
-              .from(_groupMessagesTable)
-              .select('id')
-              .eq('group_id', actualId)
-              .count(CountOption.exact);
-          final total = countRes.count;
-          if (total < 600) return;
-          final oldestRows = await _supabase
-              .from(_groupMessagesTable)
-              .select('id')
-              .eq('group_id', actualId)
-              .order('created_at', ascending: true)
-              .limit(300);
-          final oldIds = (oldestRows as List)
-              .map((r) => r['id']?.toString() ?? '')
-              .where((id) => id.isNotEmpty)
-              .toList();
-          for (final idStr in oldIds) {
-            await _supabase.from(_groupMessagesTable).delete().eq('id', idStr);
-          }
-          return;
-        }
-
-        // 1. Non-admin text/media cleanup (12h for regular groups) — Admin messages stay for 48h (2 days)!
-        await _supabase
+        final countRes = await _supabase
             .from(_groupMessagesTable)
-            .delete()
+            .select('id')
             .eq('group_id', actualId)
-            .neq('message_type', 'voice')
-            .neq('sender_id', PocketMateService.masterAdminUserId)
-            .lt('created_at', cutoffTime.toIso8601String());
+            .count(CountOption.exact);
+        final total = countRes.count;
+        if (total < 600) return;
+        final oldestRows = await _supabase
+            .from(_groupMessagesTable)
+            .select('id')
+            .eq('group_id', actualId)
+            .order('created_at', ascending: true)
+            .limit(300);
+        final oldIds = (oldestRows as List)
+            .map((r) => r['id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toList();
+        for (final idStr in oldIds) {
+          await _supabase.from(_groupMessagesTable).delete().eq('id', idStr);
+        }
+        return;
 
         // 1b. Admin messages stay for 48 hours (2 days) before cleanup
         final adminCutoff =
