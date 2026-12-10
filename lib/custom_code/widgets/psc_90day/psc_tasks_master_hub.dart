@@ -2005,12 +2005,102 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
   /// 🎯 Opens the dedicated Open World Level Adventure Page for the Day!
   /// User Audio Directive: "ഡീറ്റെയിൽ പേജ് ഇപ്പോഴത്തെ തന്നെ മതി, ഓരോ ദിവസത്തിലും കാർ ഡ്രൈവ് ചെയ്തു പോയി ടാസ്കുകളിൽ പോകുന്ന സാധനം!"
   Future<void> _startActiveSubStep(int day) async {
+    final prefs = await SharedPreferences.getInstance();
+    String? prefMode = prefs.getString('psc_preferred_ui_mode');
+
+    if (prefMode == null && mounted) {
+      prefMode = await showModalBottomSheet<String>(
+        context: context,
+        backgroundColor: const Color(0xFF0F172A),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        builder: (sheetCtx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Which UI do you prefer?',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Your choice will be saved as default (you can switch anytime).',
+                  style: GoogleFonts.inter(
+                    color: Colors.white60,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: const BorderSide(color: Color(0xFF10B981)),
+                  ),
+                  tileColor: const Color(0xFF10B981).withValues(alpha: 0.14),
+                  leading: const Text('📋', style: TextStyle(fontSize: 22)),
+                  title: Text(
+                    'Chapter List View (Recommended)',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Clean Day $day • Chapter 1, 2, 3... list for fast study',
+                    style: GoogleFonts.inter(
+                        color: Colors.white70, fontSize: 11.5),
+                  ),
+                  onTap: () => Navigator.pop(sheetCtx, 'list'),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: const BorderSide(color: Colors.white24),
+                  ),
+                  tileColor: const Color(0xFF1E293B),
+                  leading: const Text('🌍', style: TextStyle(fontSize: 22)),
+                  title: Text(
+                    'Open World View',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Interactive 2D adventure map',
+                    style: GoogleFonts.inter(
+                        color: Colors.white60, fontSize: 11.5),
+                  ),
+                  onTap: () => Navigator.pop(sheetCtx, 'open_world'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (prefMode == null) return;
+      await prefs.setString('psc_preferred_ui_mode', prefMode);
+    }
+
+    if (!mounted) return;
     final res = await Navigator.push<dynamic>(
       context,
       MaterialPageRoute(
         builder: (_) => PscDayOpenWorldAdventurePage(
           day: day,
           userId: widget.userId ?? _supabase.auth.currentUser?.id,
+          initialListView: prefMode == 'list',
           onCompleted: () => _loadData(),
         ),
       ),
