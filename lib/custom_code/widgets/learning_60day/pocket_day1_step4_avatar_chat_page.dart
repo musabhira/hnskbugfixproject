@@ -623,8 +623,8 @@ class _PocketDay1Step4AvatarChatPageState
     _initAudioEngines();
     _loadUserData();
 
-    // 🎵 Start pleasant ambient BGM immediately as requested
-    PocketGameAudioService.instance.playAmbientAppTheme();
+    // 🔇 Keep Day 1 pronunciation clear without background music
+    PocketGameAudioService.instance.pause();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startSpokenChatIntro();

@@ -368,9 +368,8 @@ class _PocketDay1Step2AvatarChatPageState
     _initTts();
     _initSpeechRecognizer();
 
-    // 🎵 User Audio Directive: Ensure background music plays softly on load
-    PocketGameAudioService.instance.playAmbientAppTheme();
-    PocketGameAudioService.instance.setVolume(0.16);
+    // 🔇 Keep Day 1 pronunciation clear without background music
+    PocketGameAudioService.instance.pause();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startWelcomeDiagnosticFlow();

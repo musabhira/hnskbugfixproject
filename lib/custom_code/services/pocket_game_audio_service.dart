@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'pocket_robot_service.dart';
+import 'pocket_game_sfx.dart';
 
 /// 🎵 Pocket Music Track Metadata
 class PocketMusicTrack {
@@ -101,6 +102,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
       // Audio Directive: Audio must NOT be muted by default
       final isMuted = prefs.getBool(_kPrefMuteKey) ?? false;
       isMutedNotifier.value = isMuted;
+      PocketGameSfx.instance.setMuted(isMuted);
 
       _player = AudioPlayer();
       await _player?.setReleaseMode(ReleaseMode.stop);
@@ -361,6 +363,7 @@ class PocketGameAudioService with WidgetsBindingObserver {
   /// Explicitly set mute status
   Future<void> setMuted(bool muted, {bool persist = true}) async {
     isMutedNotifier.value = muted;
+    PocketGameSfx.instance.setMuted(muted);
     try {
       if (persist) {
         final prefs = await SharedPreferences.getInstance();

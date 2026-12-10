@@ -181,9 +181,8 @@ class _PocketDay2Step1AvatarChatPageState
     _initTts();
     _initSpeechRecognizer();
 
-    // 🎵 Soft background music
-    PocketGameAudioService.instance.playAmbientAppTheme();
-    PocketGameAudioService.instance.setVolume(0.16);
+    // 🔇 Keep lesson pronunciation clear without background music
+    PocketGameAudioService.instance.pause();
 
     // Auto-start speech immediately upon opening Day 2 Step 1
     WidgetsBinding.instance.addPostFrameCallback((_) {

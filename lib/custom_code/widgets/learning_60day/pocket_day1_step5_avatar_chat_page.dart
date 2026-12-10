@@ -428,8 +428,8 @@ class _PocketDay1Step5AvatarChatPageState
     _initAudioEngines();
     _loadUserData();
 
-    // 🎵 Start pleasant ambient BGM immediately as requested
-    PocketGameAudioService.instance.playAmbientAppTheme();
+    // 🔇 Keep Day 1 reading flow quiet without background music
+    PocketGameAudioService.instance.pause();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startReadingIntroFlow();

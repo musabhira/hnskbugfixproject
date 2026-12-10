@@ -4647,8 +4647,7 @@ class _PocketDayAvatarChatPageState extends State<PocketDayAvatarChatPage>
     _initTts();
     _initSpeechRecognizer();
 
-    PocketGameAudioService.instance.playAmbientAppTheme();
-    PocketGameAudioService.instance.setVolume(0.16);
+    PocketGameAudioService.instance.pause();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startWelcomeFlow();

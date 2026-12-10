@@ -177,7 +177,7 @@ class _PocketDay2Step3AvatarChatPageState
     _initAudioEngines();
     _loadUserData();
 
-    PocketGameAudioService.instance.playAmbientAppTheme();
+    PocketGameAudioService.instance.pause();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startWelcomeHuntFlow();

@@ -108,8 +108,7 @@ class _GermanDay1AlphabetChatPageState
     super.initState();
     _initUserName();
     _initAudio();
-    PocketGameAudioService.instance.playAmbientAppTheme();
-    PocketGameAudioService.instance.setVolume(0.14);
+    PocketGameAudioService.instance.pause();
     WidgetsBinding.instance.addPostFrameCallback((_) => _startWelcome());
   }
 
