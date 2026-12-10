@@ -3455,6 +3455,60 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                     ],
                   ),
 
+                  // Center Mini Floating Pill: ▶ Learn Day X
+                  GestureDetector(
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      if (!_effectiveRulesAccepted && targetActiveDay == 1) {
+                        PocketWorldGameRulesModal.show(
+                          context,
+                          currentDay: prog.currentDay,
+                          onPledgeAccepted: () {
+                            setState(() => _hasAcceptedRules = true);
+                            _loadData();
+                          },
+                        );
+                        return;
+                      }
+                      _startActiveSubStep(targetActiveDay);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF10B981), Color(0xFF059669)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white, width: 1.4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981)
+                                .withValues(alpha: 0.55),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.play_arrow_rounded,
+                              color: Colors.white, size: 16),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Learn Day $targetActiveDay',
+                            style: GoogleFonts.outfit(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
                   // Right Column: 🔋 Watch Reward (+50 PS) (Top) + 🎯 Today Mission Button (Under Reward)
                   Column(
                     mainAxisSize: MainAxisSize.min,
@@ -4048,69 +4102,6 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
             ),
 
             const SizedBox(height: 6),
-
-            // 🎯 Quick-Start Button right above Roadmap / Current / Hearing Tabs
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  final targetDay = prog.currentDay.clamp(1, 90);
-                  if (!_effectiveRulesAccepted && targetDay == 1) {
-                    PocketWorldGameRulesModal.show(
-                      context,
-                      currentDay: prog.currentDay,
-                      onPledgeAccepted: () {
-                        setState(() => _hasAcceptedRules = true);
-                        _loadData();
-                      },
-                    );
-                    return;
-                  }
-                  _startActiveSubStep(targetDay);
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF10B981), Color(0xFF059669)],
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.45), width: 1),
-                    boxShadow: [
-                      BoxShadow(
-                        color:
-                            const Color(0xFF10B981).withValues(alpha: 0.35),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.play_circle_fill_rounded,
-                          color: Colors.white, size: 16),
-                      const SizedBox(width: 6),
-                      Text(
-                        'LEARN DAY ${prog.currentDay.clamp(1, 90)} • TAP TO START',
-                        style: GoogleFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text('👆', style: TextStyle(fontSize: 13)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
 
             // 🏆 Segmented Tabs: 🗺️ Roadmap vs 🌐 Open World vs 🏅 Global Rank (Audio Directive)
             Container(
