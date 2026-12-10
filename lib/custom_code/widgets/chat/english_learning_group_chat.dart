@@ -851,19 +851,13 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
         0, (sum, h) => sum + ((h['memberCount'] as int?) ?? 0));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: const Color(0xFF0B141A),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0B1120),
+        backgroundColor: const Color(0xFF0B141A),
         elevation: 0,
+        automaticallyImplyLeading: !widget.isEmbeddedTab,
         leading: widget.isEmbeddedTab
-            ? const Padding(
-                padding: EdgeInsets.only(left: 12),
-                child: Icon(
-                  Icons.groups_rounded,
-                  color: Color(0xFF10B981),
-                  size: 24,
-                ),
-              )
+            ? null
             : IconButton(
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(
@@ -872,46 +866,83 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                   size: 19,
                 ),
               ),
-        titleSpacing: widget.isEmbeddedTab ? 8 : 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Community',
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            Text(
-              '${_hubs.length} Groups • 👥 $totalUsers Total Members',
-              style: GoogleFonts.inter(
-                color: const Color(0xFFFFFC00),
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        titleSpacing: widget.isEmbeddedTab ? 16 : 0,
+        title: Text(
+          'Communities',
+          style: GoogleFonts.inter(
+            color: const Color(0xFFE9EDEF),
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         actions: [
           IconButton(
             onPressed: _loading ? null : _load,
             icon: const Icon(
               Icons.refresh_rounded,
-              color: Color(0xFFFFFC00),
-              size: 21,
+              color: Color(0xFFAEBAC1),
+              size: 22,
             ),
           ),
         ],
       ),
       body: Column(
         children: [
+          // WhatsApp Community Header Card
           Container(
-            color: const Color(0xFF0B1120),
-            padding: const EdgeInsets.only(top: 6, bottom: 12),
+            color: const Color(0xFF0B141A),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00A884).withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset(
+                      'assets/images/pocket_mates_logo.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PoketMates Community',
+                        style: GoogleFonts.inter(
+                          color: const Color(0xFFE9EDEF),
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_hubs.length} groups • $totalUsers learners',
+                        style: GoogleFonts.inter(
+                          color: const Color(0xFF8696A0),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Subtle WhatsApp-style filter chips
+          Container(
+            color: const Color(0xFF0B141A),
+            padding: const EdgeInsets.only(bottom: 10),
             child: SizedBox(
-              height: 36,
+              height: 32,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -927,24 +958,21 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 7),
+                          horizontal: 13, vertical: 6),
                       decoration: BoxDecoration(
                         color: isSel
-                            ? const Color(0xFFFFFC00)
-                            : const Color(0xFF141C2B),
+                            ? const Color(0xFF00A884).withValues(alpha: 0.22)
+                            : const Color(0xFF202C33),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: isSel
-                              ? const Color(0xFFFFFC00)
-                              : Colors.white24,
-                        ),
                       ),
                       child: Text(
                         cat,
-                        style: GoogleFonts.outfit(
-                          color: isSel ? Colors.black : Colors.white70,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                        style: GoogleFonts.inter(
+                          color: isSel
+                              ? const Color(0xFF00A884)
+                              : const Color(0xFF8696A0),
+                          fontSize: 12.5,
+                          fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ),
@@ -953,171 +981,163 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
               ),
             ),
           ),
-          const Divider(color: Colors.white12, height: 1),
+          const Divider(color: Color(0xFF1F2C34), height: 1, thickness: 1),
           Expanded(
             child: _loading
                 ? const Center(
                     child: CircularProgressIndicator(
-                      color: Color(0xFFFFFC00),
+                      color: Color(0xFF00A884),
                     ),
                   )
                 : filtered.isEmpty
                     ? Center(
                         child: Text(
-                          'No hub groups found in $_selectedCategory.',
-                          style: GoogleFonts.inter(color: Colors.white54),
+                          'No groups found in $_selectedCategory.',
+                          style:
+                              GoogleFonts.inter(color: const Color(0xFF8696A0)),
                         ),
                       )
                     : RefreshIndicator(
-                        color: const Color(0xFFFFFC00),
-                        backgroundColor: const Color(0xFF141C2B),
+                        color: const Color(0xFF00A884),
+                        backgroundColor: const Color(0xFF202C33),
                         onRefresh: _load,
                         child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                          padding: const EdgeInsets.only(top: 4, bottom: 28),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
+                          separatorBuilder: (_, __) => const Divider(
+                            color: Color(0xFF1F2C34),
+                            height: 1,
+                            indent: 76,
+                          ),
                           itemBuilder: (context, index) {
                             final h = filtered[index];
                             final gid = h['groupId']?.toString() ?? '';
                             final gName = h['groupName']?.toString() ?? '';
-                            final cat = h['category']?.toString() ?? '';
                             final emoji = h['emoji']?.toString() ?? '💬';
                             final sub = h['subtitle']?.toString() ?? '';
                             final count = (h['memberCount'] as int?) ?? 0;
-                            final isHouseFull = h['isHouseFull'] == true;
-                            final isJoined = h['isJoined'] == true;
                             final isActive = gid == widget.currentGroupId;
                             final isSwitching = _switchingGroupId == gid;
+                            final isAnnouncement = gName == 'Announcement' ||
+                                gName == 'Announcement Group' ||
+                                gName == 'Public Group';
 
                             return InkWell(
-                              borderRadius: BorderRadius.circular(14),
                               onTap: () => _handleTapHub(gid, gName, isActive),
-                              child: Container(
+                              child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 11),
-                                decoration: BoxDecoration(
-                                  color: isActive
-                                      ? const Color(0xFF10B981)
-                                          .withValues(alpha: 0.14)
-                                      : const Color(0xFF111827),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: isActive
-                                        ? const Color(0xFF10B981)
-                                        : Colors.white12,
-                                  ),
-                                ),
+                                    horizontal: 16, vertical: 12),
                                 child: Row(
                                   children: [
                                     Container(
-                                      width: 44,
-                                      height: 44,
+                                      width: 48,
+                                      height: 48,
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.07),
-                                        shape: BoxShape.circle,
+                                        color: isAnnouncement
+                                            ? const Color(0xFF00A884)
+                                                .withValues(alpha: 0.2)
+                                            : const Color(0xFF202C33),
+                                        borderRadius: isAnnouncement
+                                            ? BorderRadius.circular(14)
+                                            : BorderRadius.circular(24),
                                       ),
-                                      child: (gName == 'Announcement' ||
-                                              gName == 'Announcement Group' ||
-                                              gName == 'Public Group')
-                                          ? ClipOval(
-                                              child: Image.asset(
-                                                'assets/images/pocket_mates_logo.png',
-                                                width: 42,
-                                                height: 42,
-                                                fit: BoxFit.cover,
-                                              ),
+                                      child: isAnnouncement
+                                          ? const Icon(
+                                              Icons.campaign_rounded,
+                                              color: Color(0xFF00A884),
+                                              size: 26,
                                             )
-                                          : Text(emoji,
+                                          : Text(
+                                              emoji,
                                               style: const TextStyle(
-                                                  fontSize: 21)),
+                                                  fontSize: 22),
+                                            ),
                                     ),
-                                    const SizedBox(width: 12),
+                                    const SizedBox(width: 14),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            gName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.outfit(
-                                              color: Colors.white,
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w800,
-                                            ),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  isAnnouncement
+                                                      ? 'Announcements'
+                                                      : gName,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: GoogleFonts.inter(
+                                                    color:
+                                                        const Color(0xFFE9EDEF),
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                isAnnouncement
+                                                    ? 'Read-only'
+                                                    : '$count members',
+                                                style: GoogleFonts.inter(
+                                                  color:
+                                                      const Color(0xFF8696A0),
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            '$count members • $sub',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.inter(
-                                              color: Colors.white54,
-                                              fontSize: 11.5,
-                                            ),
+                                          const SizedBox(height: 3),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  isAnnouncement
+                                                      ? '📢 Official updates & announcements'
+                                                      : (sub.isNotEmpty
+                                                          ? sub
+                                                          : 'Tap to chat & practice together'),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: GoogleFonts.inter(
+                                                    color:
+                                                        const Color(0xFF8696A0),
+                                                    fontSize: 13.5,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (isSwitching)
+                                                const SizedBox(
+                                                  width: 16,
+                                                  height: 16,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: Color(0xFF00A884),
+                                                  ),
+                                                )
+                                              else if (isActive)
+                                                Container(
+                                                  width: 9,
+                                                  height: 9,
+                                                  margin: const EdgeInsets.only(
+                                                      left: 6),
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                    color: Color(0xFF00A884),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ],
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    isSwitching
-                                        ? const SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.2,
-                                              color: Color(0xFFFFFC00),
-                                            ),
-                                          )
-                                        : Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 11, vertical: 6),
-                                            decoration: BoxDecoration(
-                                              color: isActive
-                                                  ? const Color(0xFF10B981)
-                                                  : (isJoined
-                                                      ? const Color(0xFF0EA5E9)
-                                                      : (isHouseFull
-                                                          ? const Color(
-                                                                  0xFFEF4444)
-                                                              .withValues(
-                                                                  alpha: 0.2)
-                                                          : const Color(
-                                                              0xFFFFFC00))),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                              border: isHouseFull &&
-                                                      !isActive &&
-                                                      !isJoined
-                                                  ? Border.all(
-                                                      color: const Color(
-                                                          0xFFEF4444))
-                                                  : null,
-                                            ),
-                                            child: Text(
-                                              isActive
-                                                  ? 'ACTIVE'
-                                                  : (isJoined
-                                                      ? 'JOINED'
-                                                      : (isHouseFull
-                                                          ? 'FULL'
-                                                          : 'OPEN')),
-                                              style: GoogleFonts.outfit(
-                                                color: (isActive || isJoined)
-                                                    ? Colors.white
-                                                    : (isHouseFull
-                                                        ? const Color(
-                                                            0xFFFCA5A5)
-                                                        : Colors.black),
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w900,
-                                              ),
-                                            ),
-                                          ),
                                   ],
                                 ),
                               ),
