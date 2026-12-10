@@ -739,6 +739,7 @@ class _PscDayOpenWorldAdventurePageState
     }
 
     if (_isListViewMode) {
+      final isVip = PocketAdMobService.instance.isUserVipSync();
       return Scaffold(
         backgroundColor: const Color(0xFF0F172A),
         bottomNavigationBar: const SafeArea(
@@ -751,46 +752,26 @@ class _PscDayOpenWorldAdventurePageState
           backgroundColor: const Color(0xFF0F172A),
           foregroundColor: Colors.white,
           elevation: 0,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Day ${widget.day} • Chapters',
-                style: GoogleFonts.outfit(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                '$completedCount / $_totalSteps Completed',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF10B981),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          title: Text(
+            'Day ${widget.day}',
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
           ),
           actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: TextButton.icon(
-                onPressed: () async {
-                  HapticFeedback.selectionClick();
-                  setState(() => _isListViewMode = false);
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.setString('psc_preferred_ui_mode', 'open_world');
-                },
-                icon: const Icon(Icons.public_rounded,
-                    size: 16, color: Color(0xFFFFD700)),
-                label: Text(
-                  'Open World',
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFFFFD700),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+            IconButton(
+              tooltip: 'Open World View',
+              onPressed: () async {
+                HapticFeedback.selectionClick();
+                setState(() => _isListViewMode = false);
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('psc_preferred_ui_mode', 'open_world');
+              },
+              icon: const Icon(
+                Icons.public_rounded,
+                color: Color(0xFFFFFC00),
+                size: 22,
               ),
             ),
           ],
@@ -798,100 +779,69 @@ class _PscDayOpenWorldAdventurePageState
         body: ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           itemCount: _totalSteps,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          separatorBuilder: (_, idx) {
+            final stepNum = idx + 1;
+            if (!isVip && stepNum % 4 == 0 && stepNum < _totalSteps) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: PocketNativeAdCard(
+                  placement: PocketAdPlacement.learningStep,
+                ),
+              );
+            }
+            return const SizedBox(height: 8);
+          },
           itemBuilder: (context, index) {
             final stepNum = index + 1;
-            final isDone = _subStepFlags['step_$stepNum'] ?? false;
-            final isNext = !isDone &&
-                (stepNum == 1 || (_subStepFlags['step_${stepNum - 1}'] ?? false));
-            return InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () {
-                HapticFeedback.lightImpact();
-                _launchStepActivity(stepNum);
-              },
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: BoxDecoration(
-                  color: isNext
-                      ? const Color(0xFF10B981).withValues(alpha: 0.14)
-                      : const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isNext
-                        ? const Color(0xFF10B981)
-                        : (isDone
-                            ? const Color(0xFF334155)
-                            : Colors.white12),
-                    width: isNext ? 1.4 : 1,
-                  ),
+            final done = _subStepFlags['step_$stepNum'] ?? false;
+            final unlocked = stepNum == 1 ||
+                done ||
+                (_subStepFlags['step_${stepNum - 1}'] ?? false);
+            final meta = _getStepDetails(stepNum);
+            return ListTile(
+              onTap: unlocked
+                  ? () {
+                      HapticFeedback.lightImpact();
+                      _launchStepActivity(stepNum);
+                    }
+                  : null,
+              tileColor: const Color(0xFF1E293B),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: done
+                      ? const Color(0xFF10B981)
+                      : (unlocked
+                          ? const Color(0xFFFFFC00).withValues(alpha: 0.45)
+                          : Colors.white12),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isDone
-                            ? const Color(0xFF10B981)
-                            : (isNext
-                                ? const Color(0xFFFFD700)
-                                : const Color(0xFF334155)),
-                        shape: BoxShape.circle,
+              ),
+              leading: CircleAvatar(
+                backgroundColor: done
+                    ? const Color(0xFF10B981)
+                    : (unlocked ? const Color(0xFFFFFC00) : Colors.white12),
+                child: done
+                    ? const Icon(Icons.check_rounded,
+                        color: Colors.black, size: 18)
+                    : Text(
+                        '$stepNum',
+                        style: GoogleFonts.outfit(
+                          color: unlocked ? Colors.black : Colors.white54,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
-                      child: isDone
-                          ? const Icon(Icons.check_rounded,
-                              color: Colors.white, size: 19)
-                          : Text(
-                              '$stepNum',
-                              style: GoogleFonts.outfit(
-                                color: isNext ? Colors.black : Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Chapter $stepNum',
-                            style: GoogleFonts.outfit(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isDone
-                                ? 'Completed • Tap to review'
-                                : (isNext
-                                    ? 'Recommended next • Tap to start'
-                                    : 'Tap to open chapter'),
-                            style: GoogleFonts.inter(
-                              color: isNext
-                                  ? const Color(0xFF6EE7B7)
-                                  : Colors.white54,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.play_arrow_rounded,
-                      color: isNext
-                          ? const Color(0xFF10B981)
-                          : Colors.white54,
-                      size: 22,
-                    ),
-                  ],
+              ),
+              title: Text(
+                'Chapter $stepNum • ${meta.title}',
+                style: GoogleFonts.outfit(
+                  color: unlocked ? Colors.white : Colors.white38,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
                 ),
+              ),
+              trailing: Icon(
+                unlocked ? Icons.play_arrow_rounded : Icons.lock_rounded,
+                color: unlocked ? const Color(0xFFFFFC00) : Colors.white24,
               ),
             );
           },

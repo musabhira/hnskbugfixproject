@@ -650,8 +650,14 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
             _scrollController.hasClients &&
             _scrollController.position.hasContentDimensions) {
           _hasInitiallyScrolled = true;
-          if (!rulesAccepted) {
-            _scrollToRule(animate: false);
+          final prefs = await SharedPreferences.getInstance();
+          final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
+          final scrollKey = 'pm_roadmap_scroll_y_${runtimeType}_$uid';
+          final savedY = prefs.getDouble(scrollKey);
+          if (savedY != null && savedY > 0) {
+            _scrollController.jumpTo(
+              savedY.clamp(0.0, _scrollController.position.maxScrollExtent),
+            );
           } else {
             final bool houseDone = _isMasterAdmin ||
                 _isDayStepsCompleted(prog.currentDay) ||
@@ -663,6 +669,11 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
               _scrollToDay(prog.currentDay, animate: false);
             }
           }
+          _scrollController.addListener(() {
+            if (_scrollController.hasClients) {
+              prefs.setDouble(scrollKey, _scrollController.offset);
+            }
+          });
         }
 
         // 🚨 Check Daily Consistency (User Audio Directive: Consistency loss / focus loss downgrade)
@@ -795,7 +806,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
   void _scrollToDay(int day, {bool animate = false}) {
     if (!_scrollController.hasClients ||
         !_scrollController.position.hasContentDimensions) return;
-    final targetY = day <= 1 ? 0.0 : _getNodeY(day) - 280.0;
+    final targetY = _getNodeY(day) - 340.0;
     final clampedY = targetY.clamp(
       0.0,
       _scrollController.position.maxScrollExtent,
