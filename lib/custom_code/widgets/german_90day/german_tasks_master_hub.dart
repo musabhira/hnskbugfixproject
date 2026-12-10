@@ -248,7 +248,8 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   bool _isRefreshing = false;
   int _unifiedPocketScore = 0;
   int _unifiedTrophies = 0;
-  UserLearningProgress? _progress;
+  static UserLearningProgress? _cachedProgress;
+  UserLearningProgress? _progress = _cachedProgress;
   String? _equippedTalismanId;
   bool _hasAcceptedRules = false;
   LearnerLevel _currentLearnerLevel = LearnerLevel.zero;
@@ -606,6 +607,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
         _isSubscribed = isVip;
         _hasConqueredCitadel = isCitadelConquered;
         _currentLearnerLevel = savedLevel;
+        _cachedProgress = prog;
         _progress = prog;
         _unifiedPocketScore = score;
         _unifiedTrophies = trophies;
@@ -795,6 +797,15 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     } else {
       _scrollController.jumpTo(clampedY);
     }
+    _saveTargetFocusOffset(clampedY);
+  }
+
+  void _saveTargetFocusOffset(double offset) {
+    _cachedTargetFocusOffset = offset;
+    final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
+    SharedPreferences.getInstance().then((p) {
+      p.setDouble('german_target_focus_offset_$uid', offset);
+    });
   }
 
   void _scrollToGate(int day, {bool animate = true}) {
@@ -816,6 +827,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     } else {
       _scrollController.jumpTo(targetY);
     }
+    _saveTargetFocusOffset(targetY);
   }
 
   /// Handler when an in-path sub-step is completed
