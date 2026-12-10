@@ -778,8 +778,127 @@ class _PscDayOpenWorldAdventurePageState
         ),
         body: ListView.builder(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
-          itemCount: _totalSteps,
+          itemCount: _totalSteps + 1,
           itemBuilder: (context, index) {
+            if (index == _totalSteps) {
+              return Column(
+                children: [
+                  const SizedBox(height: 6),
+                  // 🔐 Memory Code Vault Card
+                  InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      PocketPscSecretCodeFullScreenPage.open(
+                        context,
+                        day: widget.day,
+                      );
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFFFFD700).withValues(alpha: 0.2),
+                            const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFFFFD700).withValues(alpha: 0.7),
+                          width: 1.3,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('🔐', style: TextStyle(fontSize: 22)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Day ${widget.day} Memory Code',
+                                  style: GoogleFonts.outfit(
+                                    color: const Color(0xFFFFD700),
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  'Tap to view quick-recall memory codes',
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white70,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward_ios_rounded,
+                              color: Color(0xFFFFD700), size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // 💡 Feedback Box
+                  InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      PocketFeedbackService.showFeedbackBottomSheet(
+                        context,
+                        dayNumber: widget.day,
+                        defaultType: 'day_completion',
+                      );
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.55),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('💡', style: TextStyle(fontSize: 21)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Share Day ${widget.day} Feedback',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  'Rate this day or suggest improvements to Admin',
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white60,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chat_bubble_outline_rounded,
+                              color: Color(0xFF10B981), size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
             final stepNum = index + 1;
             final done = _subStepFlags['step_$stepNum'] ?? false;
             final unlocked = stepNum == 1 ||
