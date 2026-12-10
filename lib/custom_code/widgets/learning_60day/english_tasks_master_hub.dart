@@ -336,7 +336,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   bool _isRefreshing = false;
   int _unifiedPocketScore = 0;
   int _unifiedTrophies = 0;
-  UserLearningProgress? _progress;
+  static UserLearningProgress? _cachedProgress;
+  UserLearningProgress? _progress = _cachedProgress;
   String? _equippedTalismanId;
   bool _hasAcceptedRules = false;
   LearnerLevel _currentLearnerLevel = LearnerLevel.zero;
@@ -689,6 +690,7 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
         _isSubscribed = isVip;
         _hasConqueredCitadel = isCitadelConquered;
         _currentLearnerLevel = savedLevel;
+        _cachedProgress = prog;
         _progress = prog;
         _unifiedPocketScore = score;
         _unifiedTrophies = trophies;
