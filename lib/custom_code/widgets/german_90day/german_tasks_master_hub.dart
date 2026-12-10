@@ -238,7 +238,10 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     with SingleTickerProviderStateMixin {
   final _supabase = SupaFlow.client;
   // Initialize with large offset so Flutter clamps to maxScrollExtent on frame 1 without flashing the summit top!
-  final ScrollController _scrollController = ScrollController();
+  static double? _cachedTargetFocusOffset;
+  late final ScrollController _scrollController = ScrollController(
+    initialScrollOffset: _cachedTargetFocusOffset ?? 0.0,
+  );
   late AnimationController _bobController;
 
   bool _isLoading = true;
@@ -365,8 +368,23 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
     // ⚡ Preload Native Ad for roadmap gaps between Gate and next House
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.target);
-    // 🎵 Play gentle ambient target roadmap loop music
-    PocketGameAudioService.instance.playTargetTheme();
+    // Target Page has no background music (music only in Homes, Attacking Profile & Vibes).
+    if (_cachedTargetFocusOffset == null) {
+      SharedPreferences.getInstance().then((p) {
+        final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
+        final saved = p.getDouble('german_target_focus_offset_$uid');
+        if (saved != null && saved > 0 && mounted) {
+          _cachedTargetFocusOffset = saved;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _scrollController.hasClients) {
+              _scrollController.jumpTo(
+                saved.clamp(0.0, _scrollController.position.maxScrollExtent),
+              );
+            }
+          });
+        }
+      });
+    }
     PocketSyllabusRepository.getSavedLevel().then((lvl) {
       if (mounted) setState(() => _currentLearnerLevel = lvl);
     });
@@ -621,30 +639,15 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
             _scrollController.hasClients &&
             _scrollController.position.hasContentDimensions) {
           _hasInitiallyScrolled = true;
-          final prefs = await SharedPreferences.getInstance();
-          final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
-          final scrollKey = 'pm_roadmap_scroll_y_${runtimeType}_$uid';
-          final savedY = prefs.getDouble(scrollKey);
-          if (savedY != null && savedY > 0) {
-            _scrollController.jumpTo(
-              savedY.clamp(0.0, _scrollController.position.maxScrollExtent),
-            );
+          final bool houseDone = _isMasterAdmin ||
+              _isDayStepsCompleted(prog.currentDay) ||
+              (_subStepFlags['step_14'] == true);
+          final bool gateBreached = _isDayCompleted(prog.currentDay);
+          if (houseDone && !gateBreached) {
+            _scrollToGate(prog.currentDay, animate: false);
           } else {
-            final bool houseDone = _isMasterAdmin ||
-                _isDayStepsCompleted(prog.currentDay) ||
-                (_subStepFlags['step_14'] == true);
-            final bool gateBreached = _isDayCompleted(prog.currentDay);
-            if (houseDone && !gateBreached) {
-              _scrollToGate(prog.currentDay, animate: false);
-            } else {
-              _scrollToDay(prog.currentDay, animate: false);
-            }
+            _scrollToDay(prog.currentDay, animate: false);
           }
-          _scrollController.addListener(() {
-            if (_scrollController.hasClients) {
-              prefs.setDouble(scrollKey, _scrollController.offset);
-            }
-          });
         }
 
         // 🚨 Check Daily Consistency (User Audio Directive: Consistency loss / focus loss downgrade)
