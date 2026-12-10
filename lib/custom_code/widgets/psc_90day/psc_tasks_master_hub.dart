@@ -376,8 +376,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     // ⚡ Preload Native Ad for roadmap gaps between Gate and next House
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.target);
-    // 🎵 Play gentle ambient target roadmap loop music
-    PocketGameAudioService.instance.playTargetTheme();
+    // Target Page has no background music (music only in Homes, Attacking Profile & Vibes).
     PocketSyllabusRepository.getSavedLevel().then((lvl) {
       if (mounted) setState(() => _currentLearnerLevel = lvl);
     });
@@ -647,6 +646,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
           } else {
             _scrollToDay(prog.currentDay, animate: false);
           }
+          if (mounted) setState(() {});
         }
 
         // 🚨 Check Daily Consistency (User Audio Directive: Consistency loss / focus loss downgrade)
@@ -3366,7 +3366,10 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
               },
               children: [
                 // 1. The Scrollable Game World Map with Pull-to-Refresh
-                RefreshIndicator(
+                // Hide until initial scroll to active Day/Gate completes so user never sees top flash
+                Opacity(
+                  opacity: _hasInitiallyScrolled ? 1.0 : 0.0,
+                  child: RefreshIndicator(
                   onRefresh: _loadData,
                   color: const Color(0xFFFFD700),
                   backgroundColor: const Color(0xFF13172A),
@@ -3500,6 +3503,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                       ),
                     ),
                   ),
+                ),
                 ),
 
                 // 2. ❓ Doubts Space (Ask & discuss doubts)
@@ -3696,21 +3700,6 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                             ? 'Open World'
                             : 'List View',
                         onTap: () => _confirmSwitchPscUiMode(),
-                      ),
-                      const SizedBox(height: 6),
-                      ValueListenableBuilder<bool>(
-                        valueListenable:
-                            PocketGameAudioService.instance.isMutedNotifier,
-                        builder: (context, isMuted, _) {
-                          return _buildMinimalFloatingPill(
-                            icon: isMuted ? '🔇' : '🔊',
-                            label: isMuted ? 'Music Off' : 'Music On',
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              PocketGameAudioService.instance.toggleMute();
-                            },
-                          );
-                        },
                       ),
                     ],
                   ),
