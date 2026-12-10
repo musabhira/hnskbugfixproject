@@ -1672,7 +1672,8 @@ class EnglishHubLevelGroupService {
       return {'success': false, 'error': 'Invalid user or group'};
     }
     try {
-      await _leaveSameCategoryOtherHubGroups(userId, groupId, groupName);
+      // Keep membership across all Hub groups so switching Hubs is instant
+      // and RLS never hides messages from previously visited Hubs.
       await _ensureActiveMemberRow(
           userId: userId, profileId: profileId, groupId: groupId);
       await saveManualHubSelection(

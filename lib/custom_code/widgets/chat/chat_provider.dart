@@ -643,8 +643,8 @@ class ChatMessages extends _$ChatMessages {
         } catch (_) {}
 
         // 🛡️ Hub Groups (English, Arabic, German, Hindi, PSC):
-        // Keep at least 600 messages in Supabase; NEVER clear by 24h/3h timer!
-        // Only trim oldest messages beyond the latest 600 when total > 600.
+        // Keep up to 600 messages in Supabase; NEVER clear by 24h/3h timer!
+        // Once total >= 600, delete ONLY the oldest 300 from Supabase (leaving newest 300+ intact; local cache untouched).
         if (_isEnglishHubGroup) {
           final countRes = await _supabase
               .from(_groupMessagesTable)
@@ -652,14 +652,13 @@ class ChatMessages extends _$ChatMessages {
               .eq('group_id', actualId)
               .count(CountOption.exact);
           final total = countRes.count;
-          if (total <= 600) return;
-          final excess = total - 600;
+          if (total < 600) return;
           final oldestRows = await _supabase
               .from(_groupMessagesTable)
               .select('id')
               .eq('group_id', actualId)
               .order('created_at', ascending: true)
-              .limit(excess);
+              .limit(300);
           final oldIds = (oldestRows as List)
               .map((r) => r['id']?.toString() ?? '')
               .where((id) => id.isNotEmpty)

@@ -629,6 +629,10 @@ class _WhatsAppGroupChatState extends ConsumerState<WhatsAppGroupChat>
   }
 
   Widget _buildEnglishHubHeaderRibbon() {
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildEnglishHubHeaderRibbonLegacyUnused() {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(

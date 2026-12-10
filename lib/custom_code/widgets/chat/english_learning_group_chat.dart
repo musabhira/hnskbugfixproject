@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -523,19 +524,15 @@ class _EnglishLearningGroupChatWidgetState
               lower == 'announcement group' ||
               lower == 'public group';
           if (isAnn) {
-            await EnglishHubLevelGroupService
-                .syncAllUsersIntoAnnouncementGroup(groupId);
+            unawaited(EnglishHubLevelGroupService
+                .syncAllUsersIntoAnnouncementGroup(groupId));
           } else {
-            final res =
-                await EnglishHubLevelGroupService.joinSpecificHubGroup(
+            unawaited(EnglishHubLevelGroupService.joinSpecificHubGroup(
               userId: _currentUserId!,
               profileId: _currentUserProfileId,
               groupId: groupId,
               groupName: groupName,
-            );
-            if (res['success'] != true) {
-              return (res['error'] ?? 'Unable to open group').toString();
-            }
+            ));
           }
           if (!mounted) return null;
           setState(() {
