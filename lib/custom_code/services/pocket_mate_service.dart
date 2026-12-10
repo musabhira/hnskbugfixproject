@@ -4,6 +4,7 @@ import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_robots_dat
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
@@ -1057,6 +1058,8 @@ class PocketMateService {
 
   /// 🤝 Automatically makes every user mutual Mates with Master Admin (musabthonippadam@gmail.com)
   /// and sends the localized marketable welcome / welcome-back + community link bubble
+  static final Set<String> _inFlightWelcomeUids = <String>{};
+
   /// on signup/first login and for all existing users on app update.
   static Future<void> ensureAdminMateAndWelcome(String uid) async {
     final currentEmail =
@@ -1065,9 +1068,17 @@ class PocketMateService {
         uid == masterAdminUserId ||
         uid == _appStoreReviewUid ||
         currentEmail == 'hira@gmail.com') return;
+    if (!_inFlightWelcomeUids.add(uid)) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final doneKey = 'pm_admin_welcome_v3_$uid';
+      String appBuild = 'v4';
+      try {
+        final info = await PackageInfo.fromPlatform();
+        if (info.buildNumber.isNotEmpty) {
+          appBuild = info.buildNumber;
+        }
+      } catch (_) {}
+      final doneKey = 'pm_admin_welcome_v4_${appBuild}_$uid';
       if (prefs.getBool(doneKey) == true) return;
 
       // 0. Read Admin Automation Config from Supabase
@@ -1134,8 +1145,10 @@ class PocketMateService {
 
       final createdAt =
           DateTime.tryParse(userRow?['created_at']?.toString() ?? '');
-      final isRecentlyCreated = createdAt != null &&
-          DateTime.now().toUtc().difference(createdAt.toUtc()).inHours < 24;
+      final isRecentlyCreated = userRow == null ||
+          (createdAt != null &&
+              DateTime.now().toUtc().difference(createdAt.toUtc()).inHours <
+                  24);
       final isNewUser = existingMsg == null && isRecentlyCreated;
 
       final rawPhone = userRow?['phone_no']?.toString().trim() ?? '';
@@ -1200,6 +1213,8 @@ class PocketMateService {
       await prefs.setBool(doneKey, true);
     } catch (e) {
       debugPrint('ensureAdminMateAndWelcome error: $e');
+    } finally {
+      _inFlightWelcomeUids.remove(uid);
     }
   }
 }

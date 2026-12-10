@@ -6070,9 +6070,11 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                           return true;
                         }
 
-                        final isMate = _localMateIds.contains(c.id) ||
-                            (c.lastMessage?.contains('You are now Mates') ??
-                                false);
+                        final isMate =
+                            c.id == PocketMateService.masterAdminUserId ||
+                                _localMateIds.contains(c.id) ||
+                                (c.lastMessage?.contains('You are now Mates') ??
+                                    false);
                         final isActivePact =
                             _pocketTalkActivePeerIds.contains(c.id);
                         final isAttackChat =

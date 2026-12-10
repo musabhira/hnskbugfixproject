@@ -1037,37 +1037,39 @@ class Conversations extends _$Conversations {
                   : 'Poketmates';
           final adminImg = adminProf?['profile_image_url']?.toString();
 
-          if (existingAdminIdx == -1) {
-            String lastMsg =
-                'Hello! Welcome to PoketMates! 👋 We are the PoketMates Team.';
-            DateTime lastTime = DateTime(2024, 1, 1);
-            String? lastSid;
-            String? lastMtype;
-            int adminUnread = 0;
-            try {
-              final msgRow = await _supabase
-                  .from('messages')
-                  .select(
-                      'sender_id, message_type, message_text, content, created_at, is_read')
-                  .or('and(sender_id.eq.$adminUid,receiver_id.eq.$userId),and(sender_id.eq.$userId,receiver_id.eq.$adminUid)')
-                  .order('created_at', ascending: false)
-                  .limit(1)
-                  .maybeSingle();
-              if (msgRow != null) {
-                final t = (msgRow['message_text'] ?? msgRow['content'])
-                    ?.toString();
-                if (t != null && t.isNotEmpty) lastMsg = t;
-                final dt = DateTime.tryParse(
-                    msgRow['created_at']?.toString() ?? '');
-                if (dt != null) lastTime = dt;
-                lastSid = msgRow['sender_id']?.toString();
-                lastMtype = msgRow['message_type']?.toString();
-                if (lastSid == adminUid && msgRow['is_read'] == false) {
-                  adminUnread = 1;
-                }
+          String lastMsg =
+              'Hello! Welcome to PoketMates! 👋 We are the PoketMates Team.';
+          DateTime lastTime = DateTime(2024, 1, 1);
+          String? lastSid;
+          String? lastMtype;
+          int adminUnread = 0;
+          bool fetchedLatestAdminMsg = false;
+          try {
+            final msgRow = await _supabase
+                .from('messages')
+                .select(
+                    'sender_id, message_type, message_text, content, created_at, is_read')
+                .or('and(sender_id.eq.$adminUid,receiver_id.eq.$userId),and(sender_id.eq.$userId,receiver_id.eq.$adminUid)')
+                .order('created_at', ascending: false)
+                .limit(1)
+                .maybeSingle();
+            if (msgRow != null) {
+              fetchedLatestAdminMsg = true;
+              final t = (msgRow['message_text'] ?? msgRow['content'])
+                  ?.toString();
+              if (t != null && t.isNotEmpty) lastMsg = t;
+              final dt = DateTime.tryParse(
+                  msgRow['created_at']?.toString() ?? '');
+              if (dt != null) lastTime = dt;
+              lastSid = msgRow['sender_id']?.toString();
+              lastMtype = msgRow['message_type']?.toString();
+              if (lastSid == adminUid && msgRow['is_read'] == false) {
+                adminUnread = 1;
               }
-            } catch (_) {}
+            }
+          } catch (_) {}
 
+          if (existingAdminIdx == -1) {
             updatedPersonal.add(ChatConversation(
               id: adminUid,
               name: adminName,
@@ -1089,9 +1091,13 @@ class Conversations extends _$Conversations {
               imageUrl: (adminImg != null && adminImg.isNotEmpty)
                   ? adminImg
                   : cur.imageUrl,
-              lastMessage: cur.lastMessage,
-              lastMessageTime: cur.lastMessageTime,
-              unreadCount: cur.unreadCount,
+              lastMessage: fetchedLatestAdminMsg ? lastMsg : cur.lastMessage,
+              lastMessageTime:
+                  fetchedLatestAdminMsg ? lastTime : cur.lastMessageTime,
+              unreadCount: fetchedLatestAdminMsg ? adminUnread : cur.unreadCount,
+              lastSenderId: fetchedLatestAdminMsg ? lastSid : cur.lastSenderId,
+              lastMessageType:
+                  fetchedLatestAdminMsg ? lastMtype : cur.lastMessageType,
               isGroup: cur.isGroup,
               isOnline: true,
               isPinned: cur.isPinned,

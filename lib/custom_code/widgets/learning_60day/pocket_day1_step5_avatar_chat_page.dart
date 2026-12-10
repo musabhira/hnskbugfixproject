@@ -454,7 +454,9 @@ class _PocketDay1Step5AvatarChatPageState
       await _tts.setLanguage(widget.isGermanMode ? 'de-DE' : 'en-IN');
       await _tts.setSpeechRate(0.43); // Clear, expressive storytelling pace
       await _tts.setPitch(1.05);
-      await PocketVoiceService.instance.configureOptimalFemaleVoice(_tts);
+      if (!widget.isGermanMode) {
+        await PocketVoiceService.instance.configureOptimalFemaleVoice(_tts);
+      }
 
       _tts.setStartHandler(() {
         if (mounted) setState(() => _isSpeaking = true);

@@ -3042,7 +3042,7 @@ class _PscDayOpenWorldAdventurePageState
                           IconButton(
                             onPressed: () async {
                               await ttsEngine.stop();
-                              await ttsEngine.setLanguage('de-DE');
+                              await ttsEngine.setLanguage('en-IN');
                               await ttsEngine.speak(voicePrompt);
                             },
                             icon: const Icon(Icons.volume_up_rounded,

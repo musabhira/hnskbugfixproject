@@ -140,9 +140,14 @@ class _HindiDay1VarnamalaPageState extends State<HindiDay1VarnamalaPage>
     try {
       if (mounted) setState(() => _isPlayingAudio = true);
       await _tts.stop();
-      await _tts.setLanguage('hi-IN');
+      final langRes = await _tts.setLanguage('hi-IN');
       await _tts.setSpeechRate(0.38);
-      await _tts.speak(info.letter);
+      if (langRes == 0) {
+        await _tts.setLanguage('en-IN');
+        await _tts.speak(info.nameEn);
+      } else {
+        await _tts.speak(info.letter);
+      }
     } catch (_) {
       try {
         await _tts.setLanguage('en-IN');
