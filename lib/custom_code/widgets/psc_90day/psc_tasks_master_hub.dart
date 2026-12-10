@@ -241,7 +241,10 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     with SingleTickerProviderStateMixin {
   final _supabase = SupaFlow.client;
   // Initialize with large offset so Flutter clamps to maxScrollExtent on frame 1 without flashing the summit top!
-  final ScrollController _scrollController = ScrollController();
+  static double? _cachedTargetFocusOffset;
+  late final ScrollController _scrollController = ScrollController(
+    initialScrollOffset: _cachedTargetFocusOffset ?? 0.0,
+  );
   late AnimationController _bobController;
 
   bool _isLoading = true;
@@ -377,6 +380,22 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.target);
     // Target Page has no background music (music only in Homes, Attacking Profile & Vibes).
+    if (_cachedTargetFocusOffset == null) {
+      SharedPreferences.getInstance().then((p) {
+        final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
+        final saved = p.getDouble('psc_target_focus_offset_$uid');
+        if (saved != null && saved > 0 && mounted) {
+          _cachedTargetFocusOffset = saved;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _scrollController.hasClients) {
+              _scrollController.jumpTo(
+                saved.clamp(0.0, _scrollController.position.maxScrollExtent),
+              );
+            }
+          });
+        }
+      });
+    }
     PocketSyllabusRepository.getSavedLevel().then((lvl) {
       if (mounted) setState(() => _currentLearnerLevel = lvl);
     });
@@ -794,6 +813,15 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     } else {
       _scrollController.jumpTo(clampedY);
     }
+    _saveTargetFocusOffset(clampedY);
+  }
+
+  void _saveTargetFocusOffset(double offset) {
+    _cachedTargetFocusOffset = offset;
+    final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
+    SharedPreferences.getInstance().then((p) {
+      p.setDouble('psc_target_focus_offset_$uid', offset);
+    });
   }
 
   void _scrollToGate(int day, {bool animate = true}) {
@@ -815,6 +843,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     } else {
       _scrollController.jumpTo(targetY);
     }
+    _saveTargetFocusOffset(targetY);
   }
 
   /// Handler when an in-path sub-step is completed
