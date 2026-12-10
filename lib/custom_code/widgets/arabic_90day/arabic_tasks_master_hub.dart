@@ -294,7 +294,6 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
   final Set<int> _daysWithStepsCompleted = {};
 
   bool _isDayStepsCompleted(int day) {
-    if (_isMasterAdmin) return true;
     if (_isDayCompleted(day)) return true;
     return _daysWithStepsCompleted.contains(day);
   }
