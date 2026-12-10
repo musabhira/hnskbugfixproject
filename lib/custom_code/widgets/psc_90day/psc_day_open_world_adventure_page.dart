@@ -762,11 +762,9 @@ class _PscDayOpenWorldAdventurePageState
           actions: [
             IconButton(
               tooltip: 'Open World View',
-              onPressed: () async {
+              onPressed: () {
                 HapticFeedback.selectionClick();
                 setState(() => _isListViewMode = false);
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setString('psc_preferred_ui_mode', 'open_world');
               },
               icon: const Icon(
                 Icons.public_rounded,

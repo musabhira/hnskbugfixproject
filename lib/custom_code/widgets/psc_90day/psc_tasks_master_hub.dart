@@ -251,6 +251,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
   UserLearningProgress? _progress;
   String? _equippedTalismanId;
   bool _hasAcceptedRules = false;
+  String? _pscPreferredUiMode;
   LearnerLevel _currentLearnerLevel = LearnerLevel.zero;
   final int _totalDays = 91;
   bool _hasConqueredCitadel = false;
@@ -633,29 +634,19 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
             _scrollController.position.hasContentDimensions) {
           _hasInitiallyScrolled = true;
           final prefs = await SharedPreferences.getInstance();
-          final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
-          final scrollKey = 'pm_roadmap_scroll_y_${runtimeType}_$uid';
-          final savedY = prefs.getDouble(scrollKey);
-          if (savedY != null && savedY > 0) {
-            _scrollController.jumpTo(
-              savedY.clamp(0.0, _scrollController.position.maxScrollExtent),
-            );
-          } else {
-            final bool houseDone = _isMasterAdmin ||
-                _isDayStepsCompleted(prog.currentDay) ||
-                (_subStepFlags['step_14'] == true);
-            final bool gateBreached = _isDayCompleted(prog.currentDay);
-            if (houseDone && !gateBreached) {
-              _scrollToGate(prog.currentDay, animate: false);
-            } else {
-              _scrollToDay(prog.currentDay, animate: false);
-            }
+          final prefUiMode = prefs.getString('psc_preferred_ui_mode');
+          if (mounted && prefUiMode != null) {
+            setState(() => _pscPreferredUiMode = prefUiMode);
           }
-          _scrollController.addListener(() {
-            if (_scrollController.hasClients) {
-              prefs.setDouble(scrollKey, _scrollController.offset);
-            }
-          });
+          final bool houseDone = _isMasterAdmin ||
+              _isDayStepsCompleted(prog.currentDay) ||
+              (_subStepFlags['step_14'] == true);
+          final bool gateBreached = _isDayCompleted(prog.currentDay);
+          if (houseDone && !gateBreached) {
+            _scrollToGate(prog.currentDay, animate: false);
+          } else {
+            _scrollToDay(prog.currentDay, animate: false);
+          }
         }
 
         // 🚨 Check Daily Consistency (User Audio Directive: Consistency loss / focus loss downgrade)
@@ -2102,6 +2093,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
       );
       if (prefMode == null) return;
       await prefs.setString('psc_preferred_ui_mode', prefMode);
+      if (mounted) setState(() => _pscPreferredUiMode = prefMode);
     }
 
     if (!mounted) return;
@@ -2121,6 +2113,61 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _scrollToGate(day, animate: true);
       });
+    }
+  }
+
+  Future<void> _confirmSwitchPscUiMode() async {
+    HapticFeedback.selectionClick();
+    final prefs = await SharedPreferences.getInstance();
+    final current = prefs.getString('psc_preferred_ui_mode') ?? 'list';
+    final nextMode = current == 'list' ? 'open_world' : 'list';
+    final nextTitle = nextMode == 'list' ? 'List View' : 'Open World';
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF161B2A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          'Switch Default View?',
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        content: Text(
+          'Do you want to switch your default PSC study view to $nextTitle?',
+          style: GoogleFonts.inter(color: Colors.white70, fontSize: 13.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.inter(color: Colors.white54),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFFFC00),
+              foregroundColor: Colors.black,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'Switch',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await prefs.setString('psc_preferred_ui_mode', nextMode);
+      if (mounted) setState(() => _pscPreferredUiMode = nextMode);
     }
   }
 
@@ -3639,6 +3686,16 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                         onRewardClaimed: () async {
                           await _loadData();
                         },
+                      ),
+                      const SizedBox(height: 6),
+                      _buildMinimalFloatingPill(
+                        icon: _pscPreferredUiMode == 'open_world'
+                            ? '🌍'
+                            : '📋',
+                        label: _pscPreferredUiMode == 'open_world'
+                            ? 'Open World'
+                            : 'List View',
+                        onTap: () => _confirmSwitchPscUiMode(),
                       ),
                       const SizedBox(height: 6),
                       ValueListenableBuilder<bool>(
