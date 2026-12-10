@@ -4242,45 +4242,6 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                         color: Color(0xFF38BDF8), size: 16),
                   ),
                 ),
-                const SizedBox(width: 8),
-
-                // 🔊 Minimal BGM Speaker Toggle (Audio Directive)
-                ValueListenableBuilder<bool>(
-                  valueListenable:
-                      PocketGameAudioService.instance.isMutedNotifier,
-                  builder: (context, isMuted, _) {
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        PocketGameAudioService.instance.toggleMute();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isMuted
-                                ? Colors.white24
-                                : const Color(0xFFFFFC00)
-                                    .withValues(alpha: 0.5),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Icon(
-                          isMuted
-                              ? Icons.volume_off_rounded
-                              : Icons.volume_up_rounded,
-                          color: isMuted
-                              ? Colors.white54
-                              : const Color(0xFFFFFC00),
-                          size: 15,
-                        ),
-                      ),
-                    );
-                  },
-                ),
                 const SizedBox(width: 6),
                 GestureDetector(
                   onTap: () {
