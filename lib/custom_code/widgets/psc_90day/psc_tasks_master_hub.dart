@@ -658,9 +658,7 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
           if (mounted && prefUiMode != null) {
             setState(() => _pscPreferredUiMode = prefUiMode);
           }
-          final bool houseDone = _isMasterAdmin ||
-              _isDayStepsCompleted(prog.currentDay) ||
-              (_subStepFlags['step_14'] == true);
+          final bool houseDone = _isDayStepsCompleted(prog.currentDay);
           final bool gateBreached = _isDayCompleted(prog.currentDay);
           if (houseDone && !gateBreached) {
             _scrollToGate(prog.currentDay, animate: false);

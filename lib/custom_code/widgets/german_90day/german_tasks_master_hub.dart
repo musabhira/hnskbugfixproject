@@ -641,9 +641,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
             _scrollController.hasClients &&
             _scrollController.position.hasContentDimensions) {
           _hasInitiallyScrolled = true;
-          final bool houseDone = _isMasterAdmin ||
-              _isDayStepsCompleted(prog.currentDay) ||
-              (_subStepFlags['step_14'] == true);
+          final bool houseDone = _isDayStepsCompleted(prog.currentDay);
           final bool gateBreached = _isDayCompleted(prog.currentDay);
           if (houseDone && !gateBreached) {
             _scrollToGate(prog.currentDay, animate: false);
