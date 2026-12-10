@@ -8113,9 +8113,9 @@ Draft: "$draft"''';
                             const SizedBox(height: 16),
                             Text(
                               englishHubFilter == 'human'
-                                  ? 'No human learner messages yet.\nSay hello to your fellow learners! 🇬🇧'
+                                  ? 'No human learner messages yet.\nSay hello to your fellow learners! 💬'
                                   : (englishHubFilter == 'robot'
-                                      ? 'AI Mates are tuning in...\nSay hello to start practicing English!'
+                                      ? 'AI Mates are tuning in...\nSay hello to start practicing!'
                                       : 'No messages yet'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(color: Colors.white38),
