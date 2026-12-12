@@ -5,6 +5,7 @@ import 'package:flame/game.dart' show FlameGame, GameWidget;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_day_curriculum_service.dart';
@@ -139,7 +140,22 @@ class PscDayOpenWorldAdventurePage extends StatefulWidget {
 class _PscDayOpenWorldAdventurePageState
     extends State<PscDayOpenWorldAdventurePage> with TickerProviderStateMixin {
   final _supabase = SupaFlow.client;
-  late bool _isListViewMode = widget.initialListView;
+  late final bool _isListViewMode = widget.initialListView;
+
+  /// 🔁 Replace this Day with the other UI (saved immediately, no stacking/flash).
+  void _switchUiMode({required bool toList}) {
+    PocketDayUiMode.switchAndReplace(
+      context,
+      track: PocketLearningTrackService.trackPsc,
+      toMode: toList ? PocketDayUiMode.list : PocketDayUiMode.openWorld,
+      builder: (_) => PscDayOpenWorldAdventurePage(
+        day: widget.day,
+        userId: widget.userId,
+        onCompleted: widget.onCompleted,
+        initialListView: toList,
+      ),
+    );
+  }
   final TransformationController _transformController =
       TransformationController();
 
@@ -719,9 +735,11 @@ class _PscDayOpenWorldAdventurePageState
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0284C7),
-        body: Center(
+      return Scaffold(
+        backgroundColor: widget.initialListView
+            ? const Color(0xFF0F172A)
+            : const Color(0xFF0284C7),
+        body: const Center(
           child: CircularProgressIndicator(color: Color(0xFFFFD700)),
         ),
       );
@@ -755,15 +773,15 @@ class _PscDayOpenWorldAdventurePageState
           ),
           actions: [
             IconButton(
-              tooltip: 'Open World View',
+              tooltip: 'Switch to Open World',
               onPressed: () {
                 HapticFeedback.selectionClick();
-                setState(() => _isListViewMode = false);
+                _switchUiMode(toList: false);
               },
               icon: const Icon(
-                Icons.public_rounded,
+                Icons.public,
                 color: Color(0xFFFFFC00),
-                size: 22,
+                size: 24,
               ),
             ),
           ],
@@ -1292,6 +1310,7 @@ class _PscDayOpenWorldAdventurePageState
                                           PscDayOpenWorldAdventurePage(
                                         day: widget.day + 1,
                                         userId: widget.userId,
+                                        initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackPsc).value == PocketDayUiMode.list,
                                       ),
                                     ),
                                   );
@@ -1436,7 +1455,11 @@ class _PscDayOpenWorldAdventurePageState
               ),
               const SizedBox(width: 8),
 
-              // 📋 Steps List View Button (Matches English Open World)
+              // 📋 Switch to List View (labelled, one tap, saved)
+              PocketDayWorldListPill(onTap: () => _switchUiMode(toList: true)),
+              const SizedBox(width: 8),
+
+              // 🗒️ Quick steps jump sheet
               GestureDetector(
                 onTap: () {
                   HapticFeedback.mediumImpact();
@@ -3634,6 +3657,7 @@ class _PscDayOpenWorldAdventurePageState
                     builder: (_) => PscDayOpenWorldAdventurePage(
                       day: targetDay,
                       userId: widget.userId,
+                      initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackPsc).value == PocketDayUiMode.list,
                     ),
                   ),
                 );

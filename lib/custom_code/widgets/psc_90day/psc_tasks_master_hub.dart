@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_quick_guide.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_share_earn_service.dart';
@@ -425,6 +426,8 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     PocketAdMobService.instance.vipEntitlementNotifier
         .removeListener(_onVipEntitlementChanged);
     PocketPscExamCatalog.activeExamNotifier.removeListener(_onPscExamChanged);
+    PocketDayUiMode.notifier(PocketLearningTrackService.trackPsc)
+        .removeListener(_onPscUiModeChanged);
     PocketGameAudioService.instance.pause();
     _activeRoadmapAdDays.clear();
     _targetTabPageController.dispose();
@@ -2051,7 +2054,17 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
 
   /// 🎯 Opens the dedicated Open World Level Adventure Page for the Day!
   /// User Audio Directive: "ഡീറ്റെയിൽ പേജ് ഇപ്പോഴത്തെ തന്നെ മതി, ഓരോ ദിവസത്തിലും കാർ ഡ്രൈവ് ചെയ്തു പോയി ടാസ്കുകളിൽ പോകുന്ന സാധനം!"
+  void _onPscUiModeChanged() {
+    final v = PocketDayUiMode.notifier(PocketLearningTrackService.trackPsc).value;
+    if (mounted && v != null && v != _pscPreferredUiMode) {
+      setState(() => _pscPreferredUiMode = v);
+    }
+  }
+
   Future<void> _startActiveSubStep(int day) async {
+    PocketDayUiMode.notifier(PocketLearningTrackService.trackPsc)
+      ..removeListener(_onPscUiModeChanged)
+      ..addListener(_onPscUiModeChanged);
     final prefs = await SharedPreferences.getInstance();
     String? prefMode = prefs.getString('psc_preferred_ui_mode');
 

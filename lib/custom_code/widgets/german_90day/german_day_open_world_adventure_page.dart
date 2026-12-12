@@ -5,6 +5,7 @@ import 'package:flame/game.dart' show FlameGame, GameWidget;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_day_curriculum_service.dart';
@@ -120,12 +121,14 @@ class GermanDayOpenWorldAdventurePage extends StatefulWidget {
   final int day;
   final String? userId;
   final VoidCallback? onCompleted;
+  final bool initialListView;
 
   const GermanDayOpenWorldAdventurePage({
     super.key,
     required this.day,
     this.userId,
     this.onCompleted,
+    this.initialListView = false,
   });
 
   static Offset getStepPosition(int stepIndex, {int totalSteps = 21}) =>
@@ -722,13 +725,16 @@ class _GermanDayOpenWorldAdventurePageState
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0284C7),
-        body: Center(
+      return Scaffold(
+        backgroundColor: widget.initialListView
+            ? const Color(0xFF0A0F14)
+            : const Color(0xFF0284C7),
+        body: const Center(
           child: CircularProgressIndicator(color: Color(0xFFFFD700)),
         ),
       );
     }
+    if (widget.initialListView) return _buildStepListScaffold();
 
     int completedCount = 0;
     for (int s = 1; s <= _totalSteps; s++) {
@@ -947,6 +953,7 @@ class _GermanDayOpenWorldAdventurePageState
                                           GermanDayOpenWorldAdventurePage(
                                         day: widget.day + 1,
                                         userId: widget.userId,
+                                        initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackGerman).value == PocketDayUiMode.list,
                                       ),
                                     ),
                                   );
@@ -1103,12 +1110,74 @@ class _GermanDayOpenWorldAdventurePageState
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              PocketDayWorldListPill(onTap: _switchToList),
             ],
           ),
         ),
       ),
     );
   }
+
+  /// 🔁 Replace this Day with the other UI (saved immediately, no stacking/flash).
+  void _switchUiMode({required bool toList}) {
+    PocketDayUiMode.switchAndReplace(
+      context,
+      track: PocketLearningTrackService.trackGerman,
+      toMode: toList ? PocketDayUiMode.list : PocketDayUiMode.openWorld,
+      builder: (_) => GermanDayOpenWorldAdventurePage(
+        day: widget.day,
+        userId: widget.userId,
+        onCompleted: widget.onCompleted,
+        initialListView: toList,
+      ),
+    );
+  }
+
+  void _switchToList() => _switchUiMode(toList: true);
+
+  /// 📋 List View rendered directly as this route's screen (Open World never shown).
+  Widget _buildStepListScaffold() {
+    final secretStep = German90DaySecretCodes.secretCodeStepForDay(widget.day);
+    bool unlocked() =>
+        (_subStepFlags['step_$secretStep'] ?? false) ||
+        PocketAdMobService.instance.isUserVipSync();
+    return PocketDayStepListPage(
+      track: PocketLearningTrackService.trackGerman,
+      day: widget.day,
+      totalSteps: _totalSteps,
+      getFlags: () => _subStepFlags,
+      getStepDisplay: (s) {
+        final info = _getStepDetails(s);
+        return DayStepDisplay(info.title, info.icon);
+      },
+      onStepTap: (s) async {
+        await _launchStepActivity(s);
+      },
+      onSwitchToWorld: () => _switchUiMode(toList: false),
+      onFeedbackTap: () => PocketFeedbackService.showFeedbackBottomSheet(
+          context,
+          dayNumber: widget.day),
+      secretStep: secretStep,
+      isSecretUnlocked: unlocked,
+      onSecretTap: () {
+        if (unlocked()) {
+          _openSecretCodeScreen(widget.day);
+        } else {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              backgroundColor: const Color(0xFF161B2A),
+              content: Text(
+                '🔒 Complete Step $secretStep to unlock Secret Code ${widget.day}!',
+                style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+              ),
+            ));
+        }
+      },
+    );
+  }
+
 
   /// 🏎️ Bottom Horizontal Fast Scroller / Slider Bar
   ///
@@ -1384,6 +1453,28 @@ class _GermanDayOpenWorldAdventurePageState
     );
   }
 
+  /// Opens the Day's Secret Code screen (shared by the mailbox and the List View card).
+  void _openSecretCodeScreen(int day) {
+    if (day == 1) {
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: GermanDay1EnglishUiData.day1SecretKey,
+        customDrills: GermanDay1EnglishUiData.day1SecretDrills,
+      );
+    } else if (_getGermanBundleForDay(day) != null) {
+      final bundle = _getGermanBundleForDay(day)!;
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: bundle.secretKey,
+        customDrills: bundle.secretDrills,
+      );
+    } else {
+      GermanSecretCodeFullScreenPage.open(context, day: day);
+    }
+  }
+
   /// 🔐 Large 3D Mailbox-style German Secret Code Box (Days 1–90)
   Widget _buildGermanSecretCodeBox(int day) {
     final secretStep = German90DaySecretCodes.secretCodeStepForDay(day);
@@ -1406,24 +1497,7 @@ class _GermanDayOpenWorldAdventurePageState
         onTap: () {
           HapticFeedback.mediumImpact();
           if (isUnlocked) {
-            if (day == 1) {
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: GermanDay1EnglishUiData.day1SecretKey,
-                customDrills: GermanDay1EnglishUiData.day1SecretDrills,
-              );
-            } else if (_getGermanBundleForDay(day) != null) {
-              final bundle = _getGermanBundleForDay(day)!;
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: bundle.secretKey,
-                customDrills: bundle.secretDrills,
-              );
-            } else {
-              GermanSecretCodeFullScreenPage.open(context, day: day);
-            }
+            _openSecretCodeScreen(day);
           } else {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -3160,6 +3234,7 @@ class _GermanDayOpenWorldAdventurePageState
                     builder: (_) => GermanDayOpenWorldAdventurePage(
                       day: targetDay,
                       userId: widget.userId,
+                      initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackGerman).value == PocketDayUiMode.list,
                     ),
                   ),
                 );

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/learning_models.dart';
@@ -2110,12 +2111,17 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
   /// 🎯 Opens the dedicated Open World Level Adventure Page for the Day!
   /// User Audio Directive: "ഡീറ്റെയിൽ പേജ് ഇപ്പോഴത്തെ തന്നെ മതി, ഓരോ ദിവസത്തിലും കാർ ഡ്രൈവ് ചെയ്തു പോയി ടാസ്കുകളിൽ പോകുന്ന സാധനം!"
   Future<void> _startActiveSubStep(int day) async {
+    // First tap ever -> ask List vs Open World once; afterwards open straight in the saved UI.
+    final uiMode =
+        await PocketDayUiMode.resolveOrAsk(context, track: PocketLearningTrackService.trackEnglish, day: day);
+    if (uiMode == null || !mounted) return;
     final res = await Navigator.push<dynamic>(
       context,
       MaterialPageRoute(
         builder: (_) => PocketDayOpenWorldAdventurePage(
           day: day,
           userId: widget.userId ?? _supabase.auth.currentUser?.id,
+          initialListView: uiMode == PocketDayUiMode.list,
           onCompleted: () => _loadData(),
         ),
       ),
@@ -3639,6 +3645,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
                           await _loadData();
                         },
                       ),
+                      const SizedBox(height: 6),
+                      const PocketDayUiModePill(track: PocketLearningTrackService.trackEnglish),
                     ],
                   ),
                 ],

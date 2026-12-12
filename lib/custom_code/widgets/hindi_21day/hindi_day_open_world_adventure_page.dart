@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/curriculum_data/pocket_day_curriculum_service.dart';
@@ -119,12 +120,14 @@ class HindiDayOpenWorldAdventurePage extends StatefulWidget {
   final int day;
   final String? userId;
   final VoidCallback? onCompleted;
+  final bool initialListView;
 
   const HindiDayOpenWorldAdventurePage({
     super.key,
     required this.day,
     this.userId,
     this.onCompleted,
+    this.initialListView = false,
   });
 
   static Offset getStepPosition(int stepIndex, {int totalSteps = 21}) =>
@@ -714,13 +717,16 @@ class _HindiDayOpenWorldAdventurePageState
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0284C7),
-        body: Center(
+      return Scaffold(
+        backgroundColor: widget.initialListView
+            ? const Color(0xFF0A0F14)
+            : const Color(0xFF0284C7),
+        body: const Center(
           child: CircularProgressIndicator(color: Color(0xFFFFD700)),
         ),
       );
     }
+    if (widget.initialListView) return _buildStepListScaffold();
 
     int completedCount = 0;
     for (int s = 1; s <= _totalSteps; s++) {
@@ -938,6 +944,7 @@ class _HindiDayOpenWorldAdventurePageState
                                           HindiDayOpenWorldAdventurePage(
                                         day: widget.day + 1,
                                         userId: widget.userId,
+                                        initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackHindi).value == PocketDayUiMode.list,
                                       ),
                                     ),
                                   );
@@ -1096,7 +1103,11 @@ class _HindiDayOpenWorldAdventurePageState
               ),
               const SizedBox(width: 8),
 
-              // ☰ Top-Right 3-Dot Steps List View Toggle
+              // 📋 Switch to List View (labelled, one tap)
+              PocketDayWorldListPill(onTap: _switchToList),
+              const SizedBox(width: 8),
+
+              // ☰ Quick steps jump list (3-dot)
               GestureDetector(
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -1126,6 +1137,67 @@ class _HindiDayOpenWorldAdventurePageState
       ),
     );
   }
+
+
+  /// 🔁 Replace this Day with the other UI (saved immediately, no stacking/flash).
+  void _switchUiMode({required bool toList}) {
+    PocketDayUiMode.switchAndReplace(
+      context,
+      track: PocketLearningTrackService.trackHindi,
+      toMode: toList ? PocketDayUiMode.list : PocketDayUiMode.openWorld,
+      builder: (_) => HindiDayOpenWorldAdventurePage(
+        day: widget.day,
+        userId: widget.userId,
+        onCompleted: widget.onCompleted,
+        initialListView: toList,
+      ),
+    );
+  }
+
+  void _switchToList() => _switchUiMode(toList: true);
+
+  /// 📋 List View rendered directly as this route's screen (Open World never shown).
+  Widget _buildStepListScaffold() {
+    final secretStep = 11;
+    bool unlocked() =>
+        (_subStepFlags['step_$secretStep'] ?? false) ||
+        PocketAdMobService.instance.isUserVipSync();
+    return PocketDayStepListPage(
+      track: PocketLearningTrackService.trackHindi,
+      day: widget.day,
+      totalSteps: _totalSteps,
+      getFlags: () => _subStepFlags,
+      getStepDisplay: (s) {
+        final info = _getStepDetails(s);
+        return DayStepDisplay(info.title, info.icon);
+      },
+      onStepTap: (s) async {
+        await _launchStepActivity(s);
+      },
+      onSwitchToWorld: () => _switchUiMode(toList: false),
+      onFeedbackTap: () => PocketFeedbackService.showFeedbackBottomSheet(
+          context,
+          dayNumber: widget.day),
+      secretStep: secretStep,
+      isSecretUnlocked: unlocked,
+      onSecretTap: () {
+        if (unlocked()) {
+          _openSecretCodeScreen(widget.day);
+        } else {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              backgroundColor: const Color(0xFF161B2A),
+              content: Text(
+                '🔒 Complete Step $secretStep to unlock Secret Code ${widget.day}!',
+                style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+              ),
+            ));
+        }
+      },
+    );
+  }
+
 
   void _showStepsListModal() {
     showModalBottomSheet(
@@ -1561,6 +1633,67 @@ class _HindiDayOpenWorldAdventurePageState
     );
   }
 
+  /// Opens the Day's Secret Code screen (shared by the mailbox and the List View card).
+  void _openSecretCodeScreen(int day) {
+    if (day == 1) {
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: HindiDay1UiData.day1SecretKey,
+        customDrills: HindiDay1UiData.day1SecretDrills,
+      );
+    } else if (day == 2) {
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: HindiDay2UiData.day2SecretKey,
+        customDrills: HindiDay2UiData.day2SecretDrills,
+      );
+    } else if (day == 3) {
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: HindiDay3UiData.day3SecretKey,
+        customDrills: HindiDay3UiData.day3SecretDrills,
+      );
+    } else if (_getHindiBundleForDay(day) != null) {
+      final hBundle = _getHindiBundleForDay(day)!;
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: hBundle.secretKey,
+        customDrills: hBundle.secretDrills,
+      );
+    } else if (_getBundleForDay(day) != null) {
+      final bundle = _getBundleForDay(day)!;
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: bundle.secretKey,
+        customDrills: bundle.secretDrills,
+      );
+    } else {
+      final info = Hindi21DayCurriculumData.secretCodes21.firstWhere(
+        (e) => e.day == day,
+        orElse: () => Hindi21DayCurriculumData.secretCodes21.first,
+      );
+      PocketSecretCodeFullScreenPage.open(
+        context,
+        day: day,
+        customKey: SecretKeyMnemonic(
+          day: day,
+          code: info.formula,
+          topic: info.codeTitle,
+          breakdown: '${info.exampleHi} (${info.examplePhonetic})',
+          exampleEn: '${info.examplePhonetic} — ${info.meaningEn}',
+          tipMl: info.meaningMl,
+          color: const Color(0xFFFFB300),
+        ),
+        customDrills: HindiDay3UiData.day3SecretDrills,
+      );
+    }
+  }
+
   /// 🔐 Large 3D Mailbox-style Hindi Secret Code Box (Days 1–90)
   Widget _buildHindiSecretCodeBox(int day) {
     final secretStep = 11;
@@ -1583,63 +1716,7 @@ class _HindiDayOpenWorldAdventurePageState
         onTap: () {
           HapticFeedback.mediumImpact();
           if (isUnlocked) {
-            if (day == 1) {
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: HindiDay1UiData.day1SecretKey,
-                customDrills: HindiDay1UiData.day1SecretDrills,
-              );
-            } else if (day == 2) {
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: HindiDay2UiData.day2SecretKey,
-                customDrills: HindiDay2UiData.day2SecretDrills,
-              );
-            } else if (day == 3) {
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: HindiDay3UiData.day3SecretKey,
-                customDrills: HindiDay3UiData.day3SecretDrills,
-              );
-            } else if (_getHindiBundleForDay(day) != null) {
-              final hBundle = _getHindiBundleForDay(day)!;
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: hBundle.secretKey,
-                customDrills: hBundle.secretDrills,
-              );
-            } else if (_getBundleForDay(day) != null) {
-              final bundle = _getBundleForDay(day)!;
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: bundle.secretKey,
-                customDrills: bundle.secretDrills,
-              );
-            } else {
-              final info = Hindi21DayCurriculumData.secretCodes21.firstWhere(
-                (e) => e.day == day,
-                orElse: () => Hindi21DayCurriculumData.secretCodes21.first,
-              );
-              PocketSecretCodeFullScreenPage.open(
-                context,
-                day: day,
-                customKey: SecretKeyMnemonic(
-                  day: day,
-                  code: info.formula,
-                  topic: info.codeTitle,
-                  breakdown: '${info.exampleHi} (${info.examplePhonetic})',
-                  exampleEn: '${info.examplePhonetic} — ${info.meaningEn}',
-                  tipMl: info.meaningMl,
-                  color: const Color(0xFFFFB300),
-                ),
-                customDrills: HindiDay3UiData.day3SecretDrills,
-              );
-            }
+            _openSecretCodeScreen(day);
           } else {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -3387,6 +3464,7 @@ class _HindiDayOpenWorldAdventurePageState
                     builder: (_) => HindiDayOpenWorldAdventurePage(
                       day: targetDay,
                       userId: widget.userId,
+                      initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackHindi).value == PocketDayUiMode.list,
                     ),
                   ),
                 );

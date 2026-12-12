@@ -5,6 +5,8 @@ import 'package:flame/game.dart' show FlameGame, GameWidget;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
@@ -90,12 +92,14 @@ class PocketDayOpenWorldAdventurePage extends StatefulWidget {
   final int day;
   final String? userId;
   final VoidCallback? onCompleted;
+  final bool initialListView;
 
   const PocketDayOpenWorldAdventurePage({
     super.key,
     required this.day,
     this.userId,
     this.onCompleted,
+    this.initialListView = false,
   });
 
   static Offset getStepPosition(int stepIndex, {int totalSteps = 21}) =>
@@ -737,13 +741,16 @@ class _PocketDayOpenWorldAdventurePageState
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0284C7),
-        body: Center(
+      return Scaffold(
+        backgroundColor: widget.initialListView
+            ? const Color(0xFF0A0F14)
+            : const Color(0xFF0284C7),
+        body: const Center(
           child: CircularProgressIndicator(color: Color(0xFFFFD700)),
         ),
       );
     }
+    if (widget.initialListView) return _buildInlineTimelineList();
 
     int completedCount = 0;
     for (int s = 1; s <= _totalSteps; s++) {
@@ -1027,6 +1034,7 @@ class _PocketDayOpenWorldAdventurePageState
                                           PocketDayOpenWorldAdventurePage(
                                         day: widget.day + 1,
                                         userId: widget.userId,
+                                        initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackEnglish).value == PocketDayUiMode.list,
                                       ),
                                     ),
                                   );
@@ -1231,55 +1239,69 @@ class _PocketDayOpenWorldAdventurePageState
     );
   }
 
-  Future<void> _openTimelineListView() async {
+  /// 🔁 Replace this Day with the other UI (saved immediately, no stacking/flash).
+  void _switchUiMode({required bool toList}) {
+    PocketDayUiMode.switchAndReplace(
+      context,
+      track: PocketLearningTrackService.trackEnglish,
+      toMode: toList ? PocketDayUiMode.list : PocketDayUiMode.openWorld,
+      builder: (_) => PocketDayOpenWorldAdventurePage(
+        day: widget.day,
+        userId: widget.userId,
+        onCompleted: widget.onCompleted,
+        initialListView: toList,
+      ),
+    );
+  }
+
+  void _switchToList() => _switchUiMode(toList: true);
+
+  /// 🚆 English List View rendered directly as this route's screen (gold standard).
+  Widget _buildInlineTimelineList() {
     final order = PocketGoalInterestService.getStepOrderForGoal(
       widget.day,
       PocketGoalInterestService.activeGoalNotifier.value,
     );
     final secretStep = secretCodeStepForDay(widget.day);
-    final isSecretUnlocked =
-        (_subStepFlags['step_$secretStep'] ?? false) ||
-            _isMasterAdmin ||
-            PocketAdMobService.instance.isUserVipSync();
+    final isSecretUnlocked = (_subStepFlags['step_$secretStep'] ?? false) ||
+        _isMasterAdmin ||
+        PocketAdMobService.instance.isUserVipSync();
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (ctx) => _PocketDayTimelineListPage(
-          day: widget.day,
-          totalSteps: _totalSteps,
-          stepOrder: order,
-          subStepFlags: _subStepFlags,
-          secretStep: secretStep,
-          isSecretUnlocked: isSecretUnlocked,
-          getStepDetails: _getStepDetails,
-          getFlags: () => _subStepFlags,
-          onStepTap: (stepIndex) async {
-            await _launchStepActivity(stepIndex);
-          },
-          onMenuTap: _showGoalTrackSelectorSheet,
-          onSecretTap: () {
-            if (isSecretUnlocked) {
-              PocketSecretCodeFullScreenPage.open(ctx, day: widget.day);
-            } else {
-              ScaffoldMessenger.of(ctx).showSnackBar(
-                SnackBar(
-                  backgroundColor: const Color(0xFF161B2A),
-                  content: Text(
-                    '🔒 Step $secretStep പൂർത്തിയാക്കുമ്പോൾ Secret Code ${widget.day} തുറക്കും!',
-                    style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
-                  ),
-                ),
-              );
-            }
-          },
-          onFeedbackTap: () {
-            PocketFeedbackService.showFeedbackBottomSheet(
-              ctx,
-              dayNumber: widget.day,
-            );
-          },
-        ),
-      ),
+    return _PocketDayTimelineListPage(
+      day: widget.day,
+      totalSteps: _totalSteps,
+      stepOrder: order,
+      subStepFlags: _subStepFlags,
+      secretStep: secretStep,
+      isSecretUnlocked: isSecretUnlocked,
+      getStepDetails: _getStepDetails,
+      getFlags: () => _subStepFlags,
+      onStepTap: (stepIndex) async {
+        await _launchStepActivity(stepIndex);
+      },
+      onMenuTap: _showGoalTrackSelectorSheet,
+      onSwitchToWorld: () => _switchUiMode(toList: false),
+      onSecretTap: () {
+        if (isSecretUnlocked) {
+          PocketSecretCodeFullScreenPage.open(context, day: widget.day);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: const Color(0xFF161B2A),
+              content: Text(
+                '🔒 Step $secretStep പൂർത്തിയാക്കുമ്പോൾ Secret Code ${widget.day} തുറക്കും!',
+                style: GoogleFonts.inter(color: Colors.white, fontSize: 12),
+              ),
+            ),
+          );
+        }
+      },
+      onFeedbackTap: () {
+        PocketFeedbackService.showFeedbackBottomSheet(
+          context,
+          dayNumber: widget.day,
+        );
+      },
     );
   }
 
@@ -1405,29 +1427,7 @@ class _PocketDayOpenWorldAdventurePageState
               const SizedBox(width: 8),
 
               // 🚆 Where-is-my-Train style Vertical Timeline List View Button
-              GestureDetector(
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  _openTimelineListView();
-                },
-                child: Container(
-                  height: 34,
-                  width: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.88),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: const Color(0xFFFFFC00).withValues(alpha: 0.7),
-                      width: 1,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.format_list_bulleted_rounded,
-                    color: Color(0xFFFFFC00),
-                    size: 18,
-                  ),
-                ),
-              ),
+              PocketDayWorldListPill(onTap: _switchToList),
             ],
           ),
         ),
@@ -3494,6 +3494,7 @@ class _PocketDayOpenWorldAdventurePageState
                     builder: (_) => PocketDayOpenWorldAdventurePage(
                       day: targetDay,
                       userId: widget.userId,
+                      initialListView: PocketDayUiMode.notifier(PocketLearningTrackService.trackEnglish).value == PocketDayUiMode.list,
                     ),
                   ),
                 );
@@ -5298,6 +5299,7 @@ class _PocketDayTimelineListPage extends StatefulWidget {
   final _StepInfo Function(int stepIndex) getStepDetails;
   final Future<void> Function(int stepIndex) onStepTap;
   final VoidCallback onMenuTap;
+  final VoidCallback onSwitchToWorld;
   final VoidCallback onSecretTap;
   final VoidCallback onFeedbackTap;
 
@@ -5312,6 +5314,7 @@ class _PocketDayTimelineListPage extends StatefulWidget {
     required this.getStepDetails,
     required this.onStepTap,
     required this.onMenuTap,
+    required this.onSwitchToWorld,
     required this.onSecretTap,
     required this.onFeedbackTap,
   });
@@ -5367,6 +5370,15 @@ class _PocketDayTimelineListPageState extends State<_PocketDayTimelineListPage> 
         ),
         actions: [
           IconButton(
+            tooltip: 'Switch to Open World',
+            icon: const Icon(Icons.public, color: _yellow, size: 24),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              widget.onSwitchToWorld();
+            },
+          ),
+          IconButton(
+            tooltip: 'Change goal track',
             icon: const Icon(Icons.more_vert_rounded,
                 color: Colors.white70, size: 22),
             onPressed: widget.onMenuTap,
@@ -5404,7 +5416,8 @@ class _PocketDayTimelineListPageState extends State<_PocketDayTimelineListPage> 
 
           const SizedBox(height: 12),
 
-          // Red Feedback Box at the bottom
+          // Red Feedback Box at the bottom (banner ad lives in bottomNavigationBar,
+          // so nothing overlaps the last card)
           GestureDetector(
             onTap: widget.onFeedbackTap,
             child: Container(
@@ -5577,6 +5590,8 @@ class _PocketDayTimelineListPageState extends State<_PocketDayTimelineListPage> 
                           children: [
                             Text(
                               'Step $slot • ${info.title}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.outfit(
                                 color: isUnlocked
                                     ? Colors.white
@@ -5592,7 +5607,7 @@ class _PocketDayTimelineListPageState extends State<_PocketDayTimelineListPage> 
                               style: GoogleFonts.inter(
                                 color: isDone
                                     ? _green
-                                    : (isUnlocked ? _yellow : Colors.white38),
+                                    : (isUnlocked ? _yellow : Colors.white54),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -5608,7 +5623,7 @@ class _PocketDayTimelineListPageState extends State<_PocketDayTimelineListPage> 
                                 : Icons.lock_rounded),
                         color: isDone
                             ? _green
-                            : (isUnlocked ? _yellow : Colors.white30),
+                            : (isUnlocked ? _yellow : Colors.white38),
                         size: 20,
                       ),
                     ],
