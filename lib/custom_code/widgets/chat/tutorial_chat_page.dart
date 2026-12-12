@@ -658,11 +658,8 @@ class _TutorialChatPageState extends State<TutorialChatPage>
   Future<void> _handleTutorialAction(String route) async {
     HapticFeedback.mediumImpact();
     if (route == 'random_call') {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const NativeWebRTCCallScreen(mode: 'Voice'),
-        ),
-      );
+      // Gated by the Admin Panel switch (and re-checked server-side).
+      await NativeWebRTCCallScreen.launch(context);
       return;
     }
 

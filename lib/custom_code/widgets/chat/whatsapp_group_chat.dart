@@ -6670,15 +6670,10 @@ Draft: "$draft"''';
                         tooltip: 'Free Audio Call',
                         onPressed: () {
                           HapticFeedback.mediumImpact();
-                          Navigator.push(
+                          NativeWebRTCCallScreen.launch(
                             context,
-                            MaterialPageRoute(
-                              builder: (_) => NativeWebRTCCallScreen(
-                                mode: 'Voice',
-                                targetUserId: _personalPeerId,
-                                targetUserName: _currentGroupName,
-                              ),
-                            ),
+                            targetUserId: _personalPeerId,
+                            targetUserName: _currentGroupName,
                           );
                         },
                       );

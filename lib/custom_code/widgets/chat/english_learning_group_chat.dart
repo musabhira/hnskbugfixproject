@@ -421,12 +421,7 @@ class _EnglishLearningGroupChatWidgetState
                   color: Color(0xFF34D399), size: 16),
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const NativeWebRTCCallScreen(mode: 'Voice'),
-                  ),
-                );
+                NativeWebRTCCallScreen.launch(context);
               },
             ),
             const SizedBox(height: 10),

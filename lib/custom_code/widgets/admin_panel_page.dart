@@ -23388,7 +23388,16 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                         value: _publicEnabled,
                         onChanged: (val) async {
                           setState(() => _publicEnabled = val);
-                          await PocketAudioCallFeatureService.setEnabled(val);
+                          try {
+                            await PocketAudioCallFeatureService.setEnabled(val);
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            setState(() => _publicEnabled = !val);
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                content: Text(
+                                    'Could not update the flag (admin only): $e')));
+                            return;
+                          }
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -23427,12 +23436,73 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                         value: _adminTestOnly,
                         onChanged: (val) async {
                           setState(() => _adminTestOnly = val);
-                          await PocketAudioCallFeatureService.setAdminTestOnly(
-                              val);
+                          try {
+                            await PocketAudioCallFeatureService
+                                .setAdminTestOnly(val);
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            setState(() => _adminTestOnly = !val);
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                content: Text(
+                                    'Could not update the flag (admin only): $e')));
+                          }
                         },
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 16),
+                FutureBuilder<Map<String, dynamic>?>(
+                  future: PocketAudioCallFeatureService.fetchMonthlyUsage(),
+                  builder: (context, snap) {
+                    final u = snap.data;
+                    final used = (u?['used_hours'] as num?)?.toDouble() ?? 0;
+                    final cap = (u?['cap_hours'] as num?)?.toDouble() ?? 50000;
+                    final paused = u?['cap_reached'] == true;
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF151E2E),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                            color: paused
+                                ? Colors.redAccent
+                                : Colors.white24),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '📊 Monthly Cloudflare TURN Safety Cap',
+                            style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 8),
+                          LinearProgressIndicator(
+                            value: cap > 0 ? (used / cap).clamp(0.0, 1.0) : 0,
+                            minHeight: 8,
+                            backgroundColor: Colors.white12,
+                            color: paused
+                                ? Colors.redAccent
+                                : const Color(0xFF10B981),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            snap.connectionState == ConnectionState.waiting
+                                ? 'Loading usage...'
+                                : u == null
+                                    ? 'Usage unavailable (migration not applied?)'
+                                    : '${used.toStringAsFixed(1)} / ${cap.toStringAsFixed(0)} call-hours this month'
+                                        '${paused ? ' - NEW CALLS PAUSED until the 1st' : ''}',
+                            style: GoogleFonts.inter(
+                                color: Colors.white60, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
                 Container(

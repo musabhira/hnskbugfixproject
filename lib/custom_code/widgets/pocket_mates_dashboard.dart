@@ -3,6 +3,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'native_webrtc_call_screen.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/english_match/anonymous_english_chat_page.dart';
 
 class PocketMatesDashboard extends StatefulWidget {
   final double? width;
@@ -19,7 +21,20 @@ class PocketMatesDashboard extends StatefulWidget {
 }
 
 class _PocketMatesDashboardState extends State<PocketMatesDashboard> {
-  String? _selectedMode = 'Voice';
+  String? _selectedMode = 'Text';
+
+  @override
+  void initState() {
+    super.initState();
+    PocketAudioCallFeatureService.refresh(force: true).then((_) {
+      if (!mounted) return;
+      setState(() {
+        if (PocketAudioCallFeatureService.canShowAudioCall()) {
+          _selectedMode = 'Voice';
+        }
+      });
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +112,7 @@ class _PocketMatesDashboardState extends State<PocketMatesDashboard> {
                       ),
                     ).animate().fadeIn(delay: 800.ms),
                     const SizedBox(height: 24),
+                    if (PocketAudioCallFeatureService.canShowAudioCall()) ...[
                     _buildModeCard(
                       'Voice',
                       FontAwesomeIcons.microphone,
@@ -113,6 +129,7 @@ class _PocketMatesDashboardState extends State<PocketMatesDashboard> {
                             curve: Curves.easeOutCubic)
                         .fadeIn(),
                     const SizedBox(height: 16),
+                    ],
                     _buildModeCard(
                       'Text',
                       FontAwesomeIcons.solidCommentDots,
@@ -249,13 +266,13 @@ class _PocketMatesDashboardState extends State<PocketMatesDashboard> {
   }
 
   void _handleStart() {
+    if (_selectedMode == 'Voice') {
+      NativeWebRTCCallScreen.launch(context);
+      return;
+    }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => NativeWebRTCCallScreen(
-          mode: _selectedMode ?? 'Voice',
-        ),
-      ),
+      MaterialPageRoute(builder: (context) => const AnonymousEnglishChatPage()),
     );
   }
 }

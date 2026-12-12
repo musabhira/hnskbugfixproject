@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,143 +9,135 @@ import 'package:permission_handler/permission_handler.dart';
 import 'dart:ui' as ui;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_fortress_defense_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/ads/pocket_ad_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_game_audio_service.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart';
 
-/// 🎙️ Pure Audio WebRTC Calling Screen for Spoken English Fluency Practice.
-/// Optimized for ultra-low latency, zero video crashes, and rock-solid cross-platform audio.
-import 'package:pocket_mates_app/custom_code/widgets/admin_auth_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+export 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart'
+    show PocketAudioCallFeatureService;
 
-/// 🎛️ Global Remote Feature Flag for Free WebRTC Audio Calls
-/// Default = false (Hidden in production until Admin enables it in Admin Panel)
-class PocketAudioCallFeatureService {
-  PocketAudioCallFeatureService._();
-
-  static const String _flagContentId = 'feature_flag_audio_call';
-  static const String _prefKey = 'pm_audio_call_public_enabled';
-  static const String _adminTestPrefKey = 'pm_audio_call_admin_test_only';
-
-  static final ValueNotifier<bool> enabledNotifier = ValueNotifier<bool>(false);
-  static final ValueNotifier<bool> adminTestOnlyNotifier =
-      ValueNotifier<bool>(false);
-  static bool _loaded = false;
-
-  static bool canShowAudioCall() {
-    if (enabledNotifier.value) return true;
-    if (adminTestOnlyNotifier.value && AdminAuthService.isCurrentMasterAdmin()) {
-      return true;
-    }
-    return false;
-  }
-
-  static Future<void> refresh({bool force = false}) async {
-    if (_loaded && !force) return;
-    _loaded = true;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      enabledNotifier.value = prefs.getBool(_prefKey) ?? false;
-      adminTestOnlyNotifier.value = prefs.getBool(_adminTestPrefKey) ?? false;
-    } catch (_) {}
-    try {
-      final res = await Supabase.instance.client
-          .from('reports')
-          .select('description')
-          .eq('content_type', 'other')
-          .eq('content_id', _flagContentId)
-          .order('created_at', ascending: false)
-          .limit(1);
-      if (res.isNotEmpty) {
-        final raw = (res.first['description'] ?? '').toString().toLowerCase();
-        final isOn = raw == 'true';
-        enabledNotifier.value = isOn;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(_prefKey, isOn);
-      }
-    } catch (_) {}
-  }
-
-  static Future<void> setEnabled(bool enabled) async {
-    enabledNotifier.value = enabled;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_prefKey, enabled);
-    } catch (_) {}
-    try {
-      final client = Supabase.instance.client;
-      final uid = client.auth.currentUser?.id;
-      await client.from('reports').insert({
-        if (uid != null && uid.isNotEmpty) 'reporter_id': uid,
-        'content_type': 'other',
-        'content_id': _flagContentId,
-        'report_type': 'other',
-        'description': enabled ? 'true' : 'false',
-        'status': 'resolved',
-      });
-    } catch (e) {
-      debugPrint('PocketAudioCallFeatureService setEnabled error: $e');
-    }
-  }
-
-  static Future<void> setAdminTestOnly(bool val) async {
-    adminTestOnlyNotifier.value = val;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_adminTestPrefKey, val);
-    } catch (_) {}
-  }
-}
-
+/// 🎙️ Random / direct peer-to-peer voice call for spoken English practice.
+///
+/// * Matchmaking is atomic on the server (`match_random_voice_user`).
+/// * Signaling runs on a per-room Realtime channel `call:{room_id}`;
+///   every message carries and is verified for `senderId` + `targetId`.
+/// * TURN credentials come from the `get-turn-credentials` Edge Function.
+/// * Plan limits (Free vs. VIP), the monthly Cloudflare cap, and FDC rewards
+///   are all enforced/decided server-side.
 class NativeWebRTCCallScreen extends StatefulWidget {
-  final String mode; // 'Voice' or 'Text'
+  final String mode; // kept for backwards compatibility; the screen is voice-only
   final String? targetUserId;
   final String? targetUserName;
 
   const NativeWebRTCCallScreen({
     super.key,
-    required this.mode,
+    this.mode = 'Voice',
     this.targetUserId,
     this.targetUserName,
   });
+
+  /// Single, gated entry point used by every button in the app.
+  /// Re-checks the admin flag right before opening so a stale UI can't start a call.
+  static Future<void> launch(
+    BuildContext context, {
+    String? targetUserId,
+    String? targetUserName,
+  }) async {
+    await PocketAudioCallFeatureService.refresh(force: true);
+    if (!context.mounted) return;
+    if (!PocketAudioCallFeatureService.canShowAudioCall()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Voice calls are not available right now.')),
+      );
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NativeWebRTCCallScreen(
+          mode: 'Voice',
+          targetUserId: targetUserId,
+          targetUserName: targetUserName,
+        ),
+      ),
+    );
+  }
 
   @override
   State<NativeWebRTCCallScreen> createState() => _NativeWebRTCCallScreenState();
 }
 
 class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
+  static const MethodChannel _nativeCall =
+      MethodChannel('com.poketmates.app/voice_call');
+  static const Duration _connectTimeout = Duration(seconds: 20);
+  static const Duration _matchPollInterval = Duration(seconds: 2);
+  static const Duration _heartbeatInterval = Duration(seconds: 10);
+  static const int _warningSeconds = 30;
+
   final supabase = Supabase.instance.client;
-  String? myUserId;
+  late final String myUserId;
+
+  // --- Room / signaling -----------------------------------------------------
+  String? currentRoomId;
   String? remoteUserId;
+  RealtimeChannel? _channel;
+  bool _isCaller = false;
+  bool _remoteHelloSeen = false;
+  bool _offerSent = false;
+  bool _answerReceived = false;
+  Map<String, dynamic>? _lastOffer;
+  int _epoch = 0; // bumps on every teardown so late async work can bail out
+
+  // --- UI state -------------------------------------------------------------
   bool isConnected = false;
   bool isSearching = true;
-  String? currentRoomId;
-  RealtimeChannel? _roomSubscription;
   String _statusText = 'Initializing audio...';
-  Timer? _matchingLoopTimer;
-  Timer? _connectionTimeoutTimer;
-  Timer? _callDurationTimer;
-  int _callSeconds = 0;
+  bool _isMicMuted = false;
+  bool _isSpeakerOn = false; // earpiece by default
+  bool _showChatDrawer = false;
+  bool _closing = false;
 
+  // --- Plan / limits --------------------------------------------------------
+  VoiceCallStatus? _plan;
+  bool get _isVip => _plan?.isVip ?? false;
+  int _maxSeconds = 300;
+  bool _fdcAwardedForCall = false;
+  int _fdcEarned = 0;
+  bool _partnerIsVip = false;
+
+  // --- Timers ---------------------------------------------------------------
+  Timer? _matchTimer;
+  Timer? _helloTimer;
+  Timer? _connectionTimeoutTimer;
+  Timer? _disconnectGraceTimer;
+  Timer? _callTicker;
+  Timer? _heartbeatTimer;
+  DateTime? _connectedAt;
+  int _callSeconds = 0;
+  bool _matchPolling = false;
+
+  // --- WebRTC ---------------------------------------------------------------
   RTCPeerConnection? _peerConnection;
   MediaStream? _localStream;
-  MediaStream? _remoteStream;
+  List<Map<String, dynamic>> _iceServers = const [];
+  int _iceRestartsUsed = 0;
+  final List<RTCIceCandidate> _remoteIceCandidatesQueue = [];
 
-  bool _isMicMuted = false;
-  bool _isSpeakerOn = true;
-  bool _isCaller = false;
-  bool _showChatDrawer = false;
+  // --- Audio session restore ------------------------------------------------
+  bool _bgmWasPlaying = false;
 
   // Remote User Profile Info
   String? _remoteUserName;
   String? _remoteUserImage;
   bool _isRemoteVerified = false;
 
-  // Text Chat State
+  // Text notes during call
   final List<Map<String, dynamic>> _chatMessages = [];
   final TextEditingController _chatController = TextEditingController();
-  final TextEditingController _roomController = TextEditingController();
   final ScrollController _chatScrollController = ScrollController();
-  bool _fdcAwardedForCall = false;
 
   static const List<Map<String, String>> _icebreakerTopics = [
     {
@@ -177,63 +168,103 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
           'Early bird or night owl? How do you organize your most productive hours?'
     },
   ];
-
   int _selectedTopicIndex = 0;
 
-  final Map<String, dynamic> _configuration = {
-    'iceServers': [
-      {'urls': 'stun:stun.l.google.com:19302'},
-      {'urls': 'stun:stun1.l.google.com:19302'},
-      {'urls': 'stun:stun2.l.google.com:19302'},
-      {'urls': 'stun:stun3.l.google.com:19302'},
-      {'urls': 'stun:stun4.l.google.com:19302'},
-      {'urls': 'stun:stun.services.mozilla.com'},
-      {'urls': 'stun:stun.ekiga.net'},
-      {
-        'urls': 'turn:openrelay.metered.ca:80',
-        'username': 'openrelayproject',
-        'credential': 'openrelayproject',
-      },
-      {
-        'urls': 'turn:openrelay.metered.ca:443',
-        'username': 'openrelayproject',
-        'credential': 'openrelayproject',
-      },
-      {
-        'urls': 'turn:openrelay.metered.ca:443?transport=tcp',
-        'username': 'openrelayproject',
-        'credential': 'openrelayproject',
-      },
-    ],
-    'sdpSemantics': 'unified-plan',
-  };
-  final List<RTCIceCandidate> _remoteIceCandidatesQueue = [];
+  bool get _isDirect => (widget.targetUserId?.trim() ?? '').isNotEmpty;
+  bool get _isMobile =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
-  bool get isTextMode => widget.mode == 'Text';
+  int get _remainingSeconds => (_maxSeconds - _callSeconds).clamp(0, 86400);
+  bool get _showTimeWarning =>
+      isConnected && _remainingSeconds <= _warningSeconds && _remainingSeconds > 0;
 
+  // ===========================================================================
+  // Lifecycle
+  // ===========================================================================
   @override
   void initState() {
     super.initState();
-    _initUser();
-    String? directRoomId;
-    final target = widget.targetUserId?.trim() ?? '';
-    if (target.isNotEmpty && myUserId != null && myUserId!.isNotEmpty) {
-      final pair = [myUserId!, target]..sort();
-      directRoomId = 'dm_${pair[0]}_${pair[1]}';
-    }
-    findRoom(specificRoomId: directRoomId);
+    myUserId = supabase.auth.currentUser?.id ?? '';
+    _boot();
   }
 
-  void _initUser() {
-    final user = supabase.auth.currentUser;
-    myUserId = user?.id ?? 'user_${Random().nextInt(999999)}';
+  Future<void> _boot() async {
+    if (myUserId.isEmpty) {
+      _abort('Please sign in to use voice calls.');
+      return;
+    }
+
+    // 1. Server-side visibility gate (admin panel switch + monthly cap).
+    await PocketAudioCallFeatureService.refresh(force: true);
+    final plan = await PocketVoiceCallApi.status();
+    if (!mounted) return;
+    if (plan == null ||
+        !plan.enabled ||
+        !PocketAudioCallFeatureService.canShowAudioCall()) {
+      _abort('Voice calls are not available right now.');
+      return;
+    }
+    if (plan.capReached) {
+      _abort('Voice calls are paused for now. They will be back soon!');
+      return;
+    }
+    _plan = plan;
+    _maxSeconds = plan.maxSeconds;
+    if (!_isVip && plan.callsLeft == 0) {
+      await _showLimitSheetAndExit('limit_calls');
+      return;
+    }
+    setState(() {});
+
+    // 2. Microphone + audio session.
+    final granted = await _requestAudioPermission();
+    if (!mounted) return;
+    if (!granted) {
+      setState(() {
+        isSearching = false;
+        _statusText = 'Microphone permission is required for Audio Call.';
+      });
+      return;
+    }
+    await _prepareCallAudioEnvironment();
+    await _openAudioMedia();
+    if (!mounted) return;
+    if (_localStream == null) return; // error text already shown
+
+    // 3. TURN credentials (parallel with matching below is not needed: cached).
+    _iceServers = await PocketVoiceCallApi.fetchIceServers();
+    if (!mounted) return;
+
+    // 4. Find a partner.
+    if (_isDirect) {
+      await _startDirectCall();
+    } else {
+      _startSearching();
+    }
+  }
+
+  void _abort(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+    Navigator.of(context).maybePop();
+    _closing = true;
+  }
+
+  Future<void> _showLimitSheetAndExit(String reason) async {
+    if (!mounted) return;
+    await PocketVoiceUpgradeSheet.show(context, reason: reason);
+    if (!mounted) return;
+    _closing = true;
+    Navigator.of(context).maybePop();
   }
 
   Future<bool> _requestAudioPermission() async {
     if (kIsWeb) return true;
     try {
-      if (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS) {
+      if (_isMobile) {
         final status = await Permission.microphone.request();
         return status.isGranted;
       }
@@ -243,9 +274,69 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
     return true;
   }
 
-  Future<void> _openAudioMedia() async {
-    if (isTextMode) return;
+  // ===========================================================================
+  // Audio environment (earpiece default, music paused, screen-lock safe)
+  // ===========================================================================
+  Future<void> _prepareCallAudioEnvironment() async {
+    // Pause BGM + game sounds so nothing fights the call.
+    try {
+      final bgm = PocketGameAudioService.instance;
+      _bgmWasPlaying = bgm.isPlayingNotifier.value;
+      await bgm.pause();
+      PocketGameSfx.instance.setMuted(true);
+    } catch (_) {}
 
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {}
+
+    if (!_isMobile) return;
+    try {
+      await _nativeCall.invokeMethod('startCall', {
+        'title': 'PoketMates voice call',
+        'text': 'Spoken English practice in progress',
+      });
+    } catch (e) {
+      debugPrint('native startCall error: $e');
+    }
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await Helper.setAppleAudioConfiguration(AppleAudioConfiguration(
+          appleAudioCategory: AppleAudioCategory.playAndRecord,
+          appleAudioCategoryOptions: {
+            AppleAudioCategoryOption.allowBluetooth,
+          },
+          appleAudioMode: AppleAudioMode.voiceChat,
+        ));
+      } else {
+        await Helper.setAndroidAudioConfiguration(
+            AndroidAudioConfiguration.communication);
+      }
+    } catch (e) {
+      debugPrint('audio configuration error: $e');
+    }
+  }
+
+  Future<void> _restoreAudioEnvironment() async {
+    try {
+      await WakelockPlus.disable();
+    } catch (_) {}
+    if (_isMobile) {
+      try {
+        await Helper.setSpeakerphoneOn(false);
+      } catch (_) {}
+      try {
+        await _nativeCall.invokeMethod('stopCall');
+      } catch (_) {}
+    }
+    try {
+      final bgm = PocketGameAudioService.instance;
+      PocketGameSfx.instance.setMuted(bgm.isMuted);
+      if (_bgmWasPlaying && !bgm.isMuted) await bgm.resume();
+    } catch (_) {}
+  }
+
+  Future<void> _openAudioMedia() async {
     final bool isDesktop = !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.windows ||
             defaultTargetPlatform == TargetPlatform.linux ||
@@ -268,9 +359,10 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
           await navigator.mediaDevices.getUserMedia(mediaConstraints);
       _applySpeakerphone();
     } catch (e) {
-      debugPrint("Error opening audio media: $e");
+      debugPrint('Error opening audio media: $e');
       if (mounted) {
         setState(() {
+          isSearching = false;
           _statusText = 'Mic unavailable ($e)';
         });
       }
@@ -278,160 +370,470 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
   }
 
   void _applySpeakerphone() {
+    if (!_isMobile) return;
     try {
-      if (!kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.android ||
-              defaultTargetPlatform == TargetPlatform.iOS)) {
-        Helper.setSpeakerphoneOn(_isSpeakerOn);
-      }
+      Helper.setSpeakerphoneOn(_isSpeakerOn);
     } catch (e) {
       debugPrint('Speakerphone setting error: $e');
     }
   }
 
-  // Lobby/Broadcast logic for audio matchmaking
-  Future<void> findRoom({String? specificRoomId}) async {
-    if (!mounted) return;
-    _matchingLoopTimer?.cancel();
-    _callDurationTimer?.cancel();
-    _roomSubscription?.unsubscribe();
-
-    if (!isTextMode && _localStream == null) {
-      final granted = await _requestAudioPermission();
-      if (!mounted) return;
-      if (!granted) {
-        setState(() {
-          isSearching = false;
-          _statusText = 'Microphone permission is required for Audio Call.';
-        });
-        return;
-      }
-      await _openAudioMedia();
-      if (!mounted) return;
-    }
-
+  // ===========================================================================
+  // Matchmaking
+  // ===========================================================================
+  void _startSearching() {
+    if (!mounted || _closing) return;
+    _matchTimer?.cancel();
     setState(() {
       isSearching = true;
       isConnected = false;
       remoteUserId = null;
-      currentRoomId = specificRoomId;
+      currentRoomId = null;
       _callSeconds = 0;
       _chatMessages.clear();
-      _statusText = specificRoomId != null
-          ? 'Calling${widget.targetUserName != null && widget.targetUserName!.trim().isNotEmpty ? ' ${widget.targetUserName!.trim()}' : ''}...'
-          : 'Finding an online speaking partner...';
+      _statusText = 'Finding an online speaking partner...';
     });
-
-    try {
-      // Direct room or unified voice lobby
-      final channelName =
-          specificRoomId != null ? 'room_$specificRoomId' : 'lobby_Voice';
-
-      _roomSubscription = supabase.channel(channelName);
-
-      _roomSubscription!
-          .onBroadcast(
-              event: 'ping',
-              callback: (payload) {
-                if (payload['senderId'] != myUserId &&
-                    isSearching &&
-                    !isConnected) {
-                  _handleLobbyPing(payload);
-                }
-              })
-          .onBroadcast(
-              event: 'pong',
-              callback: (payload) {
-                if (payload['targetId'] == myUserId &&
-                    isSearching &&
-                    !isConnected) {
-                  _handleLobbyPong(payload);
-                }
-              })
-          .onBroadcast(event: 'webrtc', callback: _handleSignalingMessage)
-          .onBroadcast(event: 'chat', callback: _handleChatMessage)
-          .subscribe((status, [error]) {
-        if (status == RealtimeSubscribeStatus.subscribed) {
-          _roomSubscription?.sendBroadcastMessage(
-            event: 'ping',
-            payload: {'senderId': myUserId, 'mode': 'Voice'},
-          );
-        }
-      });
-
-      if (!isTextMode) {
-        await _setupWebRTCConnection();
+    _pollMatch();
+    _matchTimer = Timer.periodic(_matchPollInterval, (_) => _pollMatch());
+    // Gentle hint if the queue is quiet.
+    final epoch = _epoch;
+    Future.delayed(const Duration(seconds: 30), () {
+      if (mounted && epoch == _epoch && isSearching && currentRoomId == null) {
+        setState(() => _statusText = 'Still looking... fewer people online right now');
       }
+    });
+  }
 
-      // Periodically ping the lobby
-      _matchingLoopTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
-        if (isSearching && !isConnected) {
-          _roomSubscription?.sendBroadcastMessage(
-            event: 'ping',
-            payload: {'senderId': myUserId, 'mode': 'Voice'},
-          );
-        }
-      });
-    } catch (e) {
-      debugPrint("Error connecting to lobby: $e");
-      _statusText = 'Searching for partners...';
-      _matchingLoopTimer = Timer(const Duration(seconds: 3), () => findRoom());
+  Future<void> _pollMatch() async {
+    if (_matchPolling || !mounted || _closing || currentRoomId != null) return;
+    _matchPolling = true;
+    final epoch = _epoch;
+    try {
+      final res = await PocketVoiceCallApi.matchRandom();
+      if (!mounted || epoch != _epoch || currentRoomId != null) return;
+      if (res.isBlocked) {
+        _matchTimer?.cancel();
+        await _handleBlocked(res.reason);
+      } else if (res.isMatched) {
+        _matchTimer?.cancel();
+        await _enterRoom(res);
+      }
+    } finally {
+      _matchPolling = false;
     }
   }
 
-  void _handleLobbyPing(Map<String, dynamic> payload) {
-    _roomSubscription?.sendBroadcastMessage(
-      event: 'pong',
-      payload: {
-        'senderId': myUserId,
-        'targetId': payload['senderId'],
-      },
-    );
-    _initiateConnection(payload['senderId']);
+  Future<void> _startDirectCall() async {
+    setState(() {
+      isSearching = true;
+      _statusText =
+          'Calling${(widget.targetUserName ?? '').trim().isNotEmpty ? ' ${widget.targetUserName!.trim()}' : ''}...';
+    });
+    final res = await PocketVoiceCallApi.startDirect(widget.targetUserId!.trim());
+    if (!mounted) return;
+    if (res.isBlocked) {
+      await _handleBlocked(res.reason);
+    } else if (res.isMatched) {
+      await _enterRoom(res);
+    }
   }
 
-  void _handleLobbyPong(Map<String, dynamic> payload) {
-    _initiateConnection(payload['senderId']);
+  Future<void> _handleBlocked(String? reason) async {
+    switch (reason) {
+      case 'limit_calls':
+      case 'limit_skips':
+        await _showLimitSheetAndExit(reason!);
+        break;
+      case 'monthly_cap':
+        _abort('Voice calls are paused for now. They will be back soon!');
+        break;
+      case 'already_in_call':
+        _abort('You are already in a call.');
+        break;
+      default:
+        _abort('Voice calls are not available right now.');
+    }
   }
 
-  void _initiateConnection(String foundUserId) {
-    if (isConnected || !isSearching) return;
+  // ===========================================================================
+  // Room / private signaling
+  // ===========================================================================
+  Future<void> _enterRoom(VoiceMatchResult m) async {
+    final epoch = _epoch;
+    currentRoomId = m.roomId;
+    remoteUserId = m.partnerId;
+    _isCaller = m.isCaller;
+    _partnerIsVip = m.partnerIsVip;
+    _remoteHelloSeen = false;
+    _offerSent = false;
+    _answerReceived = false;
+    _lastOffer = null;
+    _iceRestartsUsed = 0;
+    _fdcAwardedForCall = false;
+    _fdcEarned = 0;
 
     setState(() {
-      remoteUserId = foundUserId;
-      _isCaller = myUserId!.compareTo(foundUserId) > 0;
-      _statusText = 'Partner found! Connecting audio...';
+      isSearching = true;
+      _statusText = _isDirect ? _statusText : 'Partner found! Connecting audio...';
     });
+    _fetchRemoteUserInfo(m.partnerId!);
 
-    _fetchRemoteUserInfo(foundUserId);
+    // Hard 20s connection timeout for this room.
+    _connectionTimeoutTimer?.cancel();
+    _connectionTimeoutTimer =
+        Timer(_connectTimeout, () => _onConnectionTimeout(epoch));
 
-    if (_isCaller && !isTextMode) {
-      Future.delayed(const Duration(milliseconds: 400), () => _createOffer());
-    } else if (isTextMode) {
-      _onConnected();
+    try {
+      await _setupPeerConnection();
+      if (!mounted || epoch != _epoch) return;
+      await _joinChannel(m.roomId!, epoch);
+    } catch (e) {
+      debugPrint('enterRoom error: $e');
+      if (mounted && epoch == _epoch) {
+        _failRoom('Connection problem. Trying again...');
+      }
     }
   }
 
-  void _onConnected() {
-    if (isConnected) return;
-    _callDurationTimer?.cancel();
-    _callDurationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted && isConnected) {
-        setState(() {
-          _callSeconds++;
-        });
+  Future<void> _joinChannel(String roomId, int epoch) async {
+    final ready = Completer<bool>();
+    final channel = supabase.channel(
+      'call:$roomId',
+      // Public broadcast channel: the room UUID is unguessable and every payload is
+      // verified (senderId / targetId / roomId) before use.
+    );
+    _channel = channel;
+
+    channel
+        .onBroadcast(event: 'hello', callback: (p) => _onSignal('hello', p))
+        .onBroadcast(event: 'offer', callback: (p) => _onSignal('offer', p))
+        .onBroadcast(event: 'answer', callback: (p) => _onSignal('answer', p))
+        .onBroadcast(
+            event: 'candidate', callback: (p) => _onSignal('candidate', p))
+        .onBroadcast(event: 'bye', callback: (p) => _onSignal('bye', p))
+        .onBroadcast(event: 'chat', callback: (p) => _onSignal('chat', p))
+        .subscribe((status, [error]) {
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        if (!ready.isCompleted) ready.complete(true);
+      } else if (status == RealtimeSubscribeStatus.channelError ||
+          status == RealtimeSubscribeStatus.timedOut ||
+          status == RealtimeSubscribeStatus.closed) {
+        debugPrint('call channel status: $status $error');
+        if (!ready.isCompleted) ready.complete(false);
       }
     });
+
+    final ok = await ready.future.timeout(const Duration(seconds: 10),
+        onTimeout: () => false);
+    if (!mounted || epoch != _epoch) return;
+    if (!ok) {
+      _failRoom('Could not open a secure call channel. Trying again...');
+      return;
+    }
+
+    // Both sides announce themselves until the peer is seen; the caller then
+    // sends the offer (avoids the offer being lost before the callee joined).
+    _sendHello();
+    _helloTimer?.cancel();
+    _helloTimer = Timer.periodic(const Duration(milliseconds: 1200), (_) {
+      if (isConnected) {
+        _helloTimer?.cancel();
+      } else {
+        _sendHello();
+      }
+    });
+  }
+
+  void _sendHello() => _send('hello', {'ready': _remoteHelloSeen});
+
+  void _send(String event, [Map<String, dynamic> extra = const {}]) {
+    final ch = _channel;
+    final to = remoteUserId;
+    if (ch == null || to == null) return;
+    ch.sendBroadcastMessage(event: event, payload: {
+      ...extra,
+      'senderId': myUserId,
+      'targetId': to,
+      'roomId': currentRoomId,
+    });
+  }
+
+  /// Every inbound message must come from our partner, addressed to us, in this room.
+  bool _verified(Map<String, dynamic> p) =>
+      currentRoomId != null &&
+      p['senderId'] == remoteUserId &&
+      p['targetId'] == myUserId &&
+      p['roomId'] == currentRoomId;
+
+  Future<void> _onSignal(String type, Map<String, dynamic> payload) async {
+    if (!_verified(payload)) return;
+    final epoch = _epoch;
+    try {
+      switch (type) {
+        case 'hello':
+          final firstTime = !_remoteHelloSeen;
+          _remoteHelloSeen = true;
+          if (firstTime) _sendHello(); // let the peer know we are here too
+          if (_isCaller) {
+            if (!_offerSent) {
+              await _createOffer();
+            } else if (!_answerReceived && _lastOffer != null) {
+              _send('offer', {'description': _lastOffer}); // peer joined late
+            }
+          }
+          break;
+        case 'offer':
+          if (_isCaller || _peerConnection == null) return;
+          final d = payload['description'] as Map;
+          await _peerConnection!.setRemoteDescription(RTCSessionDescription(
+              d['sdp'] as String?, d['type'] as String?));
+          await _drainCandidates();
+          final answer = await _peerConnection!.createAnswer(
+              {'offerToReceiveAudio': 1, 'offerToReceiveVideo': 0});
+          answer.sdp = _tuneOpus(answer.sdp);
+          await _peerConnection!.setLocalDescription(answer);
+          if (epoch != _epoch) return;
+          _send('answer', {'description': answer.toMap()});
+          break;
+        case 'answer':
+          if (!_isCaller || _peerConnection == null || _answerReceived) return;
+          final d = payload['description'] as Map;
+          await _peerConnection!.setRemoteDescription(RTCSessionDescription(
+              d['sdp'] as String?, d['type'] as String?));
+          _answerReceived = true;
+          await _drainCandidates();
+          break;
+        case 'candidate':
+          final c = payload['candidate'];
+          if (c is! Map || _peerConnection == null) return;
+          final cand = RTCIceCandidate(
+              c['candidate'] as String?,
+              c['sdpMid'] as String?,
+              (c['sdpMLineIndex'] as num?)?.toInt());
+          final remote = await _peerConnection!.getRemoteDescription();
+          if (remote != null) {
+            await _peerConnection!.addCandidate(cand);
+          } else {
+            _remoteIceCandidatesQueue.add(cand);
+          }
+          break;
+        case 'bye':
+          _onPartnerLeft();
+          break;
+        case 'chat':
+          if (!mounted) return;
+          setState(() => _chatMessages.add({
+                'senderId': payload['senderId'],
+                'text': (payload['text'] ?? '').toString(),
+                'time': DateTime.now(),
+              }));
+          _scrollToBottom();
+          break;
+      }
+    } catch (e) {
+      debugPrint('Signaling error: $type -> $e');
+    }
+  }
+
+  Future<void> _drainCandidates() async {
+    final pc = _peerConnection;
+    if (pc == null) return;
+    for (final cand in List<RTCIceCandidate>.of(_remoteIceCandidatesQueue)) {
+      try {
+        await pc.addCandidate(cand);
+      } catch (_) {}
+    }
+    _remoteIceCandidatesQueue.clear();
+  }
+
+  // ===========================================================================
+  // WebRTC
+  // ===========================================================================
+  Future<void> _setupPeerConnection() async {
+    if (_peerConnection != null) return;
+    final pc = await createPeerConnection({
+      'iceServers': _iceServers,
+      'sdpSemantics': 'unified-plan',
+      'bundlePolicy': 'max-bundle',
+      'rtcpMuxPolicy': 'require',
+    });
+    _peerConnection = pc;
+
+    pc.onIceCandidate = (RTCIceCandidate candidate) {
+      if (candidate.candidate == null) return;
+      _send('candidate', {'candidate': candidate.toMap()});
+    };
+    pc.onTrack = (RTCTrackEvent event) {
+      // Remote audio is played natively by the WebRTC stack.
+    };
+    pc.onConnectionState = (state) {
+      switch (state) {
+        case RTCPeerConnectionState.RTCPeerConnectionStateConnected:
+          _disconnectGraceTimer?.cancel();
+          if (mounted) _onConnected();
+          break;
+        case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
+          // Transient blip: give the network a moment, then restart ICE once.
+          _disconnectGraceTimer?.cancel();
+          _disconnectGraceTimer = Timer(const Duration(seconds: 3), () {
+            if (mounted && _peerConnection != null) _handleConnectionLoss();
+          });
+          break;
+        case RTCPeerConnectionState.RTCPeerConnectionStateFailed:
+          if (mounted) _handleConnectionLoss();
+          break;
+        default:
+          break;
+      }
+    };
+
+    for (final track in _localStream?.getAudioTracks() ?? <MediaStreamTrack>[]) {
+      await pc.addTrack(track, _localStream!);
+    }
+  }
+
+  Future<void> _createOffer({bool iceRestart = false}) async {
+    final pc = _peerConnection;
+    if (pc == null) return;
+    final epoch = _epoch;
+    final offer = await pc.createOffer({
+      'offerToReceiveAudio': 1,
+      'offerToReceiveVideo': 0,
+      if (iceRestart) 'iceRestart': true,
+    });
+    offer.sdp = _tuneOpus(offer.sdp);
+    await pc.setLocalDescription(offer);
+    if (epoch != _epoch) return;
+    _offerSent = true;
+    _answerReceived = false;
+    _lastOffer = offer.toMap();
+    _send('offer', {'description': _lastOffer});
+  }
+
+  /// WhatsApp-style voice: Opus mono @ ~28 kbps, in-band FEC, DTX, 20 ms frames.
+  /// Echo cancellation / noise suppression / AGC come from the capture constraints.
+  String? _tuneOpus(String? sdp) {
+    if (sdp == null) return sdp;
+    final m = RegExp(r'a=rtpmap:(\d+) opus/48000/2', caseSensitive: false)
+        .firstMatch(sdp);
+    if (m == null) return sdp;
+    final pt = m.group(1)!;
+    const params = 'minptime=10;useinbandfec=1;usedtx=1;stereo=0;'
+        'sprop-stereo=0;maxaveragebitrate=28000;maxplaybackrate=48000;cbr=0';
+    final fmtp = RegExp('a=fmtp:$pt [^\r\n]*');
+    var out = sdp;
+    if (fmtp.hasMatch(out)) {
+      out = out.replaceFirstMapped(fmtp, (_) => 'a=fmtp:$pt $params');
+    } else {
+      out = out.replaceFirstMapped(
+          RegExp('(a=rtpmap:$pt opus/48000/2\r?\n)'),
+          (mm) => '${mm.group(1)}a=fmtp:$pt $params\r\n');
+    }
+    if (!out.contains('a=ptime:')) {
+      out = out.replaceFirstMapped(
+          RegExp('(a=fmtp:$pt [^\r\n]*\r?\n)'), (mm) => '${mm.group(1)}a=ptime:20\r\n');
+    }
+    return out;
+  }
+
+  Future<void> _handleConnectionLoss() async {
+    if (!isConnected && currentRoomId == null) return;
+    // One automatic ICE restart. Only the caller creates offers (no glare).
+    if (_iceRestartsUsed < 1) {
+      _iceRestartsUsed++;
+      if (_isCaller) {
+        try {
+          await _createOffer(iceRestart: true);
+        } catch (e) {
+          debugPrint('ICE restart failed: $e');
+        }
+      }
+      // Both sides: if the restart doesn't recover shortly, give up.
+      final epoch = _epoch;
+      _disconnectGraceTimer?.cancel();
+      _disconnectGraceTimer = Timer(const Duration(seconds: 10), () {
+        if (mounted && epoch == _epoch && _peerConnection != null) {
+          _handleConnectionLoss();
+        }
+      });
+      return;
+    }
+    _failRoom('Connection lost.');
+  }
+
+  void _onConnectionTimeout(int epoch) {
+    if (!mounted || epoch != _epoch || isConnected) return;
+    _failRoom("Couldn't connect. Finding another partner...");
+  }
+
+  Future<void> _onConnected() async {
+    if (isConnected) return;
+    final roomId = currentRoomId;
+    if (roomId == null) return;
+    _connectionTimeoutTimer?.cancel();
+    _helloTimer?.cancel();
+    _disconnectGraceTimer?.cancel();
+
+    // Server confirms the plan limits and starts the usage clock.
+    final epoch = _epoch;
+    final max = await PocketVoiceCallApi.connected(roomId);
+    if (!mounted || epoch != _epoch) return;
+    if (max == null) {
+      _failRoom('Voice calls are unavailable right now.', rematch: false);
+      return;
+    }
+    _maxSeconds = max;
+    _connectedAt = DateTime.now();
+    _callSeconds = 0;
+
+    _callTicker?.cancel();
+    _callTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !isConnected) return;
+      final started = _connectedAt;
+      if (started == null) return;
+      setState(() => _callSeconds = DateTime.now().difference(started).inSeconds);
+      if (_callSeconds >= _maxSeconds) {
+        _endCall(reason: 'time_limit');
+      }
+    });
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer =
+        Timer.periodic(_heartbeatInterval, (_) => _sendHeartbeat(epoch));
 
     setState(() {
       isConnected = true;
       isSearching = false;
       _statusText = 'Connected';
     });
-
-    _connectionTimeoutTimer?.cancel();
-    _awardCallFdcPoints();
+    HapticFeedback.mediumImpact();
     _applySpeakerphone();
+    _refreshPlan();
+  }
+
+  Future<void> _sendHeartbeat(int epoch) async {
+    final roomId = currentRoomId;
+    if (roomId == null) return;
+    final hb = await PocketVoiceCallApi.heartbeat(roomId);
+    if (!mounted || epoch != _epoch || hb == null) return;
+    if (hb.awardFdc > 0) _awardFdc(hb.awardFdc);
+    if (hb.shouldEnd) {
+      switch (hb.reason) {
+        case 'time_limit':
+          _endCall(reason: 'time_limit');
+          break;
+        case 'partner_ended':
+        case 'partner_lost':
+          _onPartnerLeft();
+          break;
+        default:
+          _endCall(reason: hb.reason ?? 'server');
+      }
+    }
+  }
+
+  Future<void> _refreshPlan() async {
+    final p = await PocketVoiceCallApi.status();
+    if (mounted && p != null) setState(() => _plan = p);
   }
 
   Future<void> _fetchRemoteUserInfo(String userId) async {
@@ -439,202 +841,213 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
       final data = await supabase
           .from('profile')
           .select('name, profile_image_url')
-          .eq('id', userId)
+          .or('id.eq.$userId,user_id.eq.$userId')
+          .limit(1)
           .maybeSingle();
-      if (mounted && data != null) {
-        setState(() {
-          _remoteUserName = data['name'] ?? 'English Mate';
-          _remoteUserImage = data['profile_image_url'];
-          _isRemoteVerified = true;
-        });
-      } else if (mounted) {
-        setState(() {
-          _remoteUserName = 'English Mate';
-          _remoteUserImage = null;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _remoteUserName = data?['name'] ?? widget.targetUserName ?? 'English Mate';
+        _remoteUserImage = data?['profile_image_url'];
+        _isRemoteVerified = data != null;
+      });
     } catch (e) {
       debugPrint('Error fetching remote user info: $e');
-      if (mounted) {
-        setState(() {
-          _remoteUserName = 'English Mate';
-        });
-      }
+      if (mounted) setState(() => _remoteUserName = 'English Mate');
     }
   }
 
-  Future<void> _setupWebRTCConnection() async {
-    if (_peerConnection != null) return;
+  // ===========================================================================
+  // Ending / skipping
+  // ===========================================================================
+  /// Tear down just the current room (keeps mic + audio environment alive).
+  Future<void> _teardownRoom({bool sendBye = true}) async {
+    _epoch++;
+    final roomId = currentRoomId;
+    _connectionTimeoutTimer?.cancel();
+    _helloTimer?.cancel();
+    _disconnectGraceTimer?.cancel();
+    _callTicker?.cancel();
+    _heartbeatTimer?.cancel();
+    _matchTimer?.cancel();
 
+    if (sendBye && roomId != null) _send('bye');
+    final ch = _channel;
+    _channel = null;
+    if (ch != null) {
+      // give the bye a moment to flush, then leave
+      Future.delayed(const Duration(milliseconds: 300), () {
+        try {
+          ch.unsubscribe();
+          supabase.removeChannel(ch);
+        } catch (_) {}
+      });
+    }
+
+    _remoteIceCandidatesQueue.clear();
+    final pc = _peerConnection;
+    _peerConnection = null;
     try {
-      _peerConnection = await createPeerConnection(_configuration);
-    } catch (e) {
-      debugPrint('WebRTC createPeerConnection error: $e');
-      if (mounted) {
-        setState(() {
-          _statusText = 'Call engine unavailable on this device.';
-          isSearching = false;
-        });
+      await pc?.close();
+    } catch (_) {}
+
+    if (roomId != null) {
+      // fire and forget: final accounting + possible FDC award
+      PocketVoiceCallApi.end(roomId).then((hb) {
+        if (hb != null && hb.awardFdc > 0) _awardFdc(hb.awardFdc);
+      });
+    }
+    currentRoomId = null;
+    remoteUserId = null;
+    _connectedAt = null;
+    if (mounted) {
+      setState(() {
+        isConnected = false;
+        _remoteUserName = null;
+        _remoteUserImage = null;
+        _isRemoteVerified = false;
+        _partnerIsVip = false;
+      });
+    }
+  }
+
+  /// Connection problem: drop this room, and for random calls look for a new partner.
+  Future<void> _failRoom(String message, {bool rematch = true}) async {
+    if (_closing) return;
+    await _teardownRoom();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+    if (rematch && !_isDirect) {
+      _startSearching();
+    } else {
+      _closing = true;
+      await _finishAndLeave(showSummary: false);
+    }
+  }
+
+  void _onPartnerLeft() {
+    if (_closing || currentRoomId == null) return;
+    final wasConnected = isConnected;
+    final secs = _callSeconds;
+    if (_isDirect) {
+      _endCall(reason: 'partner_left');
+      return;
+    }
+    // Random call: partner skipped/left -> auto-search again (free of charge).
+    _teardownRoom(sendBye: false).then((_) {
+      if (!mounted || _closing) return;
+      if (wasConnected && secs >= 5) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your partner left. Finding a new one...')),
+        );
+      }
+      _refreshPlan();
+      _startSearching();
+    });
+  }
+
+  /// "Next" - skip to another random partner (2/day for Free, unlimited for VIP).
+  Future<void> _onNextPressed() async {
+    if (_closing || _isDirect) return;
+    HapticFeedback.mediumImpact();
+    final reason = await PocketVoiceCallApi.skip(null);
+    if (!mounted) return;
+    if (reason != null) {
+      if (reason == 'limit_skips') {
+        await PocketVoiceUpgradeSheet.show(context, reason: reason);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Voice calls are not available right now.')),
+        );
       }
       return;
     }
+    await _teardownRoom();
+    await _refreshPlan();
+    if (!mounted || _closing) return;
+    _startSearching();
+  }
 
-    _peerConnection!.onIceCandidate = (RTCIceCandidate candidate) {
-      _roomSubscription?.sendBroadcastMessage(
-        event: 'webrtc',
-        payload: {
-          'type': 'candidate',
-          'candidate': candidate.toMap(),
-          'senderId': myUserId,
-        },
-      );
-    };
+  void disconnectCall() => _endCall(reason: 'user');
 
-    // Track handling for audio
-    _peerConnection!.onTrack = (RTCTrackEvent event) {
-      if (event.streams.isNotEmpty) {
-        _remoteStream = event.streams[0];
-        if (mounted) {
-          _onConnected();
-        }
-      }
-    };
+  Future<void> _endCall({String reason = 'user'}) async {
+    if (_closing) return;
+    _closing = true;
+    final wasConnected = isConnected;
+    final duration = _callSeconds;
+    await _teardownRoom();
+    PocketVoiceCallApi.leaveQueue();
+    if (!mounted) return;
 
-    _peerConnection!.onAddStream = (MediaStream stream) {
-      _remoteStream = stream;
+    if (reason == 'time_limit' && wasConnected) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_isVip
+            ? 'Call ended - 30 minute limit reached.'
+            : 'Free call limit reached (5 min). Upgrade for 30-minute calls!'),
+      ));
+    }
+    await _finishAndLeave(
+        showSummary: wasConnected && duration >= 15,
+        durationSeconds: duration,
+        offerUpgrade: reason == 'time_limit' && !_isVip);
+  }
+
+  Future<void> _finishAndLeave(
+      {required bool showSummary,
+      int durationSeconds = 0,
+      bool offerUpgrade = false}) async {
+    await _restoreAudioEnvironment();
+    if (!mounted) return;
+    if (showSummary) {
+      _showCallFinishedCelebration(durationSeconds, offerUpgrade: offerUpgrade);
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  // ===========================================================================
+  // FDC (server decides eligibility: >= 60 s of connected audio)
+  // ===========================================================================
+  Future<void> _awardFdc(int points) async {
+    if (_fdcAwardedForCall) return;
+    _fdcAwardedForCall = true;
+    _fdcEarned = points;
+    try {
+      final total = await PocketFortressDefenseService.recordActivityPoints(
+          'voice_talk',
+          customPoints: points);
       if (mounted) {
-        _onConnected();
-      }
-    };
-
-    _peerConnection!.onConnectionState = (state) {
-      if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
-        if (mounted) _onConnected();
-      } else if (state ==
-              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
-          state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
-        nextStranger();
-      }
-    };
-
-    if (_localStream != null) {
-      for (final track in _localStream!.getAudioTracks()) {
-        _peerConnection!.addTrack(track, _localStream!);
-      }
-    }
-  }
-
-  Future<void> _createOffer() async {
-    try {
-      if (_peerConnection == null) await _setupWebRTCConnection();
-
-      final RTCSessionDescription offer = await _peerConnection!.createOffer({
-        'offerToReceiveAudio': 1,
-        'offerToReceiveVideo': 0,
-      });
-      await _peerConnection!.setLocalDescription(offer);
-
-      _roomSubscription?.sendBroadcastMessage(
-        event: 'webrtc',
-        payload: {
-          'type': 'offer',
-          'description': offer.toMap(),
-          'senderId': myUserId,
-        },
-      );
-    } catch (e) {
-      debugPrint("Error creating offer: $e");
-    }
-  }
-
-  void _handleSignalingMessage(Map<String, dynamic> payload) async {
-    if (payload['senderId'] == myUserId) return;
-
-    final type = payload['type'];
-    if (type == null) return;
-
-    try {
-      if (type == 'offer') {
-        if (_peerConnection == null) await _setupWebRTCConnection();
-        final description = payload['description'];
-        await _peerConnection!.setRemoteDescription(
-            RTCSessionDescription(description['sdp'], description['type']));
-
-        // Drain queued ICE candidates
-        for (final cand in _remoteIceCandidatesQueue) {
-          await _peerConnection?.addCandidate(cand);
-        }
-        _remoteIceCandidatesQueue.clear();
-
-        final RTCSessionDescription answer =
-            await _peerConnection!.createAnswer({
-          'offerToReceiveAudio': 1,
-          'offerToReceiveVideo': 0,
-        });
-        await _peerConnection!.setLocalDescription(answer);
-
-        _roomSubscription?.sendBroadcastMessage(
-          event: 'webrtc',
-          payload: {
-            'type': 'answer',
-            'description': answer.toMap(),
-            'senderId': myUserId,
-          },
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.shield_rounded, color: Color(0xFFFFFC00)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '+$points Fortress Defense Credits (FDC) earned! Total: $total FDC',
+                    style: GoogleFonts.outfit(
+                        color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF0F172A),
+            duration: const Duration(seconds: 3),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
-      } else if (type == 'answer') {
-        final description = payload['description'];
-        await _peerConnection!.setRemoteDescription(
-            RTCSessionDescription(description['sdp'], description['type']));
-
-        for (final cand in _remoteIceCandidatesQueue) {
-          await _peerConnection?.addCandidate(cand);
-        }
-        _remoteIceCandidatesQueue.clear();
-      } else if (type == 'candidate') {
-        final candidateData = payload['candidate'];
-        final candidate = RTCIceCandidate(
-          candidateData['candidate'],
-          candidateData['sdpMid'],
-          candidateData['sdpMLineIndex'],
-        );
-        final remoteDesc = await _peerConnection?.getRemoteDescription();
-        if (remoteDesc != null) {
-          await _peerConnection?.addCandidate(candidate);
-        } else {
-          _remoteIceCandidatesQueue.add(candidate);
-        }
       }
     } catch (e) {
-      debugPrint("Signaling error: $type -> $e");
+      debugPrint('Error awarding FDC points: $e');
     }
   }
 
-  // --- TEXT CHAT LOGIC ---
-  void _handleChatMessage(Map<String, dynamic> payload) {
-    if (payload['senderId'] == myUserId) return;
-
-    setState(() {
-      _chatMessages.add({
-        'senderId': payload['senderId'],
-        'text': payload['text'],
-        'time': DateTime.now(),
-      });
-    });
-    _scrollToBottom();
-  }
-
+  // --- In-call notes ---------------------------------------------------------
   void _sendTextMessage() {
     final text = _chatController.text.trim();
     if (text.isEmpty || !isConnected) return;
-
-    _roomSubscription?.sendBroadcastMessage(
-      event: 'chat',
-      payload: {
-        'senderId': myUserId,
-        'text': text,
-      },
-    );
-
+    _send('chat', {'text': text});
     setState(() {
       _chatMessages.add({
         'senderId': myUserId,
@@ -658,28 +1071,47 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
     });
   }
 
-  void nextStranger() {
-    _cleanupRoom();
-    findRoom();
+  void _toggleMic() {
+    final tracks = _localStream?.getAudioTracks() ?? const [];
+    if (tracks.isEmpty) return;
+    final enabled = tracks[0].enabled;
+    tracks[0].enabled = !enabled;
+    setState(() => _isMicMuted = enabled);
   }
 
-  void disconnectCall() {
-    final bool wasConnected = isConnected;
-    final int duration = _callSeconds;
-    _cleanupRoom();
+  void _toggleSpeaker() {
+    setState(() => _isSpeakerOn = !_isSpeakerOn);
+    _applySpeakerphone();
+  }
 
-    if (wasConnected && duration >= 15) {
-      _showCallFinishedCelebration(duration);
-    } else {
-      if (mounted) Navigator.pop(context);
+  @override
+  void dispose() {
+    if (!_closing) {
+      // Route popped without going through _endCall (e.g. system back/route removal).
+      _closing = true;
+      _teardownRoom();
+      PocketVoiceCallApi.leaveQueue();
+      _restoreAudioEnvironment();
     }
+    _matchTimer?.cancel();
+    try {
+      _localStream?.getTracks().forEach((t) => t.stop());
+    } catch (_) {}
+    _localStream?.dispose();
+    _localStream = null;
+    _chatController.dispose();
+    _chatScrollController.dispose();
+    super.dispose();
   }
 
-  void _showCallFinishedCelebration(int durationSeconds) {
-    final mins = durationSeconds ~/ 60;
-    final secs = durationSeconds % 60;
-    final formattedTime =
-        '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+  String get _formattedCallDuration => _fmt(_callSeconds);
+  String _fmt(int s) =>
+      '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+
+  void _showCallFinishedCelebration(int durationSeconds,
+      {bool offerUpgrade = false}) {
+    final formattedTime = _fmt(durationSeconds);
+    final earned = _fdcEarned;
 
     showDialog(
       context: context,
@@ -750,11 +1182,11 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
                               style: GoogleFonts.inter(
                                   color: Colors.white38, fontSize: 11)),
                           const SizedBox(height: 4),
-                          Text('+20 FDC',
+                          Text(earned > 0 ? '+$earned FDC' : 'Talk 60s+ for FDC',
                               style: GoogleFonts.outfit(
                                   color: const Color(0xFFFFFC00),
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 16)),
+                                  fontSize: earned > 0 ? 16 : 12)),
                         ],
                       ),
                     ],
@@ -766,10 +1198,16 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
                   child: ElevatedButton(
                     onPressed: () async {
                       Navigator.pop(ctx);
-                      await PocketAdService().showVideoAd(
-                        context: context,
-                        placementTitle: 'English Practice Complete',
-                      );
+                      if (offerUpgrade && mounted) {
+                        await PocketVoiceUpgradeSheet.show(context,
+                            reason: 'time_limit');
+                      }
+                      if (!_isVip && mounted) {
+                        await PocketAdService().showVideoAd(
+                          context: context,
+                          placementTitle: 'English Practice Complete',
+                        );
+                      }
                       if (mounted) Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
@@ -794,116 +1232,14 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
     );
   }
 
-  Future<void> _awardCallFdcPoints() async {
-    if (_fdcAwardedForCall) return;
-    _fdcAwardedForCall = true;
-    try {
-      final total =
-          await PocketFortressDefenseService.recordActivityPoints('voice_talk');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.shield_rounded, color: Color(0xFFFFFC00)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '+20 Fortress Defense Credits (FDC) earned! Total: $total FDC',
-                    style: GoogleFonts.outfit(
-                        color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: const Color(0xFF0F172A),
-            duration: const Duration(seconds: 3),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('Error awarding FDC points: $e');
-    }
-  }
-
-  Future<void> _cleanupRoom() async {
-    _fdcAwardedForCall = false;
-    _connectionTimeoutTimer?.cancel();
-    _matchingLoopTimer?.cancel();
-    _callDurationTimer?.cancel();
-
-    _roomSubscription?.unsubscribe();
-    _roomSubscription = null;
-    currentRoomId = null;
-
-    _remoteIceCandidatesQueue.clear();
-    _peerConnection?.close();
-    _peerConnection = null;
-    _remoteStream = null;
-
-    if (mounted) {
-      setState(() {
-        isConnected = false;
-        remoteUserId = null;
-        _remoteUserName = null;
-        _remoteUserImage = null;
-        _isRemoteVerified = false;
-      });
-    }
-  }
-
-  void _toggleMic() {
-    if (_localStream != null) {
-      final audioTracks = _localStream!.getAudioTracks();
-      if (audioTracks.isNotEmpty) {
-        final enabled = audioTracks[0].enabled;
-        audioTracks[0].enabled = !enabled;
-        setState(() {
-          _isMicMuted = !enabled;
-        });
-      }
-    }
-  }
-
-  void _toggleSpeaker() {
-    setState(() {
-      _isSpeakerOn = !_isSpeakerOn;
-    });
-    _applySpeakerphone();
-  }
-
-  @override
-  void dispose() {
-    _cleanupRoom();
-    try {
-      _localStream?.getTracks().forEach((t) => t.stop());
-      _remoteStream?.getTracks().forEach((t) => t.stop());
-    } catch (_) {}
-    try {
-      if (!kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.android ||
-              defaultTargetPlatform == TargetPlatform.iOS)) {
-        Helper.setSpeakerphoneOn(false);
-      }
-    } catch (_) {}
-    _localStream?.dispose();
-    _remoteStream?.dispose();
-    _chatController.dispose();
-    _roomController.dispose();
-    _chatScrollController.dispose();
-    super.dispose();
-  }
-
-  String get _formattedCallDuration {
-    final mins = _callSeconds ~/ 60;
-    final secs = _callSeconds % 60;
-    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: _closing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _endCall(reason: 'user');
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFF0B0D13),
       body: Stack(
         children: [
@@ -932,7 +1268,97 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
 
           // Bottom Call Controls
           if (isConnected) _buildBottomControls(),
+
+          // 30-second warning before the plan's call limit
+          if (_showTimeWarning) _buildTimeWarningBanner(),
         ],
+      ),
+      ),
+    );
+  }
+
+  Widget _buildTimeWarningBanner() {
+    return Positioned(
+      top: MediaQuery.of(context).padding.top + 62,
+      left: 16,
+      right: 16,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFB45309).withValues(alpha: 0.95),
+          borderRadius: BorderRadius.circular(14),
+          border:
+              Border.all(color: const Color(0xFFFFFC00).withValues(alpha: 0.6)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.timer_rounded, color: Colors.white, size: 18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _isVip
+                    ? 'Call ends in $_remainingSeconds s (30 min limit)'
+                    : 'Free call ends in $_remainingSeconds s - upgrade for 30-minute calls',
+                style: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (!_isVip)
+              GestureDetector(
+                onTap: () => PocketVoiceUpgradeSheet.show(context,
+                    reason: 'time_limit'),
+                child: Text('₹99',
+                    style: GoogleFonts.outfit(
+                        color: const Color(0xFFFFFC00),
+                        fontWeight: FontWeight.w900)),
+              ),
+          ],
+        ),
+      ).animate().fadeIn(duration: 250.ms).slideY(begin: -0.3, end: 0),
+    );
+  }
+
+  /// "VIP" badge, or remaining free calls / skips.
+  Widget _buildPlanChip() {
+    final plan = _plan;
+    if (plan == null) return const SizedBox.shrink();
+    if (plan.isVip) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFC00),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.workspace_premium_rounded,
+              size: 14, color: Colors.black),
+          const SizedBox(width: 4),
+          Text('VIP',
+              style: GoogleFonts.outfit(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 11.5)),
+        ]),
+      );
+    }
+    return GestureDetector(
+      onTap: () => PocketVoiceUpgradeSheet.show(context, reason: 'upgrade'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Text(
+          'Calls ${plan.callsLeft ?? 0} left • Skips ${plan.skipsLeft ?? 0} left',
+          style: GoogleFonts.inter(
+              color: Colors.white70,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
@@ -975,7 +1401,7 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    _formattedCallDuration,
+                    '$_formattedCallDuration / ${_fmt(_maxSeconds)}',
                     style: GoogleFonts.outfit(
                       color: Colors.white,
                       fontSize: 13,
@@ -986,9 +1412,10 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
                 ],
               ),
             ),
-            // Next Partner Match Button
-            _buildNextButton(),
-          ],
+            // Next Partner Match Button (random calls only)
+            if (_isDirect) const SizedBox(width: 40) else _buildNextButton(),
+          ] else
+            _buildPlanChip(),
         ],
       ),
     );
@@ -1088,8 +1515,17 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
                   const Icon(Icons.verified_rounded,
                       color: Color(0xFFFFFC00), size: 18),
                 ],
+                if (_partnerIsVip) ...[
+                  const SizedBox(width: 6),
+                  const Icon(Icons.workspace_premium_rounded,
+                      color: Color(0xFFFFFC00), size: 20),
+                ],
               ],
             ),
+            if (_isVip) ...[
+              const SizedBox(height: 10),
+              _buildPlanChip(),
+            ],
             const SizedBox(height: 6),
             Text(
               'Speaking • Spoken English Practice',
@@ -1200,7 +1636,7 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
               ).animate().fadeIn(duration: 400.ms),
               const SizedBox(height: 8),
               Text(
-                widget.targetUserId != null
+                _isDirect
                     ? 'Connecting your private audio call...'
                     : 'Finding an online speaking partner...',
                 style: GoogleFonts.inter(
@@ -1208,6 +1644,8 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
                   fontSize: 12,
                 ),
               ),
+              const SizedBox(height: 16),
+              _buildPlanChip(),
               const SizedBox(height: 28),
               _buildGlassButton(
                 onTap: disconnectCall,
@@ -1371,7 +1809,7 @@ class _NativeWebRTCCallScreenState extends State<NativeWebRTCCallScreen> {
     return GestureDetector(
       onTap: () {
         HapticFeedback.mediumImpact();
-        nextStranger();
+        _onNextPressed();
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

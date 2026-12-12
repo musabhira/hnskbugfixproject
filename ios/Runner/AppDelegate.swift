@@ -7,6 +7,10 @@ import AVFoundation
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private var audioMediaChannel: FlutterMethodChannel?
+  private var voiceCallChannel: FlutterMethodChannel?
+  /// True while a WebRTC voice call is live. The media/now-playing code must NOT
+  /// switch the shared AVAudioSession to .playback in that window (it mutes the mic).
+  private var isVoiceCallActive = false
 
   override func application(
     _ application: UIApplication,
@@ -43,7 +47,75 @@ import AVFoundation
       }
     }
 
+    if let controller = window?.rootViewController as? FlutterViewController {
+      let callChannel = FlutterMethodChannel(
+        name: "com.poketmates.app/voice_call",
+        binaryMessenger: controller.binaryMessenger
+      )
+      self.voiceCallChannel = callChannel
+      callChannel.setMethodCallHandler { [weak self] call, result in
+        switch call.method {
+        case "startCall":
+          self?.isVoiceCallActive = true
+          self?.applyVoiceCallAudioSession()
+          result(true)
+        case "stopCall":
+          self?.isVoiceCallActive = false
+          try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+          result(true)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+
+    // If anything (ads, another plugin, an interruption) pulls the session away
+    // from playAndRecord/voiceChat during a call, put it back immediately.
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(handleAudioRouteChange(_:)),
+      name: AVAudioSession.routeChangeNotification,
+      object: nil
+    )
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(handleAudioInterruption(_:)),
+      name: AVAudioSession.interruptionNotification,
+      object: nil
+    )
+
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Voice-call audio session: playAndRecord + voiceChat gives hardware echo
+  /// cancellation, earpiece routing and keeps the mic alive.
+  private func applyVoiceCallAudioSession() {
+    let session = AVAudioSession.sharedInstance()
+    do {
+      try session.setCategory(
+        .playAndRecord,
+        mode: .voiceChat,
+        options: [.allowBluetooth]
+      )
+      try session.setActive(true)
+    } catch {
+      NSLog("PoketMates: failed to apply voice-call audio session: \(error)")
+    }
+  }
+
+  @objc private func handleAudioRouteChange(_ note: Notification) {
+    guard isVoiceCallActive else { return }
+    let session = AVAudioSession.sharedInstance()
+    if session.category != .playAndRecord {
+      DispatchQueue.main.async { [weak self] in self?.applyVoiceCallAudioSession() }
+    }
+  }
+
+  @objc private func handleAudioInterruption(_ note: Notification) {
+    guard isVoiceCallActive,
+          let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+          AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+    applyVoiceCallAudioSession()
   }
 
   private func setupRemoteCommandCenter(channel: FlutterMethodChannel) {
@@ -71,8 +143,12 @@ import AVFoundation
   }
 
   private func updateNowPlaying(title: String, artist: String, isPlaying: Bool) {
-    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.allowBluetooth, .allowBluetoothA2DP])
-    try? AVAudioSession.sharedInstance().setActive(true)
+    // Never override the session while a voice call is live: .playback would
+    // mute the microphone and kill the WebRTC audio path.
+    if !isVoiceCallActive {
+      try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.allowBluetooth, .allowBluetoothA2DP])
+      try? AVAudioSession.sharedInstance().setActive(true)
+    }
     let info: [String: Any] = [
       MPMediaItemPropertyTitle: title,
       MPMediaItemPropertyArtist: artist,

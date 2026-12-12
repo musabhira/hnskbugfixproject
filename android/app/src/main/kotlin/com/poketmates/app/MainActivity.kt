@@ -1,5 +1,7 @@
 package com.poketmates.app
 
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -21,6 +23,7 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "com.poketmates.app/audio_media"
         )
+        registerVoiceCallChannel(flutterEngine)
         mediaHelper = PocketMediaSessionHelper(applicationContext, mediaChannel)
         mediaChannel.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -34,6 +37,39 @@ class MainActivity : FlutterActivity() {
                 "stopMediaNotification" -> {
                     mediaHelper?.stopMediaNotification()
                     result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun registerVoiceCallChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.poketmates.app/voice_call"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startCall" -> {
+                    try {
+                        val intent = Intent(this, VoiceCallService::class.java).apply {
+                            putExtra(VoiceCallService.EXTRA_TITLE, call.argument<String>("title"))
+                            putExtra(VoiceCallService.EXTRA_TEXT, call.argument<String>("text"))
+                        }
+                        ContextCompat.startForegroundService(this, intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        // Never let a service-start failure break the call itself.
+                        result.success(false)
+                    }
+                }
+                "stopCall" -> {
+                    try {
+                        startService(Intent(this, VoiceCallService::class.java).apply {
+                            action = VoiceCallService.ACTION_STOP
+                        })
+                    } catch (_: Exception) {
+                    }
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }

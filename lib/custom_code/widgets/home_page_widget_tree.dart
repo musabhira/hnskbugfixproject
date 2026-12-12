@@ -1,9 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
+import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart' show NativeWebRTCCallScreen;
 import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_action_chat_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_citadel_attack_page.dart';
@@ -387,6 +389,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
   @override
   void initState() {
     super.initState();
+    // Voice-call visibility comes from the server-side admin flag (default hidden).
+    PocketAudioCallFeatureService.refresh();
     PocketGameAudioService.instance.stop();
     _pageController = PageController(initialPage: _chatTabIndex);
     PocketHomeNavigationController.switchToHomes = () {
@@ -7425,17 +7429,20 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                 ],
               ),
               const SizedBox(height: 20),
-              _buildQuickMatchTile(
-                icon: material.Icons.phone_in_talk_rounded,
-                title: '1-on-1 Voice Call Match',
-                subtitle: 'Instant spoken English audio call with live peers',
-                color: const Color(0xFFFFFC00),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _handleStrangerMatch(context, ref, 'Voice', currentProfileId);
-                },
-              ),
-              const SizedBox(height: 10),
+              if (PocketAudioCallFeatureService.canShowAudioCall()) ...[
+                _buildQuickMatchTile(
+                  icon: material.Icons.phone_in_talk_rounded,
+                  title: '1-on-1 Voice Call Match',
+                  subtitle: 'Instant spoken English audio call with live peers',
+                  color: const Color(0xFFFFFC00),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _handleStrangerMatch(
+                        context, ref, 'Voice', currentProfileId);
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
               _buildQuickMatchTile(
                 icon: material.Icons.smart_toy_rounded,
                 title: 'Pocket Robot AI Partner',
@@ -7589,32 +7596,16 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
         Navigator.push(
           context,
           material.MaterialPageRoute(
-            builder: (context) => const NativeWebRTCCallScreen(
-              mode: 'Text',
-            ),
+            builder: (context) => const AnonymousEnglishChatPage(),
           ),
         );
       }
       return;
     }
 
+    // Voice (and legacy Video) matching goes through the single gated entry point.
     if (mounted) {
-      material.ScaffoldMessenger.of(context).showSnackBar(
-        const material.SnackBar(
-            duration: Duration(seconds: 1),
-            content: Text('Connecting with an English speaking partner...')),
-      );
-    }
-
-    if (mounted) {
-      Navigator.push(
-        context,
-        material.MaterialPageRoute(
-          builder: (context) => NativeWebRTCCallScreen(
-            mode: mode,
-          ),
-        ),
-      );
+      await NativeWebRTCCallScreen.launch(context);
     }
   }
 

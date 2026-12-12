@@ -1038,6 +1038,7 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
   }
 
   Future<void> _startCitadelAudioCall() async {
+    if (!PocketAudioCallFeatureService.canShowAudioCall()) return;
     HapticFeedback.mediumImpact();
     final targetUid = widget.neighbor.id.trim();
     if (targetUid.isEmpty) return;
@@ -1066,15 +1067,10 @@ class _PocketCitadelAttackPageState extends State<PocketCitadelAttackPage>
         );
         return;
       }
-      Navigator.push(
+      await NativeWebRTCCallScreen.launch(
         context,
-        MaterialPageRoute(
-          builder: (_) => NativeWebRTCCallScreen(
-            mode: 'Voice',
-            targetUserId: targetUid,
-            targetUserName: widget.neighbor.name,
-          ),
-        ),
+        targetUserId: targetUid,
+        targetUserName: widget.neighbor.name,
       );
     } catch (e) {
       if (!mounted) return;

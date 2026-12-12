@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart' show NativeWebRTCCallScreen;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -270,29 +272,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.videocam),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const NativeWebRTCCallScreen(
-                        mode: 'Video',
-                      ),
-                    ),
-                  );
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.phone),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const NativeWebRTCCallScreen(
-                        mode: 'Voice',
-                      ),
-                    ),
+              ListenableBuilder(
+                listenable: PocketAudioCallFeatureService.listenable,
+                builder: (context, _) {
+                  if (!PocketAudioCallFeatureService.canShowAudioCall()) {
+                    return const SizedBox.shrink();
+                  }
+                  return IconButton(
+                    icon: const Icon(Icons.phone),
+                    tooltip: 'Random voice call',
+                    onPressed: () => NativeWebRTCCallScreen.launch(context),
                   );
                 },
               ),

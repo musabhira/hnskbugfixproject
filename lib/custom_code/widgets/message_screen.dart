@@ -19,6 +19,7 @@ import 'package:video_player/video_player.dart';
 import 'package:video_compress/video_compress.dart';
 import '/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/gallery_search_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/verified_switch_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/image_viewer.dart';
@@ -2191,16 +2192,12 @@ class _MessageScreenState extends State<MessageScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    if (PocketAudioCallFeatureService.canShowAudioCall())
                     ElevatedButton(
                       onPressed: () {
-                        Navigator.push(
+                        NativeWebRTCCallScreen.launch(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => NativeWebRTCCallScreen(
-                              mode: 'Voice',
-                              targetUserId: widget.receiverId,
-                            ),
-                          ),
+                          targetUserId: widget.receiverId,
                         );
                       },
                       style: ElevatedButton.styleFrom(
