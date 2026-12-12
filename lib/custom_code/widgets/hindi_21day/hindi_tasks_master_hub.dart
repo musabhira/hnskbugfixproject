@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_active_track_banner.dart';
 import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_quick_guide.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
@@ -288,6 +289,9 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
 
   // 🏆 Target Segmented Tabs (0 = Roadmap, 1 = Library, 2 = Global Rank)
   int _activeTargetTab = 0;
+  bool _syllabusExpanded = false;
+  double _animShift = 0.0; // roadmap slide-down while the syllabus picker is open
+  static const double _kSyllabusExpandExtra = 270.0;
   int _groundSectionTab = 0; // 0 = Roadmap, 1 = Current Affairs, 2 = Pocket Hearing
   late final PageController _targetTabPageController;
   String? _pendingUpdateStoreUrl;
@@ -726,7 +730,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
   /// Day 91 is at the bottom finish line.
   double _getNodeY(int day) {
     final int daysFromStart = day - 1;
-    return _topPadding + (daysFromStart * _nodeSpacingY);
+    return _topPadding + _animShift + (daysFromStart * _nodeSpacingY);
   }
 
   double _getSubStepY(int activeDay, int stepNumber, {int totalSteps = 17}) {
@@ -3243,7 +3247,6 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
     final prog =
         _progress ?? UserLearningProgress(lastActiveDate: DateTime.now());
     final screenWidth = MediaQuery.of(context).size.width;
-    final totalMapHeight = _getNodeY(_totalDays) + _bottomPadding;
     final targetActiveDay = _adminSelectedDay ?? prog.currentDay;
 
     return Scaffold(
@@ -3281,10 +3284,18 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
                     ),
-                    child: SizedBox(
+                    child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                        end: _syllabusExpanded ? _kSyllabusExpandExtra : 0.0),
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, shift, _) {
+                    _animShift = shift;
+                    final mapH = _getNodeY(_totalDays) + _bottomPadding;
+                    return SizedBox(
                       width: screenWidth,
                       height: _groundSectionTab == 0
-                          ? totalMapHeight
+                          ? mapH
                           : (_groundSectionTab == 2 ? 3350.0 : 2850.0),
                       child: Stack(
                         children: [
@@ -3324,7 +3335,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                                       currentDay: targetActiveDay,
                                       screenWidth: screenWidth,
                                       nodeSpacingY: _nodeSpacingY,
-                                      topPadding: _topPadding,
+                                      topPadding: _topPadding + _animShift,
                                       ruleNodeY: _ruleNodeY,
                                       hasAcceptedRules: _effectiveRulesAccepted,
                                     ),
@@ -3399,9 +3410,15 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                           if (_groundSectionTab == 0)
                             _buildAnimatedAvatar(screenWidth, targetActiveDay),
 
+                          if (_groundSectionTab == 0)
+                            PocketActiveTrackBanner(
+                                top: _getNodeY(1) - 262.0),
+
                           _buildGroundCommunityClubBox(screenWidth),
                         ],
                       ),
+                    );
+                    },
                     ),
                   ),
                 ),
@@ -5403,26 +5420,26 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
 
   /// 🏛️ Single Unified Minimal Card: PocketMates Membership + Daily Update + Hindi Track
   Widget _buildGroundCommunityClubBox(double screenWidth) {
-    final x = screenWidth / 2;
     const y = 298.0;
-    final cardWidth = (screenWidth * 0.90).clamp(280.0, 360.0);
     final bool hasUpdate = _pendingUpdateStoreUrl != null;
 
     return Positioned(
-      left: x - (cardWidth / 2),
+      left: 0,
       top: y,
-      width: cardWidth,
+      width: screenWidth,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
         decoration: BoxDecoration(
           color: const Color(0xFF0F172A).withValues(alpha: 0.90),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.14),
-            width: 1.0,
+          borderRadius: BorderRadius.zero,
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: Colors.white.withValues(alpha: 0.14),
+              width: 1.0,
+            ),
           ),
           boxShadow: [
             BoxShadow(
@@ -5449,7 +5466,9 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
               ),
             ),
             const SizedBox(height: 7),
-            Row(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
               children: [
                 Expanded(
                   child: InkWell(
@@ -5537,22 +5556,47 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                 ),
               ],
             ),
+            ),
             const SizedBox(height: 8),
             Divider(height: 1, color: Colors.white.withValues(alpha: 0.10)),
             const SizedBox(height: 6),
-            Text(
-              'Select Syllabus',
-              style: GoogleFonts.outfit(
-                color: Colors.white54,
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  const Text('📚', style: TextStyle(fontSize: 18)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Select Syllabus',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'tap to change',
+                    style: GoogleFonts.inter(
+                      color: const Color(0xFF34D399),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 7),
             SizedBox(
               width: double.infinity,
               child: MasterTrackSelectorPill(
+                onExpandedChanged: (v) {
+                  if (mounted && _syllabusExpanded != v) {
+                    setState(() => _syllabusExpanded = v);
+                  }
+                },
                 isGermanActive: false,
                 userId: widget.userId ?? _supabase.auth.currentUser?.id,
               ),
@@ -5569,7 +5613,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(
                     color: const Color(0xFF34D399).withValues(alpha: 0.5),
                     width: 1.1,

@@ -16,11 +16,15 @@ class MasterTrackSelectorPill extends StatefulWidget {
   final String? userId;
   final Future<void> Function(String selectedTrack)? onTrackSaved;
 
+  /// Lets the Target Page slide the roadmap down while the picker is open.
+  final ValueChanged<bool>? onExpandedChanged;
+
   const MasterTrackSelectorPill({
     super.key,
     required this.isGermanActive,
     this.userId,
     this.onTrackSaved,
+    this.onExpandedChanged,
   });
 
   @override
@@ -51,6 +55,12 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                     : PocketLearningTrackService.trackEnglish)));
   }
 
+  void _setExpanded(bool v) {
+    if (!mounted) return;
+    setState(() => _isExpanded = v);
+    widget.onExpandedChanged?.call(v);
+  }
+
   void _onActiveTrackChanged() {
     if (!mounted) return;
     setState(() {
@@ -78,7 +88,7 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
     HapticFeedback.mediumImpact();
     // Already on this track: just close the picker (no flicker, no PSC sheet re-open).
     if (_pendingTrack == PocketLearningTrackService.currentTrack) {
-      setState(() => _isExpanded = false);
+      _setExpanded(false);
       return;
     }
     setState(() => _isSwitching = true);
@@ -102,10 +112,8 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
       debugPrint('MasterTrackSelectorPill save error: $e');
     } finally {
       if (mounted) {
-        setState(() {
-          _isSwitching = false;
-          _isExpanded = false;
-        });
+        setState(() => _isSwitching = false);
+        _setExpanded(false);
       }
     }
 
@@ -144,104 +152,22 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 7),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF064E3B).withValues(alpha: 0.92),
-                  const Color(0xFF065F46).withValues(alpha: 0.85),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: const Color(0xFF10B981).withValues(alpha: 0.65),
-                width: 1.2,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  dailyUpdateLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFF6EE7B7),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13.5,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: InkWell(
-                    onTap: () async {
-                      HapticFeedback.lightImpact();
-                      final uri = Uri.parse(
-                        'https://wa.me/919746358192?text=${Uri.encodeComponent('Hi Admin, I need support regarding $dailyUpdateLabel on PoketMates.')}',
-                      );
-                      await launchUrl(uri,
-                          mode: LaunchMode.externalApplication);
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF25D366).withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color:
-                              const Color(0xFF25D366).withValues(alpha: 0.65),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.chat_rounded,
-                              color: Color(0xFF4ADE80), size: 14),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Admin Connect Support (WhatsApp)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11.5,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
           GestureDetector(
             onTap: () {
               HapticFeedback.selectionClick();
-              setState(() {
-                _pendingTrack = PocketLearningTrackService.currentTrack;
-                _isExpanded = !_isExpanded;
-              });
+              _pendingTrack = PocketLearningTrackService.currentTrack;
+              _setExpanded(!_isExpanded);
             },
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               decoration: BoxDecoration(
-                color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.55),
-                  width: 1.2,
+                color: const Color(0xFF0A0E17).withValues(alpha: 0.92),
+                border: Border.symmetric(
+                  horizontal: BorderSide(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.7),
+                    width: 1.3,
+                  ),
                 ),
               ),
               child: Row(
@@ -261,8 +187,8 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                                         : (PocketLearningTrackService.isHindi
                                             ? '🇮🇳'
                                             : '🎯'))),
-                            style: const TextStyle(fontSize: 12)),
-                        const SizedBox(width: 7),
+                            style: const TextStyle(fontSize: 18)),
+                        const SizedBox(width: 9),
                         Flexible(
                           child: Text(
                             title,
@@ -270,8 +196,8 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.outfit(
                               color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
                             ),
                           ),
                         ),
@@ -283,7 +209,7 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
                     color: const Color(0xFF34D399),
-                    size: 16,
+                    size: 24,
                   ),
                 ],
               ),
@@ -352,6 +278,7 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
             const SizedBox(height: 8),
             Container(
               width: double.infinity,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
@@ -445,6 +372,87 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                     ),
             ),
           ],
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFF064E3B).withValues(alpha: 0.92),
+                  const Color(0xFF065F46).withValues(alpha: 0.85),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFF10B981).withValues(alpha: 0.65),
+                width: 1.2,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dailyUpdateLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF6EE7B7),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: InkWell(
+                    onTap: () async {
+                      HapticFeedback.lightImpact();
+                      final uri = Uri.parse(
+                        'https://wa.me/919746358192?text=${Uri.encodeComponent('Hi Admin, I need support regarding $dailyUpdateLabel on PoketMates.')}',
+                      );
+                      await launchUrl(uri,
+                          mode: LaunchMode.externalApplication);
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF25D366).withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color:
+                              const Color(0xFF25D366).withValues(alpha: 0.65),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.chat_rounded,
+                              color: Color(0xFF4ADE80), size: 14),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Admin Connect Support (WhatsApp)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
