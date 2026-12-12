@@ -299,7 +299,8 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
   /// card + tab bar (measured live, so PSC exam pill / open picker never overlap).
   double _requiredShift() {
     if (_groundSectionTab != 0 || _clubCardH <= 0) return 0.0;
-    final need = 298.0 + _clubCardH + 16.0 + 262.0 + 40.0;
+    // card + tab bar, then the active-syllabus row (52), then room before the rule node
+    final need = 298.0 + _clubCardH + 14.0 + 52.0 + 200.0;
     return need > _topPadding ? need - _topPadding : 0.0;
   }
   int _groundSectionTab = 0; // 0 = Roadmap, 1 = Current Affairs, 2 = Pocket Hearing
@@ -3422,7 +3423,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
 
                           if (_groundSectionTab == 0)
                             PocketActiveTrackBanner(
-                                top: _getNodeY(1) - 262.0),
+                                top: 298.0 + _clubCardH + 14.0),
 
                           _buildGroundCommunityClubBox(screenWidth),
                         ],

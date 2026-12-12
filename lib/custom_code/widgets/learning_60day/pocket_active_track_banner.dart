@@ -13,82 +13,75 @@ class PocketActiveTrackBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Positioned(
       top: top,
-      left: 0,
-      right: 0,
-      child: Center(
-        child: ValueListenableBuilder<String>(
-          valueListenable: PocketLearningTrackService.activeTrackNotifier,
-          builder: (context, track, _) {
-            final String flag;
-            final String label;
-            switch (track) {
-              case PocketLearningTrackService.trackArabic:
-                flag = '🇸🇦';
-                label = 'ARABIC MASTER TRACK';
-                break;
-              case PocketLearningTrackService.trackGerman:
-                flag = '🇩🇪';
-                label = 'GERMAN MASTER TRACK';
-                break;
-              case PocketLearningTrackService.trackHindi:
-                flag = '🇮🇳';
-                label = 'HINDI 21-DAY TRACK';
-                break;
-              case PocketLearningTrackService.trackPsc:
-                flag = '🏆';
-                label = 'KERALA PSC MASTER TRACK';
-                break;
-              default:
-                flag = '🎯';
-                label = 'ENGLISH MASTER TRACK';
-            }
-            return AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              transitionBuilder: (c, a) => FadeTransition(
-                  opacity: a,
-                  child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.92, end: 1).animate(a),
-                      child: c)),
-              child: Container(
-                key: ValueKey(track),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0A0E17).withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                      color: const Color(0xFFFFCE00).withValues(alpha: 0.8),
-                      width: 1.3),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(flag, style: const TextStyle(fontSize: 16)),
-                    const SizedBox(width: 8),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
+      left: 16,
+      right: 16,
+      child: ValueListenableBuilder<String>(
+        valueListenable: PocketLearningTrackService.activeTrackNotifier,
+        builder: (context, track, _) {
+          final String flag;
+          final String label;
+          switch (track) {
+            case PocketLearningTrackService.trackArabic:
+              flag = '🇸🇦';
+              label = 'Arabic Master Track';
+              break;
+            case PocketLearningTrackService.trackGerman:
+              flag = '🇩🇪';
+              label = 'German Master Track';
+              break;
+            case PocketLearningTrackService.trackHindi:
+              flag = '🇮🇳';
+              label = 'Hindi 21-Day Track';
+              break;
+            case PocketLearningTrackService.trackPsc:
+              flag = '🏆';
+              label = 'Kerala PSC Master Track';
+              break;
+            default:
+              flag = '🎯';
+              label = 'English Master Track';
+          }
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Container(
+              key: ValueKey(track),
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.7)),
+              ),
+              child: Row(
+                children: [
+                  Text(flag, style: const TextStyle(fontSize: 20)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('YOUR ACTIVE SYLLABUS',
+                        Text('Your active syllabus',
                             style: GoogleFonts.inter(
-                                color: Colors.white60,
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8)),
+                                color: Colors.white54, fontSize: 11)),
                         Text(label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.outfit(
-                                color: const Color(0xFFFFCE00),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.4)),
+                                color: Colors.white,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800)),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.check_circle_rounded,
+                      color: Color(0xFF10B981), size: 20),
+                ],
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }

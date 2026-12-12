@@ -64,10 +64,19 @@ class PocketTargetGroundTabBar extends StatelessWidget {
           },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
-              color: selected ? activeBg : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              color: selected
+                  ? const Color(0xFF10B981).withValues(alpha: 0.22)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: selected
+                    ? const Color(0xFF10B981)
+                    : Colors.transparent,
+                width: 1.2,
+              ),
             ),
             child: Center(
               child: Text(
@@ -75,9 +84,9 @@ class PocketTargetGroundTabBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.outfit(
-                  color: selected ? activeFg : Colors.white70,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 11.5,
+                  color: selected ? Colors.white : Colors.white60,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  fontSize: 13,
                 ),
               ),
             ),
@@ -86,38 +95,22 @@ class PocketTargetGroundTabBar extends StatelessWidget {
       );
     }
 
-    return Container(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: activeTab == 2
-            ? const Color(0xFF181818).withValues(alpha: 0.96)
-            : activeTab == 1
-                ? const Color(0xFF0F172A).withValues(alpha: 0.96)
-                : const Color(0xFF0A1410).withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: activeTab == 2
-              ? const Color(0xFF1DB954).withValues(alpha: 0.65)
-              : activeTab == 1
-                  ? const Color(0xFF38BDF8).withValues(alpha: 0.65)
-                  : const Color(0xFF34D399).withValues(alpha: 0.50),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
       child: Row(
         children: [
-          tabBtn(0, '🗺️ Roadmap', const Color(0xFFFFFC00), Colors.black),
+          tabBtn(0, 'Roadmap', Colors.transparent, Colors.white),
           const SizedBox(width: 3),
-          tabBtn(1, '📰 Current', const Color(0xFF38BDF8), Colors.black),
+          tabBtn(1, 'Current', Colors.transparent, Colors.white),
           const SizedBox(width: 3),
-          tabBtn(2, '🎧 Hearing', const Color(0xFF1DB954), Colors.black),
+          tabBtn(2, 'Hearing', Colors.transparent, Colors.white),
           if (showToolsTab) ...[
             const SizedBox(width: 4),
             GestureDetector(
@@ -128,24 +121,31 @@ class PocketTargetGroundTabBar extends StatelessWidget {
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 36,
-                height: 34,
+                width: 40,
+                height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: activeTab == 3
-                      ? const Color(0xFFFBBF24)
-                      : Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(11),
+                      ? const Color(0xFF10B981).withValues(alpha: 0.22)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: activeTab == 3
+                        ? const Color(0xFF10B981)
+                        : Colors.transparent,
+                    width: 1.2,
+                  ),
                 ),
                 child: Icon(
-                  Icons.build_circle_rounded,
-                  size: 18,
-                  color: activeTab == 3 ? Colors.black : const Color(0xFFFBBF24),
+                  Icons.build_outlined,
+                  size: 19,
+                  color: activeTab == 3 ? Colors.white : Colors.white60,
                 ),
               ),
             ),
           ],
         ],
+      ),
       ),
     );
   }
