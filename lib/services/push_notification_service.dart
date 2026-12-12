@@ -19,6 +19,8 @@ import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_teaching_notification_data.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_notifications.dart';
+import 'package:pocket_mates_app/custom_code/services/pocket_psc_exam_catalog.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:pocket_mates_app/services/pocket_micro_learning_notifications_data.dart';
 
@@ -1289,6 +1291,9 @@ class PushNotificationService {
 
   /// 🎓 Schedule 14 daily track-aware & native-language-aware Teaching Notifications
   /// (IDs 9200..9213, Android BigTextStyle + iOS compatible).
+  static int _lastTeachingDay = 1;
+  static bool _pscExamListenerAttached = false;
+
   static Future<void> scheduleTeachingNotifications({required int day}) async {
     if (kIsWeb) return;
     final safeDay = day.clamp(1, 90);
@@ -1296,12 +1301,29 @@ class PushNotificationService {
       await cancelNotification(9200 + i);
     }
     const slots = PocketTeachingNotificationData.dailyTeachingSlots;
+    // 🎯 PSC learners get questions from the exam they selected (LDC, LGS, Degree…)
+    List<TeachingNotificationCard> examCards = const [];
+    if (PocketLearningTrackService.isPsc) {
+      _lastTeachingDay = safeDay;
+      if (!_pscExamListenerAttached) {
+        _pscExamListenerAttached = true;
+        PocketPscExamCatalog.activeExamNotifier.addListener(() {
+          if (PocketLearningTrackService.isPsc) {
+            scheduleTeachingNotifications(day: _lastTeachingDay);
+          }
+        });
+      }
+      examCards = await PocketPscExamNotifications.buildCards(
+          day: safeDay, count: slots.length);
+    }
     for (int i = 0; i < slots.length; i++) {
       final slot = slots[i];
-      final card = PocketTeachingNotificationData.getCardForSlot(
-        day: safeDay,
-        slotIndex: i,
-      );
+      final card = i < examCards.length
+          ? examCards[i]
+          : PocketTeachingNotificationData.getCardForSlot(
+              day: safeDay,
+              slotIndex: i,
+            );
       await scheduleDailyNotification(
         id: 9200 + i,
         title: card.title,
