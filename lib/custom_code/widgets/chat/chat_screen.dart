@@ -20,6 +20,7 @@ import 'chat_models.dart';
 import 'chat_provider.dart';
 import 'pocket_ambient_flame_background.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/voice_player.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat_list_shimmer.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String groupId;
@@ -369,7 +370,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ],
                       ),
                     ),
-                    loading: () => const Center(child: CircularProgressIndicator()),
+                    loading: () => const PocketMessagesShimmerBox(),
                   ),
                 ),
                 if (_replyingTo != null) _buildReplyPreview(),

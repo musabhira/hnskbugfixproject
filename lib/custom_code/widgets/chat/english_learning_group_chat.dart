@@ -8,6 +8,7 @@ import 'package:pocket_mates_app/custom_code/widgets/report_dailoge.dart';
 import '/backend/supabase/supabase.dart';
 import 'whatsapp_group_chat.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:pocket_mates_app/custom_code/widgets/chat_list_shimmer.dart';
 
 import 'english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
@@ -976,11 +977,7 @@ class _HubsDirectoryPageState extends State<_HubsDirectoryPage> {
           const Divider(color: Color(0xFF1F2C34), height: 1, thickness: 1),
           Expanded(
             child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: Color(0xFF00A884),
-                    ),
-                  )
+                ? const PocketListShimmerBox()
                 : filtered.isEmpty
                     ? Center(
                         child: Text(

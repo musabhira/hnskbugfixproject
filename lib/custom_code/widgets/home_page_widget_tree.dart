@@ -1669,13 +1669,7 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                 child: material.ColoredBox(
                   color: material.Colors.transparent,
                 child: _isLoading
-                    ? Center(
-                        child: material.CircularProgressIndicator(
-                          color: isDark
-                              ? const Color(0xFFFFFC00)
-                              : const Color(0xFFFFFC00),
-                        ),
-                      )
+                    ? const PocketListShimmerBox()
                     : _currentIndex == 0
                         ? PocketHomesReelsFeedWidget(
                             key:
@@ -1874,7 +1868,14 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
               ),
             ),
             // 🔴 Instagram-Style Red Speech Bubble Tooltip pointing UP to Bell Icon (User Audio Directive & Screenshot)
-            if (_showTopNotificationTooltip) ...[
+            if (_showTopNotificationTooltip &&
+                _currentIndex == 3 &&
+                ((conversationsAsync.asData?.value
+                            .where((c) => c.unreadCount > 0)
+                            .length ??
+                        0) +
+                    _pendingRequests.length) >
+                    0) ...[
               // Full-screen transparent dismiss barrier: tapping anywhere outside dismisses tooltip
               Positioned.fill(
                 child: GestureDetector(
@@ -1926,19 +1927,6 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                             const SizedBox(width: 5),
                             Text(
                               '${conversationsAsync.asData?.value.where((c) => c.unreadCount > 0).length ?? 0}',
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Icon(Icons.favorite_rounded,
-                                color: Colors.white, size: 16),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${_pendingRequests.isNotEmpty ? _pendingRequests.length : 1}',
                               style: GoogleFonts.outfit(
                                 color: Colors.white,
                                 fontSize: 14,

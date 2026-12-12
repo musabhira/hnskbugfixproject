@@ -30,6 +30,7 @@ class PocketMateService {
     if (preferredName != null) {
       final p = preferredName.trim();
       if (p.isNotEmpty &&
+          !p.startsWith('Mate #') &&
           p != 'Pocket Mate' &&
           p != 'Poket Mate' &&
           p != 'User' &&
@@ -80,6 +81,7 @@ class PocketMateService {
           .toString()
           .trim();
       if (dn.isNotEmpty &&
+          !dn.startsWith('Mate #') &&
           dn != 'Pocket Mate' &&
           dn != 'Poket Mate' &&
           dn != 'User' &&
@@ -93,6 +95,64 @@ class PocketMateService {
       return 'Mate #${userId.substring(0, 4).toUpperCase()}';
     }
     return 'Mate';
+  }
+
+  /// True when [name] is a generic placeholder rather than a real person's name.
+  static bool isPlaceholderName(String? name) {
+    final t = (name ?? '').trim();
+    return t.isEmpty ||
+        t.startsWith('Mate #') ||
+        t == 'Mate' ||
+        t == 'Pocket Mate' ||
+        t == 'Poket Mate' ||
+        t == 'User' ||
+        t == 'Learner' ||
+        t.startsWith('Learner ');
+  }
+
+  static final Map<String, String> _remoteNameCache = {};
+
+  /// Same as [resolveRealUserName] but, when only a placeholder is known locally,
+  /// loads the person's real profile name from the server (cached).
+  static Future<String> resolveRealUserNameAsync({
+    required String userId,
+    String? preferredName,
+  }) async {
+    final local =
+        resolveRealUserName(userId: userId, preferredName: preferredName);
+    if (!isPlaceholderName(local)) return local;
+    final cached = _remoteNameCache[userId];
+    if (cached != null) return cached;
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(userId)) return local;
+    try {
+      final prof = await _supabase
+          .from('profile')
+          .select('name, display_name, shop_name')
+          .or('user_id.eq.$userId,id.eq.$userId')
+          .maybeSingle();
+      if (prof != null) {
+        final n = resolveRealUserName(userId: userId, profileMap: prof);
+        if (!isPlaceholderName(n)) {
+          _remoteNameCache[userId] = n;
+          return n;
+        }
+      }
+    } catch (_) {}
+    try {
+      final u = await _supabase
+          .from('users')
+          .select('display_name, name, username')
+          .eq('id', userId)
+          .maybeSingle();
+      final d = (u?['display_name'] ?? u?['name'] ?? u?['username'])
+          ?.toString()
+          .trim();
+      if (d != null && !isPlaceholderName(d)) {
+        _remoteNameCache[userId] = d;
+        return d;
+      }
+    } catch (_) {}
+    return local;
   }
 
   /// 🔔 Immediate FCM push for a Mate request / acceptance. The Edge Function
@@ -242,8 +302,8 @@ class PocketMateService {
 
       // Get sender name if not passed
       String name = senderName ?? '';
-      if (name.isEmpty || name == 'Pocket Mate' || name == 'Poket Mate') {
-        name = resolveRealUserName(userId: senderId);
+      if (isPlaceholderName(name)) {
+        name = await resolveRealUserNameAsync(userId: senderId);
       }
       if (name.isEmpty || name == 'Learner') {
         final profileRes = await _supabase

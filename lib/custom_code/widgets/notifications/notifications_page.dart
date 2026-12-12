@@ -928,10 +928,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
         : (isPocketTalk ? const Color(0xFFFFD700) : const Color(0xFF0095F6));
 
     final subtitleText = isCouple
-        ? 'Invited you to Poket Couple'
+        ? 'invited you to Poket Couple.'
         : (isPocketTalk
-            ? 'Sent a Poket Talk pact'
-            : (req['message']?.toString() ?? 'Wants to connect'));
+            ? 'wants to start a Poket Talk with you.'
+            : 'sent you a Mate request.');
+    final rawName = req['senderName']?.toString() ?? '';
+    final shownName = PocketMateService.isPlaceholderName(rawName)
+        ? PocketMateService.resolveRealUserName(
+            userId: req['senderId']?.toString() ?? '',
+            preferredName: rawName)
+        : rawName;
 
     return InkWell(
       onTap: () {
@@ -968,8 +974,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ),
                   children: [
                     TextSpan(
-                      text: '${req['senderName'] ?? 'Poket Mate'} ',
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+                      text: '$shownName ',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
                     ),
                     TextSpan(
                       text: '$subtitleText  ',
@@ -984,18 +990,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             GestureDetector(
               onTap: () => _acceptRequest(req),
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'Accept',
+                  'Confirm',
                   style: GoogleFonts.outfit(
                     color: isPocketTalk ? Colors.black : Colors.white,
                     fontWeight: FontWeight.w800,
@@ -1004,13 +1010,25 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 ),
               ),
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              icon: const Icon(Icons.close_rounded,
-                  color: Colors.white38, size: 18),
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              padding: EdgeInsets.zero,
-              onPressed: () => _declineRequest(req),
+            const SizedBox(width: 6),
+            GestureDetector(
+              onTap: () => _declineRequest(req),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Delete',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -1340,20 +1358,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   ),
                               ],
                               if (showActivity && _activityAlerts.isNotEmpty) ...[
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                                  child: Text(
-                                    'New',
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                ..._activityAlerts
-                                    .map(_buildMinimalActivityTile),
+                                ..._buildGroupedActivity(),
                               ],
                               const SizedBox(height: 24),
                             ],
@@ -1363,6 +1368,45 @@ class _NotificationsPageState extends State<NotificationsPage> {
               ),
             ),
     );
+  }
+
+  /// Instagram-style grouping: Today / This week / Earlier.
+  List<Widget> _buildGroupedActivity() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final weekAgo = today.subtract(const Duration(days: 7));
+    final groups = <String, List<Map<String, dynamic>>>{
+      'Today': [],
+      'This week': [],
+      'Earlier': [],
+    };
+    for (final a in _activityAlerts) {
+      final dt = (a['createdAt'] as DateTime?) ?? now;
+      if (!dt.isBefore(today)) {
+        groups['Today']!.add(a);
+      } else if (!dt.isBefore(weekAgo)) {
+        groups['This week']!.add(a);
+      } else {
+        groups['Earlier']!.add(a);
+      }
+    }
+    final out = <Widget>[];
+    groups.forEach((title, items) {
+      if (items.isEmpty) return;
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+        child: Text(
+          title,
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ));
+      out.addAll(items.map(_buildMinimalActivityTile));
+    });
+    return out;
   }
 
   Widget _buildFilterChip(int index, String label) {

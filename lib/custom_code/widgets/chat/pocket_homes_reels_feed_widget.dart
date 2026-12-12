@@ -33,6 +33,7 @@ import '../../services/luxury_home_service.dart';
 import '../learning_60day/painters/luxury_home_painter.dart';
 import '../learning_60day/painters/poket_mates_office_painter.dart';
 import '../president/president_top10_vibe_cards.dart';
+import 'pocket_reel_showcase.dart';
 import 'pocket_feed_vibe_share_sheet.dart';
 import 'pocket_reels_game_engine.dart';
 import 'pocket_reels_content_engine.dart';
@@ -50,7 +51,8 @@ enum ReelItemType {
   vocabCard,
   presidentPoster,
   presidentTop10,
-  ad
+  ad,
+  showcase
 }
 
 class ReelVibeItem {
@@ -230,6 +232,18 @@ class ReelFeedItem {
         vocabCard = null,
         presidentPoster = null;
 
+  const ReelFeedItem._showcase()
+      : type = ReelItemType.showcase,
+        neighbor = null,
+        gameCard = null,
+        vibeCard = null,
+        storyCard = null,
+        interviewCard = null,
+        speakChallengeCard = null,
+        vocabCard = null,
+        presidentPoster = null,
+        presidentTop10Entries = null;
+
   const ReelFeedItem.ad()
       : type = ReelItemType.ad,
         neighbor = null,
@@ -241,6 +255,12 @@ class ReelFeedItem {
         vocabCard = null,
         presidentPoster = null,
         presidentTop10Entries = null;
+}
+
+/// 🌍 Island / luxury-home / solar-system showcase slide in the Homes feed.
+class ReelShowcaseFeedItem extends ReelFeedItem {
+  final PocketReelShowcase card;
+  const ReelShowcaseFeedItem(this.card) : super._showcase();
 }
 
 /// 🪐 Multi-Planetary & Island Atmosphere Engine for Homes Reels Feed
@@ -1808,6 +1828,16 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
       if ((i + 1) % 3 == 0 && vibeIdx < publicVibes.length) {
         addReelItem(ReelFeedItem.vibe(publicVibes[vibeIdx++]));
       }
+
+      // 5. 🌍 Variety: island / luxury home (with owner) / solar-system card
+      if (!isKid && i % 2 == 1) {
+        addReelItem(ReelShowcaseFeedItem(PocketReelShowcaseData.next()));
+      }
+
+      // 6. 📚 Extra syllabus card (Daily PSC / English / German / Arabic updates)
+      if (i % 2 == 0 && vocabIdx < vocabCards.length) {
+        addReelItem(ReelFeedItem.vocab(vocabCards[vocabIdx++]));
+      }
     }
 
     // 🏆 President's Daily Global Rank Top 10 Card: First in Homes once per day
@@ -1913,7 +1943,7 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
           userLevel: widget.userLevel,
           count: 8,
         );
-        final newVocab = PocketReelsContentEngine.getVocabCards(count: 12);
+        final newVocab = PocketReelsContentEngine.getVocabCards(count: 24);
 
         int gIdx = 0;
         int vIdx = 0;
@@ -1926,6 +1956,14 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
           }
 
           if (vIdx < newVocab.length) {
+            newBatch.add(ReelFeedItem.vocab(newVocab[vIdx++]));
+          }
+
+          // 🌍 island / luxury home / planet variety + a second syllabus card
+          if (i % 2 == 1) {
+            newBatch.add(ReelShowcaseFeedItem(PocketReelShowcaseData.next()));
+          }
+          if (i % 2 == 0 && vIdx < newVocab.length) {
             newBatch.add(ReelFeedItem.vocab(newVocab[vIdx++]));
           }
 
@@ -2499,6 +2537,8 @@ class _PocketHomesReelsFeedWidgetState extends State<PocketHomesReelsFeedWidget>
                     item.presidentTop10Entries != null) {
                   return _buildPresidentTop10HomesSlide(
                       item.presidentTop10Entries!, index);
+                } else if (item is ReelShowcaseFeedItem) {
+                  return PocketReelShowcaseSlide(card: item.card);
                 } else if (item.type == ReelItemType.ad) {
                   return _buildNativeAdReelSlide(index);
                 }
