@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_feedback_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
@@ -1658,14 +1659,14 @@ class _ArabicDayOpenWorldAdventurePageState
   void _openSecretCodeScreen(int day) {
     if (day == 1) {
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Arabic Fluency', speakLang: 'ar',
         day: day,
         customKey: ArabicDay1EnglishUiData.day1SecretKey,
         customDrills: ArabicDay1EnglishUiData.day1SecretDrills,
       );
     } else if (day == 2) {
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Arabic Fluency', speakLang: 'ar',
         day: day,
         customKey: ArabicDay2EnglishUiData.day2SecretKey,
         customDrills: ArabicDay2EnglishUiData.day2SecretDrills,
@@ -1673,7 +1674,7 @@ class _ArabicDayOpenWorldAdventurePageState
     } else if (_getBundleForDay(day) != null) {
       final bundle = _getBundleForDay(day)!;
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Arabic Fluency', speakLang: 'ar',
         day: day,
         customKey: bundle.secretKey,
         customDrills: bundle.secretDrills,
@@ -3169,9 +3170,7 @@ class _ArabicDayOpenWorldAdventurePageState
                           ),
                           IconButton(
                             onPressed: () async {
-                              await ttsEngine.stop();
-                              await ttsEngine.setLanguage('ar-SA');
-                              await ttsEngine.speak(voicePrompt);
+                              await ArabicTtsText.speak(ttsEngine, voicePrompt);
                             },
                             icon: const Icon(Icons.volume_up_rounded,
                                 color: Color(0xFF10B981)),
@@ -4239,6 +4238,7 @@ class _ArabicDayOpenWorldAdventurePageState
           day: day,
           userId: uid,
           customWords: ArabicDay2EnglishUiData.day2SpellingWords,
+          ttsLanguage: 'ar-SA',
           onStepFinished: (_) => _onStepCompleted(1),
         );
         return;
@@ -4376,6 +4376,7 @@ class _ArabicDayOpenWorldAdventurePageState
           day: day,
           userId: uid,
           customWords: bundle.spellingWords,
+          ttsLanguage: 'ar-SA',
           onStepFinished: (_) => _onStepCompleted(1),
         );
         return;
@@ -4547,6 +4548,7 @@ class _ArabicDayOpenWorldAdventurePageState
           day: day,
           userId: uid,
           customWords: ArabicDay1EnglishUiData.day1SpellingWords,
+          ttsLanguage: 'ar-SA',
           onStepFinished: (_) => _onStepCompleted(2),
         );
       } else {
@@ -4566,6 +4568,7 @@ class _ArabicDayOpenWorldAdventurePageState
         day: day,
         userId: uid,
         customWords: ArabicDay1EnglishUiData.day1DailyUseWords,
+        ttsLanguage: 'ar-SA',
         customTitle: 'DAY 1 • DAILY USE CONTENT 💬',
         onStepFinished: (_) => _onStepCompleted(3),
       );

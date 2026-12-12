@@ -506,7 +506,7 @@ class _PocketPscSecretCodeFullScreenPageState
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'PSC MEMORY CODE ${widget.day}',
+                      'KERALA PSC SECRET CODE ${widget.day}',
                       style: GoogleFonts.outfit(
                         color: Colors.black,
                         fontWeight: FontWeight.w900,

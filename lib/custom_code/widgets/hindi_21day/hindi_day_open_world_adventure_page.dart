@@ -1637,21 +1637,21 @@ class _HindiDayOpenWorldAdventurePageState
   void _openSecretCodeScreen(int day) {
     if (day == 1) {
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Hindi Fluency', speakLang: 'hi',
         day: day,
         customKey: HindiDay1UiData.day1SecretKey,
         customDrills: HindiDay1UiData.day1SecretDrills,
       );
     } else if (day == 2) {
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Hindi Fluency', speakLang: 'hi',
         day: day,
         customKey: HindiDay2UiData.day2SecretKey,
         customDrills: HindiDay2UiData.day2SecretDrills,
       );
     } else if (day == 3) {
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Hindi Fluency', speakLang: 'hi',
         day: day,
         customKey: HindiDay3UiData.day3SecretKey,
         customDrills: HindiDay3UiData.day3SecretDrills,
@@ -1659,7 +1659,7 @@ class _HindiDayOpenWorldAdventurePageState
     } else if (_getHindiBundleForDay(day) != null) {
       final hBundle = _getHindiBundleForDay(day)!;
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Hindi Fluency', speakLang: 'hi',
         day: day,
         customKey: hBundle.secretKey,
         customDrills: hBundle.secretDrills,
@@ -1667,7 +1667,7 @@ class _HindiDayOpenWorldAdventurePageState
     } else if (_getBundleForDay(day) != null) {
       final bundle = _getBundleForDay(day)!;
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Hindi Fluency', speakLang: 'hi',
         day: day,
         customKey: bundle.secretKey,
         customDrills: bundle.secretDrills,
@@ -1678,7 +1678,7 @@ class _HindiDayOpenWorldAdventurePageState
         orElse: () => Hindi21DayCurriculumData.secretCodes21.first,
       );
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'Hindi Fluency', speakLang: 'hi',
         day: day,
         customKey: SecretKeyMnemonic(
           day: day,
@@ -4946,7 +4946,7 @@ class _HindiDayOpenWorldAdventurePageState
       return;
     }
     if (s == 3) {
-      await PocketSecretCodeFullScreenPage.open(context, day: day, customKey: HindiDay2UiData.day2SecretKey, customDrills: HindiDay2UiData.day2SecretDrills);
+      await PocketSecretCodeFullScreenPage.open(context, trackLabel: 'Hindi Fluency', speakLang: 'hi', day: day, customKey: HindiDay2UiData.day2SecretKey, customDrills: HindiDay2UiData.day2SecretDrills);
       await _onStepCompleted(3);
       await _syncStepCompletionIfDone(3);
       await _loadState(preserveCarPosition: true);

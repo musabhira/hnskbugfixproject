@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_step_skip_helper.dart';
 import 'curriculum_data/arabic_90day_curriculum_data.dart';
@@ -26,14 +27,10 @@ Future<void> _configureArabicTts(FlutterTts tts) async {
   } catch (_) {}
 }
 
-Future<void> _speakSlowAranglish(FlutterTts tts, String aranglish) async {
+/// 🔊 Speaks ONLY the pure Arabic script with the Arabic voice (never the transliteration).
+Future<void> _speakSlowAranglish(FlutterTts tts, String arabic) async {
   HapticFeedback.selectionClick();
-  try {
-    await tts.stop();
-    await tts.setLanguage('en-IN');
-    await tts.setSpeechRate(0.36);
-    await tts.speak(aranglish.trim());
-  } catch (_) {}
+  await ArabicTtsText.speak(tts, arabic, rate: 0.36);
 }
 
 /// 📚 English-Style Arabic Vocabulary Builder
@@ -118,7 +115,7 @@ class _ArabicVocabBuilderPageState extends State<ArabicVocabBuilderPage> {
       _isCorrect = ok;
     });
     if (ok) {
-      _speakSlowAranglish(_tts, current.translit);
+      _speakSlowAranglish(_tts, current.wordAr);
     }
   }
 
@@ -490,7 +487,7 @@ class _ArabicSentenceBuilderPageState extends State<ArabicSentenceBuilderPage> {
     HapticFeedback.mediumImpact();
     setState(() => _isCorrect = ok);
     if (ok) {
-      _speakSlowAranglish(_tts, r.translit);
+      _speakSlowAranglish(_tts, r.sentenceAr);
     }
   }
 
@@ -630,7 +627,7 @@ class _ArabicSentenceBuilderPageState extends State<ArabicSentenceBuilderPage> {
                         ),
                         IconButton(
                           onPressed: () =>
-                              _speakSlowAranglish(_tts, r.translit),
+                              _speakSlowAranglish(_tts, r.sentenceAr),
                           icon: const Icon(Icons.volume_up_rounded,
                               color: emerald),
                         ),
@@ -954,7 +951,7 @@ class _ArabicSpokenPracticePageState extends State<ArabicSpokenPracticePage> {
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: () =>
-                          _speakSlowAranglish(_tts, item.translit),
+                          _speakSlowAranglish(_tts, item.arabic),
                       icon: const Icon(Icons.volume_up_rounded),
                       label: Text(
                         'Listen & Repeat (Slow Aranglish)',

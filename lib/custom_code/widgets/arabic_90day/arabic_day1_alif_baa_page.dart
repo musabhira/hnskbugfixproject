@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
@@ -157,10 +158,9 @@ class _ArabicDay1AlifBaaPageState extends State<ArabicDay1AlifBaaPage>
     try {
       if (mounted) setState(() => _isPlayingAudio = true);
       await _tts.stop();
-      final phonetic = info.nameEn.trim().isNotEmpty ? info.nameEn.trim() : info.sound.trim();
-      await _tts.setLanguage('en-IN');
-      await _tts.setSpeechRate(0.36);
-      await _tts.speak(phonetic);
+      // Real Arabic letter name (e.g. أَلِف) via the Arabic voice, not English phonetics.
+      await ArabicTtsText.speak(_tts, info.nameAr.isNotEmpty ? info.nameAr : info.letter,
+          rate: 0.36);
     } catch (_) {
       if (mounted) setState(() => _isPlayingAudio = false);
     }

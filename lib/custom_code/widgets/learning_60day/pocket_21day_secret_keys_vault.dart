@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 
 class SecretCodeExampleItem {
@@ -898,11 +900,19 @@ class PocketSecretCodeFullScreenPage extends StatefulWidget {
   final int day;
   final SecretKeyMnemonic? customKey;
   final List<({String q, List<String> opts, int ans})>? customDrills;
+
+  /// Track name shown in the heading, e.g. "Arabic Fluency" / "German Fluency".
+  final String trackLabel;
+
+  /// 'ar' | 'de' | 'hi' | null. When set, every example is tappable to hear it.
+  final String? speakLang;
   const PocketSecretCodeFullScreenPage({
     super.key,
     required this.day,
     this.customKey,
     this.customDrills,
+    this.trackLabel = 'English Grammar',
+    this.speakLang,
   });
 
   static Future<void> open(
@@ -910,6 +920,8 @@ class PocketSecretCodeFullScreenPage extends StatefulWidget {
     required int day,
     SecretKeyMnemonic? customKey,
     List<({String q, List<String> opts, int ans})>? customDrills,
+    String trackLabel = 'English Grammar',
+    String? speakLang,
   }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
@@ -918,6 +930,8 @@ class PocketSecretCodeFullScreenPage extends StatefulWidget {
           day: day,
           customKey: customKey,
           customDrills: customDrills,
+          trackLabel: trackLabel,
+          speakLang: speakLang,
         ),
       ),
     );
@@ -931,6 +945,37 @@ class PocketSecretCodeFullScreenPage extends StatefulWidget {
 class _PocketSecretCodeFullScreenPageState
     extends State<PocketSecretCodeFullScreenPage> {
   final Map<int, int> _answers = {};
+  final Set<int> _revealed = {};
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  /// Speaks one example in the track language. Arabic gets pure Arabic script only.
+  Future<void> _speakExample(String sentence) async {
+    HapticFeedback.selectionClick();
+    final lang = widget.speakLang;
+    if (lang == null) return;
+    if (lang == 'ar') {
+      await ArabicTtsText.speak(_tts, sentence);
+      return;
+    }
+    // German / Hindi: drop bracketed transliteration/translation before speaking.
+    final clean = sentence
+        .replaceAll(RegExp(r'\s*[\(\[][^\)\]]*[\)\]]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (clean.isEmpty) return;
+    try {
+      await _tts.stop();
+      await _tts.setLanguage(lang == 'de' ? 'de-DE' : 'hi-IN');
+      await _tts.setSpeechRate(0.42);
+      await _tts.speak(clean);
+    } catch (_) {}
+  }
 
   SecretKeyMnemonic get _item {
     if (widget.customKey != null) return widget.customKey!;
@@ -944,7 +989,7 @@ class _PocketSecretCodeFullScreenPageState
     if (widget.customDrills != null && widget.customDrills!.isNotEmpty) {
       return _shuffleDrillOptions(widget.customDrills!, widget.day);
     }
-    if (widget.day == 1) {
+    if (widget.day == 1 && widget.customKey == null) {
       return _shuffleDrillOptions(const [
         (q: '1. "___ she speak English?"', opts: ['Does', 'Do', 'Are', 'Am'], ans: 0),
         (q: '2. "They ___ ready for the test."', opts: ['are', 'is', 'am', 'does'], ans: 0),
@@ -1036,7 +1081,7 @@ class _PocketSecretCodeFullScreenPageState
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          '🔐 Secret Code ${widget.day}',
+          '🔐 ${widget.trackLabel} Secret Code ${widget.day}',
           style: GoogleFonts.outfit(
             color: item.color,
             fontWeight: FontWeight.w900,
@@ -1094,7 +1139,7 @@ class _PocketSecretCodeFullScreenPageState
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'ENGLISH GRAMMAR SECRET CODE ${widget.day}',
+                      '${widget.trackLabel.toUpperCase()} SECRET CODE ${widget.day}',
                       style: GoogleFonts.outfit(
                         color: Colors.black,
                         fontWeight: FontWeight.w900,
@@ -1150,7 +1195,18 @@ class _PocketSecretCodeFullScreenPageState
                     ),
                   ),
                   const SizedBox(height: 8),
-                  ...item.resolvedExamples.map((ex) => Container(
+                  ...item.resolvedExamples.asMap().entries.map((entry) {
+                    final exIdx = entry.key;
+                    final ex = entry.value;
+                    final revealed = _revealed.contains(exIdx);
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _revealed.add(exIdx));
+                        if (widget.speakLang != null) _speakExample(ex.sentence);
+                      },
+                      child: Container(
                         width: double.infinity,
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(11),
@@ -1173,26 +1229,57 @@ class _PocketSecretCodeFullScreenPageState
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              '"${ex.sentence}"',
-                              style: GoogleFonts.inter(
-                                color: Colors.lightBlueAccent,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '"${ex.sentence}"',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.lightBlueAccent,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (widget.speakLang != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: Icon(Icons.volume_up_rounded,
+                                        color: item.color, size: 20),
+                                  ),
+                              ],
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              '↳ ${ex.whyMl}',
-                              style: GoogleFonts.inter(
-                                color: Colors.white70,
-                                fontSize: 12,
-                                height: 1.35,
+                            AnimatedCrossFade(
+                              duration: const Duration(milliseconds: 220),
+                              crossFadeState: revealed
+                                  ? CrossFadeState.showSecond
+                                  : CrossFadeState.showFirst,
+                              firstChild: Text(
+                                widget.speakLang != null
+                                    ? '👆 Tap to hear it & reveal why'
+                                    : '👆 Tap to reveal why',
+                                style: GoogleFonts.inter(
+                                  color: Colors.white54,
+                                  fontSize: 11.5,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                              secondChild: Text(
+                                '↳ ${ex.whyMl}',
+                                style: GoogleFonts.inter(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                  height: 1.35,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      )),
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 8),
                   Text(
                     '💡 ${item.tipMl}',

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_syllabus_page.dart';
 import 'arabic_90day_curriculum_data.dart';
@@ -100,7 +101,7 @@ class Arabic90DaySecretCodes {
     return ArabicSecretCodeEntry(
       day: d,
       cefr: 'A1',
-      titleEn: 'Day $d Arabic Secret Code',
+      titleEn: 'Day $d Arabic Fluency Secret Code',
       titleMl: 'ദിവസം $d അറബിക് സീക്രട്ട് കോഡ്',
       secretTitleAr: 'سِرُّ الْعَرَبِيَّةِ',
       memoryHookMl: 'അറബിക് പാറ്റേൺ ലോഡ് ചെയ്യുന്നു...',
@@ -173,17 +174,8 @@ class _ArabicSecretCodeFullScreenPageState
     HapticFeedback.selectionClick();
     try {
       await _tts.stop();
-      final useEnPhonetic = !kIsWeb &&
-          defaultTargetPlatform == TargetPlatform.iOS &&
-          phoneticText != null &&
-          phoneticText.trim().isNotEmpty;
-      if (useEnPhonetic) {
-        await _tts.setLanguage('en-IN');
-        await _tts.speak(phoneticText.trim());
-      } else {
-        await _tts.setLanguage('ar-SA');
-        await _tts.speak(arText);
-      }
+      // Pure Arabic script only; never the English transliteration.
+      await ArabicTtsText.speak(_tts, arText);
     } catch (_) {}
   }
 

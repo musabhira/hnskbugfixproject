@@ -1291,7 +1291,7 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
       );
     }
     await PocketSecretCodeFullScreenPage.open(
-      context,
+      context, trackLabel: 'Hindi Fluency', speakLang: 'hi',
       day: day,
       customKey: hindiKey,
       customDrills: hindiDrills,

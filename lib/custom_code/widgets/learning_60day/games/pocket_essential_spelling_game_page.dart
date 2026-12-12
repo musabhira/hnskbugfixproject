@@ -6,6 +6,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_nature_scenery_background.dart';
 import '../pocket_fortress_defense_service.dart';
@@ -29,6 +30,10 @@ class EssentialWordModel {
   final String kannadaMeaning;
   final String exampleSentence;
 
+  /// Fully vocalized (Harakat) script spoken by the Arabic voice; `word` stays the
+  /// plain spelling used for the letter tiles. Never put transliteration here.
+  final String? spoken;
+
   const EssentialWordModel({
     required this.word,
     required this.phonetic,
@@ -40,7 +45,14 @@ class EssentialWordModel {
     this.teluguMeaning = '',
     this.kannadaMeaning = '',
     required this.exampleSentence,
+    this.spoken,
   });
+
+  /// Clean pronunciation guide for display: "shukran  •  /shuk-ran/" -> "shukran".
+  String get displayPhonetic {
+    if (!phonetic.contains('•')) return phonetic;
+    return phonetic.split('•').first.trim();
+  }
 
   String get meaningText {
     if (PocketLanguageService.isEnglish) {
@@ -118,6 +130,9 @@ class PocketEssentialSpellingPage extends StatefulWidget {
   final List<EssentialWordModel>? customWords;
   final String? customTitle;
 
+  /// 'ar-SA' => speak ONLY pure Arabic script with the Arabic voice.
+  final String? ttsLanguage;
+
   const PocketEssentialSpellingPage({
     super.key,
     this.day = 1,
@@ -126,6 +141,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     this.isKidsMode = false,
     this.customWords,
     this.customTitle,
+    this.ttsLanguage,
   });
 
   static Future<void> show(
@@ -136,6 +152,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     bool isKidsMode = false,
     List<EssentialWordModel>? customWords,
     String? customTitle,
+    String? ttsLanguage,
   }) {
     return Navigator.push(
       context,
@@ -147,6 +164,7 @@ class PocketEssentialSpellingPage extends StatefulWidget {
           isKidsMode: isKidsMode,
           customWords: customWords,
           customTitle: customTitle,
+          ttsLanguage: ttsLanguage,
         ),
       ),
     );
@@ -359,6 +377,10 @@ class _PocketEssentialSpellingPageState
 
   Future<void> _initTts() async {
     try {
+      if (_isArabicTts) {
+        await _flutterTts.setSpeechRate(_speechRate);
+        return; // ArabicTtsText picks ar-SA / ar per speak
+      }
       await _flutterTts.setLanguage("en-IN");
       await _flutterTts.setSpeechRate(_speechRate);
       await _flutterTts.setPitch(1.05);
@@ -380,7 +402,23 @@ class _PocketEssentialSpellingPageState
   // 🔊 TTS AUDIO PRONUNCIATION
   // =========================================================================
 
+  bool get _isArabicTts =>
+      widget.ttsLanguage != null && widget.ttsLanguage!.startsWith('ar');
+
   Future<void> _speakWord(String text) async {
+    if (_isArabicTts) {
+      // Only vocalized Arabic script ever reaches the Arabic voice.
+      String? spoken;
+      for (final m in _words) {
+        if (text.contains(m.word)) {
+          spoken = m.spoken;
+          break;
+        }
+      }
+      await ArabicTtsText.speak(_flutterTts, text,
+          spoken: spoken, rate: _speechRate.clamp(0.3, 0.5).toDouble());
+      return;
+    }
     try {
       String spoken = text;
       if (RegExp(r'[\u0600-\u06FF\u0900-\u097F]').hasMatch(text)) {
@@ -1264,7 +1302,7 @@ class _PocketEssentialSpellingPageState
                                       ),
                                     ),
                                     Text(
-                                      item.phonetic,
+                                      item.displayPhonetic,
                                       style: GoogleFonts.inter(
                                         color: Colors.white54,
                                         fontSize: 12.5,
@@ -1560,7 +1598,7 @@ class _PocketEssentialSpellingPageState
                       Text(
                         currentWord.meaningText.isNotEmpty
                             ? '${PocketLanguageService.localize(en: "Meaning", ml: "അർത്ഥം", hi: "अर्थ", ta: "பொருள்", te: "అర్థం", kn: "ಅರ್ಥ")}: ${currentWord.meaningText}'
-                            : 'Phonetic: [${currentWord.phonetic}]',
+                            : 'Sounds like: ${currentWord.displayPhonetic}',
                         style: GoogleFonts.outfit(
                           color: const Color(0xFFFFD700),
                           fontSize: 16,

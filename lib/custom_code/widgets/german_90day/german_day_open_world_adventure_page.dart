@@ -1457,7 +1457,7 @@ class _GermanDayOpenWorldAdventurePageState
   void _openSecretCodeScreen(int day) {
     if (day == 1) {
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'German Fluency', speakLang: 'de',
         day: day,
         customKey: GermanDay1EnglishUiData.day1SecretKey,
         customDrills: GermanDay1EnglishUiData.day1SecretDrills,
@@ -1465,7 +1465,7 @@ class _GermanDayOpenWorldAdventurePageState
     } else if (_getGermanBundleForDay(day) != null) {
       final bundle = _getGermanBundleForDay(day)!;
       PocketSecretCodeFullScreenPage.open(
-        context,
+        context, trackLabel: 'German Fluency', speakLang: 'de',
         day: day,
         customKey: bundle.secretKey,
         customDrills: bundle.secretDrills,
