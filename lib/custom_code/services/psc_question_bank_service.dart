@@ -6,16 +6,21 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_kerala_history_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_study_plan.dart';
 
-/// 📚 Offline-First, Lazy-Loading, Non-Repeating PSC Question Bank (20,000+ Capacity)
+/// 📚 Offline-first, lazy-loading, non-repeating PSC question bank.
 ///
-/// Architecture:
-/// 1. Local Cache (`SharedPreferences`) stores per-category batches & seen question hashes
-///    so questions NEVER repeat across days/chapters and work 100% offline.
-/// 2. Optional lazy Supabase `psc_questions` sync fetches once per category and caches locally
-///    (zero repeated egress!).
-/// 3. Parametric + Fact-Matrix Generator creates 20,000+ unique, verified Maths, Reasoning,
-///    GK, Constitution, Science & English MCQs lazily on demand in <5ms.
+/// Data: `assets/curriculum/psc_<category>.json.gz` + the shared
+/// `psc_common.json.gz`, compiled from `tool/psc_bank/data/*.txt` by
+/// `dart run tool/psc_bank/build_psc_bank.dart`. Every question carries a
+/// subject key `s` and an optional topic tag `t`.
+///
+/// Selection:
+/// * With a `subject` (chapter steps): tag matches → topic-matched generated
+///   Maths/Reasoning → the rest of the same subject. Never another subject.
+/// * Without a subject (OMR mock, Citadel): all subjects interleaved.
+/// * Already-seen questions (per category, in `SharedPreferences`) are skipped
+///   first; once a subject is exhausted, its questions repeat in rotation.
 class PscQuestionBankService {
   static final Map<String, List<KeralaHistoryQuizQ>> _memoryCache = {};
   static final Map<String, Set<String>> _seenCache = {};
@@ -26,85 +31,151 @@ class PscQuestionBankService {
   static String _seenKey(String category) =>
       'psc_seen_q_${category.toLowerCase().replaceAll(RegExp(r"[^a-z0-9]"), "_")}';
 
-  /// Lazily gets 20 non-repeating MCQs for `(category, day, chapter)`
+  /// Lazily gets [count] non-repeating MCQs for `(category, day, chapter)`.
+  ///
+  /// Pass [subject] (and optionally [tags]) to restrict the result to one
+  /// subject; leave it null or [PscStudyPlan.mixedSubject] for a mixed set.
   static Future<List<KeralaHistoryQuizQ>> getNonRepeatingMcqs({
     required String category,
     required int day,
     required int chapter,
     required List<KeralaHistoryQuizQ> basePool,
     int count = 20,
+    String? subject,
+    List<String> tags = const [],
   }) async {
     final seen = await _getSeenSet(category);
-    final cachedExtra = await _getOrLazyLoadCachedBank(category);
-    final rotatedExtra = cachedExtra.isEmpty
-        ? const <KeralaHistoryQuizQ>[]
-        : () {
-            final offset =
-                ((day - 1) * 23 + (chapter - 1) * 7) % cachedExtra.length;
-            return <KeralaHistoryQuizQ>[
-              ...cachedExtra.skip(offset),
-              ...cachedExtra.take(offset),
-            ];
-          }();
+    final bank = await _getOrLazyLoadCachedBank(category);
+    final offset = ((day - 1) * 23 + (chapter - 1) * 7).abs();
+    final s = (subject == null || subject == PscStudyPlan.mixedSubject)
+        ? null
+        : subject;
 
-    // Combine base static PYQs + category/common gzipped assets + parametric questions
-    final combined = <KeralaHistoryQuizQ>[
-      ...basePool,
-      ...rotatedExtra,
-      ..._generateParametricBatch(
-        category: category,
-        day: day,
-        chapter: chapter,
-        needed: 40,
-      ),
-    ];
+    final List<KeralaHistoryQuizQ> combined;
+    final List<String> refillModes;
+    if (s == null) {
+      refillModes = [..._mathModes, ..._reasonModes];
+      combined = [
+        ...basePool,
+        ..._interleaveBySubject([
+          ...bank,
+          ..._generateParametricBatch(
+            category: category,
+            day: day,
+            chapter: chapter,
+            needed: 40,
+            modes: refillModes,
+          ),
+        ], offset),
+      ];
+    } else {
+      final inSubject = bank.where((q) => q.subject == s).toList();
+      final tagged = tags.isEmpty
+          ? const <KeralaHistoryQuizQ>[]
+          : inSubject.where((q) => tags.contains(q.tag)).toList();
+      final others = tags.isEmpty
+          ? inSubject
+          : inSubject.where((q) => !tags.contains(q.tag)).toList();
+      final tagModes = _modesFor(s, tags);
+      final allModes = _modesFor(s, const []);
+      refillModes = tagModes.isNotEmpty ? tagModes : allModes;
+      combined = [
+        ...basePool.where((q) => q.subject == s),
+        ..._rotate(tagged, offset),
+        if (tagModes.isNotEmpty)
+          ..._generateParametricBatch(
+            category: category,
+            day: day,
+            chapter: chapter,
+            needed: 40,
+            modes: tagModes,
+          ),
+        ..._rotate(others, offset),
+        if (allModes.isNotEmpty)
+          ..._generateParametricBatch(
+            category: category,
+            day: day + 500,
+            chapter: chapter,
+            needed: 20,
+            modes: allModes,
+          ),
+      ];
+    }
 
     final picked = <KeralaHistoryQuizQ>[];
     final localSeen = <String>{};
 
-    // Pass 1: strictly unseen questions
+    // Pass 1: strictly unseen questions.
     for (final q in combined) {
       final hash = _qHash(q);
-      if (!seen.contains(hash) && !localSeen.contains(hash)) {
+      if (!seen.contains(hash) && localSeen.add(_textKey(q))) {
         picked.add(q);
-        localSeen.add(hash);
         if (picked.length >= count) break;
       }
     }
 
-    // Pass 2: if user exhausted unseen pool, generate fresh unique parametric questions
+    // Pass 2: fresh generated questions (Maths / Reasoning only).
     int extraSeed = 1;
-    while (picked.length < count && extraSeed <= 10) {
+    while (picked.length < count && refillModes.isNotEmpty && extraSeed <= 10) {
       final more = _generateParametricBatch(
         category: category,
         day: day + extraSeed * 97,
         chapter: chapter + extraSeed * 13,
         needed: count - picked.length + 5,
+        modes: refillModes,
       );
       for (final q in more) {
         final hash = _qHash(q);
-        if (!seen.contains(hash) && !localSeen.contains(hash)) {
+        if (!seen.contains(hash) && localSeen.add(_textKey(q))) {
           picked.add(q);
-          localSeen.add(hash);
           if (picked.length >= count) break;
         }
       }
       extraSeed++;
     }
 
-    // Pass 3: ultimate fallback if needed
+    // Pass 3: the subject is exhausted for this learner — repeat its
+    // questions in day/chapter rotation rather than switch subject.
     if (picked.length < count) {
       for (final q in combined) {
-        final hash = _qHash(q);
-        if (!localSeen.contains(hash)) {
+        if (localSeen.add(_textKey(q))) {
           picked.add(q);
-          localSeen.add(hash);
           if (picked.length >= count) break;
         }
       }
     }
 
     return picked;
+  }
+
+  static List<T> _rotate<T>(List<T> list, int offset) {
+    if (list.length < 2) return list;
+    final o = offset % list.length;
+    return [...list.skip(o), ...list.take(o)];
+  }
+
+  /// Round-robin across subjects so mixed sets (OMR mocks) cover the syllabus.
+  static List<KeralaHistoryQuizQ> _interleaveBySubject(
+      List<KeralaHistoryQuizQ> all, int offset) {
+    final groups = <String, List<KeralaHistoryQuizQ>>{};
+    for (final q in all) {
+      groups.putIfAbsent(q.subject ?? '_', () => []).add(q);
+    }
+    final lists = groups.values.map((g) => _rotate(g, offset)).toList();
+    if (lists.isEmpty) return const [];
+    final out = <KeralaHistoryQuizQ>[];
+    for (int i = 0;; i++) {
+      var any = false;
+      for (int k = 0; k < lists.length; k++) {
+        final l = lists[(k + offset) % lists.length];
+        if (i < l.length) {
+          out.add(l[i]);
+          any = true;
+        }
+      }
+      if (!any) break;
+    }
+    return out;
   }
 
   /// Mark questions as seen in local cache so they don't repeat
@@ -182,22 +253,32 @@ class PscQuestionBankService {
       final byteData = await rootBundle.load(path);
       final gzBytes = byteData.buffer.asUint8List();
       final jsonStr = utf8.decode(gzip.decode(gzBytes));
-      final rawList = jsonDecode(jsonStr) as List<dynamic>;
-      return rawList.whereType<Map>().map((m) {
-        final map = Map<String, dynamic>.from(m);
-        return KeralaHistoryQuizQ(
-          questionMl: (map['ml'] ?? '').toString(),
-          questionEn: (map['en'] ?? '').toString(),
-          options: (map['o'] as List<dynamic>? ?? const [])
-              .map((e) => e.toString())
-              .toList(),
-          correctIndex: ((map['a'] as num?)?.toInt() ?? 0).clamp(0, 3),
-          explanationMl: (map['e'] ?? '').toString(),
-        );
-      }).toList();
+      return decodeBankJson(jsonStr);
     } catch (_) {
       return const [];
     }
+  }
+
+  /// Decodes a compiled bank (`[{s,t,ml,en,o,a,e}, …]`). Public for tests.
+  @visibleForTesting
+  static List<KeralaHistoryQuizQ> decodeBankJson(String jsonStr) {
+    final rawList = jsonDecode(jsonStr) as List<dynamic>;
+    return rawList.whereType<Map>().map((m) {
+      final map = Map<String, dynamic>.from(m);
+      final s = map['s']?.toString();
+      final t = map['t']?.toString();
+      return KeralaHistoryQuizQ(
+        questionMl: (map['ml'] ?? '').toString(),
+        questionEn: (map['en'] ?? '').toString(),
+        options: (map['o'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        correctIndex: ((map['a'] as num?)?.toInt() ?? 0).clamp(0, 3),
+        explanationMl: (map['e'] ?? '').toString(),
+        subject: (s == null || s.isEmpty) ? null : s,
+        tag: (t == null || t.isEmpty) ? null : t,
+      );
+    }).toList();
   }
 
   static Future<List<KeralaHistoryQuizQ>> _getOrLazyLoadCachedBank(
@@ -214,11 +295,12 @@ class PscQuestionBankService {
       result.addAll(await _loadGzipAsset(catPath));
     }
 
-    // 2. Load shared common pool (Maths, Reasoning, GK, Constitution, Science)
+    // 2. Load the shared common pool (all general PSC subjects)
     _commonPoolCache ??=
         await _loadGzipAsset('assets/curriculum/psc_common.json.gz');
     result.addAll(_commonPoolCache!);
 
+    // 3. Optional remote extras (untagged — only used in mixed sets)
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_cacheKey(category));
@@ -257,6 +339,11 @@ class PscQuestionBankService {
     return result;
   }
 
+  /// Same question text = same question inside one set, whatever the
+  /// option order (generated questions can repeat with another shuffle).
+  static String _textKey(KeralaHistoryQuizQ q) =>
+      q.questionEn.trim().toLowerCase();
+
   static String _qHash(KeralaHistoryQuizQ q) =>
       '${q.questionEn.trim().toLowerCase()}|${q.correctIndex}';
 
@@ -281,41 +368,88 @@ class PscQuestionBankService {
         'explanation_ml': q.explanationMl,
       };
 
-  /// ⚡ Deterministic Offline Parametric & Fact-Matrix Generator (20,000+ unique combinations)
+  // ─────────────── ⚡ Deterministic offline Maths / Reasoning generator ───────────────
+
+  static const List<String> _mathModes = [
+    'percent', 'si', 'ci', 'train', 'profit', 'average', 'ratio', 'work', 'lcm',
+  ];
+  static const List<String> _reasonModes = ['nseries', 'coding', 'dayafter'];
+
+  static const Map<String, List<String>> _tagModes = {
+    'percent': ['percent', 'profit'],
+    'profit': ['profit', 'percent'],
+    'si': ['si', 'ci'],
+    'ci': ['ci'],
+    'interest': ['si', 'ci'],
+    'speed': ['train'],
+    'train': ['train'],
+    'average': ['average'],
+    'ratio': ['ratio'],
+    'age': ['ratio'],
+    'work': ['work'],
+    'lcm': ['lcm'],
+    'fractions': ['lcm', 'percent'],
+    'series': ['nseries'],
+    'coding': ['coding'],
+    'calendar': ['dayafter'],
+  };
+
+  /// Generator modes for [subject] restricted to [tags] (all modes when
+  /// [tags] is empty). Only Maths and Reasoning have generators.
+  static List<String> _modesFor(String subject, List<String> tags) {
+    final all = subject == 'math'
+        ? _mathModes
+        : subject == 'reason'
+            ? _reasonModes
+            : const <String>[];
+    if (all.isEmpty || tags.isEmpty) return all;
+    final out = <String>[];
+    for (final t in tags) {
+      for (final m in _tagModes[t] ?? const <String>[]) {
+        if (all.contains(m) && !out.contains(m)) out.add(m);
+      }
+    }
+    return out;
+  }
+
   static List<KeralaHistoryQuizQ> _generateParametricBatch({
     required String category,
     required int day,
     required int chapter,
+    required List<String> modes,
     int needed = 30,
   }) {
+    if (modes.isEmpty || needed <= 0) return const [];
     final seed = (day * 1009) ^ (chapter * 97) ^ category.hashCode;
     final rng = math.Random(seed);
     final out = <KeralaHistoryQuizQ>[];
 
     for (int i = 0; i < needed; i++) {
-      final mode = (i + day + chapter) % 7;
-      switch (mode) {
-        case 0:
+      switch (modes[(i + day + chapter).abs() % modes.length]) {
+        case 'percent':
           out.add(_genPercentageQ(rng));
-          break;
-        case 1:
+        case 'si':
           out.add(_genSimpleInterestQ(rng));
-          break;
-        case 2:
+        case 'ci':
+          out.add(_genCompoundInterestQ(rng));
+        case 'train':
           out.add(_genTrainSpeedQ(rng));
-          break;
-        case 3:
+        case 'profit':
           out.add(_genProfitLossQ(rng));
-          break;
-        case 4:
+        case 'average':
           out.add(_genAverageQ(rng));
-          break;
-        case 5:
-          out.add(_genNumberSeriesQ(rng));
-          break;
-        default:
+        case 'ratio':
           out.add(_genRatioAgeQ(rng));
-          break;
+        case 'work':
+          out.add(_genTimeWorkQ(rng));
+        case 'lcm':
+          out.add(_genLcmHcfQ(rng));
+        case 'nseries':
+          out.add(_genNumberSeriesQ(rng));
+        case 'coding':
+          out.add(_genLetterCodingQ(rng));
+        case 'dayafter':
+          out.add(_genDayAfterQ(rng));
       }
     }
     return out;
@@ -332,6 +466,7 @@ class PscQuestionBankService {
       ans: ans,
       rng: rng,
       expMl: '($p × $base) / 100 = $ans.',
+      tag: 'percent',
     );
   }
 
@@ -347,20 +482,53 @@ class PscQuestionBankService {
       rng: rng,
       expMl: 'I = (P × N × R) / 100 = ($p × $t × $r) / 100 = ₹$si.',
       prefix: '₹',
+      tag: 'si',
+    );
+  }
+
+  static KeralaHistoryQuizQ _genCompoundInterestQ(math.Random rng) {
+    final p = (rng.nextInt(5) + 1) * 2000; // 2000..10000
+    final r = [5, 10, 20][rng.nextInt(3)];
+    final ci = p * ((100 + r) * (100 + r) - 10000) ~/ 10000;
+    return _buildNumericMcq(
+      ml: '₹$p-ന് $r% കൂട്ടുപലിശ നിരക്കിൽ 2 വർഷത്തേക്കുള്ള കൂട്ടുപലിശ എത്ര?',
+      en: 'Find the Compound Interest on ₹$p at $r% p.a. for 2 years.',
+      ans: ci,
+      rng: rng,
+      expMl: 'CI = P(1 + R/100)² − P = $p × (${100 + r}/100)² − $p = ₹$ci.',
+      prefix: '₹',
+      tag: 'si',
     );
   }
 
   static KeralaHistoryQuizQ _genTrainSpeedQ(math.Random rng) {
-    final speed = (rng.nextInt(12) + 4) * 5; // 20..75 km/h
-    final hrs = rng.nextInt(5) + 2; // 2..6 hrs
-    final dist = speed * hrs;
+    if (rng.nextBool()) {
+      final speed = (rng.nextInt(12) + 4) * 5; // 20..75 km/h
+      final hrs = rng.nextInt(5) + 2; // 2..6 hrs
+      final dist = speed * hrs;
+      return _buildNumericMcq(
+        ml: 'മണിക്കൂറിൽ $speed കി.മീ വേഗതയിൽ പോകുന്ന ഒരു ട്രെയിൻ $hrs മണിക്കൂർ കൊണ്ട് എത്ര ദൂരം സഞ്ചരിക്കും?',
+        en: 'A train at $speed km/h travels for $hrs hours. Find the distance.',
+        ans: dist,
+        rng: rng,
+        expMl: 'ദൂരം = വേഗത × സമയം = $speed × $hrs = $dist കി.മീ.',
+        suffix: ' km',
+        tag: 'speed',
+      );
+    }
+    // Train crossing a pole: length / time → m/s → km/h (multiple of 18).
+    final kmh = (rng.nextInt(6) + 2) * 18; // 36..126 km/h
+    final ms = kmh * 5 ~/ 18;
+    final secs = rng.nextInt(8) + 8; // 8..15 s
+    final len = ms * secs;
     return _buildNumericMcq(
-      ml: 'മണിക്കൂറിൽ $speed കി.മീ വേഗതയിൽ പോകുന്ന ഒരു ട്രെയിൻ $hrs മണിക്കൂർ കൊണ്ട് എത്ര ദൂരം സഞ്ചരിക്കും?',
-      en: 'A train at $speed km/h travels for $hrs hours. Find the distance.',
-      ans: dist,
+      ml: '$len മീറ്റർ നീളമുള്ള ഒരു ട്രെയിൻ ഒരു പോസ്റ്റ് $secs സെക്കൻഡിൽ കടക്കുന്നു. വേഗത (km/h)?',
+      en: 'A $len m long train passes a pole in $secs seconds. Find its speed in km/h.',
+      ans: kmh,
       rng: rng,
-      expMl: 'ദൂരം = വേഗത × സമയം = $speed × $hrs = $dist കി.മീ.',
-      suffix: ' km',
+      expMl: '$len ÷ $secs = $ms m/s; $ms × 18/5 = $kmh km/h.',
+      suffix: ' km/h',
+      tag: 'speed',
     );
   }
 
@@ -375,6 +543,7 @@ class PscQuestionBankService {
       rng: rng,
       expMl: 'വിറ്റവില = $cp + ($cp × $gainPct/100) = ₹$sp.',
       prefix: '₹',
+      tag: 'profit',
     );
   }
 
@@ -389,6 +558,69 @@ class PscQuestionBankService {
       ans: avg,
       rng: rng,
       expMl: 'തുല്യ ഇടവേളയുള്ള 5 സംഖ്യകളുടെ ശരാശരി നടുവിലെ സംഖ്യയായ $avg ആണ്.',
+      tag: 'average',
+    );
+  }
+
+  static KeralaHistoryQuizQ _genRatioAgeQ(math.Random rng) {
+    final k = rng.nextInt(6) + 3; // 3..8
+    final r1 = rng.nextInt(3) + 2; // 2..4
+    final r2 = r1 + rng.nextInt(3) + 1;
+    final a1 = r1 * k;
+    final a2 = r2 * k;
+    final sum = a1 + a2;
+    return _buildNumericMcq(
+      ml: 'രാജുവിന്റെയും അനുവിന്റെയും പ്രായങ്ങളുടെ അംശബന്ധം $r1:$r2 ഉം ആകെ തുക $sum ഉം ആയാൽ അനുവിന്റെ പ്രായം എത്ര?',
+      en: 'Ages of Raju and Anu are in ratio $r1:$r2 and their sum is $sum. Find Anu\'s age.',
+      ans: a2,
+      rng: rng,
+      expMl: '${r1 + r2} ഭാഗം = $sum → 1 ഭാഗം = $k → അനു = $r2 × $k = $a2.',
+      tag: 'ratio',
+    );
+  }
+
+  static const List<(int, int, int)> _workPairs = [
+    (6, 12, 4), (10, 15, 6), (12, 24, 8), (20, 30, 12), (15, 30, 10),
+    (12, 36, 9), (18, 36, 12), (24, 40, 15), (10, 40, 8), (30, 60, 20),
+    (20, 60, 15), (28, 84, 21), (8, 24, 6), (9, 18, 6),
+  ];
+
+  static KeralaHistoryQuizQ _genTimeWorkQ(math.Random rng) {
+    final (a, b, t) = _workPairs[rng.nextInt(_workPairs.length)];
+    return _buildNumericMcq(
+      ml: 'A ഒരു ജോലി $a ദിവസം കൊണ്ടും B $b ദിവസം കൊണ്ടും ചെയ്തുതീർക്കും. ഇരുവരും ഒരുമിച്ച് എത്ര ദിവസം കൊണ്ട് ചെയ്യും?',
+      en: 'A can finish a work in $a days and B in $b days. In how many days can they finish it together?',
+      ans: t,
+      rng: rng,
+      expMl: '($a × $b) / ($a + $b) = ${a * b} / ${a + b} = $t ദിവസം.',
+      suffix: ' days',
+      tag: 'work',
+    );
+  }
+
+  static int _gcd(int a, int b) => b == 0 ? a : _gcd(b, a % b);
+
+  static KeralaHistoryQuizQ _genLcmHcfQ(math.Random rng) {
+    final h = rng.nextInt(6) + 2; // common factor 2..7
+    final x = rng.nextInt(5) + 2;
+    var y = rng.nextInt(5) + 2;
+    if (y == x) y = x + 1;
+    final a = h * x;
+    final b = h * y;
+    final hcf = _gcd(a, b);
+    final lcm = a * b ~/ hcf;
+    final askLcm = rng.nextBool();
+    return _buildNumericMcq(
+      ml: askLcm
+          ? '$a, $b എന്നിവയുടെ ല.സാ.ഗു (LCM) എത്ര?'
+          : '$a, $b എന്നിവയുടെ ഉ.സാ.ഘ (HCF) എത്ര?',
+      en: askLcm
+          ? 'What is the LCM of $a and $b?'
+          : 'What is the HCF of $a and $b?',
+      ans: askLcm ? lcm : hcf,
+      rng: rng,
+      expMl: 'HCF($a, $b) = $hcf; LCM = ($a × $b) / HCF = $lcm.',
+      tag: 'lcm',
     );
   }
 
@@ -406,22 +638,105 @@ class PscQuestionBankService {
       ans: ans,
       rng: rng,
       expMl: 'വ്യത്യാസം $d, ${d * 2}, ${d * 3}, ${d * 4} എന്ന ക്രമത്തിലാണ്. $s4 + ${d * 4} = $ans.',
+      subject: 'reason',
+      tag: 'series',
     );
   }
 
-  static KeralaHistoryQuizQ _genRatioAgeQ(math.Random rng) {
-    final k = rng.nextInt(6) + 3; // 3..8
-    final r1 = rng.nextInt(3) + 2; // 2..4
-    final r2 = r1 + rng.nextInt(3) + 1;
-    final a1 = r1 * k;
-    final a2 = r2 * k;
-    final sum = a1 + a2;
-    return _buildNumericMcq(
-      ml: 'രാജുവിന്റെയും അനുവിന്റെയും പ്രായങ്ങളുടെ അംശബന്ധം $r1:$r2 ഉം ആകെ തുക $sum ഉം ആയാൽ അനുവിന്റെ പ്രായം എത്ര?',
-      en: 'Ages of Raju and Anu are in ratio $r1:$r2 and their sum is $sum. Find Anu\'s age.',
-      ans: a2,
+  static const List<String> _codeWords = [
+    'CAT', 'DOG', 'SUN', 'PEN', 'BOOK', 'LION', 'RAIN', 'MILK', 'TREE',
+    'FISH', 'BIRD', 'GOLD', 'ROSE', 'KING', 'LAMP', 'DESK',
+  ];
+
+  static String _shiftWord(String w, int k) => String.fromCharCodes(
+        w.codeUnits.map((c) => 65 + ((c - 65 + k) % 26 + 26) % 26),
+      );
+
+  static KeralaHistoryQuizQ _genLetterCodingQ(math.Random rng) {
+    final k = rng.nextInt(3) + 1; // +1..+3
+    final i = rng.nextInt(_codeWords.length);
+    var j = rng.nextInt(_codeWords.length);
+    if (j == i) j = (i + 1) % _codeWords.length;
+    final sample = _codeWords[i];
+    final target = _codeWords[j];
+    final ans = _shiftWord(target, k);
+    final distractors = <String>{
+      _shiftWord(target, k + 1),
+      _shiftWord(target, k == 1 ? 2 : k - 1),
+      _shiftWord(target.split('').reversed.join(), k),
+      _shiftWord(target, -k),
+    }..remove(ans);
+    return _buildChoiceMcq(
+      ml: '$sample എന്നത് ${_shiftWord(sample, k)} എന്ന് കോഡ് ചെയ്താൽ $target എങ്ങനെ കോഡ് ചെയ്യാം?',
+      en: 'If $sample is coded as ${_shiftWord(sample, k)}, how is $target coded?',
+      correct: ans,
+      distractors: distractors.toList(),
       rng: rng,
-      expMl: '${r1 + r2} ഭാഗം = $sum → 1 ഭാഗം = $k → അനു = $r2 × $k = $a2.',
+      expMl: 'ഓരോ അക്ഷരവും +$k സ്ഥാനം മുന്നോട്ട്: $target → $ans.',
+      subject: 'reason',
+      tag: 'coding',
+    );
+  }
+
+  static const List<(String, String)> _weekDays = [
+    ('Sunday', 'ഞായറാഴ്ച'),
+    ('Monday', 'തിങ്കളാഴ്ച'),
+    ('Tuesday', 'ചൊവ്വാഴ്ച'),
+    ('Wednesday', 'ബുധനാഴ്ച'),
+    ('Thursday', 'വ്യാഴാഴ്ച'),
+    ('Friday', 'വെള്ളിയാഴ്ച'),
+    ('Saturday', 'ശനിയാഴ്ച'),
+  ];
+
+  static KeralaHistoryQuizQ _genDayAfterQ(math.Random rng) {
+    final today = rng.nextInt(7);
+    final n = rng.nextInt(90) + 10; // 10..99
+    final ansIdx = (today + n) % 7;
+    String label(int i) => '${_weekDays[i].$1} (${_weekDays[i].$2})';
+    final distractors = <String>[
+      label((ansIdx + 1) % 7),
+      label((ansIdx + 6) % 7),
+      label((ansIdx + 2) % 7),
+    ];
+    return _buildChoiceMcq(
+      ml: 'ഇന്ന് ${_weekDays[today].$2} ആണെങ്കിൽ $n ദിവസം കഴിഞ്ഞ് ഏത് ദിവസം?',
+      en: 'If today is ${_weekDays[today].$1}, what day will it be after $n days?',
+      correct: label(ansIdx),
+      distractors: distractors,
+      rng: rng,
+      expMl: '$n ÷ 7 = ${n ~/ 7}, ശിഷ്ടം ${n % 7} → ${_weekDays[today].$2} + ${n % 7} = ${_weekDays[ansIdx].$2}.',
+      subject: 'reason',
+      tag: 'calendar',
+    );
+  }
+
+  static KeralaHistoryQuizQ _buildChoiceMcq({
+    required String ml,
+    required String en,
+    required String correct,
+    required List<String> distractors,
+    required math.Random rng,
+    required String expMl,
+    required String subject,
+    required String tag,
+  }) {
+    final opts = <String>[correct];
+    for (final d in distractors) {
+      if (opts.length >= 4) break;
+      if (!opts.contains(d)) opts.add(d);
+    }
+    while (opts.length < 4) {
+      opts.add('${correct}_${opts.length}');
+    }
+    opts.shuffle(rng);
+    return KeralaHistoryQuizQ(
+      questionMl: ml,
+      questionEn: en,
+      options: opts,
+      correctIndex: opts.indexOf(correct),
+      explanationMl: expMl,
+      subject: subject,
+      tag: tag,
     );
   }
 
@@ -433,6 +748,8 @@ class PscQuestionBankService {
     required String expMl,
     String prefix = '',
     String suffix = '',
+    String subject = 'math',
+    String? tag,
   }) {
     final distractors = <int>{ans};
     final deltas = [-10, -5, -2, 2, 5, 10, 15, -15, 20, -20];
@@ -453,6 +770,8 @@ class PscQuestionBankService {
       options: list.map((v) => '$prefix$v$suffix').toList(),
       correctIndex: correctIdx,
       explanationMl: expMl,
+      subject: subject,
+      tag: tag,
     );
   }
 }

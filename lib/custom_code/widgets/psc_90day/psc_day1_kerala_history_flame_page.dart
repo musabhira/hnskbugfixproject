@@ -65,6 +65,10 @@ class _PscDay1KeralaHistoryFlamePageState
   late final KeralaHistoryChapterData _chapter;
   late List<KeralaHistoryQuizQ> _mcqs;
 
+  /// False until the subject-matched questions for this chapter are loaded,
+  /// so the learner can never start on a placeholder set.
+  bool _mcqsReady = false;
+
   _ChapterStepPhase _phase = _ChapterStepPhase.brief;
   int _scrollIndex = 0;
 
@@ -81,6 +85,7 @@ class _PscDay1KeralaHistoryFlamePageState
     super.initState();
     _chapter = PscDay1KeralaHistoryData.getChapterForDay(
         widget.day, widget.chapterIndex);
+    // Offline fallback only (e.g. web, where the gzipped bank is unavailable).
     _mcqs = PscCategoryDay1Syllabi.getExpandedMcqsForChapter(
       day: widget.day,
       chapter: widget.chapterIndex,
@@ -93,17 +98,24 @@ class _PscDay1KeralaHistoryFlamePageState
 
   Future<void> _loadNonRepeatingMcqsLazy() async {
     try {
+      // Serve only questions of this chapter's subject/tags (from the
+      // exam-specific PscStudyPlan), never the generic mixed pool.
       final fresh = await PscQuestionBankService.getNonRepeatingMcqs(
         category: PocketPscExamCatalog.currentExam.category,
         day: widget.day,
         chapter: widget.chapterIndex,
-        basePool: _mcqs,
+        basePool: const <KeralaHistoryQuizQ>[],
         count: 20,
+        subject: _chapter.subject,
+        tags: _chapter.tags,
       );
       if (mounted && fresh.isNotEmpty && _phase == _ChapterStepPhase.brief) {
         setState(() => _mcqs = fresh);
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _mcqsReady = true);
+    }
   }
 
   Future<void> _loadVibrationPref() async {
@@ -127,6 +139,7 @@ class _PscDay1KeralaHistoryFlamePageState
   }
 
   void _startMcqTrack() {
+    if (!_mcqsReady || _mcqs.isEmpty) return;
     if (_vibrationEnabled) HapticFeedback.mediumImpact();
     setState(() {
       _phase = _ChapterStepPhase.mcq;
@@ -609,11 +622,13 @@ class _PscDay1KeralaHistoryFlamePageState
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
                 ),
-                onPressed: _startMcqTrack,
+                onPressed: _mcqsReady ? _startMcqTrack : null,
                 child: Text(
-                  isMl
-                      ? 'അടുത്തത് → MCQ പരിശീലനം (${_mcqs.length})'
-                      : 'Next → Start MCQ (${_mcqs.length} Qs)',
+                  !_mcqsReady
+                      ? (isMl ? 'ചോദ്യങ്ങൾ തയ്യാറാക്കുന്നു…' : 'Loading questions…')
+                      : isMl
+                          ? 'അടുത്തത് → MCQ പരിശീലനം (${_mcqs.length})'
+                          : 'Next → Start MCQ (${_mcqs.length} Qs)',
                   style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w900,
                     fontSize: 14,

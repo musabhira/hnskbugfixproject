@@ -521,7 +521,13 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
         stepsDates[d] = sDate;
       }
       if (prefs.getBool('pocket_de_day_${uid}_${d}_steps_completed') == true ||
-          prefs.getBool('pocket_de_day_${uid}_${d}_completed') == true) {
+          prefs.getBool('pocket_de_day_${uid}_${d}_completed') == true ||
+          // The PSC day page (psc_day_open_world_adventure_page) records
+          // "all 21 steps done" under pocket_psc_day_* keys.
+          prefs.getBool('pocket_psc_day_${uid}_${d}_steps_completed') == true ||
+          (uid.isEmpty &&
+              prefs.getBool('pocket_psc_day_guest_${d}_steps_completed') ==
+                  true)) {
         stepsCompleted.add(d);
       }
     }
@@ -601,7 +607,16 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
                       'pocket_de_day_guest_${calculatedCurrentDay}_step_1_completed') ==
                   true);
 
-      final bool isDone = userDone || guestDone;
+      // Steps finished on the PSC day page are stored under pocket_psc_day_*.
+      final bool pscDone = (uid.isNotEmpty &&
+              prefs.getBool(
+                      'pocket_psc_day_${uid}_${calculatedCurrentDay}_step_${step}_done') ==
+                  true) ||
+          prefs.getBool(
+                  'pocket_psc_day_guest_${calculatedCurrentDay}_step_${step}_done') ==
+              true;
+
+      final bool isDone = userDone || guestDone || pscDone;
       subFlags['step_$step'] = isDone;
 
       // Auto self-heal: sync guest progress to user's profile key

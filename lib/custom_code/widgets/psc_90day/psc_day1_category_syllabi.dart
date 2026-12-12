@@ -1,4 +1,5 @@
 import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_day1_kerala_history_data.dart';
+import 'package:pocket_mates_app/custom_code/widgets/psc_90day/psc_study_plan.dart';
 
 /// 📚 Category-Specific Day 1 Chapters & 90-Day Syllabus Blueprints
 /// Ensures every PSC / Competitive Exam category (Teaching, Driver, Degree,
@@ -77,447 +78,61 @@ class PscCategoryDay1Syllabi {
     return null;
   }
 
-  static (String, String) _getPhaseFocusForDay(int day) {
-    final phaseIdx = ((day - 1) ~/ 15).clamp(0, 5);
-    final subRound = ((day - 1) % 15) + 1;
-    switch (phaseIdx) {
-      case 0:
-        return ('ഘട്ടം 1 • അടിസ്ഥാനം ($subRound/15)', 'Phase 1 • Foundation');
-      case 1:
-        return ('ഘട്ടം 2 • നിയമങ്ങൾ & സിദ്ധാന്തം ($subRound/15)', 'Phase 2 • Core Rules');
-      case 2:
-        return ('ഘട്ടം 3 • പ്രായോഗിക വിഷയങ്ങൾ ($subRound/15)', 'Phase 3 • Applied');
-      case 3:
-        return ('ഘട്ടം 4 • ശാസ്ത്രവും ഗണിതവും ($subRound/15)', 'Phase 4 • Science & Maths');
-      case 4:
-        return ('ഘട്ടം 5 • ഭാഷ, യുക്തിചിന്ത & CA ($subRound/15)', 'Phase 5 • Lang & CA');
-      default:
-        return ('ഘട്ടം 6 • റാങ്ക് മേക്കർ PYQ ($subRound/15)', 'Phase 6 • Rank Maker');
-    }
-  }
-
+  /// Builds the chapter for a day-page chapter step (4–17) from the
+  /// exam-specific [PscStudyPlan]: the title, subject and tags always come
+  /// from the same plan topic, so the MCQs served for the step match its title.
   static KeralaHistoryChapterData? getChapterForDayAndCategory({
     required int day,
     required String category,
     required int chapter,
   }) {
     final d = day.clamp(1, 90);
-    if (d == 1) {
-      return getDay1ChapterForCategory(category: category, chapter: chapter);
-    }
-    final topicList = _category18ChapterTopics[category];
-    if (topicList == null || topicList.isEmpty) return null;
-    final shiftedIdx = ((chapter - 1) + (d - 1) * 2) % topicList.length;
-    final topic = topicList[shiftedIdx];
-    final phase = _getPhaseFocusForDay(d);
-    final titleMl = '${phase.$1}: ${topic.$1}';
-    final titleEn = '${phase.$2}: ${topic.$2}';
+    final topic = PscStudyPlan.topicForStep(category, d, chapter);
+    final phase = PscStudyPlan.phaseLabelForDay(category, d);
+    final titleMl = d == 1 ? topic.titleMl : '${phase.$1}: ${topic.titleMl}';
+    final titleEn = d == 1 ? topic.titleEn : '${phase.$2}: ${topic.titleEn}';
+    final subjectLabel = PscStudyPlan.subjectLabel(topic.subject);
     final img = _getVisualForChapter(category, d, chapter);
 
-    // Rotate across all available pool chapters & quizzes so Days 2–90 never repeat Day 1 Ch 1
+    // Legacy hand-written questions are kept only as an offline fallback
+    // (e.g. on web, where the gzipped bank cannot be decoded).
     final pool = _categoryDay1Pools[category] ?? const [];
-    final poolChapter = pool.isNotEmpty
-        ? pool[(d + chapter - 2) % pool.length]
-        : null;
-    final rotatedScrolls = <KeralaHistoryScroll>[
-      KeralaHistoryScroll(
-        badge: '📘 Day $d • Ch $chapter',
-        titleMl: titleMl,
-        titleEn: titleEn,
-        eraYear: 'Day $d',
-        imageUrl: img,
-        storyMl:
-            'Day $d: "$titleMl" എന്ന അധ്യായത്തിലെ പ്രധാന വസ്തുതകളും പരീക്ഷാ പോയിന്റുകളും വായിച്ച ശേഷം 20 MCQ ചോദ്യങ്ങൾ പരിശീലിക്കാം.',
-        storyEn:
-            'Day $d: Review the core concepts of "$titleEn" and practice high-yield MCQs in the next step.',
-        pscTipMl:
-            'Day $d Tip: തെറ്റിയ ചോദ്യങ്ങൾ ശ്രദ്ധിച്ച് വിശദീകരണം വായിക്കുക!',
-      ),
-      if (poolChapter != null) ...poolChapter.scrolls,
-    ];
-
-    final combinedQuiz = <KeralaHistoryQuizQ>[
-      if (poolChapter != null) ...poolChapter.quiz,
-      for (final p in pool)
-        if (p != poolChapter) ...p.quiz,
-    ];
-    final startOffset = combinedQuiz.isEmpty ? 0 : (d * 3 + chapter) % combinedQuiz.length;
-    final rotatedQuiz = combinedQuiz.isEmpty
+    final legacyQuiz = pool.isEmpty
         ? const <KeralaHistoryQuizQ>[]
-        : List<KeralaHistoryQuizQ>.generate(
-            combinedQuiz.length.clamp(1, 20),
-            (i) => combinedQuiz[(startOffset + i) % combinedQuiz.length],
-          );
+        : pool[(d + chapter - 2) % pool.length].quiz;
 
     return KeralaHistoryChapterData(
       chapter: chapter,
       titleMl: titleMl,
       titleEn: titleEn,
-      subtitleMl: 'Day $d/90 • $category',
+      subtitleMl: 'Day $d/90 • $category • ${subjectLabel.$1}',
       coverImageUrl: img,
-      scrolls: rotatedScrolls,
-      quiz: rotatedQuiz,
+      subject: topic.subject,
+      tags: topic.tags,
+      scrolls: [
+        KeralaHistoryScroll(
+          badge: '📘 Day $d • ${subjectLabel.$2}',
+          titleMl: topic.titleMl,
+          titleEn: topic.titleEn,
+          eraYear: d == 1 ? category : phase.$2,
+          imageUrl: img,
+          storyMl:
+              '$category സിലബസിലെ "${topic.titleMl}" (${subjectLabel.$1}) അധ്യായം. പരീക്ഷയിൽ ആവർത്തിച്ചു വരുന്ന വസ്തുതകൾ അടുത്ത ഘട്ടത്തിലെ 20 MCQ ചോദ്യങ്ങളിലൂടെ പരിശീലിക്കാം.',
+          storyEn:
+              '"${topic.titleEn}" (${subjectLabel.$2}) is a high-yield chapter of the $category syllabus. Practise its 20 topic-matched MCQs in the next step.',
+          pscTipMl:
+              'Exam Tip: തെറ്റിയ ചോദ്യങ്ങളുടെ വിശദീകരണം വായിക്കുക — അവ Mistake Vault-ൽ (Step 18) വീണ്ടും വരും!',
+        ),
+      ],
+      quiz: legacyQuiz,
     );
   }
 
   static KeralaHistoryChapterData? getDay1ChapterForCategory({
     required String category,
     required int chapter,
-  }) {
-    final pool = _categoryDay1Pools[category];
-    if (pool == null || pool.isEmpty) return null;
-    final idx = (chapter - 1) % pool.length;
-    final base = pool[idx];
-    final topicPair = _getDistinctChapterTopic(category, chapter);
-    final titleMl = topicPair?.$1 ?? base.titleMl;
-    final titleEn = topicPair?.$2 ?? base.titleEn;
-
-    final List<KeralaHistoryScroll> scrolls = chapter == 1
-        ? base.scrolls
-        : [
-            KeralaHistoryScroll(
-              badge: '📘 Ch $chapter Brief',
-              titleMl: titleMl,
-              titleEn: titleEn,
-              eraYear: category,
-              storyMl:
-                  '$category സിലബസിലെ പ്രധാന അധ്യായമാണ് "$titleMl". പരീക്ഷയിൽ ആവർത്തിച്ചു വരുന്ന വസ്തുതകളും ആശയങ്ങളും ഈ ചാപ്റ്ററിലെ 20 MCQ ചോദ്യങ്ങളിലൂടെ പരിശീലിക്കാം.',
-              storyEn:
-                  '"$titleEn" is a core high-yield chapter for $category exams. Review the key concepts and master all 20 practice MCQs in the next step.',
-              pscTipMl:
-                  'Exam Tip: $titleMl ($titleEn) — 20 ചോദ്യങ്ങളും ശ്രദ്ധയോടെ ചെയ്തു നോക്കുക!',
-            ),
-          ];
-
-    return KeralaHistoryChapterData(
-      chapter: chapter,
-      titleMl: titleMl,
-      titleEn: titleEn,
-      subtitleMl: base.subtitleMl,
-      coverImageUrl: base.coverImageUrl,
-      scrolls: scrolls,
-      quiz: base.quiz,
-    );
-  }
-
-  static (String, String)? _getDistinctChapterTopic(
-      String category, int chapter) {
-    final list = _category18ChapterTopics[category];
-    if (list == null || chapter < 1 || chapter > list.length) return null;
-    return list[chapter - 1];
-  }
-
-  static const Map<String, List<(String, String)>> _category18ChapterTopics = {
-    '10th Level': [
-      ('കേരള ചരിത്രം: പ്രാചീന കാലം & മഹാശിലായുഗം', 'Kerala History: Ancient & Megalithic'),
-      ('കേരള നവോത്ഥാന പ്രസ്ഥാനങ്ങൾ', 'Kerala Renaissance Movements'),
-      ('ഇന്ത്യൻ സ്വാതന്ത്ര്യ സമരം (1857–1947)', 'Indian Freedom Struggle'),
-      ('ഇന്ത്യൻ ഭരണഘടന: ആമുഖവും പൗരത്വവും', 'Constitution: Preamble & Citizenship'),
-      ('മൗലികാവകാശങ്ങളും കടമകളും', 'Fundamental Rights & Duties'),
-      ('കേരള ഭൂമിശാസ്ത്രം: നദികളും പർവ്വതങ്ങളും', 'Kerala Rivers & Mountains'),
-      ('ഇന്ത്യൻ ഭൂമിശാസ്ത്രം: മൺസൂണും കൃഷിയും', 'Indian Monsoon & Agriculture'),
-      ('ഇന്ത്യൻ സമ്പദ്‌വ്യവസ്ഥ & പഞ്ചവത്സര പദ്ധതികൾ', 'Indian Economy & Five-Year Plans'),
-      ('ഭൗതികശാസ്ത്രം: ബലം, ചലനം & പ്രകാശം', 'Physics: Force, Motion & Light'),
-      ('രസതന്ത്രം: ആസിഡുകൾ, ആൽക്കലികൾ & ലോഹങ്ങൾ', 'Chemistry: Acids, Bases & Metals'),
-      ('ജീവശാസ്ത്രം: മനുഷ്യശരീരവും രോഗങ്ങളും', 'Biology: Human Body & Diseases'),
-      ('വൈറ്റമിനുകളും പോഷകാഹാരവും', 'Vitamins & Nutrition'),
-      ('ഐടി & സൈബർ നിയമങ്ങൾ', 'IT & Cyber Laws'),
-      ('ലളിതഗണിതം: ശതമാനം, ലാഭം & നഷ്ടം', 'Maths: Percentage, Profit & Loss'),
-      ('സമയവും ദൂരവും & ട്രെയിൻ കണക്കുകൾ', 'Time, Distance & Trains'),
-      ('ഇംഗ്ലീഷ് വ്യാകരണം: Tenses & Prepositions', 'English: Tenses & Prepositions'),
-      ('മലയാളം: സന്ധി, സമാസം & പദശുദ്ധി', 'Malayalam: Sandhi, Samasam & Usage'),
-      ('10th പ്രിലിംസ് & മെയിൻസ് ആനുകാലികം', '10th Prelims & Mains Current Affairs'),
-    ],
-    'LDC Mains': [
-      ('LDC: കേരള ചരിത്രവും തിരുവിതാംകൂർ-കൊച്ചി-മലബാർ', 'LDC: Travancore, Cochin & Malabar'),
-      ('LDC: കേരള നവോത്ഥാന നായകരും കൃതികളും', 'LDC: Renaissance Leaders & Works'),
-      ('LDC: ഇന്ത്യൻ ദേശീയ പ്രസ്ഥാനം & ഗാന്ധിയൻ യുഗം', 'LDC: National Movement & Gandhian Era'),
-      ('LDC: ഭരണഘടനാ ഭേദഗതികളും ഷെഡ്യൂളുകളും', 'LDC: Constitutional Amendments & Schedules'),
-      ('LDC: പഞ്ചായത്തീരാജ് & തദ്ദേശ സ്വയംഭരണം', 'LDC: Panchayati Raj & Local Self Govt'),
-      ('LDC: കേരള നദികൾ, കായലുകൾ & അണക്കെട്ടുകൾ', 'LDC: Kerala Rivers, Lakes & Dams'),
-      ('LDC: ഇന്ത്യയിലെ ദേശീയോദ്യാനങ്ങളും ബയോസ്ഫിയറും', 'LDC: National Parks & Biosphere Reserves'),
-      ('LDC: ധനകാര്യ കമ്മീഷൻ, RBI & ജിഎസ്ടി', 'LDC: Finance Commission, RBI & GST'),
-      ('LDC: ഭൗതികശാസ്ത്ര നിയമങ്ങളും യൂണിറ്റുകളും', 'LDC: Physics Laws & SI Units'),
-      ('LDC: രസതന്ത്രം: മൂലകങ്ങളും സംയുക്തങ്ങളും', 'LDC: Elements, Alloys & Compounds'),
-      ('LDC: ജീവശാസ്ത്രം: രക്തം, ഹോർമോണുകൾ & രോഗങ്ങൾ', 'LDC: Blood, Hormones & Diseases'),
-      ('LDC: കമ്പ്യൂട്ടർ & ഇ-ഗവേണൻസ്', 'LDC: Computer & E-Governance'),
-      ('LDC: ഗണിതം: പലിശ, അനുപാതം & ശരാശരി', 'LDC: Interest, Ratio & Average'),
-      ('LDC: മെന്റൽ എബിലിറ്റി & കോഡിംഗ്', 'LDC: Mental Ability & Coding'),
-      ('LDC: ഇംഗ്ലീഷ്: Question Tags, Active/Passive', 'LDC: English Grammar & Usage'),
-      ('LDC: ഇംഗ്ലീഷ് വൊക്കാബുലറി: Idioms & Synonyms', 'LDC: Idioms, Phrases & Synonyms'),
-      ('LDC: മലയാളം വ്യാകരണവും വിവർത്തനവും', 'LDC: Malayalam Grammar & Translation'),
-      ('LDC: റാങ്ക് മേക്കർ ആനുകാലിക വിവരങ്ങൾ', 'LDC Rank-Maker Current Affairs'),
-    ],
-    '7th Level': [
-      ('കേരള രൂപീകരണം & 14 ജില്ലകൾ', 'Kerala Formation & 14 Districts'),
-      ('സംസ്ഥാന ചിഹ്നങ്ങൾ & പ്രതീകങ്ങൾ', 'Kerala State Symbols'),
-      ('കേരളത്തിലെ 44 നദികൾ', '44 Rivers of Kerala'),
-      ('കേരളത്തിലെ കായലുകളും തടാകങ്ങളും', 'Backwaters & Lakes of Kerala'),
-      (
-        'ദേശീയോദ്യാനങ്ങളും വന്യജീവി സങ്കേതങ്ങളും',
-        'National Parks & Sanctuaries'
-      ),
-      ('കേരളത്തിലെ പ്രധാന അണക്കെട്ടുകൾ', 'Major Dams in Kerala'),
-      ('ശ്രീനാരായണ ഗുരു & നവോത്ഥാനം', 'Sree Narayana Guru & Renaissance'),
-      ('അയ്യങ്കാളി & ചട്ടമ്പി സ്വാമികൾ', 'Ayyankali & Chattampi Swamikal'),
-      ('വൈക്കം & ഗുരുവായൂർ സത്യാഗ്രഹം', 'Vaikom & Guruvayur Satyagraha'),
-      ('ഇന്ത്യ: സംസ്ഥാനങ്ങളും തലസ്ഥാനങ്ങളും', 'Indian States & Capitals'),
-      ('ഇന്ത്യൻ ഭരണഘടന അടിസ്ഥാനം', 'Indian Constitution Basics'),
-      ('സൗരയൂഥവും ഭൂമിയും', 'Solar System & Earth'),
-      ('മനുഷ്യശരീരവും അവയവങ്ങളും', 'Human Body & Organs'),
-      ('വൈറ്റമിനുകളും അപര്യാപ്തതാ രോഗങ്ങളും', 'Vitamins & Deficiency Diseases'),
-      ('പ്രകാശം, ശബ്ദം & ഊർജ്ജം', 'Light, Sound & Energy'),
-      ('ലളിതഗണിതം: ശതമാനവും ശരാശരിയും', 'Simple Maths: % & Average'),
-      ('കേരളത്തിലെ ആദ്യ വനിതകൾ & പ്രമുഖർ', 'Firsts in Kerala'),
-      ('LGS ആനുകാലിക വിവരങ്ങൾ', 'LGS Current Affairs Capsule'),
-    ],
-    'Plus Two (+2)': [
-      ('മൗലികാവകാശങ്ങൾ (Part III)', 'Fundamental Rights (Art 12–35)'),
-      (
-        'കേരളത്തിലെ ദേശീയോദ്യാനങ്ങൾ & വനങ്ങൾ',
-        'Kerala National Parks & Forests'
-      ),
-      ('നിർദ്ദേശക തത്വങ്ങളും കടമകളും', 'DPSP & Fundamental Duties'),
-      ('രാഷ്ട്രപതി, പ്രധാനമന്ത്രി & പാർലമെന്റ്', 'President, PM & Parliament'),
-      ('കേരള പോലീസ് & യൂണിഫോം സേനകൾ', 'Kerala Police & Uniformed Forces'),
-      ('എക്സൈസ് & അബ്കാരി അടിസ്ഥാന വിവരങ്ങൾ', 'Excise & Abkari Basics'),
-      ('വനം, പരിസ്ഥിതി & ആവാസവ്യവസ്ഥ', 'Forest, Ecology & Biodiversity'),
-      ('തീപിടുത്ത സുരക്ഷ & പ്രഥമശുശ്രൂഷ', 'Fire Safety & First Aid'),
-      ('കേരള നവോത്ഥാന നായകർ', 'Kerala Renaissance Leaders'),
-      ('ഇന്ത്യൻ സ്വാതന്ത്ര്യ സമരം (1857–1947)', 'Indian Freedom Struggle'),
-      (
-        'ഇന്ത്യൻ ഭൂമിശാസ്ത്രം: നദികളും പർവ്വതങ്ങളും',
-        'Indian Rivers & Mountains'
-      ),
-      ('ഭൗതികശാസ്ത്രം: ബലം, ചലനം & പ്രകാശം', 'Physics: Force, Motion & Light'),
-      ('രസതന്ത്രം: ആസിഡുകൾ & ലോഹങ്ങൾ', 'Chemistry: Acids & Metals'),
-      ('ജീവശാസ്ത്രം: രക്തചംക്രമണവും രോഗങ്ങളും', 'Biology: Blood & Diseases'),
-      ('കണക്ക്: സമയം, ദൂരം & അനുപാതം', 'Maths: Time, Distance & Ratio'),
-      ('മെന്റൽ എബിലിറ്റി & കോഡിംഗ്', 'Mental Ability & Coding'),
-      ('ജനറൽ ഇംഗ്ലീഷ്: ടെൻസും പ്രീപോസിഷനും', 'English: Tense & Prepositions'),
-      ('+2 ആനുകാലികം & കായികം', '+2 Current Affairs & Sports'),
-    ],
-    'Degree Level': [
-      ('ഭരണഘടന: ആമുഖവും ഷെഡ്യൂളുകളും', 'Preamble & Schedules'),
-      ('മൗലികാവകാശങ്ങൾ & റിട്ടുകൾ', 'Fundamental Rights & Writs'),
-      (
-        'കേന്ദ്ര-സംസ്ഥാന ബന്ധങ്ങളും ഭേദഗതികളും',
-        'Union-State Relations & Amendments'
-      ),
-      ('സുപ്രീം കോടതി & ഹൈക്കോടതി', 'Supreme Court & High Court'),
-      ('പഞ്ചായത്തീരാജ് & നഗരപാലിക (73/74)', 'Panchayati Raj & Municipalities'),
-      ('ഇന്ത്യൻ സമ്പദ്‌വ്യവസ്ഥ & നിതി ആയോഗ്', 'Indian Economy & NITI Aayog'),
-      ('ബജറ്റ്, GST & ബാങ്കിംഗ് നയങ്ങൾ', 'Budget, GST & Monetary Policy'),
-      ('ആധുനിക ഇന്ത്യൻ ചരിത്രം: ഗാന്ധിയൻ യുഗം', 'Modern India: Gandhian Era'),
-      (
-        'കേരള ചരിത്രം: പ്രക്ഷോഭങ്ങളും പരിഷ്കാരങ്ങളും',
-        'Kerala History & Reforms'
-      ),
-      ('ലോക ഭൂമിശാസ്ത്രവും കാലാവസ്ഥയും', 'World Geography & Climate'),
-      (
-        'പരിസ്ഥിതി നിയമങ്ങളും കാലാവസ്ഥാ വ്യതിയാനവും',
-        'Environment Acts & Climate'
-      ),
-      ('ബഹിരാകാശ ഗവേഷണം (ISRO & DRDO)', 'Space Tech: ISRO & DRDO'),
-      ('കമ്പ്യൂട്ടർ, സൈബർ നിയമം & IT', 'IT, Cyber Law & E-Governance'),
-      ('ജീവശാസ്ത്രവും ജനിതകശാസ്ത്രവും', 'Biology & Genetics'),
-      ('സെക്രട്ടേറിയറ്റ് & ഭരണസംവിധാനം', 'Secretariat & Public Admin'),
-      ('ഇന്ത്യൻ പീനൽ കോഡ് & BNS/BNSS', 'BNS, BNSS & Legal Basics'),
-      ('ഡിഗ്രി മെയിൻസ് ഇംഗ്ലീഷ് & റീസണിംഗ്', 'Degree English & Reasoning'),
-      ('ദേശീയ-അന്തർദേശീയ ആനുകാലികം', 'National & Global Current Affairs'),
-    ],
-    'Teaching': [
-      ('പിയാഷെയുടെ വൈജ്ഞാനിക വികാസ ഘട്ടങ്ങൾ', 'Piaget Cognitive Development'),
-      ('വൈഗോട്സ്കി (ZPD) & സ്കാഫോൾഡിംഗ്', 'Vygotsky ZPD & Scaffolding'),
-      ('ലോറൻസ് കോൾബർഗ്: ധാർമ്മിക വികാസം', 'Kohlberg Moral Development'),
-      ('ബ്ലൂംസ് ടാക്സോണമി & പഠനലക്ഷ്യങ്ങൾ', 'Bloom\'s Taxonomy & Objectives'),
-      (
-        'പാവ്‌ലോവ് & സ്കിന്നർ: ബിഹേവിയറിസം',
-        'Pavlov & Skinner Learning Theories'
-      ),
-      ('ഹോവാർഡ് ഗാർഡ്നർ: ബഹുമുഖ ബുദ്ധി', 'Gardner Multiple Intelligences'),
-      ('എറിക് എറിക്സൺ: മനോ-സാമൂഹിക വികാസം', 'Erikson Psychosocial Stages'),
-      ('വിദ്യാഭ്യാസ അവകാശ നിയമം (RTE 2009)', 'RTE Act 2009 & Child Rights'),
-      ('NCF 2005 & NEP 2020 പ്രധാന നിർദ്ദേശങ്ങൾ', 'NCF 2005 & NEP 2020'),
-      ('ഉൾച്ചേർക്കൽ വിദ്യാഭ്യാസം (Inclusive Ed)', 'Inclusive Education & CWSN'),
-      ('മൂല്യനിർണ്ണയം: CCE & Diagnostic Testing', 'Evaluation: CCE & Testing'),
-      ('പ്രോജക്ട് & ഡിസ്കവറി രീതികൾ', 'Project & Discovery Methods'),
-      ('ഭാഷാ പഠന സിദ്ധാന്തങ്ങൾ (Chomsky)', 'Language Acquisition (Chomsky)'),
-      ('മലയാള വ്യാകരണവും അധ്യാപനവും', 'Malayalam Grammar & Pedagogy'),
-      ('ഇംഗ്ലീഷ് ഫൊണറ്റിക്സും പെഡഗോഗിയും', 'English Phonetics & Pedagogy'),
-      ('ഗണിത-ശാസ്ത്ര അധ്യാപന രീതികൾ', 'Maths & Science Methodology'),
-      ('ക്ലാസ് റൂം മാനേജ്മെന്റും ICT-യും', 'Classroom Management & ICT'),
-      ('KTET / HSA മാതൃകാ ചോദ്യോത്തരങ്ങൾ', 'KTET / HSA PYQ Sprint'),
-    ],
-    'High Court': [
-      ('ഹൈക്കോടതിയും 5 റിട്ടുകളും (Art 226)', 'High Court & 5 Writs (Art 226)'),
-      (
-        'സുപ്രീം കോടതിയും ജുഡീഷ്യൽ റിവ്യൂവും',
-        'Supreme Court & Judicial Review'
-      ),
-      ('മൗലികാവകാശങ്ങളും ഭരണഘടനാ ചികിത്സകളും', 'Fundamental Rights & Remedies'),
-      ('പ്രധാന ലീഗൽ മാക്സിമുകൾ (Legal Maxims)', 'Important Legal Maxims'),
-      ('ഭരണഘടനാ ഭേദഗതികൾ (42, 44, 73, 86)', 'Key Constitutional Amendments'),
-      ('ഇന്ത്യൻ പാർലമെന്റും നിയമനിർമ്മാണവും', 'Parliament & Law Making'),
-      ('പ്രസിഡന്റ്, ഗവർണർ & ഓർഡിനൻസ്', 'President, Governor & Ordinance'),
-      ('അറ്റോർണി ജനറൽ & അഡ്വക്കേറ്റ് ജനറൽ', 'Attorney & Advocate General'),
-      ('കേരള ഹൈക്കോടതി ചരിത്രവും വിധികളും', 'Kerala High Court Landmarks'),
-      ('ഇംഗ്ലീഷ്: Idioms & Phrases', 'English: Idioms & Phrases'),
-      ('ഇംഗ്ലീഷ്: One-Word Substitutions', 'English: One-Word Substitutions'),
-      ('ഇംഗ്ലീഷ്: Error Spotting & Voice', 'English: Error Spotting & Voice'),
-      ('കമ്പ്യൂട്ടർ & ഓഫീസ് ഓട്ടോമേഷൻ', 'Computer & Office Automation'),
-      ('ഇന്ത്യൻ സമ്പദ്‌വ്യവസ്ഥ & ബാങ്കിംഗ്', 'Indian Economy & Banking'),
-      ('കേരള നവോത്ഥാനവും സ്വാതന്ത്ര്യ സമരവും', 'Kerala Renaissance & Freedom'),
-      ('റീസണിംഗ്: സിലോജിസം & പസിലുകൾ', 'Reasoning: Syllogism & Puzzles'),
-      ('അരിത്‌മെറ്റിക്: ലാഭനഷ്ടം & പലിശ', 'Arithmetic: Profit, Loss & SI/CI'),
-      ('ഹൈക്കോടതി ആനുകാലികം & വിധികൾ', 'Current Affairs & Verdicts'),
-    ],
-    'Kerala Bank': [
-      ('കേരള സഹകരണ നിയമം 1969 അടിസ്ഥാനം', 'Kerala Co-op Societies Act 1969'),
-      ('കേരള ബാങ്ക് രൂപീകരണവും ഘടനയും', 'Kerala Bank Formation & Structure'),
-      ('സഹകരണ തത്വങ്ങൾ (ICA 1995)', 'Co-operative Principles (ICA)'),
-      ('സഹകരണ സംഘങ്ങളുടെ രജിസ്ട്രേഷൻ & ബൈലോ', 'Registration & Bye-laws'),
-      ('റിസർവ് ബാങ്ക് (RBI) & മോണിറ്ററി പോളിസി', 'RBI & Monetary Policy'),
-      ('NABARD, NCDC & അപെക്സ് ബാങ്കുകൾ', 'NABARD, NCDC & Apex Banks'),
-      (
-        'Negotiable Instruments Act (Cheque/DD)',
-        'NI Act: Cheque, Draft & Endorsement'
-      ),
-      ('ബാങ്കിംഗ്: KYC, AML, NEFT & RTGS', 'Banking: KYC, NEFT, RTGS & UPI'),
-      ('അക്കൗണ്ടൻസി: ജേണൽ & ലെഡ്ജർ', 'Accountancy: Journal & Ledger'),
-      ('ട്രയൽ ബാലൻസും ബാലൻസ് ഷീറ്റും', 'Trial Balance & Balance Sheet'),
-      ('ഓഡിറ്റിംഗും സഹകരണ ഓഡിറ്റും', 'Auditing & Co-op Audit'),
-      ('ബേസൽ മാനദണ്ഡങ്ങളും NPA-യും', 'Basel Norms & NPA Management'),
-      ('കേരളത്തിലെ സഹകരണ പ്രസ്ഥാന ചരിത്രം', 'History of Co-op in Kerala'),
-      (
-        'ക്വാണ്ടിറ്റേറ്റീവ് ആപ്റ്റിറ്റ്യൂഡ്: % & അനുപാതം',
-        'Quant: Percentage & Ratio'
-      ),
-      ('പലിശ കണക്കുകൾ (SI & CI)', 'Simple & Compound Interest'),
-      ('ബാങ്കിംഗ് ഇംഗ്ലീഷ് & വൊക്കാബുലറി', 'Banking English & Vocabulary'),
-      ('കമ്പ്യൂട്ടർ & Core Banking (CBS)', 'Computer & CBS Basics'),
-      (
-        'കേരള ബാങ്ക് PYQ & സാമ്പത്തിക ആനുകാലികം',
-        'Banking Current Affairs & PYQ'
-      ),
-    ],
-    'Devaswom': [
-      ('കേരളത്തിലെ 5 ദേവസ്വം ബോർഡുകൾ', '5 Devaswom Boards of Kerala'),
-      (
-        'തിരുവിതാംകൂർ-കൊച്ചി ദേവസ്വം ആക്ട് 1950',
-        'Travancore-Cochin Devaswom Act'
-      ),
-      ('ഗുരുവായൂർ & കൂടൽമാണിക്യം ദേവസ്വം', 'Guruvayur & Koodalmanikyam'),
-      (
-        'കേരളത്തിലെ പ്രധാന ക്ഷേത്രങ്ങളും വാസ്തുവിദ്യയും',
-        'Kerala Temple Architecture'
-      ),
-      ('ക്ഷേത്രകലകൾ: കഥകളി & കൂടിയാട്ടം', 'Kathakali & Koodiyattam'),
-      ('തുള്ളൽ, മോഹിനിയാട്ടം & തെയ്യം', 'Thullal, Mohiniyattam & Theyyam'),
-      ('വാദ്യകലകളും ഉത്സവങ്ങളും (തൃശൂർ പൂരം)', 'Temple Percussion & Festivals'),
-      (
-        'ക്ഷേത്രപ്രവേശന വിളംബരവും സത്യാഗ്രഹങ്ങളും',
-        'Temple Entry & Satyagrahas'
-      ),
-      ('കേരള നവോത്ഥാന നായകർ', 'Kerala Renaissance Leaders'),
-      ('കേരളത്തിലെ നദികളും ജില്ലകളും', 'Rivers & Districts of Kerala'),
-      (
-        'ഇന്ത്യൻ ഭരണഘടനയും മൗലികാവകാശങ്ങളും',
-        'Constitution & Fundamental Rights'
-      ),
-      ('കേരള സാഹിത്യവും പുരസ്കാരങ്ങളും', 'Malayalam Literature & Awards'),
-      ('ലളിതഗണിതം: ഭിന്നസംഖ്യകളും ശതമാനവും', 'Simple Maths: Fractions & %'),
-      ('ശരാശരി, പ്രായം & അനുപാത കണക്കുകൾ', 'Average, Age & Ratio'),
-      ('ഇംഗ്ലീഷ് വ്യാകരണം & പദസമ്പത്ത്', 'English Grammar & Vocabulary'),
-      ('മലയാളം: സന്ധി, സമാസം & പര്യായം', 'Malayalam Grammar Basics'),
-      ('ജനറൽ സയൻസ് & ആരോഗ്യം', 'General Science & Health'),
-      ('ദേവസ്വം LDC / OA മാതൃകാ ചോദ്യങ്ങൾ', 'Devaswom PYQ Practice'),
-    ],
-    'Driver': [
-      ('മോട്ടോർ വാഹന നിയമം 1988 & 2019', 'Motor Vehicles Act 1988 & 2019'),
-      (
-        'നിർബന്ധിത ട്രാഫിക് ചിഹ്നങ്ങൾ (Mandatory)',
-        'Mandatory Traffic Signs (Circle)'
-      ),
-      (
-        'മുന്നറിയിപ്പ് ചിഹ്നങ്ങൾ (Cautionary)',
-        'Cautionary Traffic Signs (Triangle)'
-      ),
-      ('വിവരദായക ചിഹ്നങ്ങൾ (Informatory)', 'Informatory Signs (Rectangle)'),
-      (
-        'ട്രാഫിക് ലൈറ്റുകളും ഹാൻഡ് സിഗ്നലുകളും',
-        'Traffic Lights & Hand Signals'
-      ),
-      ('ഡ്രൈവിംഗ് ലൈസൻസ് & പെർമിറ്റ് നിയമങ്ങൾ', 'License, RC & Permit Rules'),
-      ('റോഡ് സുരക്ഷയും സ്പീഡ് ലിമിറ്റുകളും', 'Road Safety & Speed Limits'),
-      ('അപകട സാഹചര്യങ്ങളിലെ പ്രഥമശുശ്രൂഷ', 'First Aid in Road Accidents'),
-      (
-        'എൻജിൻ: 4-സ്ട്രോക്ക് പെട്രോൾ & ഡീസൽ',
-        '4-Stroke Petrol & Diesel Engines'
-      ),
-      ('കൂളിംഗ് & ലൂബ്രിക്കേഷൻ സിസ്റ്റം', 'Cooling & Lubrication Systems'),
-      ('ക്ലച്ച്, ഗിയർബോക്സ് & ഡിഫറൻഷ്യൽ', 'Clutch, Gearbox & Differential'),
-      (
-        'ബ്രേക്ക് സിസ്റ്റം (Hydraulic, Air & ABS)',
-        'Brakes: Hydraulic, Air & ABS'
-      ),
-      (
-        'ബാറ്ററി, അൾട്ടർനേറ്റർ & ഇലക്ട്രിക്കൽസ്',
-        'Battery & Vehicle Electricals'
-      ),
-      ('ടയർ, സസ്പെൻഷൻ & സ്റ്റിയറിംഗ്', 'Tyres, Suspension & Steering'),
-      ('ഇന്ധനക്ഷമതയും വാഹന പരിപാലനവും', 'Fuel Efficiency & Maintenance'),
-      ('കേരളത്തിലെ ദേശീയപാതകളും ജില്ലകളും', 'Kerala Highways & Districts'),
-      ('അടിസ്ഥാന ഗതാഗത GK & പിഴകൾ', 'Traffic Penalties & Basic GK'),
-      ('ഡ്രൈവർ PSC മുൻവർഷ ചോദ്യങ്ങൾ', 'Driver PSC PYQ Sprint'),
-    ],
-    'SSC & RRB': [
-      ('ഇന്ത്യൻ റെയിൽവേ സോണുകളും ചരിത്രവും', 'Indian Railway Zones & History'),
-      ('വേഗത, ദൂരം & ട്രെയിൻ കണക്കുകൾ', 'Speed, Distance & Train Maths'),
-      ('ശതമാനവും ലാഭ-നഷ്ടവും (Percentage/Profit)', 'Percentage, Profit & Loss'),
-      (
-        'അനുപാതവും മിശ്രിതങ്ങളും (Ratio & Mixture)',
-        'Ratio, Proportion & Mixture'
-      ),
-      ('സമയവും പ്രവൃത്തിയും (Time & Work)', 'Time & Work Shortcuts'),
-      ('സാധാരണ & കൂട്ടുപലിശ (SI & CI)', 'Simple & Compound Interest'),
-      ('നമ്പർ സീരീസും കോഡിംഗ്-ഡീകോഡിംഗും', 'Number Series & Coding'),
-      ('സിലോജിസം, വെൻ ഡയഗ്രം & അനലോഗി', 'Syllogism, Venn & Analogy'),
-      ('ബ്ലഡ് റിലേഷൻസ് & ദിശാബോധം', 'Blood Relations & Direction'),
-      ('ഭൗതികശാസ്ത്രം: യൂണിറ്റുകൾ & ചലനം', 'Physics: SI Units & Motion'),
-      ('രസതന്ത്രം: പീരിയോഡിക് ടേബിൾ & ആസിഡ്', 'Chemistry: Periodic Table'),
-      ('ജീവശാസ്ത്രം: കോശം & മനുഷ്യശരീരം', 'Biology: Cell & Human Body'),
-      (
-        'ഇന്ത്യൻ ചരിത്രം: സിന്ധു മുതൽ സ്വാതന്ത്ര്യം വരെ',
-        'Indian History Capsule'
-      ),
-      ('ഇന്ത്യൻ ഭൂമിശാസ്ത്രവും നദികളും', 'Indian Geography & Rivers'),
-      ('ഇന്ത്യൻ ഭരണഘടനയും പാർലമെന്റും', 'Indian Polity & Parliament'),
-      ('ഇംഗ്ലീഷ്: Synonyms, Antonyms & Idioms', 'English Vocab & Idioms'),
-      ('ഇംഗ്ലീഷ്: Grammar & Comprehension', 'English Grammar & Reading'),
-      ('SSC & RRB CBT ആനുകാലികം', 'SSC & RRB Current Affairs'),
-    ],
-    'Foundation': [
-      ('SCERT: സൗരയൂഥവും ഭൂമിയും', 'SCERT: Solar System & Earth'),
-      ('SCERT: ഇന്ത്യൻ സംസ്ഥാനങ്ങളും നദികളും', 'SCERT: Indian States & Rivers'),
-      ('SCERT: കേരളത്തിന്റെ അടിസ്ഥാന വിവരങ്ങൾ', 'SCERT: Kerala Basic Facts'),
-      ('SCERT: സസ്യലോകവും പ്രകാശസംശ്ലേഷണവും', 'SCERT: Plants & Photosynthesis'),
-      ('SCERT: മനുഷ്യശരീരവും പോഷകങ്ങളും', 'SCERT: Human Body & Nutrition'),
-      ('SCERT: ദ്രവ്യവും ഊർജ്ജവും', 'SCERT: Matter & Energy'),
-      ('SCERT: ഇന്ത്യൻ സ്വാതന്ത്ര്യ സമര കഥ', 'SCERT: Freedom Struggle Story'),
-      ('SCERT: ഭരണഘടനയുടെ അടിസ്ഥാന പാഠങ്ങൾ', 'SCERT: Constitution Basics'),
-      ('English: Parts of Speech', 'English: Parts of Speech'),
-      ('English: Tenses Made Easy', 'English: Tenses Made Easy'),
-      ('English: Articles & Prepositions', 'English: Articles & Prepositions'),
-      ('English: Active & Passive Voice', 'English: Active & Passive Voice'),
-      ('Maths: സംഖ്യകളും ഭിന്നസംഖ്യകളും', 'Maths: Numbers & Fractions'),
-      ('Maths: LCM, HCF & ദശാംശം', 'Maths: LCM, HCF & Decimals'),
-      ('Maths: ശതമാനം & ശരാശരി', 'Maths: Percentage & Average'),
-      ('Maths: അനുപാതം & പ്രായം', 'Maths: Ratio & Age Problems'),
-      ('Reasoning: ശ്രേണികളും പാറ്റേണുകളും', 'Reasoning: Series & Patterns'),
-      ('SCERT ഫൗണ്ടേഷൻ റിവിഷൻ ക്വിസ്', 'Foundation Revision Quiz'),
-    ],
-  };
+  }) =>
+      getChapterForDayAndCategory(day: 1, category: category, chapter: chapter);
 
   static final Map<String, List<KeralaHistoryChapterData>> _categoryDay1Pools =
       {
@@ -1199,74 +814,8 @@ class PscCategoryDay1Syllabi {
   };
 
   /// 📋 Complete 90-Day Syllabus Plan per Category (6 Phases × 15 Days = 90 Days)
-  static List<String> get90DayPlanForCategory(String category) {
-    switch (category) {
-      case 'Teaching':
-        return const [
-          'Days 1–15: Child Development & Pedagogy (Piaget, Vygotsky, Kohlberg)',
-          'Days 16–30: Educational Psychology & Inclusive Education',
-          'Days 31–45: Subject Core Mastery (SCERT & Higher Concepts)',
-          'Days 46–60: Teaching Methodology & Evaluation (CCE, Bloom\'s)',
-          'Days 61–75: Language Proficiency (Malayalam / English Grammar)',
-          'Days 76–90: KTET / LPSA / HSA Full-Length PYQ & Mock Sprints',
-        ];
-      case 'Driver':
-        return const [
-          'Days 1–15: Motor Vehicles Act 1988 & 2019 Amendment Rules',
-          'Days 16–30: Mandatory, Cautionary & Informatory Traffic Signs',
-          'Days 31–45: Automobile Engine, Brakes, Clutch & Maintenance',
-          'Days 46–60: Road Safety, First Aid & Emergency Response',
-          'Days 61–75: Kerala Geography, Highways & Basic GK',
-          'Days 76–90: Police / Forest / Fireman Driver PYQ Drills',
-        ];
-      case 'SSC & RRB':
-        return const [
-          'Days 1–15: Quantitative Aptitude (Percentage, Ratio, Profit/Loss)',
-          'Days 16–30: Arithmetic Speed (Time & Work, Speed-Distance, SI/CI)',
-          'Days 31–45: General Intelligence & Reasoning (Series, Coding, Analogy)',
-          'Days 46–60: NCERT General Science (Physics, Chemistry, Biology)',
-          'Days 61–75: Indian Polity, History, Railways & Static GK',
-          'Days 76–90: SSC CGL/CHSL/GD & RRB NTPC/ALP CBT Mock Sprints',
-        ];
-      case 'Kerala Bank':
-        return const [
-          'Days 1–15: Kerala Co-operative Societies Act 1969 & Rules',
-          'Days 16–30: Banking Fundamentals, RBI, NABARD & Negotiable Instruments',
-          'Days 31–45: Accountancy, Auditing & Co-operative Principles',
-          'Days 46–60: Quantitative Aptitude & Data Interpretation',
-          'Days 61–75: General English, IT & Kerala Current Affairs',
-          'Days 76–90: Kerala Bank & CSEB Previous Year Rank-Maker Tests',
-        ];
-      case 'Devaswom':
-        return const [
-          'Days 1–15: Kerala Devaswom Boards & Temple Architecture',
-          'Days 16–30: Kerala Classical Arts, Literature & Cultural Heritage',
-          'Days 31–45: Kerala History & Renaissance Leaders',
-          'Days 46–60: Indian Constitution & General Science',
-          'Days 61–75: Simple Arithmetic, English & Malayalam Grammar',
-          'Days 76–90: Devaswom LDC / OA / Room Boy PYQ Marathon',
-        ];
-      case 'Degree Level':
-      case 'High Court':
-        return const [
-          'Days 1–15: Indian Constitution (Preamble, Rights, DPSP, Judiciary)',
-          'Days 16–30: Modern Indian History & Kerala Renaissance',
-          'Days 31–45: Indian Economy, Planning, Budget & Geography',
-          'Days 46–60: Science, Technology, Environment & Cyber/IT',
-          'Days 61–75: Degree Level English, Mental Ability & Legal/Admin GK',
-          'Days 76–90: Secretariat / SI / High Court Mains Rank-Maker PYQs',
-        ];
-      default:
-        return const [
-          'Days 1–15: Kerala History & Renaissance Leaders',
-          'Days 16–30: Indian Freedom Struggle & Constitution Basics',
-          'Days 31–45: Kerala & Indian Geography (Rivers, Parks, Peaks)',
-          'Days 46–60: General Science (Human Body, Physics, Chemistry)',
-          'Days 61–75: PSC Simple Arithmetic, Mental Ability & English',
-          'Days 76–90: Current Affairs, SCERT Capsule & Full OMR Mocks',
-        ];
-    }
-  }
+  static List<String> get90DayPlanForCategory(String category) =>
+      PscStudyPlan.planSummary(category);
 
   /// 🎯 Expands each chapter's quiz to 20 high-yield bilingual MCQs
   /// combining chapter core questions + category-relevant & PYQ bank questions.

@@ -289,8 +289,7 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
                       currentDay: currentDay);
                   if (!_hasTriggeredColdLaunchAppOpen) {
                     _hasTriggeredColdLaunchAppOpen = true;
-                    final eulaOk =
-                        prefs.getBool('eula_accepted_$uid') ?? false;
+                    final eulaOk = prefs.getBool('eula_accepted_$uid') ?? false;
                     if (eulaOk) {
                       Future.delayed(const Duration(milliseconds: 1800), () {
                         if (mounted && _appStateNotifier.loggedIn) {

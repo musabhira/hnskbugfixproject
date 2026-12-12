@@ -34,6 +34,13 @@ class KeralaHistoryQuizQ {
   final String explanationMl;
   final String? imageUrl;
 
+  /// Question-bank subject key (e.g. `kh`, `pol`, `math`); null for legacy
+  /// hand-written questions. See `PscStudyPlan`.
+  final String? subject;
+
+  /// Optional topic tag inside [subject] (e.g. `np`, `vitamins`).
+  final String? tag;
+
   const KeralaHistoryQuizQ({
     required this.questionMl,
     required this.questionEn,
@@ -41,6 +48,8 @@ class KeralaHistoryQuizQ {
     required this.correctIndex,
     required this.explanationMl,
     this.imageUrl,
+    this.subject,
+    this.tag,
   });
 }
 
@@ -53,6 +62,13 @@ class KeralaHistoryChapterData {
   final List<KeralaHistoryScroll> scrolls;
   final List<KeralaHistoryQuizQ> quiz;
 
+  /// Question-bank subject this chapter draws its MCQs from (null = legacy
+  /// static chapter, served from [quiz]).
+  final String? subject;
+
+  /// Preferred question tags inside [subject].
+  final List<String> tags;
+
   const KeralaHistoryChapterData({
     required this.chapter,
     required this.titleMl,
@@ -61,6 +77,8 @@ class KeralaHistoryChapterData {
     this.coverImageUrl,
     required this.scrolls,
     required this.quiz,
+    this.subject,
+    this.tags = const [],
   });
 }
 

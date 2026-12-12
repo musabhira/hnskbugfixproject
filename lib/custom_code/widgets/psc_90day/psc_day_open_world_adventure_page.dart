@@ -4226,10 +4226,12 @@ class _PscDayOpenWorldAdventurePageState
       );
     }
     if (widget.day <= 90) {
-      if (s <= 18) {
+      // Steps 4–17: exam-specific plan chapters (title, subject & MCQs all
+      // come from the same PscStudyPlan topic).
+      if (s <= 17) {
         final ch = PscDay1KeralaHistoryData.getChapterForDay(widget.day, s);
         return _StepInfo(
-          s == 4 ? 'GK: ${ch.titleMl}' : ch.titleMl,
+          ch.titleMl,
           s == 4 ? '🏛️' : '📜',
           s % 3 == 1
               ? const Color(0xFF10B981)
@@ -4238,10 +4240,18 @@ class _PscDayOpenWorldAdventurePageState
                   : const Color(0xFFFFCE00)),
         );
       }
+      if (s == 18) {
+        return const _StepInfo(
+            'Mistake Vault: തെറ്റിയ ചോദ്യങ്ങൾ', '🧠', Color(0xFFA855F7));
+      }
       if (s == 19) {
         final exam = PocketPscExamCatalog.currentExam;
         return _StepInfo(
             '${exam.levelTag} കോട്ട യുദ്ധം', '⚔️', const Color(0xFFEF4444));
+      }
+      if (s == 21) {
+        return _StepInfo('Day ${widget.day} റിവിഷൻ ലാബ്', '🔁',
+            const Color(0xFF10B981));
       }
       final exam = PocketPscExamCatalog.currentExam;
       return _StepInfo('${exam.title} • Day ${widget.day} OMR Gate', '📝',
