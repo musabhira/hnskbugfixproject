@@ -14,6 +14,7 @@ import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/in_app_notification_service.dart';
 import 'package:pocket_mates_app/flutter_flow/nav/nav.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/whatsapp_group_chat.dart';
+import 'package:pocket_mates_app/custom_code/widgets/notifications/notifications_page.dart';
 import 'package:pocket_mates_app/custom_code/services/contacts_name_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_language_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
@@ -506,6 +507,17 @@ class PushNotificationService {
           _navigateToDirectChat(senderId);
           return;
         }
+        // 🤝 "X sent you a Mate request" -> open the requests inbox directly.
+        if (type == 'mate_request') {
+          _navigateToRequestsInbox();
+          return;
+        }
+        // 🎉 "X accepted your Mate request" -> open the new chat to say Hi.
+        if (type == 'mate_accepted' && senderId.isNotEmpty) {
+          _navigateToDirectChat(senderId,
+              displayName: dataMap['sender_name']?.toString());
+          return;
+        }
         if (type.startsWith('mission') || type.startsWith('marketing_21day')) {
           final ctx = appNavigatorKey.currentContext;
           if (ctx != null) {
@@ -566,25 +578,42 @@ class PushNotificationService {
   }
 
   /// Safe navigation to 1-on-1 personal chat, retrying if context is not yet mounted (e.g., cold start)
-  static void _navigateToDirectChat(String targetUserId, {int retryCount = 0}) {
+  static void _navigateToRequestsInbox({int retryCount = 0}) {
     final context = appNavigatorKey.currentContext;
     if (context != null) {
-      final displayName = ContactsNameService().getDisplayName(
-        userId: targetUserId,
-        fallbackName: 'Poket Mate',
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const NotificationsPage()),
       );
+    } else if (retryCount < 10) {
+      Future.delayed(const Duration(milliseconds: 300), () {
+        _navigateToRequestsInbox(retryCount: retryCount + 1);
+      });
+    }
+  }
+
+  static void _navigateToDirectChat(String targetUserId,
+      {int retryCount = 0, String? displayName}) {
+    final context = appNavigatorKey.currentContext;
+    if (context != null) {
+      final resolvedName = (displayName != null && displayName.trim().isNotEmpty)
+          ? displayName.trim()
+          : ContactsNameService().getDisplayName(
+              userId: targetUserId,
+              fallbackName: 'Poket Mate',
+            );
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => WhatsAppGroupChat(
             groupId: 'p:$targetUserId',
-            groupName: displayName,
+            groupName: resolvedName,
             showBackButton: true,
           ),
         ),
       );
     } else if (retryCount < 10) {
       Future.delayed(const Duration(milliseconds: 300), () {
-        _navigateToDirectChat(targetUserId, retryCount: retryCount + 1);
+        _navigateToDirectChat(targetUserId,
+            retryCount: retryCount + 1, displayName: displayName);
       });
     }
   }

@@ -37,6 +37,9 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
   void initState() {
     super.initState();
     PocketPscExamCatalog.init(userId: widget.userId);
+    // Re-render immediately whenever the active track changes anywhere in the app.
+    PocketLearningTrackService.activeTrackNotifier
+        .addListener(_onActiveTrackChanged);
     _pendingTrack = PocketLearningTrackService.isPsc
         ? PocketLearningTrackService.trackPsc
         : (PocketLearningTrackService.isArabic
@@ -46,6 +49,20 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
                 : (widget.isGermanActive
                     ? PocketLearningTrackService.trackGerman
                     : PocketLearningTrackService.trackEnglish)));
+  }
+
+  void _onActiveTrackChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (!_isExpanded) _pendingTrack = PocketLearningTrackService.currentTrack;
+    });
+  }
+
+  @override
+  void dispose() {
+    PocketLearningTrackService.activeTrackNotifier
+        .removeListener(_onActiveTrackChanged);
+    super.dispose();
   }
 
   @override
@@ -59,6 +76,11 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
   Future<void> _handleSave() async {
     if (_isSwitching) return;
     HapticFeedback.mediumImpact();
+    // Already on this track: just close the picker (no flicker, no PSC sheet re-open).
+    if (_pendingTrack == PocketLearningTrackService.currentTrack) {
+      setState(() => _isExpanded = false);
+      return;
+    }
     setState(() => _isSwitching = true);
 
     try {
@@ -99,7 +121,7 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
     final isPsc = PocketLearningTrackService.isPsc;
     final isAr = PocketLearningTrackService.isArabic;
     final isHi = PocketLearningTrackService.isHindi;
-    final isDe = !isPsc && !isAr && !isHi && widget.isGermanActive;
+    final isDe = PocketLearningTrackService.isGerman;
     final title = isPsc
         ? 'PSC MASTER TRACK'
         : (isAr

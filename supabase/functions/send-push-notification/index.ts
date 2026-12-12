@@ -46,6 +46,69 @@ serve(async (req) => {
         .neq('fcm_token', '')
 
       targets = dedupeTargets(profiles || [])
+    } else if (action === 'mate_event') {
+      // 🤝 Mate request / accepted push. Anti-spam: the caller must be the sender
+      // (verified from the JWT) AND a matching, recent `notifications` row must exist.
+      const event = payload.event === 'accepted' ? 'accepted' : 'request'
+      const senderId = String(payload.sender_id ?? '')
+      const receiverId = String(payload.receiver_id ?? '')
+      const forbid = (msg: string, status = 403) =>
+        new Response(JSON.stringify({ error: msg }), {
+          status,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+
+      if (!UUID_REGEX.test(senderId) || !UUID_REGEX.test(receiverId) || senderId === receiverId) {
+        return forbid('invalid sender/receiver', 400)
+      }
+      const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+      const { data: caller } = await supabase.auth.getUser(jwt)
+      if (!caller?.user || caller.user.id !== senderId) {
+        return forbid('caller is not the sender')
+      }
+
+      const notifType = event === 'accepted' ? 'mate_accepted' : 'mate_request'
+      const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+      const { data: row } = await supabase
+        .from('notifications')
+        .select('id')
+        .eq('user_id', receiverId)
+        .eq('sender_id', senderId)
+        .eq('type', notifType)
+        .gte('created_at', since)
+        .limit(1)
+        .maybeSingle()
+      if (!row) return forbid('no matching recent notification')
+
+      const { data: sender } = await supabase
+        .from('profile')
+        .select('name')
+        .eq('user_id', senderId)
+        .maybeSingle()
+      const senderName = (sender?.name || '').trim() || 'Someone'
+
+      const { data: profile } = await supabase
+        .from('profile')
+        .select('user_id, fcm_token')
+        .eq('user_id', receiverId)
+        .maybeSingle()
+      if (profile?.fcm_token && profile.fcm_token.length > 10) {
+        targets.push({ userId: profile.user_id, token: profile.fcm_token })
+      }
+
+      if (event === 'accepted') {
+        title = 'Mate request accepted 🎉'
+        body = `${senderName} accepted your Mate request! Say Hi 👋`
+      } else {
+        title = 'New Mate request'
+        body = `${senderName} sent you a Mate request 🤝`
+      }
+      data = {
+        type: notifType,
+        sender_id: senderId,
+        sender_name: senderName,
+        click_action: 'FLUTTER_NOTIFICATION_CLICK',
+      }
     } else if (action === 'individual' || table === 'individual' || action === 'robot_proactive') {
       // Individual User Direct Notification (Admin or Proactive Robot)
       const targetUserId = payload.user_id || record?.user_id

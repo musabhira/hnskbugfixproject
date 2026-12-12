@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/discover_real_mates_strip.dart';
+import 'package:pocket_mates_app/custom_code/widgets/notification_permission_banner.dart';
 import 'package:pocket_mates_app/custom_code/services/poket_cosmos_allocation_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
@@ -5085,6 +5087,13 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
                   ),
                 ),
 
+                // 🔔 Ask for notification permission in context (only if not granted)
+                const SliverToBoxAdapter(child: NotificationPermissionBanner()),
+
+                // 👥 Real humans only (no bots / system accounts), most recently active first
+                if (_searchQuery.trim().isEmpty)
+                  const SliverToBoxAdapter(child: DiscoverRealMatesStrip()),
+
                 // People: Filtered Active Conversations first
                 Builder(
                   builder: (context) {
@@ -7553,43 +7562,8 @@ class _HomePageWidgetTreeState extends ConsumerState<HomePageWidgetTree> {
       return;
     }
 
-    final activeUsersState = ref.read(activeUsersProvider(currentProfileId));
-
-    if (!activeUsersState.hasValue) {
-      if (!mounted) return;
-      Navigator.pop(context); // Close loading
-
-      material.ScaffoldMessenger.of(context).showSnackBar(
-        const material.SnackBar(
-            content: Text('Connecting to active network...')),
-      );
-      return;
-    }
-
-    final activeFriends = activeUsersState.value!.activeFriends;
-
-    // 2. Filter out self (already done in provider, but double check)
-    // and potentially filter by interests if we had that data.
-    // 3. Match Logic
-    if (activeFriends.isEmpty) {
-      final List<dynamic> allUsersData = await ref
-          .read(groups_provider.supabaseClientProvider)
-          .from('profile')
-          .select('id, user_id, name, profile_image_url')
-          .neq('id', currentProfileId)
-          .limit(10);
-
-      if (allUsersData.isEmpty) {
-        if (mounted) {
-          material.debugPrint('No users found in system.');
-          material.ScaffoldMessenger.of(context).showSnackBar(
-            const material.SnackBar(content: Text('No users found in system.')),
-          );
-        }
-        return;
-      }
-    }
-
+    // Matching is done by the server queue (match_random_voice_user), so no
+    // client-side active-user pre-check is needed.
     // 4. Initiate Call Directly
     if (mode == 'Text') {
       if (mounted) {
@@ -8492,6 +8466,27 @@ class _HomeMainHeaderDelegate extends SliverPersistentHeaderDelegate {
                                       onTap: () =>
                                           PocketWorldModeSelectionDialog.show(
                                               context),
+                                    ),
+                                  );
+                                },
+                              ),
+                              // 📞 Random Voice Call (primary entry; hidden unless the
+                              // Admin Panel switch is ON)
+                              ListenableBuilder(
+                                listenable:
+                                    PocketAudioCallFeatureService.listenable,
+                                builder: (context, _) {
+                                  if (!PocketAudioCallFeatureService
+                                      .canShowAudioCall()) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: _buildHeaderIconButton(
+                                      context,
+                                      icon: material.Icons.call_rounded,
+                                      iconColor: const Color(0xFF10B981),
+                                      onTap: onTapCall,
                                     ),
                                   );
                                 },

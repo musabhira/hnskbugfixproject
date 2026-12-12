@@ -20,6 +20,7 @@ import 'package:video_compress/video_compress.dart';
 import '/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_call_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/conversation_starter_bar.dart';
 import 'package:pocket_mates_app/custom_code/widgets/gallery_search_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/verified_switch_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/image_viewer.dart';
@@ -1620,6 +1621,16 @@ class _MessageScreenState extends State<MessageScreen> {
                       ? const Center(child: CircularProgressIndicator())
                       : _buildMessagesView(),
                 ),
+                if (!_isBlocked && !_isBlockedByOther && !_checkingBlockStatus)
+                  ConversationStarterBar(
+                    key: ValueKey('starters_${widget.receiverId}'),
+                    myId: _senderId,
+                    peerId: widget.receiverId,
+                    onSend: (text) {
+                      _messageController.text = text;
+                      _sendMessage();
+                    },
+                  ),
                 if (_isBlocked)
                   _buildBlockedBottomBar()
                 else if (_isBlockedByOther)

@@ -8096,7 +8096,7 @@ class _MainProfileWidgetState extends State<MainProfileWidget>
         ? 0
         : PocketScoreLevelEngine.getRemainingScoreForNextLevel(score);
     final progressLabel = isRobot
-        ? 'Pocket Robot • Level $currentLvl Fortress'
+        ? 'AI Practice Bot • Level $currentLvl Fortress'
         : PocketScoreLevelEngine.getProgressLabel(score,
             trophies: _pocketTrophyCount);
 

@@ -1,4 +1,5 @@
 import 'package:pocket_mates_app/custom_code/services/pocket_pinned_conversations_service.dart';
+import 'package:pocket_mates_app/custom_code/services/in_app_notification_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -397,8 +398,20 @@ class Conversations extends _$Conversations {
                 final rId = rec['receiver_id']?.toString() ?? '';
                 if (sId == userId || rId == userId) {
                   final partnerId = (sId == userId) ? rId : sId;
-                  final msgText =
+                  var msgText =
                       (rec['message_text'] ?? rec['content'])?.toString() ?? '';
+                  if (msgText.trim().isEmpty) {
+                    final type = rec['message_type']?.toString() ?? '';
+                    msgText = type == 'voice'
+                        ? '🎤 Voice Message'
+                        : (type == 'snap'
+                            ? '⚡ Pocket Snap'
+                            : (type == 'gallery'
+                                ? '🎨 Artwork'
+                                : ((rec['file_url'] ?? '').toString().isNotEmpty
+                                    ? '📎 Attachment'
+                                    : '')));
+                  }
                   final dt = DateTime.tryParse(
                           rec['created_at']?.toString() ?? '') ??
                       DateTime.now();
@@ -526,7 +539,13 @@ class Conversations extends _$Conversations {
             imageUrl: c.imageUrl,
             lastMessage: message,
             lastMessageTime: time,
-            unreadCount: (senderId == c.id) ? (c.unreadCount + 1) : 0,
+            // Incoming message from this contact -> unread +1, unless the chat is
+            // currently open on screen (then it is read immediately).
+            unreadCount: (senderId == c.id)
+                ? (InAppNotificationService.currentActiveChatId == c.id
+                    ? 0
+                    : c.unreadCount + 1)
+                : 0,
             otherUnreadCount: (senderId != c.id) ? 1 : 0,
             isGroup: c.isGroup,
             lastSenderId: senderId,
@@ -585,7 +604,10 @@ class Conversations extends _$Conversations {
           imageUrl: c.imageUrl,
           lastMessage: message,
           lastMessageTime: time,
-          unreadCount: isMine ? c.unreadCount : c.unreadCount + 1,
+          unreadCount: (isMine ||
+                  InAppNotificationService.currentActiveChatId == c.id)
+              ? c.unreadCount
+              : c.unreadCount + 1,
           otherUnreadCount: c.otherUnreadCount,
           isGroup: c.isGroup,
           lastSenderId: senderId,

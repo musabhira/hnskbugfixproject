@@ -1695,7 +1695,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     // Human-friendly title lookup for the 20 modules
     final tabTitles = [
       'President Desk 🏛️',
-      'Kids Panel (Lion Desk 🦁)',
       'Insight & Stats 📊',
       'Citizens & Users 👥',
       'Course Requests 🎓',
@@ -1714,6 +1713,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       'Certificates Desk 📜',
       'VIP & Premium Users 👑',
       'AdMob & Ads 📺',
+      'Notifications 🔔',
       'Cosmos Islands 🌌',
       'User Feedbacks & Step Ideas 💡',
       'Marketing Studio 🎬',
@@ -1722,6 +1722,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       'Secret Codes 🔐',
       'Pocket Score 🪙',
       'Weekly PSC 📰',
+      'Tutorial Manager 🎓',
+      'Hubs & Voices 🎙️',
+      'Audio Call Control 📞',
+      'Automation Control 🤖',
       'Feedback Cards 📸',
     ];
 
@@ -1805,6 +1809,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                               () => _tabController.animateTo(19)),
                           _buildCategoryPill('💡 Feedback', 6, activeCat,
                               () => _tabController.animateTo(21)),
+                          _buildCategoryPill('📞 Audio Call', 7, activeCat,
+                              () => _tabController.animateTo(30)),
                           _buildCategoryPill('⭐ All Tools (22)', 0, activeCat,
                               () => _showHubsQuickLauncher(context)),
                         ],
@@ -2017,6 +2023,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   }
 
   int _getCategoryForTabIndex(int index) {
+    if (index == 30) return 7; // Audio Call control
     if (index == 21) return 6; // Feedbacks & Ideas
     if (index == 0 || index == 1) return 1; // Desks
     if (index == 3 || index == 4 || index == 5 || index == 6 || index == 18)
@@ -2089,6 +2096,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
         'color': const Color(0xFF10B981),
         'tabIndex': 21,
         'icon': Icons.lightbulb_rounded,
+      },
+      {
+        'title': '📞 Audio Call Control',
+        'subtitle': 'Public switch, admin test mode & monthly usage cap',
+        'color': const Color(0xFF10B981),
+        'tabIndex': 30,
+        'icon': Icons.call_rounded,
       },
     ];
 
@@ -23311,6 +23325,41 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
     _load();
   }
 
+  Widget _audioSectionLabel(String letter, String title, String sub) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 4),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 11,
+            backgroundColor: const Color(0xFFFFFC00),
+            child: Text(letter,
+                style: GoogleFonts.outfit(
+                    color: Colors.black,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800)),
+                Text(sub,
+                    style: GoogleFonts.inter(
+                        color: Colors.white38, fontSize: 10.5)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _load() async {
     await PocketAudioCallFeatureService.refresh(force: true);
     await PocketPublicGroupControlService.refresh(force: true);
@@ -23333,6 +23382,8 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
               child: CircularProgressIndicator(color: Color(0xFF10B981)))
           : ListView(
               children: [
+                _audioSectionLabel('A', 'Public Audio Call Switch',
+                    'Flag: voice_call'),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -23366,7 +23417,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                         contentPadding: EdgeInsets.zero,
                         activeThumbColor: const Color(0xFF10B981),
                         title: Text(
-                          'Enable Audio Call for All Users',
+                          'Public Audio Call: ${_publicEnabled ? 'ON' : 'OFF'}',
                           style: GoogleFonts.outfit(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
@@ -23417,11 +23468,13 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                         },
                       ),
                       const Divider(color: Colors.white12),
+                      _audioSectionLabel('B', 'Admin Test Mode Switch',
+                          'Flag: voice_call_admin_test'),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         activeThumbColor: const Color(0xFFFFFC00),
                         title: Text(
-                          'Admin Test Mode (This Device Only)',
+                          'Admin Test Mode: ${_adminTestOnly ? 'ON' : 'OFF'}',
                           style: GoogleFonts.outfit(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
@@ -23429,7 +23482,7 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                           ),
                         ),
                         subtitle: Text(
-                          'Show Audio Call buttons to Master Admin while still hidden from public users.',
+                          'Audio Call buttons appear only for the Master Admin account while the public switch is OFF. Calls are also allowed server-side for admins only.',
                           style: GoogleFonts.inter(
                               color: Colors.white54, fontSize: 11.5),
                         ),
@@ -23452,6 +23505,8 @@ class _AdminAudioCallControlTabState extends State<_AdminAudioCallControlTab> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                _audioSectionLabel('C', 'Monthly Usage (Cloudflare TURN cap)',
+                    'admin_voice_usage_summary()'),
                 FutureBuilder<Map<String, dynamic>?>(
                   future: PocketAudioCallFeatureService.fetchMonthlyUsage(),
                   builder: (context, snap) {

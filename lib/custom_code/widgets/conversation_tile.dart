@@ -1244,7 +1244,7 @@ class _ConversationTileState extends State<ConversationTile> {
                                             ),
                                           ),
                                           child: Text(
-                                            '🤖 Robot',
+                                            'AI Practice Bot',
                                             style: GoogleFonts.outfit(
                                               color: const Color(0xFF06B6D4),
                                               fontSize: 9.5,

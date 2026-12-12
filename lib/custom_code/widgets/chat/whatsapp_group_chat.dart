@@ -35,6 +35,7 @@ import 'package:pocket_mates_app/custom_code/services/pocket_citadel_fight_servi
 import 'package:pocket_mates_app/services/push_notification_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_learning_track_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_tutorial_service.dart';
+import 'package:pocket_mates_app/custom_code/widgets/conversation_starter_bar.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/tutorial_chat_page.dart';
 import 'package:pocket_mates_app/custom_code/widgets/chat/english_hub_level_group_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/native_webrtc_call_screen.dart';
@@ -6559,7 +6560,7 @@ Draft: "$draft"''';
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 1.5),
                                   child: Text(
-                                    'Pocket Robot • Lvl $dynLvl$trophyBadge',
+                                    'AI Practice Bot • Lvl $dynLvl$trophyBadge',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: Color(0xFF38BDF8),
@@ -6633,7 +6634,7 @@ Draft: "$draft"''';
                                   totalCount > 0
                                       ? (_isEnglishHubGroup &&
                                               hubRobots.isNotEmpty
-                                          ? '$totalCount members (${_groupMembers.length} Learners • ${hubRobots.length} AI Mates)'
+                                          ? '$totalCount members (${_groupMembers.length} Learners • ${hubRobots.length} AI Practice Bots)'
                                           : '$totalCount members')
                                       : 'Group',
                                   style: TextStyle(
@@ -8243,6 +8244,18 @@ Draft: "$draft"''';
                   return const SizedBox.shrink();
                 },
               ),
+              if (_isPersonalChat &&
+                  !widget.isAdminView &&
+                  !_isAdminBlockedFromHub &&
+                  !PocketRobotService.isRobotId(_personalPeerId) &&
+                  !PocketPresidentService.isPresidentId(_personalPeerId) &&
+                  !PocketTutorialService.isTutorialId(_personalPeerId))
+                ConversationStarterBar(
+                  key: ValueKey('starters_$_personalPeerId'),
+                  myId: _currentUserId,
+                  peerId: _personalPeerId,
+                  onSend: (text) => _sendMessage(text: text),
+                ),
               _buildInputArea(coupleTheme: coupleTheme),
               if (_showEmojiPicker) _buildEmojiPicker(),
             ],

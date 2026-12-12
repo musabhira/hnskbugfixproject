@@ -136,11 +136,13 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
     }
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: const Color(0xFF0F1524),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -175,6 +177,7 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                   'Days 76–90', 'Full OMR Rank-Maker Gate Exams (80% Pass)'),
             ],
           ],
+        ),
         ),
       ),
     );
@@ -233,6 +236,8 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
         ),
         title: Text(
           _headerTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.outfit(
             color: Colors.white,
             fontWeight: FontWeight.w800,
@@ -453,6 +458,9 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                                 children: [
                                                   Text(
                                                     'Day $day • ${_dayTitle(day)}',
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
                                                     style: GoogleFonts.outfit(
                                                       color: unlocked
                                                           ? Colors.white
@@ -509,7 +517,8 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                           ),
 
                           // Spacious Gate 1, Gate 2, Gate 3... Pass Indicator between days
-                          if (!isLastItem &&
+                          if (_selectedFilter == 'all' &&
+                              !isLastItem &&
                               day != 21 &&
                               day != 30 &&
                               day != 60 &&
@@ -591,10 +600,13 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                         ),
                                         child: Row(
                                           children: [
-                                            Text(
+                                            Flexible(
+                                              child: Text(
                                               done
                                                   ? '🔓 Gate $day • Passed'
                                                   : '🚧 Gate $day',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: GoogleFonts.outfit(
                                                 color: done
                                                     ? const Color(0xFF34D399)
@@ -603,11 +615,16 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                                 fontWeight: FontWeight.w800,
                                               ),
                                             ),
-                                            const Spacer(),
-                                            Text(
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Flexible(
+                                              child: Text(
                                               done
                                                   ? 'Day ${day + 1} Unlocked'
                                                   : 'Complete Day $day',
+                                              textAlign: TextAlign.end,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: GoogleFonts.inter(
                                                 color: done
                                                     ? const Color(0xFF34D399)
@@ -616,6 +633,7 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.w600,
                                               ),
+                                            ),
                                             ),
                                           ],
                                         ),
@@ -657,7 +675,10 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
+        if (_selectedFilter == value) return;
         setState(() => _selectedFilter = value);
+        // A shorter filtered list must not keep a stale scroll offset.
+        if (_scrollController.hasClients) _scrollController.jumpTo(0);
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -746,6 +767,8 @@ class _PocketTargetDaysListPageState extends State<PocketTargetDaysListPage> {
                 isAchieved
                     ? '🏆 Day $milestoneDay Gate Passed (Retake Exam)'
                     : '⚔️ Attack Gate $milestoneDay Exam (80% Pass)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w900, fontSize: 12),
               ),

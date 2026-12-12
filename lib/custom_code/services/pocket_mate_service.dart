@@ -95,6 +95,28 @@ class PocketMateService {
     return 'Mate';
   }
 
+  /// 🔔 Immediate FCM push for a Mate request / acceptance. The Edge Function
+  /// verifies the caller and the matching notification row, so this can't be abused.
+  static void _pushMateEvent({
+    required String event, // 'request' | 'accepted'
+    required String senderId,
+    required String receiverId,
+  }) {
+    if (kIsWeb) return;
+    unawaited(() async {
+      try {
+        await _supabase.functions.invoke('send-push-notification', body: {
+          'action': 'mate_event',
+          'event': event,
+          'sender_id': senderId,
+          'receiver_id': receiverId,
+        });
+      } catch (e) {
+        debugPrint('PocketMateService mate push error: $e');
+      }
+    }());
+  }
+
   /// Check if two users are mutual Mates
   static Future<bool> isMate(String myId, String otherUserId) async {
     if (myId.isEmpty || otherUserId.isEmpty || myId == otherUserId) return true;
@@ -254,6 +276,12 @@ class PocketMateService {
         'status': 'pending',
         'created_at': DateTime.now().toIso8601String(),
       });
+
+      // 🔔 Real-time push so the other person actually finds out.
+      if (notifType == 'mate_request') {
+        _pushMateEvent(
+            event: 'request', senderId: senderId, receiverId: receiverId);
+      }
 
       // Also record in SharedPreferences for rapid local sync
       final prefs = await SharedPreferences.getInstance();
@@ -447,6 +475,8 @@ class PocketMateService {
           'status': 'unread',
           'created_at': DateTime.now().toIso8601String(),
         });
+        // 🔔 Tell the requester right away (tap opens the new chat).
+        _pushMateEvent(event: 'accepted', senderId: myId, receiverId: senderId);
       } catch (_) {}
 
       return true;
