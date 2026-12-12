@@ -7,7 +7,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/local_sync_server.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_robot_service.dart';
-import 'package:pocket_mates_app/custom_code/services/pocket_mate_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_president_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_trophy_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
@@ -228,8 +227,9 @@ class ChatMessages extends _$ChatMessages {
     _pollingTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
       try {
         _pollCount++;
-        // Periodic background cleanup for English Hub messages (every ~3 mins)
-        if (_isEnglishHubGroup && _pollCount % 36 == 0) {
+        // Periodic best-effort rolling-window cleanup (every ~3 mins; the DB
+        // trigger is the primary mechanism, this is only a safety net).
+        if (_pollCount % 36 == 0) {
           unawaited(cleanupOldMessages());
         }
 
@@ -265,11 +265,9 @@ class ChatMessages extends _$ChatMessages {
           var combinedList = combinedMap.values.toList()
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-          // 🧹 For English Hub: filter out anything older than 35 mins
-          if (_isEnglishHubGroup) {
-            final localCutoff = DateTime.now().subtract(const Duration(minutes: 35));
-            combinedList = combinedList.where((m) => m.createdAt.isAfter(localCutoff)).toList();
-          }
+          // Rolling window: keep only the newest messages locally (matches the
+          // server-side 600 -> 300 rule). Never time-based.
+          combinedList = _capToRollingWindow(combinedList);
 
           // Only update state if content is different
           if (combinedList.length != currentMessages.length ||
@@ -498,13 +496,6 @@ class ChatMessages extends _$ChatMessages {
               'and(sender_id.eq.$uid,receiver_id.eq.$actualId),and(sender_id.eq.$actualId,receiver_id.eq.$uid)')
           : query.eq('group_id', actualId);
 
-      // 🧹 English Hub 15 min cloud limit: only fetch messages newer than 15 mins to prevent backlog flood
-      if (_isEnglishHubGroup) {
-        final hubCutoff = DateTime.now().subtract(const Duration(minutes: 15)).toUtc().toIso8601String();
-        baseQuery = baseQuery.gte('created_at', hubCutoff);
-        unawaited(cleanupOldMessages());
-      }
-
       final response = await baseQuery
           .order('created_at', ascending: false)
           .range(offset, offset + _pageSize - 1);
@@ -564,11 +555,8 @@ class ChatMessages extends _$ChatMessages {
       var combined = combinedMap.values.toList();
       combined.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-      // 🧹 For English Hub, prune messages older than 35 mins from local display
+      // Hub chats: history is never pruned by age. Only the rolling window applies.
       if (_isEnglishHubGroup) {
-        final localCutoff = DateTime.now().subtract(const Duration(minutes: 35));
-        combined = combined.where((m) => m.createdAt.isAfter(localCutoff)).toList();
-
         // 🤖 Ensure lively robot dialogue is NEVER empty in English Hub
         final robotCount = combined.where((m) =>
             PocketRobotService.isRobotId(m.senderId) ||
@@ -589,6 +577,8 @@ class ChatMessages extends _$ChatMessages {
         }
       }
 
+      combined = _capToRollingWindow(combined);
+
       if (isInitial) {
         _saveToCache(combined);
       }
@@ -602,6 +592,8 @@ class ChatMessages extends _$ChatMessages {
       rethrow;
     }
   }
+
+  static final Map<String, DateTime> _lastCleanupAt = {};
 
   Future<void> cleanupOldMessages() async {
     final isPersonal = groupId.startsWith('p:') || groupId.startsWith('m:');
@@ -652,16 +644,23 @@ class ChatMessages extends _$ChatMessages {
           }
         } catch (_) {}
 
-        // 🛡️ ALL Group Chats (except Announcement / Public Group):
-        // Keep up to 600 messages in Supabase; NEVER clear by 12h/24h timer!
-        // Once total >= 600, delete ONLY the oldest 300 from Supabase (leaving newest 300+ intact; local cache untouched).
+        // 🛡️ Rolling window (client safety net; the DB trigger
+        // `trim_group_messages_rolling_window` does this atomically):
+        // once a group holds >= 600 rows, delete ONLY the oldest 300.
+        // Throttled per group so polling/refreshes never spam the server.
+        final last = _lastCleanupAt[actualId];
+        if (last != null &&
+            DateTime.now().difference(last) < const Duration(minutes: 10)) {
+          return;
+        }
+        _lastCleanupAt[actualId] = DateTime.now();
+
         final countRes = await _supabase
             .from(_groupMessagesTable)
             .select('id')
             .eq('group_id', actualId)
             .count(CountOption.exact);
-        final total = countRes.count;
-        if (total < 600) return;
+        if (countRes.count < 600) return;
         final oldestRows = await _supabase
             .from(_groupMessagesTable)
             .select('id')
@@ -672,75 +671,15 @@ class ChatMessages extends _$ChatMessages {
             .map((r) => r['id']?.toString() ?? '')
             .where((id) => id.isNotEmpty)
             .toList();
-        for (final idStr in oldIds) {
-          await _supabase.from(_groupMessagesTable).delete().eq('id', idStr);
-        }
-        return;
-
-        // 1b. Admin messages stay for 48 hours (2 days) before cleanup
-        final adminCutoff =
-            DateTime.now().subtract(const Duration(hours: 48)).toUtc();
-        await _supabase
-            .from(_groupMessagesTable)
-            .delete()
-            .eq('group_id', actualId)
-            .eq('sender_id', PocketMateService.masterAdminUserId)
-            .neq('message_type', 'voice')
-            .lt('created_at', adminCutoff.toIso8601String());
-
-        // 2. 3-hour Supabase Storage + DB cleanup for non-admin voice messages
-        final voiceCutoff =
-            DateTime.now().subtract(const Duration(hours: 3)).toUtc();
-        final oldVoices = await _supabase
-            .from(_groupMessagesTable)
-            .select('id, file_url, metadata')
-            .eq('group_id', actualId)
-            .eq('message_type', 'voice')
-            .lt('created_at', voiceCutoff.toIso8601String());
-
-        final List<String> storagePathsToDelete = [];
-        final List<String> dbIdsToDelete = [];
-        for (final row in oldVoices) {
-          final meta = row['metadata'];
-          final bool isAdminVoice =
-              meta is Map && meta['is_admin_voice'] == true;
-          if (isAdminVoice) continue; // Keep admin voices until cleared in Admin Panel
-
-          final idStr = row['id']?.toString();
-          if (idStr != null && idStr.isNotEmpty) {
-            dbIdsToDelete.add(idStr);
-          }
-
-          String? sPath =
-              meta is Map ? meta['storage_path']?.toString() : null;
-          if (sPath == null || sPath.isEmpty) {
-            final fileUrl = row['file_url']?.toString() ?? '';
-            const marker = '/voice-messages/';
-            final idx = fileUrl.indexOf(marker);
-            if (idx != -1) {
-              sPath = fileUrl.substring(idx + marker.length);
-            }
-          }
-          if (sPath != null && sPath.isNotEmpty) {
-            storagePathsToDelete.add(sPath);
-          }
-        }
-
-        if (storagePathsToDelete.isNotEmpty) {
-          try {
-            await _supabase.storage
-                .from('voice-messages')
-                .remove(storagePathsToDelete);
-          } catch (e) {
-            debugPrint('Voice storage 3h cleanup note: $e');
-          }
-        }
-        for (final msgId in dbIdsToDelete) {
-          await _supabase.from(_groupMessagesTable).delete().eq('id', msgId);
+        if (oldIds.isNotEmpty) {
+          await _supabase
+              .from(_groupMessagesTable)
+              .delete()
+              .inFilter('id', oldIds);
         }
       }
 
-      debugPrint('Supabase ${_isEnglishHubGroup ? "15m English Hub" : "12h"} cleanup completed for: $groupId');
+      debugPrint('Rolling-window cleanup checked for: $groupId');
     } catch (e) {
       debugPrint('Error during database cleanup: $e');
     }
@@ -1492,7 +1431,20 @@ class ChatMessages extends _$ChatMessages {
     }
   }
 
-  // Cache Logic: Persist messages locally for 34h+ history (or 35m local TTL for English Hub)
+  // Rolling window for group chats: the server keeps 300..599 newest rows per
+  // group (DB trigger trims the oldest 300 once a group reaches 600). Locally
+  // we cap at 600 newest so the cache can never bloat and is never wiped.
+  static const int _groupWindowMax = 600;
+
+  List<ChatMessage> _capToRollingWindow(List<ChatMessage> messages) {
+    final isPersonal = groupId.startsWith('p:') || groupId.startsWith('m:');
+    if (isPersonal || messages.length <= _groupWindowMax) return messages;
+    final sorted = List<ChatMessage>.from(messages)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return sorted.take(_groupWindowMax).toList();
+  }
+
+  // Cache Logic: persist messages locally (newest-first, bounded rolling window)
   Future<List<ChatMessage>> _loadFromCache() async {
     final uid = ref.read(currentUserIdProvider);
     if (uid.isEmpty) return [];
@@ -1512,16 +1464,12 @@ class ChatMessages extends _$ChatMessages {
         .map((m) => ChatMessage.fromJson(Map<String, dynamic>.from(m)))
         .toList();
 
-    if (_isEnglishHubGroup) {
-      final localCutoff = DateTime.now().subtract(const Duration(hours: 24));
-      final validMessages = allMessages.where((m) => m.createdAt.isAfter(localCutoff)).toList();
-      if (validMessages.length < allMessages.length) {
-        unawaited(LocalSyncServer().saveMessages(uid, groupId, validMessages, prefix: prefix));
-      }
-      return validMessages;
+    // Never drop cached history by age. Only bound the size (rolling window).
+    final bounded = _capToRollingWindow(allMessages);
+    if (bounded.length < allMessages.length) {
+      unawaited(LocalSyncServer().saveMessages(uid, groupId, bounded, prefix: prefix));
     }
-
-    return allMessages;
+    return bounded;
   }
 
   Future<void> updateOptimisticMessage(String optimisticId, String fileUrl) async {
@@ -1547,11 +1495,7 @@ class ChatMessages extends _$ChatMessages {
     final uid = ref.read(currentUserIdProvider);
     if (uid.isEmpty) return;
     final prefix = _isKid ? 'kids_' : 'adult_';
-    List<ChatMessage> toSave = messages;
-    if (_isEnglishHubGroup) {
-      final localCutoff = DateTime.now().subtract(const Duration(hours: 24));
-      toSave = messages.where((m) => m.createdAt.isAfter(localCutoff)).toList();
-    }
+    final List<ChatMessage> toSave = _capToRollingWindow(messages);
     final isPersonal = groupId.startsWith('p:') || groupId.startsWith('m:');
     final actualId = isPersonal ? groupId.substring(2) : groupId;
     if (PocketPresidentService.isPresidentId(actualId)) {

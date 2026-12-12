@@ -1274,20 +1274,27 @@ class EnglishHubLevelGroupService {
 
   /// ⚡ Background sweep across ALL 5 Community Hubs (English, Arabic, German, PSC, Hindi)
   /// so Admin automated lessons & Q&As keep every hub active without needing to visit each manually.
+  /// Rolling window (same rule as the DB trigger): once a group holds
+  /// [maxMessages] rows, delete ONLY the oldest [deleteOldest]; the newest
+  /// rows always stay. Safety net only — the Supabase trigger
+  /// `trim_group_messages_rolling_window` is the primary mechanism.
   static Future<void> trimHubMessagesIfOverLimit(String groupId,
-      {int maxMessages = 500, int keepNewest = 200}) async {
+      {int maxMessages = 600, int deleteOldest = 300}) async {
     if (groupId.isEmpty) return;
     try {
-      final rows = await _supabase
+      final countRes = await _supabase
           .from('group_messages')
-          .select('id, created_at')
+          .select('id')
           .eq('group_id', groupId)
-          .order('created_at', ascending: false)
-          .limit(maxMessages + 50);
-      final list = rows as List;
-      if (list.length < maxMessages) return;
-      final idsToDelete = list
-          .skip(keepNewest)
+          .count(CountOption.exact);
+      if (countRes.count < maxMessages) return;
+      final oldest = await _supabase
+          .from('group_messages')
+          .select('id')
+          .eq('group_id', groupId)
+          .order('created_at', ascending: true)
+          .limit(deleteOldest);
+      final idsToDelete = (oldest as List)
           .map((r) => r['id']?.toString() ?? '')
           .where((id) => id.isNotEmpty)
           .toList();

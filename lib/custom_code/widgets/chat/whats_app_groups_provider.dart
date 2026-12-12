@@ -432,7 +432,40 @@ class Conversations extends _$Conversations {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'group_messages',
-          callback: (payload) => _debouncedRefresh(),
+          callback: (payload) {
+            // Rolling-window trims emit bursts of DELETE events; they never
+            // change the latest preview, so don't refetch the whole list.
+            if (payload.eventType == PostgresChangeEvent.delete) return;
+            try {
+              final rec = payload.newRecord;
+              if (payload.eventType == PostgresChangeEvent.insert &&
+                  rec.isNotEmpty) {
+                final gId = rec['group_id']?.toString() ?? '';
+                final sId = rec['sender_id']?.toString() ?? '';
+                final type = rec['message_type']?.toString() ?? 'text';
+                var text = rec['message_text']?.toString() ?? '';
+                if (text.isEmpty) {
+                  text = type == 'voice'
+                      ? '🎤 Voice Message'
+                      : (type == 'snap'
+                          ? '⚡ Pocket Snap'
+                          : (type == 'gallery' ? '🎨 Artwork' : 'Attachment'));
+                }
+                final dt =
+                    DateTime.tryParse(rec['created_at']?.toString() ?? '') ??
+                        DateTime.now();
+                if (gId.isNotEmpty) {
+                  updateGroupLastMessage(
+                    groupId: gId,
+                    message: text,
+                    time: dt,
+                    senderId: sId,
+                  );
+                }
+              }
+            } catch (_) {}
+            _debouncedRefresh();
+          },
         )
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
@@ -524,6 +557,62 @@ class Conversations extends _$Conversations {
       final uid = ref.read(currentUserIdProvider);
       updatedList.sort((a, b) => _compareConversations(a, b, uid));
 
+      state = AsyncValue.data(updatedList);
+    });
+  }
+
+  /// Instantly updates a community/group card (preview, time, unread/activity
+  /// dot) when a message is inserted by ANYONE (realtime) — no refetch needed.
+  void updateGroupLastMessage({
+    required String groupId,
+    required String message,
+    required DateTime time,
+    required String senderId,
+  }) {
+    final uid = ref.read(currentUserIdProvider);
+    state.whenData((conversations) {
+      var changed = false;
+      final updatedList = conversations.map((c) {
+        if (!c.isGroup || c.id != groupId) return c;
+        // Ignore out-of-order/older events so the preview never goes backwards.
+        final cur = c.lastMessageTime;
+        if (cur != null && time.isBefore(cur)) return c;
+        changed = true;
+        final isMine = senderId == uid;
+        return ChatConversation(
+          id: c.id,
+          name: c.name,
+          imageUrl: c.imageUrl,
+          lastMessage: message,
+          lastMessageTime: time,
+          unreadCount: isMine ? c.unreadCount : c.unreadCount + 1,
+          otherUnreadCount: c.otherUnreadCount,
+          isGroup: c.isGroup,
+          lastSenderId: senderId,
+          isOnline: c.isOnline,
+          lastSeen: c.lastSeen,
+          isNotification: c.isNotification,
+          notificationType: c.notificationType,
+          sourceId: c.sourceId,
+          notificationStatus: c.notificationStatus,
+          hasStatus: c.hasStatus,
+          hasUnwatchedStatus: c.hasUnwatchedStatus,
+          statusData: c.statusData,
+          isTool: c.isTool,
+          toolTitle: c.toolTitle,
+          isPinned: c.isPinned,
+          isActiveTimer: c.isActiveTimer,
+          taskTitle: c.taskTitle,
+          teamName: c.teamName,
+          timerStartTime: c.timerStartTime,
+          teamData: c.teamData,
+          avatarConfig: c.avatarConfig,
+          snapMediaUrl: c.snapMediaUrl,
+          snapCaption: c.snapCaption,
+        );
+      }).toList();
+      if (!changed) return;
+      updatedList.sort((a, b) => _compareConversations(a, b, uid));
       state = AsyncValue.data(updatedList);
     });
   }
