@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:pocket_mates_app/custom_code/widgets/subscription_page.dart';
 
 class SecretCodeExampleItem {
@@ -960,7 +959,16 @@ class _PocketSecretCodeFullScreenPageState
     final lang = widget.speakLang;
     if (lang == null) return;
     if (lang == 'ar') {
-      await ArabicTtsText.speak(_tts, sentence);
+      // Arabic: read the bracketed transliteration with the English voice.
+      final m = RegExp(r'[\(\[]([^\)\]]+)[\)\]]').firstMatch(sentence);
+      final translit = (m?.group(1) ?? '').replaceAll(RegExp(r'[#\-–—]+'), ' ').trim();
+      if (translit.isEmpty) return;
+      try {
+        await _tts.stop();
+        await _tts.setLanguage('en-IN');
+        await _tts.setSpeechRate(0.36);
+        await _tts.speak(translit);
+      } catch (_) {}
       return;
     }
     // German / Hindi: drop bracketed transliteration/translation before speaking.

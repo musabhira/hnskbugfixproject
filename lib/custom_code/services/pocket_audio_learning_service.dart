@@ -3,7 +3,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
@@ -1023,14 +1022,6 @@ class PocketAudioLearningService {
             }
           }
         }
-      } else if (track.languageCode.startsWith('ar') &&
-          await ArabicTtsText.prepare(_tts)) {
-        // Real Arabic voice available (iOS or Android): speak ONLY the Arabic script.
-        final arabicLines = linesToSpeak
-            .map(ArabicTtsText.pure)
-            .where((l) => l.isNotEmpty)
-            .toList();
-        if (arabicLines.isNotEmpty) linesToSpeak = arabicLines;
       } else if (track.languageCode.startsWith('ar') &&
           !kIsWeb &&
           defaultTargetPlatform == TargetPlatform.iOS &&

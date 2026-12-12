@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_21day_syllabus_page.dart';
 import 'arabic_90day_curriculum_data.dart';
@@ -174,8 +173,17 @@ class _ArabicSecretCodeFullScreenPageState
     HapticFeedback.selectionClick();
     try {
       await _tts.stop();
-      // Pure Arabic script only; never the English transliteration.
-      await ArabicTtsText.speak(_tts, arText);
+      final useEnPhonetic = !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.iOS &&
+          phoneticText != null &&
+          phoneticText.trim().isNotEmpty;
+      if (useEnPhonetic) {
+        await _tts.setLanguage('en-IN');
+        await _tts.speak(phoneticText.trim());
+      } else {
+        await _tts.setLanguage('ar-SA');
+        await _tts.speak(arText);
+      }
     } catch (_) {}
   }
 

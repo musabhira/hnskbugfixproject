@@ -6,7 +6,6 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
-import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_voice_service.dart';
 import 'package:pocket_mates_app/custom_code/widgets/kids/pocket_kids_nature_scenery_background.dart';
 import '../pocket_fortress_defense_service.dart';
@@ -30,8 +29,8 @@ class EssentialWordModel {
   final String kannadaMeaning;
   final String exampleSentence;
 
-  /// Fully vocalized (Harakat) script spoken by the Arabic voice; `word` stays the
-  /// plain spelling used for the letter tiles. Never put transliteration here.
+  /// English-friendly respelling (e.g. "Shook-rahn") read by the English TTS voice for
+  /// Arabic words; `word` stays the Arabic spelling used for the letter tiles.
   final String? spoken;
 
   const EssentialWordModel({
@@ -130,9 +129,6 @@ class PocketEssentialSpellingPage extends StatefulWidget {
   final List<EssentialWordModel>? customWords;
   final String? customTitle;
 
-  /// 'ar-SA' => speak ONLY pure Arabic script with the Arabic voice.
-  final String? ttsLanguage;
-
   const PocketEssentialSpellingPage({
     super.key,
     this.day = 1,
@@ -141,7 +137,6 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     this.isKidsMode = false,
     this.customWords,
     this.customTitle,
-    this.ttsLanguage,
   });
 
   static Future<void> show(
@@ -152,7 +147,6 @@ class PocketEssentialSpellingPage extends StatefulWidget {
     bool isKidsMode = false,
     List<EssentialWordModel>? customWords,
     String? customTitle,
-    String? ttsLanguage,
   }) {
     return Navigator.push(
       context,
@@ -164,7 +158,6 @@ class PocketEssentialSpellingPage extends StatefulWidget {
           isKidsMode: isKidsMode,
           customWords: customWords,
           customTitle: customTitle,
-          ttsLanguage: ttsLanguage,
         ),
       ),
     );
@@ -377,10 +370,6 @@ class _PocketEssentialSpellingPageState
 
   Future<void> _initTts() async {
     try {
-      if (_isArabicTts) {
-        await _flutterTts.setSpeechRate(_speechRate);
-        return; // ArabicTtsText picks ar-SA / ar per speak
-      }
       await _flutterTts.setLanguage("en-IN");
       await _flutterTts.setSpeechRate(_speechRate);
       await _flutterTts.setPitch(1.05);
@@ -402,29 +391,16 @@ class _PocketEssentialSpellingPageState
   // 🔊 TTS AUDIO PRONUNCIATION
   // =========================================================================
 
-  bool get _isArabicTts =>
-      widget.ttsLanguage != null && widget.ttsLanguage!.startsWith('ar');
-
   Future<void> _speakWord(String text) async {
-    if (_isArabicTts) {
-      // Only vocalized Arabic script ever reaches the Arabic voice.
-      String? spoken;
-      for (final m in _words) {
-        if (text.contains(m.word)) {
-          spoken = m.spoken;
-          break;
-        }
-      }
-      await ArabicTtsText.speak(_flutterTts, text,
-          spoken: spoken, rate: _speechRate.clamp(0.3, 0.5).toDouble());
-      return;
-    }
     try {
       String spoken = text;
       if (RegExp(r'[\u0600-\u06FF\u0900-\u097F]').hasMatch(text)) {
         for (final m in _words) {
           if (text.contains(m.word) && m.phonetic.isNotEmpty) {
-            final clean = m.phonetic.split('•').first.trim();
+            // English voice reads the clean single respelling (never Arabic script).
+            final custom = (m.spoken ?? '').trim();
+            final clean =
+                custom.isNotEmpty ? custom : m.phonetic.split('•').first.trim();
             if (clean.isNotEmpty && !clean.startsWith('/')) {
               spoken = text.replaceAll(m.word, clean);
             }

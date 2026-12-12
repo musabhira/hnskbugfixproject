@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
@@ -247,23 +246,6 @@ class _ArabicAlphabetBalloonSkyGamePageState
     super.dispose();
   }
 
-  Future<void> _speakArabicLetter(String letter, {String? fallback}) async {
-    if (_isSoundMuted) return;
-    String? nameAr;
-    for (final l in Arabic90DayCurriculumData.alphabet28) {
-      if (l.letter == letter) {
-        nameAr = l.nameAr;
-        break;
-      }
-    }
-    final pure = ArabicTtsText.pure(nameAr ?? letter);
-    if (pure.isEmpty) {
-      if (fallback != null) await _speak(fallback);
-      return;
-    }
-    await ArabicTtsText.speak(_tts, pure, rate: 0.36);
-  }
-
   Future<void> _speak(String text) async {
     if (_isSoundMuted) return;
     try {
@@ -337,8 +319,8 @@ class _ArabicAlphabetBalloonSkyGamePageState
       _poppedLetters.add(balloon.letter);
     });
 
-    // Speak the real Arabic letter name (e.g. أَلِف) with the Arabic voice.
-    _speakArabicLetter(balloon.letter, fallback: balloon.word);
+    // Speak phonetic English/Aranglish name (e.g. "Alif", "Baa") so iOS & Android pronounce clearly
+    _speak(balloon.word);
   }
 
   /// Handles Child Tapping the Minimal Bottom Floating Mic Button
