@@ -1668,29 +1668,6 @@ class _PocketDay1Step1AvatarChatPageState
             onPressed: _showFullAlphabetBottomSheet,
           ),
 
-          // BGM Background Music Mute/Unmute
-          ValueListenableBuilder<bool>(
-            valueListenable: PocketGameAudioService.instance.isMutedNotifier,
-            builder: (context, isBgmMuted, _) {
-              return IconButton(
-                icon: Icon(
-                  isBgmMuted
-                      ? Icons.music_off_rounded
-                      : Icons.music_note_rounded,
-                  color: isBgmMuted ? Colors.white38 : const Color(0xFF38BDF8),
-                  size: 21,
-                ),
-                tooltip: isBgmMuted
-                    ? 'Unmute Background Music'
-                    : 'Mute Background Music',
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  PocketGameAudioService.instance.toggleMute();
-                },
-              );
-            },
-          ),
-
           // Sound Toggle Button (Speaker on/off)
           IconButton(
             icon: Icon(

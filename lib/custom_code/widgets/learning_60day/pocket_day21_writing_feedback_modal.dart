@@ -517,7 +517,6 @@ class _PocketDay21WritingFeedbackModalState
   int _lastSentDuration = 0;
   String? _motivatingReply;
   String _userName = '______';
-  bool _isBgmMuted = false;
   Timer? _recordTimer;
 
   @override
@@ -526,7 +525,6 @@ class _PocketDay21WritingFeedbackModalState
     if (widget.speakOnly) {
       _phase = 1;
     }
-    _isBgmMuted = PocketGameAudioService.instance.isMuted;
     _loadUserName();
   }
 
@@ -1070,10 +1068,8 @@ class _PocketDay21WritingFeedbackModalState
     }
 
     try {
-      // Auto-mute background music before recording voice so mic stays 100% clean
+      // Make sure no background music is playing so the mic stays 100% clean
       await PocketGameAudioService.instance.pause();
-      await PocketGameAudioService.instance.setMuted(true, persist: false);
-      if (mounted) setState(() => _isBgmMuted = true);
 
       final dir = await getTemporaryDirectory();
       final filePath =
@@ -1268,24 +1264,6 @@ class _PocketDay21WritingFeedbackModalState
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: _isBgmMuted ? 'Unmute Music' : 'Mute Music',
-            icon: Icon(
-              _isBgmMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-              color: _isBgmMuted ? Colors.white54 : _yellow,
-              size: 20,
-            ),
-            onPressed: () async {
-              HapticFeedback.lightImpact();
-              final nextMuted = !_isBgmMuted;
-              setState(() => _isBgmMuted = nextMuted);
-              await PocketGameAudioService.instance
-                  .setMuted(nextMuted, persist: false);
-              if (nextMuted) {
-                await PocketGameAudioService.instance.pause();
-              }
-            },
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: TextButton(

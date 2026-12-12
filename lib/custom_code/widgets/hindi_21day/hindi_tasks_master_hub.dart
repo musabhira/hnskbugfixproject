@@ -398,6 +398,8 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.target);
     // Target Page has no background music (music only in Homes, Attacking Profile & Vibes).
+    // Guarantee silence: stop any BGM that was still playing from Home/Vibes.
+    PocketGameAudioService.instance.pause();
     if (_cachedTargetFocusOffset == null) {
       SharedPreferences.getInstance().then((p) {
         final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';
@@ -3582,21 +3584,6 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                           await _loadData();
                         },
                       ),
-                      const SizedBox(height: 6),
-                      ValueListenableBuilder<bool>(
-                        valueListenable:
-                            PocketGameAudioService.instance.isMutedNotifier,
-                        builder: (context, isMuted, _) {
-                          return _buildMinimalFloatingPill(
-                            icon: isMuted ? '🔇' : '🔊',
-                            label: isMuted ? 'Music Off' : 'Music On',
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              PocketGameAudioService.instance.toggleMute();
-                            },
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ],
@@ -4052,44 +4039,6 @@ class _HindiTasksMasterHubPageState extends State<HindiTasksMasterHubPage>
                 ),
                 const SizedBox(width: 8),
 
-                // 🔊 Minimal BGM Speaker Toggle (Audio Directive)
-                ValueListenableBuilder<bool>(
-                  valueListenable:
-                      PocketGameAudioService.instance.isMutedNotifier,
-                  builder: (context, isMuted, _) {
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        PocketGameAudioService.instance.toggleMute();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isMuted
-                                ? Colors.white24
-                                : const Color(0xFFFFFC00)
-                                    .withValues(alpha: 0.5),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Icon(
-                          isMuted
-                              ? Icons.volume_off_rounded
-                              : Icons.volume_up_rounded,
-                          color: isMuted
-                              ? Colors.white54
-                              : const Color(0xFFFFFC00),
-                          size: 15,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(width: 6),
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.lightImpact();

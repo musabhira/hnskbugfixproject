@@ -224,8 +224,6 @@ class _GermanDayOpenWorldAdventurePageState
     PocketLanguageService.activeLanguageNotifier
         .addListener(_onLanguageChanged);
 
-    _initialGlobalMuteState = PocketGameAudioService.instance.isMuted;
-    _isPageBgmMuted = _initialGlobalMuteState;
 
     _loadState();
     _loadRuntimeCurriculum();
@@ -266,8 +264,6 @@ class _GermanDayOpenWorldAdventurePageState
 
   @override
   void dispose() {
-    PocketGameAudioService.instance
-        .setMuted(_initialGlobalMuteState, persist: false);
     PocketLanguageService.activeLanguageNotifier
         .removeListener(_onLanguageChanged);
     _ambientAnimController.removeListener(_onAmbientTick);
@@ -301,8 +297,6 @@ class _GermanDayOpenWorldAdventurePageState
   // ignore: unused_field
   Day1Track _day1Track = Day1Track.middle;
   bool _isGateExamPassed = false;
-  bool _isPageBgmMuted = false;
-  bool _initialGlobalMuteState = false;
   int get _totalSteps =>
       widget.day == 1 ? 16 : ((widget.day >= 2 && widget.day <= 90) ? 14 : 20);
 
@@ -1070,42 +1064,6 @@ class _GermanDayOpenWorldAdventurePageState
               ),
 
               const Spacer(),
-
-              // 🔊 Page-only Background Music Toggle
-              GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  setState(() => _isPageBgmMuted = !_isPageBgmMuted);
-                  PocketGameAudioService.instance.setMuted(
-                    _isPageBgmMuted,
-                    persist: false,
-                  );
-                },
-                child: Container(
-                  height: 34,
-                  width: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.88),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: _isPageBgmMuted
-                          ? Colors.white24
-                          : const Color(0xFFFFD700).withValues(alpha: 0.6),
-                      width: 1,
-                    ),
-                  ),
-                  child: Icon(
-                    _isPageBgmMuted
-                        ? Icons.volume_off_rounded
-                        : Icons.volume_up_rounded,
-                    color: _isPageBgmMuted
-                        ? Colors.white54
-                        : const Color(0xFFFFD700),
-                    size: 17,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
 
               // 📍 Minimal Focus Button (Re-centers on vehicle / active step)
               GestureDetector(

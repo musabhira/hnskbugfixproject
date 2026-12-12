@@ -140,7 +140,6 @@ class _GermanAlphabetBalloonSkyGamePageState
     super.initState();
     _initTts();
     _initSpeechRecognizer();
-    _initBgmVolume();
 
     _pulseController = AnimationController(
       vsync: this,
@@ -155,12 +154,6 @@ class _GermanAlphabetBalloonSkyGamePageState
 
     // Spawn the first balloon (Letter A)
     _spawnTargetLetterBalloon(_currentLetterIndex);
-  }
-
-  Future<void> _initBgmVolume() async {
-    try {
-      await PocketGameAudioService.instance.setVolume(0.12);
-    } catch (_) {}
   }
 
   Future<void> _initTts() async {

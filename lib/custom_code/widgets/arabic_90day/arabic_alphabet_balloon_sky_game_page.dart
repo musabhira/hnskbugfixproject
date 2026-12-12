@@ -140,7 +140,6 @@ class _ArabicAlphabetBalloonSkyGamePageState
     super.initState();
     _initTts();
     _initSpeechRecognizer();
-    _initBgmVolume();
 
     _pulseController = AnimationController(
       vsync: this,
@@ -165,12 +164,6 @@ class _ArabicAlphabetBalloonSkyGamePageState
         }
       });
     }
-  }
-
-  Future<void> _initBgmVolume() async {
-    try {
-      await PocketGameAudioService.instance.setVolume(0.12);
-    } catch (_) {}
   }
 
   Future<void> _initTts() async {

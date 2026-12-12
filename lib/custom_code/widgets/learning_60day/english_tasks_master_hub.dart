@@ -455,6 +455,8 @@ class _EnglishTasksMasterHubPageState extends State<EnglishTasksMasterHubPage>
       }
     });
     // Target Page has no background music (music only in Homes, Attacking Profile & Vibes).
+    // Guarantee silence: stop any BGM that was still playing from Home/Vibes.
+    PocketGameAudioService.instance.pause();
     if (_cachedTargetFocusOffset == null) {
       SharedPreferences.getInstance().then((p) {
         final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';

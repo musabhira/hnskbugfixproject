@@ -380,6 +380,8 @@ class _PscTasksMasterHubPageState extends State<PscTasksMasterHubPage>
     PocketAdPreloadManager.instance
         .preloadForPlacement(PocketAdPlacement.target);
     // Target Page has no background music (music only in Homes, Attacking Profile & Vibes).
+    // Guarantee silence: stop any BGM that was still playing from Home/Vibes.
+    PocketGameAudioService.instance.pause();
     if (_cachedTargetFocusOffset == null) {
       SharedPreferences.getInstance().then((p) {
         final uid = widget.userId ?? _supabase.auth.currentUser?.id ?? 'guest';

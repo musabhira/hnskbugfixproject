@@ -408,7 +408,6 @@ class _GermanVocabOpenWorldDrivePageState
 
     _initTts();
     _initSpeechRecognizer();
-    _initAudioService();
 
     _arrowGuideController = AnimationController(
       vsync: this,
@@ -425,12 +424,6 @@ class _GermanVocabOpenWorldDrivePageState
       duration: const Duration(milliseconds: 16),
     )..addListener(_gameLoop);
     _gameLoopController.repeat();
-  }
-
-  Future<void> _initAudioService() async {
-    try {
-      await PocketGameAudioService.instance.setVolume(0.12);
-    } catch (_) {}
   }
 
   Future<void> _initTts() async {

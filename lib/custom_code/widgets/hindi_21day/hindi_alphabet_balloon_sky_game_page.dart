@@ -140,7 +140,6 @@ class _HindiAlphabetBalloonSkyGamePageState
     super.initState();
     _initTts();
     _initSpeechRecognizer();
-    _initBgmVolume();
 
     _pulseController = AnimationController(
       vsync: this,
@@ -155,12 +154,6 @@ class _HindiAlphabetBalloonSkyGamePageState
 
     // Spawn the first balloon (अ) immediately from const Varnamala list
     _spawnTargetLetterBalloon(_currentLetterIndex);
-  }
-
-  Future<void> _initBgmVolume() async {
-    try {
-      await PocketGameAudioService.instance.setVolume(0.12);
-    } catch (_) {}
   }
 
   Future<void> _initTts() async {

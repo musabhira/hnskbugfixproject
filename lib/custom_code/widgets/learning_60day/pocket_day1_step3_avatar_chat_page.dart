@@ -1062,37 +1062,6 @@ class _PocketDay1Step3AvatarChatPageState
                     ],
                   ),
                 ),
-          // 🎵 BGM Music Toggle (User Audio Directive!)
-          ValueListenableBuilder<bool>(
-            valueListenable: PocketGameAudioService.instance.isMutedNotifier,
-            builder: (context, isMuted, _) {
-              return GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  PocketGameAudioService.instance.toggleMute();
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: !isMuted ? const Color(0xFF10B981).withValues(alpha: 0.2) : Colors.white10,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: !isMuted ? const Color(0xFF10B981) : Colors.white24),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        !isMuted ? Icons.music_note_rounded : Icons.music_off_rounded,
-                        color: !isMuted ? const Color(0xFF10B981) : Colors.white60,
-                        size: 15,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 6),
           IconButton(
             icon: Icon(
               _isSoundMuted
