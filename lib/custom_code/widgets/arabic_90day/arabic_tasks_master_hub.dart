@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_active_track_banner.dart';
+import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_membership_card.dart';
 import 'package:pocket_mates_app/custom_code/widgets/day_ui/pocket_day_ui_mode.dart';
 import 'package:pocket_mates_app/custom_code/widgets/learning_60day/pocket_target_quick_guide.dart';
 import 'package:pocket_mates_app/backend/supabase/supabase.dart';
@@ -5404,288 +5405,40 @@ class _ArabicTasksMasterHubPageState extends State<ArabicTasksMasterHubPage>
         key: _clubCardKey,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0B1224), Color(0xFF0F2A2A), Color(0xFF0B1224)],
-          ),
-          borderRadius: BorderRadius.zero,
-          border: Border(
-            top: BorderSide(
-                color: const Color(0xFFFFCE00).withValues(alpha: 0.85),
-                width: 2.0),
-            bottom: BorderSide(
-                color: const Color(0xFF10B981).withValues(alpha: 0.6),
-                width: 1.2),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.28),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('👑', style: TextStyle(fontSize: 15)),
-                const SizedBox(width: 7),
-                Flexible(
-                  child: ShaderMask(
-                    shaderCallback: (b) => const LinearGradient(
-                      colors: [Color(0xFFFFE27A), Color(0xFFFFB300)],
-                    ).createShader(b),
-                    child: Text(
-                      'POCKETMATES MEMBERSHIP',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () async {
-                      HapticFeedback.mediumImpact();
-                      await PocketLearningTrackService.openOfficialInstagram();
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 11, horizontal: 6),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [
-                          Color(0xFF833AB4),
-                          Color(0xFFE1306C),
-                          Color(0xFFF77737),
-                        ]),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.camera_alt_rounded,
-                              color: Colors.white, size: 17),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              'Insta',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: InkWell(
-                    onTap: () {
-                      HapticFeedback.mediumImpact();
-                      PocketShareEarnService.showShareAndEarnDialog(
-                        context,
-                        onRewarded: () {
-                          if (mounted) _loadData();
-                        },
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 11, horizontal: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFCE00).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: const Color(0xFFFFCE00)
-                                .withValues(alpha: 0.75),
-                            width: 1.2),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.share_rounded,
-                              color: Color(0xFFFFFC00), size: 17),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              'Share +400 PS',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFFFFFC00),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            ),
-            const SizedBox(height: 8),
-            Divider(height: 1, color: Colors.white.withValues(alpha: 0.10)),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                children: [
-                  const Text('📚', style: TextStyle(fontSize: 18)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Select Syllabus',
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'tap to change',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF34D399),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 7),
-            SizedBox(
-              width: double.infinity,
-              child: MasterTrackSelectorPill(
-                onExpandedChanged: (v) {
-                  if (mounted && _syllabusExpanded != v) {
-                    setState(() => _syllabusExpanded = v);
-                  }
+          PocketMembershipCard(
+            isGermanActive: false,
+            userId: widget.userId ?? _supabase.auth.currentUser?.id,
+            onExpandedChanged: (v) {
+              if (mounted && _syllabusExpanded != v) {
+                setState(() => _syllabusExpanded = v);
+              }
+            },
+            onShare: () {
+              PocketShareEarnService.showShareAndEarnDialog(
+                context,
+                onRewarded: () {
+                  if (mounted) _loadData();
                 },
-                isGermanActive: false,
-                userId: widget.userId ?? _supabase.auth.currentUser?.id,
-              ),
-            ),
-            const SizedBox(height: 6),
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                Arabic90DaySyllabusPage.open(context);
-              },
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [
-                    const Color(0xFF065F46).withValues(alpha: 0.9),
-                    const Color(0xFF047857).withValues(alpha: 0.9),
-                  ]),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF34D399).withValues(alpha: 0.7),
-                    width: 1.1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.menu_book_rounded,
-                            color: Color(0xFF34D399), size: 14),
-                        const SizedBox(width: 7),
-                        Text(
-                          'Syllabus & Secret (90-Day)',
-                          style: GoogleFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Icon(Icons.chevron_right_rounded,
-                        color: Color(0xFF34D399), size: 16),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            GestureDetector(
-              onTap: hasUpdate
-                  ? () async {
-                      HapticFeedback.mediumImpact();
-                      final uri = Uri.tryParse(_pendingUpdateStoreUrl!);
-                      if (uri != null) {
-                        try {
-                          await launchUrl(uri,
-                              mode: LaunchMode.externalApplication);
-                        } catch (e) {
-                          debugPrint('Error launching store update URL: $e');
-                        }
-                      }
-                    }
-                  : null,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: hasUpdate
-                      ? const Color(0xFFDC2626)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  hasUpdate
-                      ? '🚀 Please update the new app'
-                      : 'Daily update Arabic Master',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
-                    color: hasUpdate ? Colors.white : Colors.white54,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 9.5,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+              );
+            },
+            syllabusLabel: 'Syllabus & Secret (90-Day)',
+            onSyllabusTap: () {
+              Arabic90DaySyllabusPage.open(context);
+            },
+            extraRows: [],
+            updateBanner: hasUpdate ? '🚀 Please update the new app' : null,
+            onUpdateTap: () async {
+              HapticFeedback.mediumImpact();
+              final uri = Uri.tryParse(_pendingUpdateStoreUrl ?? '');
+              if (uri != null) {
+                try {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                } catch (e) {
+                  debugPrint('Error launching store update URL: $e');
+                }
+              }
+            },
+          ),
           const SizedBox(height: 14),
           PocketTargetGroundTabBar(
             activeTab: _groundSectionTab,

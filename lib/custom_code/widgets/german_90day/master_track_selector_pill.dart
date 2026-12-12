@@ -124,6 +124,56 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
     }
   }
 
+  static const Color _accent = Color(0xFF10B981);
+
+  /// One consistent row style used by every control in the membership card.
+  static BoxDecoration rowDecoration({bool highlight = false}) => BoxDecoration(
+        color: Colors.white.withValues(alpha: highlight ? 0.09 : 0.05),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: highlight
+              ? _accent.withValues(alpha: 0.7)
+              : Colors.white.withValues(alpha: 0.12),
+        ),
+      );
+
+  Widget _selectorRow({
+    required String leading,
+    required String label,
+    required IconData trailing,
+    required VoidCallback onTap,
+    bool highlight = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: rowDecoration(highlight: highlight),
+        child: Row(
+          children: [
+            Text(leading, style: const TextStyle(fontSize: 18)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14.5,
+                ),
+              ),
+            ),
+            Icon(trailing, color: Colors.white54, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isPsc = PocketLearningTrackService.isPsc;
@@ -131,329 +181,193 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
     final isHi = PocketLearningTrackService.isHindi;
     final isDe = PocketLearningTrackService.isGerman;
     final title = isPsc
-        ? 'PSC MASTER TRACK'
+        ? 'Kerala PSC Master Track'
         : (isAr
-            ? 'ARABIC MASTER TRACK'
+            ? 'Arabic Master Track'
             : (isHi
-                ? 'HINDI 21-DAY TRACK'
-                : (isDe ? 'GERMAN MASTER TRACK' : 'ENGLISH MASTER TRACK')));
+                ? 'Hindi 21-Day Track'
+                : (isDe ? 'German Master Track' : 'English Master Track')));
+    final flag = isPsc
+        ? '🏆'
+        : (isDe ? '🇩🇪' : (isAr ? '🇸🇦' : (isHi ? '🇮🇳' : '🎯')));
     final dailyUpdateLabel = isPsc
         ? 'Daily Update • PSC Master'
         : (isAr
             ? 'Daily Update • Arabic'
             : (isHi
                 ? 'Daily Update • Hindi'
-                : (isDe ? 'Daily Update • German Master' : 'Daily Update • English')));
+                : (isDe
+                    ? 'Daily Update • German Master'
+                    : 'Daily Update • English')));
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              _pendingTrack = PocketLearningTrackService.currentTrack;
-              _setExpanded(!_isExpanded);
-            },
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0A0E17).withValues(alpha: 0.92),
-                border: Border.symmetric(
-                  horizontal: BorderSide(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.7),
-                    width: 1.3,
-                  ),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                            isPsc
-                                ? '🏆'
-                                : (isDe
-                                    ? '🇩🇪'
-                                    : (PocketLearningTrackService.isArabic
-                                        ? '🇸🇦'
-                                        : (PocketLearningTrackService.isHindi
-                                            ? '🇮🇳'
-                                            : '🎯'))),
-                            style: const TextStyle(fontSize: 18)),
-                        const SizedBox(width: 9),
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    _isExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFF34D399),
-                    size: 24,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (isPsc && !_isExpanded) ...[
-            const SizedBox(height: 5),
-            ValueListenableBuilder<PscExamItem>(
-              valueListenable: PocketPscExamCatalog.activeExamNotifier,
-              builder: (context, exam, _) {
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    PscExamSelectorSheet.show(context, userId: widget.userId);
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.55),
-                        width: 1.2,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(exam.icon,
-                                  style: const TextStyle(fontSize: 12)),
-                              const SizedBox(width: 7),
-                              Flexible(
-                                child: Text(
-                                  '${exam.title} (${exam.levelTag})',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11.5,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: Color(0xFF34D399),
-                          size: 16,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _selectorRow(
+              leading: flag,
+              label: title,
+              trailing: _isExpanded
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              highlight: _isExpanded,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                _pendingTrack = PocketLearningTrackService.currentTrack;
+                _setExpanded(!_isExpanded);
               },
             ),
-          ],
-          if (_isExpanded) ...[
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: const Color(0xFF34D399).withValues(alpha: 0.45),
-                  width: 1.1,
-                ),
+            if (isPsc && !_isExpanded) ...[
+              const SizedBox(height: 8),
+              ValueListenableBuilder<PscExamItem>(
+                valueListenable: PocketPscExamCatalog.activeExamNotifier,
+                builder: (context, exam, _) {
+                  return _selectorRow(
+                    leading: exam.icon,
+                    label: '${exam.title} (${exam.levelTag})',
+                    trailing: Icons.keyboard_arrow_down_rounded,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      PscExamSelectorSheet.show(context,
+                          userId: widget.userId);
+                    },
+                  );
+                },
               ),
-              child: _isSwitching
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: Color(0xFFFFCE00),
+            ],
+            if (_isExpanded) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.12)),
+                ),
+                child: _isSwitching
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2.2, color: _accent),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Switching Track...',
-                            style: GoogleFonts.outfit(
-                              color: const Color(0xFFFFCE00),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _trackOption(
-                          flag: '🇬🇧',
-                          label: 'English Master Track',
-                          value: PocketLearningTrackService.trackEnglish,
-                        ),
-                        const SizedBox(height: 6),
-                        _trackOption(
-                          flag: '🇩🇪',
-                          label: 'German Master Track',
-                          value: PocketLearningTrackService.trackGerman,
-                        ),
-                        const SizedBox(height: 6),
-                        _trackOption(
-                          flag: '🏆',
-                          label: 'PSC Master Track',
-                          value: PocketLearningTrackService.trackPsc,
-                        ),
-                        const SizedBox(height: 6),
-                        _trackOption(
-                          flag: '🇸🇦',
-                          label: 'Arabic Master Track',
-                          value: PocketLearningTrackService.trackArabic,
-                        ),
-                        const SizedBox(height: 6),
-                        _trackOption(
-                          flag: '🇮🇳',
-                          label: 'Hindi 21-Day Master',
-                          value: PocketLearningTrackService.trackHindi,
-                        ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          height: 36,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFFCE00),
-                              foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            onPressed: _handleSave,
-                            child: Text(
-                              'Save',
+                            const SizedBox(width: 10),
+                            Text(
+                              'Switching syllabus…',
                               style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.w900,
+                                color: Colors.white70,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-            ),
-          ],
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF064E3B).withValues(alpha: 0.92),
-                  const Color(0xFF065F46).withValues(alpha: 0.85),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: const Color(0xFF10B981).withValues(alpha: 0.65),
-                width: 1.2,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  dailyUpdateLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFF6EE7B7),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13.5,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: InkWell(
-                    onTap: () async {
-                      HapticFeedback.lightImpact();
-                      final uri = Uri.parse(
-                        'https://wa.me/919746358192?text=${Uri.encodeComponent('Hi Admin, I need support regarding $dailyUpdateLabel on PoketMates.')}',
-                      );
-                      await launchUrl(uri,
-                          mode: LaunchMode.externalApplication);
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF25D366).withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color:
-                              const Color(0xFF25D366).withValues(alpha: 0.65),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(Icons.chat_rounded,
-                              color: Color(0xFF4ADE80), size: 14),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Admin Connect Support (WhatsApp)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11.5,
+                          _trackOption(
+                              flag: '🇬🇧',
+                              label: 'English Master Track',
+                              value: PocketLearningTrackService.trackEnglish),
+                          const SizedBox(height: 6),
+                          _trackOption(
+                              flag: '🇩🇪',
+                              label: 'German Master Track',
+                              value: PocketLearningTrackService.trackGerman),
+                          const SizedBox(height: 6),
+                          _trackOption(
+                              flag: '🏆',
+                              label: 'Kerala PSC Master Track',
+                              value: PocketLearningTrackService.trackPsc),
+                          const SizedBox(height: 6),
+                          _trackOption(
+                              flag: '🇸🇦',
+                              label: 'Arabic Master Track',
+                              value: PocketLearningTrackService.trackArabic),
+                          const SizedBox(height: 6),
+                          _trackOption(
+                              flag: '🇮🇳',
+                              label: 'Hindi 21-Day Master',
+                              value: PocketLearningTrackService.trackHindi),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 44,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _accent,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: _handleSave,
+                              child: Text(
+                                'Save',
+                                style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                ),
                               ),
                             ),
                           ),
                         ],
                       ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            // Admin support (kept low, same row style)
+            GestureDetector(
+              onTap: () async {
+                HapticFeedback.lightImpact();
+                final uri = Uri.parse(
+                  'https://wa.me/919746358192?text=${Uri.encodeComponent('Hi Admin, I need support regarding $dailyUpdateLabel on PoketMates.')}',
+                );
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              },
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: rowDecoration(),
+                child: Row(
+                  children: [
+                    const Icon(Icons.chat_rounded,
+                        color: Color(0xFF25D366), size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Admin Support (WhatsApp)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
-                  ),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: Colors.white38, size: 20),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -471,28 +385,29 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: selected
-              ? const Color(0xFFFFCE00).withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(10),
+              ? _accent.withValues(alpha: 0.14)
+              : Colors.white.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? const Color(0xFFFFCE00) : Colors.white12,
+            color: selected ? _accent : Colors.white12,
             width: selected ? 1.3 : 0.8,
           ),
         ),
         child: Row(
           children: [
-            Text(flag, style: const TextStyle(fontSize: 15)),
-            const SizedBox(width: 8),
+            Text(flag, style: const TextStyle(fontSize: 17)),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 label,
                 style: GoogleFonts.outfit(
-                  color: selected ? const Color(0xFFFFCE00) : Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11.5,
+                  color: Colors.white,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  fontSize: 14,
                 ),
               ),
             ),
@@ -500,8 +415,8 @@ class _MasterTrackSelectorPillState extends State<MasterTrackSelectorPill> {
               selected
                   ? Icons.radio_button_checked_rounded
                   : Icons.radio_button_unchecked_rounded,
-              color: selected ? const Color(0xFFFFCE00) : Colors.white38,
-              size: 16,
+              color: selected ? _accent : Colors.white38,
+              size: 20,
             ),
           ],
         ),
