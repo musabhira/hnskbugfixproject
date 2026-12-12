@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'pocket_learning_track_service.dart';
+import 'arabic_tts_text.dart';
 
 /// 🎙️ PocketVoiceService: Free Native Multi-Persona Voice Engine
 ///
@@ -80,7 +81,7 @@ class PocketVoiceService {
 
       // 🇸🇦 When Arabic Master Track is active, switch TTS automatically to Arabic (ar-SA)
       if (PocketLearningTrackService.isArabic) {
-        await tts.setLanguage('ar-SA');
+        await ArabicTtsText.prepare(tts); // iOS session + best installed ar-* voice
         await tts.setSpeechRate(isIos ? 0.45 : 0.42);
         final double pitch = _currentPersona == 'cybercat'
             ? 1.18

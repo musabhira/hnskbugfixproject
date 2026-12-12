@@ -21,6 +21,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_game_sfx.dart';
+import 'package:pocket_mates_app/custom_code/services/arabic_tts_text.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_kids_service.dart';
 import 'package:pocket_mates_app/custom_code/services/pocket_english_question_bank_service.dart';
 import 'package:pocket_mates_app/custom_code/services/psc_question_bank_service.dart';
@@ -539,9 +540,12 @@ class _PocketCitadelRunnerAttackPageState
 
   Future<void> _initTts() async {
     try {
-      await _defaultTts.setLanguage(widget.attackMode == 'german'
-          ? 'de-DE'
-          : (widget.attackMode == 'arabic' ? 'ar-SA' : 'en-US'));
+      if (widget.attackMode == 'arabic') {
+        await ArabicTtsText.prepare(_defaultTts);
+      } else {
+        await _defaultTts
+            .setLanguage(widget.attackMode == 'german' ? 'de-DE' : 'en-US');
+      }
       await _defaultTts.setPitch(1.1);
       await _defaultTts.setSpeechRate(0.44);
     } catch (_) {}
