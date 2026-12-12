@@ -263,7 +263,16 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   int _activeTargetTab = 0;
   bool _syllabusExpanded = false;
   double _animShift = 0.0; // roadmap slide-down while the syllabus picker is open
-  static const double _kSyllabusExpandExtra = 270.0;
+  final GlobalKey _clubCardKey = GlobalKey();
+  double _clubCardH = 0.0;
+
+  /// Extra downward shift so the roadmap/house always starts BELOW the membership
+  /// card + tab bar (measured live, so PSC exam pill / open picker never overlap).
+  double _requiredShift() {
+    if (_groundSectionTab != 0 || _clubCardH <= 0) return 0.0;
+    final need = 298.0 + _clubCardH + 16.0 + 262.0 + 40.0;
+    return need > _topPadding ? need - _topPadding : 0.0;
+  }
   int _groundSectionTab = 0; // 0 = Roadmap, 1 = Current Affairs, 2 = Pocket Hearing
   late final PageController _targetTabPageController;
   String? _pendingUpdateStoreUrl;
@@ -3241,7 +3250,7 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                     ),
                     child: TweenAnimationBuilder<double>(
                     tween: Tween<double>(
-                        end: _syllabusExpanded ? _kSyllabusExpandExtra : 0.0),
+                        end: _requiredShift()),
                     duration: const Duration(milliseconds: 280),
                     curve: Curves.easeOutCubic,
                     builder: (context, shift, _) {
@@ -5377,24 +5386,37 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
   Widget _buildGroundCommunityClubBox(double screenWidth) {
     const y = 298.0;
     final bool hasUpdate = _pendingUpdateStoreUrl != null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final h = _clubCardKey.currentContext?.size?.height;
+      if (mounted && h != null && (h - _clubCardH).abs() > 1.0) {
+        setState(() => _clubCardH = h);
+      }
+    });
 
     return Positioned(
       left: 0,
       top: y,
       width: screenWidth,
       child: Column(
+        key: _clubCardKey,
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
         padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0B1224), Color(0xFF0F2A2A), Color(0xFF0B1224)],
+          ),
           borderRadius: BorderRadius.zero,
-          border: Border.symmetric(
-            horizontal: BorderSide(
-              color: Colors.white.withValues(alpha: 0.14),
-              width: 1.0,
-            ),
+          border: Border(
+            top: BorderSide(
+                color: const Color(0xFFFFCE00).withValues(alpha: 0.85),
+                width: 2.0),
+            bottom: BorderSide(
+                color: const Color(0xFF10B981).withValues(alpha: 0.6),
+                width: 1.2),
           ),
           boxShadow: [
             BoxShadow(
@@ -5407,20 +5429,32 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Text(
-                'POKET MATES MEMBERSHIP',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.outfit(
-                  color: Colors.white70,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('👑', style: TextStyle(fontSize: 15)),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: ShaderMask(
+                    shaderCallback: (b) => const LinearGradient(
+                      colors: [Color(0xFFFFE27A), Color(0xFFFFB300)],
+                    ).createShader(b),
+                    child: Text(
+                      'POCKETMATES MEMBERSHIP',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
@@ -5434,18 +5468,20 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          vertical: 7, horizontal: 6),
+                          vertical: 11, horizontal: 6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12)),
+                        gradient: const LinearGradient(colors: [
+                          Color(0xFF833AB4),
+                          Color(0xFFE1306C),
+                          Color(0xFFF77737),
+                        ]),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Icon(Icons.camera_alt_rounded,
-                              color: Color(0xFFF472B6), size: 13),
+                              color: Colors.white, size: 17),
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
@@ -5454,8 +5490,8 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.outfit(
                                 color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
                               ),
                             ),
                           ),
@@ -5479,18 +5515,20 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          vertical: 7, horizontal: 6),
+                          vertical: 11, horizontal: 6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(10),
+                        color: const Color(0xFFFFCE00).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12)),
+                            color: const Color(0xFFFFCE00)
+                                .withValues(alpha: 0.75),
+                            width: 1.2),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Icon(Icons.share_rounded,
-                              color: Color(0xFFFFFC00), size: 13),
+                              color: Color(0xFFFFFC00), size: 17),
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
@@ -5499,8 +5537,8 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.outfit(
                                 color: const Color(0xFFFFFC00),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
                               ),
                             ),
                           ),
@@ -5564,13 +5602,17 @@ class _GermanTasksMasterHubPageState extends State<GermanTasksMasterHubPage>
               },
               child: Container(
                 width: double.infinity,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0A0E17).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.zero,
+                  gradient: LinearGradient(colors: [
+                    const Color(0xFF065F46).withValues(alpha: 0.9),
+                    const Color(0xFF047857).withValues(alpha: 0.9),
+                  ]),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFF34D399).withValues(alpha: 0.5),
+                    color: const Color(0xFF34D399).withValues(alpha: 0.7),
                     width: 1.1,
                   ),
                 ),
